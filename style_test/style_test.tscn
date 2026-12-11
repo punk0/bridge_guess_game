@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://0tyn0mka28xk"]
+
+[ext_resource type="Script" uid="uid://cm3n372quwbln" path="res://style_test/style_test.gd" id="1_tu6t2"]
+
+[node name="StyleTest" type="Control" unique_id=752990157]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_tu6t2")

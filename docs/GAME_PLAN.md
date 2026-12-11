@@ -1,0 +1,210 @@
+# Bridge guessing game: project plan
+
+This file is the full context for building the game. It was written at the end of a design
+conversation and a browser prototype. Read it before making changes. The reference physics
+lives in `prototype_physics.js` (next to this file).
+
+Working title: none yet. Project folder: `bridge_guess_game`.
+
+## 1. Concept
+
+A mobile game (Android and iOS) in the family of physics bridge games, but the player
+never builds anything. Each round shows four finished bridge models spanning the same gap.
+The player picks one. Then a convoy of vehicles of increasing weight crosses all four
+bridges at the same time, and the weak ones collapse. The score is how long the chosen
+bridge lasted.
+
+The game is about judging designs, not making them. Everything the player sees is driven
+by a real physics simulation, run live on the device.
+
+## 2. Rules that are decided
+
+- **Four bridges per round, same scenario.** Same gap, same vehicles, different designs.
+- **Single choice.** The player picks exactly one bridge.
+- **Time is frozen until the test starts.** Bridges are shown in their ideal built shape.
+  When the player starts the test, gravity switches on. There is no pre-settling.
+- **Some bridges collapse under their own weight** the moment the test starts, before any
+  vehicle reaches them. This is intended. Give the bridges about half a second after
+  the start before the first vehicle reaches the span, so a self-collapse is clearly
+  separate from a vehicle-caused one.
+- **Convoy.** Up to three vehicles cross in order, lightest first. Damage carries over
+  between vehicles (a bridge can lose a piece under the first and fail under the second).
+- **Stars = vehicles survived.** 0 stars if the bridge fell at the start or under the
+  first vehicle, 1 if it carried the first only, 2 for the first two, 3 for all three.
+  Early levels may use one or two vehicles. Time of failure is only a tiebreaker or
+  display value, never the main score, because it is sensitive to tiny numeric changes.
+- **All four run at once** after the pick. The vehicle drives off the edge into the gap
+  when a bridge is gone; it does not stop.
+- **Replay on demand** for any of the four bridges after the test.
+- **Fixed camera.** No camera movement during the run. All four views are framed the same.
+- **A bridge that lets the vehicle across and then collapses behind it counts as holding.**
+
+## 3. Worlds
+
+Several worlds, each with several levels, a 1 to 3 star rating per level, and a minimum
+star total to unlock the next world (keep the threshold low, about half the stars).
+
+Each world has its own set of building pieces, its own landscape, its own vehicles, and
+its own material behaviour (the simulation treats materials as sets of numbers, so a
+world is mostly a parameter table plus a visual style).
+
+| World | Pieces | Rule it teaches | Vehicles | Look |
+|---|---|---|---|---|
+| Workbench (lab) | Balsa sticks, string, pins | Triangles hold; string only pulls | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Cream sticks, red string, green cutting mat, steel blocks |
+| Toy room | Wooden blocks, plastic bricks, straws | Stacking and arches; blocks only push | Toy car, wind-up train | Thick bright pieces, warm floor |
+| Real world | Steel, concrete, cables | Heavier loads, longer spans | Van, truck, bus | Dusk scene, warm lit beams, strong shadows |
+
+Build the Workbench world first. The others come later.
+
+Within a world, each material has one fixed colour and one fixed shape (thick stick,
+thin string, chunky block). Shape as well as colour, so it reads at small size and for
+colour-blind players. A blueprint (white line on blue) look is reserved for non-gameplay
+screens: a one-page explainer at the start of each world, a "why it broke" view, credits.
+
+The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
+differences are the four-at-once layout, the pick-one interface, the block sets per
+world, and our own vehicles and UI.
+
+## 4. Content: how bridge designs are made
+
+Designs are made once, offline, and shipped as data. Nothing is generated on the device.
+
+1. **AI proposes designs** as data: a list of joints and a list of pieces, using only the
+   world's block set. Include deliberately flawed ones (missing diagonal, support on one
+   side only, truss that stops short) and unusual ones, not only textbook types.
+2. **The simulation labels them.** Each design is run headless against every vehicle
+   convoy and gap used in that world. Store: vehicles survived (0 to 3), time of failure,
+   whether it fell on its own, and the peak stress ratio (how close it came to breaking).
+   Labels always come from the simulation, never from anyone's opinion.
+3. **A script filters.** Reject designs that are disconnected or borderline (peak stress
+   ratio close to 1 for a holder, or a failure that only just happens).
+4. **A person approves** from a contact sheet of the survivors.
+
+Target: one pool of about 50 designs per world (about 8 base designs with about 6
+variations each), not 50 per level. A level is the world's pool plus a specific gap and
+convoy, so the same design has different labels on different levels.
+
+**Drawing a round:** pick four designs from the pool so that their results are clearly
+different (no near ties), with the number of 3-star answers set by the level's difficulty.
+Easy levels draw failers with obvious flaws; hard levels draw near misses. At most one
+self-collapsing bridge per round, and not in every round. Do not put two near-identical
+variants in the same round by accident. Shuffle positions. Because each attempt is a
+fresh draw, seeing the answer after a failure gives little away.
+
+## 5. Technical decisions
+
+- **Engine:** Godot 4.8, GDScript (not C#), Mobile renderer. Minimum Android 9.
+  iOS export will be done on a Mac with Xcode; development is on Linux.
+- **Physics is custom and 2D.** Do not use Godot's physics engine for the bridges. Port
+  the simulation in `prototype_physics.js`. Bridges only move in their own plane.
+- **Rendering is 3D.** Each piece is drawn as a simple 3D shape, duplicated on both sides
+  of the deck, positioned every frame from the 2D simulation state. Low poly, flat shaded.
+- **Determinism.** Fixed timestep, results identical on every device. The same design
+  must always give the same label. Keep the simulation free of anything frame-rate
+  dependent; step it from an accumulator.
+- **Pieces are generated from data** at runtime (they flex, snap, and fall), not modelled
+  by hand. Only vehicles and scenery may be static models.
+- **Orientation and layout:** portrait phone, four full-width strips stacked in a column,
+  one bridge each. Tapping a strip selects it. An optional full-screen view per bridge.
+- **Version control:** git, commit before and after each working session.
+
+## 6. The game screen (from the mockup)
+
+Portrait, 390 x 844 reference size, top to bottom:
+
+1. Header: back button, world name ("Workbench"), "World 1 · Test 4 of 12", star total.
+2. Test load bar: the convoy in order, for example 1 kg, 2 kg, 5 kg.
+3. Four strips labelled A to D, each a three-quarter view of one model spanning two
+   blocks on the workbench, with the first cart waiting on the left block.
+4. Footer while choosing: "Which model lasts longest?", a line explaining the stars, and
+   the start button ("Release the clamps").
+5. Footer after the test: stars earned, which model was best, "Watch again", "Next test".
+
+States of a strip: unselected (neutral border); selected (green border, "Your pick" tag);
+after the test every strip shows its stars and a short reason ("Carried all three",
+"Snapped under 5 kg", "Fell on release"), and the picked strip's border is green for
+3 stars, amber for 1 or 2, red for 0.
+
+## 7. Reference physics (`prototype_physics.js`)
+
+The prototype is a spring network with explicit integration:
+
+- Nodes with mass; beams are stiff springs with damping; cables carry tension only.
+- A beam breaks when its strain exceeds its material limit, and is replaced by two
+  dangling half pieces.
+- The vehicle is two wheel particles joined by a stiff link. Wheels collide with deck
+  beams by a penalty force that is also applied back to the beam's two nodes. A drive
+  force along the deck holds the vehicle at its target speed.
+- Timestep 1/600 s, 10 substeps per rendered frame, gravity 300 units/s².
+- World: gap 300 units wide with deck joints every 50 units, banks at x = 60 and x = 360,
+  deck at y = 100, y pointing down.
+
+Important difference from the planned game: the prototype settles each bridge under its
+own weight for 2400 steps before showing it, with breaking disabled. The game will not
+do this (see section 2). Keep settling as a switch so the port can be checked against
+the prototype first.
+
+### Expected results for checking the port
+
+With settling on, single vehicle, prototype values (car mass 13, van 19, truck 28).
+"held" means the vehicle reached the far bank. The number is the peak stress ratio.
+
+| Design | Car | Van | Truck |
+|---|---|---|---|
+| warren | held 0.54 | held 0.76 | failed |
+| warrenGap | held 0.99 (borderline) | failed | failed |
+| archBraced | held 0.81 | held 0.88 | failed |
+| archPosts | failed | failed | failed |
+| cableStay | held 0.49 | held 0.71 | held 0.81 |
+| cableHalf | held 0.76 | held 0.92 (borderline) | failed |
+| strutBraced | held 0.49 | held 0.70 | failed |
+| strutShort | held 0.88 | failed | failed |
+| trussShort | failed | failed | failed |
+| kingPost | failed | failed | failed |
+| strutOne | failed | failed | failed |
+| cableOne | failed | failed | failed |
+| trussSparse | failed | failed | failed |
+| underTruss | held 0.55 | held 0.74 | failed |
+
+The port should reproduce every held/failed result except possibly the two marked
+borderline, and peak ratios within a few percent. GDScript floats are 64-bit, the same as
+JavaScript numbers, so a faithful port should match closely.
+
+## 8. Milestones
+
+1. **Port the physics.** `Sim` class in GDScript, no rendering. A headless test script
+   (run with `godot --headless --script ...`) that builds every prototype design, runs
+   every vehicle, and compares against the table in section 7. Do not move on until it
+   passes.
+2. **New rules in the simulation.** Settling off, gravity on at start, a start delay
+   before the first vehicle, convoys of up to three vehicles with damage carried over,
+   result recorded as vehicles survived plus failure time. Extend the headless test.
+3. **One 3D test scene.** A single Workbench bridge drawn in 3D from the simulation:
+   sticks, string, pins, blocks, cutting mat, cart. Fixed three-quarter camera. This is
+   for judging the look; expect several rounds of visual feedback with screenshots.
+4. **The game screen.** Four strips, selection, start, results, replay, as in section 6.
+5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
+   and a contact sheet. First pool for the Workbench world.
+6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
+7. **Second and third worlds, explainer pages, export to Android and iOS.**
+
+## 9. Still open (ask before deciding)
+
+- Exact scoring when a round has more than one 3-star bridge, and whether a level is one
+  round or several rounds in a row.
+- Whether retries are limited (lives, or restarting the world after repeated failures).
+- Whether stress colouring on pieces is shown during the run (the prototype tints beams
+  red as they near breaking).
+- Names: the game, the worlds, the vehicles.
+- A daily puzzle mode was discussed as a possible addition, not a decision.
+- Monetisation has not been discussed.
+
+## 10. Working rules for this project
+
+- Run the headless tests after any change to the simulation, and report the results.
+- Never change a physics constant without re-running the labels, since every stored
+  label depends on them.
+- Prefer generating scene content from code and data over hand-editing scene files.
+- After visual changes, run the scene and take a screenshot to check the result.
+- Commit after each working step with a clear message.
+- When a choice affects how the game plays or looks and is not covered here, ask first.
