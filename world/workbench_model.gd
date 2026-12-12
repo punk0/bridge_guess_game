@@ -296,14 +296,15 @@ func _add(mesh: Mesh, xf: Transform3D, key: String, shadow: bool) -> void:
 func _build_meadow() -> void:
 	var top := DECK_T / 2.0
 	var flat := Basis()
+	var desert: bool = _style.get("flora", "") == "desert"
 	for side in [-1.0, 1.0]:
-		_box(Vector3(4.0, 1.2, 10.0), Transform3D(flat, Vector3(side * 3.5, top - 0.6, -2.5)), "grass", false)
-		_box(Vector3(2.6, 0.006, 0.5), Transform3D(flat, Vector3(side * 2.8, top + 0.003, 0)), "sand", false, false)
-	_box(Vector3(3.2, 0.1, 10.0), Transform3D(flat, Vector3(0, -0.47, -2.5)), "water", false, false)
+		_box(Vector3(7.0, 1.2, 24.0), Transform3D(flat, Vector3(side * 5.0, top - 0.6, -5.0)), "grass", false)
+		_box(Vector3(7.0, 0.006, 0.5), Transform3D(flat, Vector3(side * 5.0, top + 0.003, 0)), "sand", false, false)
+	_box(Vector3(3.2, 0.1, 24.0), Transform3D(flat, Vector3(0, -0.47, -5.0)), "water", false, false)
 	# Boulders lining both sides of the stream.
 	var i := 0
-	var z := -6.0
-	while z <= 1.6:
+	var z := -15.0
+	while z <= 6.0:
 		for side in [-1.0, 1.0]:
 			var k := float((i * 7 + int(side) * 3) % 5) / 5.0
 			var size := Vector3(0.42 + 0.25 * k, 0.5 + 0.3 * (1.0 - k), 0.5 + 0.15 * k)
@@ -315,12 +316,23 @@ func _build_meadow() -> void:
 	for r in [[-1.95, -0.62, 0.34], [2.25, -0.7, 0.4], [-2.2, -2.3, 0.6], [1.75, -2.6, 0.5], [2.1, 0.72, 0.22]]:
 		_ball(Vector3(r[2], r[2] * 0.8, r[2] * 0.9), Vector3(r[0], top + r[2] * 0.25, r[1]), "rock")
 	for t in [[-2.05, -1.15, 1.2], [-1.75, -1.9, 1.0], [1.95, -1.25, 1.3], [2.3, -2.1, 1.1], [-2.3, -3.2, 1.3], [1.8, -3.6, 1.2]]:
-		_tree(Vector3(t[0], top, t[1]), t[2])
+		if desert:
+			_cactus(Vector3(t[0], top, t[1]), t[2])
+		else:
+			_tree(Vector3(t[0], top, t[1]), t[2])
 	for t in [[1.72, -0.72, 0.8], [-1.65, -2.7, 1.1], [2.2, -3.0, 1.2], [-2.25, -0.55, 0.7], [-1.7, -4.2, 1.2], [2.0, -4.6, 1.3]]:
 		_pine(Vector3(t[0], top, t[1]), t[2])
+	for t2 in [[-3.4, -1.6, 1.2], [3.5, -2.4, 1.3], [-3.0, -5.0, 1.4], [3.2, -5.6, 1.3], [-2.1, -6.5, 1.2], [2.2, -7.5, 1.4], [-3.6, -8.5, 1.5], [3.8, -9.5, 1.5], [-3.2, 1.6, 0.8], [3.0, 2.0, 0.8]]:
+		if desert:
+			_cactus(Vector3(t2[0], top, t2[1]), t2[2])
+		else:
+			_tree(Vector3(t2[0], top, t2[1]), t2[2])
+	for t2 in [[-2.8, -3.0, 1.2], [2.9, -3.9, 1.3], [-2.0, -8.0, 1.4], [3.0, -7.0, 1.3], [-4.0, -4.0, 1.3], [4.2, -1.2, 1.1], [-4.3, 0.9, 0.9]]:
+		_pine(Vector3(t2[0], top, t2[1]), t2[2])
 	for b in [[-2.15, 0.7, 0.2], [-1.72, 0.55, 0.14], [1.7, 0.62, 0.18], [1.85, -0.45, 0.15], [-1.8, -0.42, 0.13]]:
 		_ball(Vector3.ONE * b[2], Vector3(b[0], top + b[2] * 0.3, b[1]), "leaf2")
-		_ball(Vector3.ONE * b[2] * 0.3, Vector3(b[0] + b[2] * 0.2, top + b[2] * 0.75, b[1] + b[2] * 0.2), "flower")
+		if not desert:
+			_ball(Vector3.ONE * b[2] * 0.3, Vector3(b[0] + b[2] * 0.2, top + b[2] * 0.75, b[1] + b[2] * 0.2), "flower")
 
 
 func _tree(base: Vector3, s: float) -> void:
@@ -329,6 +341,24 @@ func _tree(base: Vector3, s: float) -> void:
 	_ball(Vector3.ONE * 0.36 * s, base + Vector3(0.18 * s, 0.45 * s, 0.1 * s), "leaf2")
 	_ball(Vector3.ONE * 0.34 * s, base + Vector3(-0.17 * s, 0.5 * s, 0.08 * s), "leaf")
 	_ball(Vector3.ONE * 0.3 * s, base + Vector3(0.04 * s, 0.76 * s, 0), "leaf2")
+
+
+## A rounded cactus with two arms.
+func _cactus(base: Vector3, s: float) -> void:
+	var green := "5FA36A"
+	var r := 0.075 * s
+	var h := 0.55 * s
+	_cyl(r, h, Transform3D(Basis(), base + Vector3(0, h / 2.0, 0)), green, 10)
+	_ball(Vector3.ONE * r * 2.0, base + Vector3(0, h, 0), green)
+	for arm in [[1.0, 0.45, 0.22], [-1.0, 0.3, 0.3]]:
+		var dx: float = arm[0] * 0.17 * s
+		var y: float = arm[1] * h
+		var up: float = arm[2] * s
+		var ar := r * 0.7
+		_cyl(ar, absf(dx), Transform3D(Basis(Vector3.BACK, PI / 2.0), base + Vector3(dx / 2.0, y, 0)), green, 8)
+		_ball(Vector3.ONE * ar * 2.0, base + Vector3(dx, y, 0), green)
+		_cyl(ar, up, Transform3D(Basis(), base + Vector3(dx, y + up / 2.0, 0)), green, 8)
+		_ball(Vector3.ONE * ar * 2.0, base + Vector3(dx, y + up, 0), green)
 
 
 func _pine(base: Vector3, s: float) -> void:

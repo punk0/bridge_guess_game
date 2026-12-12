@@ -4,8 +4,8 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 132.0
-const TAGS := "ABCDE"
+const STRIP_H := 122.0
+const TAGS := "ABCDEF"
 const INK := Color("14262B")
 
 var styles := [
@@ -23,6 +23,15 @@ var styles := [
 		fog_begin = 11.0, fog_end = 26.0,
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+	},
+	{
+		name = "Canyon, storybook", bg = Color("F7E3C0"), scene = "meadow", vehicle = "pickup",
+		flora = "desert", ambient = 0.5, ambient_color = Color("D9DDFF"), sun = 0.95,
+		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.8, -0.75, -0.55), shadows = true,
+		piece_colors = {
+			grass = Color("EBA862"), sand = Color("F7E2B8"), water = Color("45BFB6"),
+			rock = Color("CC7A4C"), leaf2 = Color("8E4B6E"), pine = Color("2F8279"),
+		},
 	},
 	{
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
