@@ -5,10 +5,10 @@
 ##   brick    - courses of brick on mortar, a stone springer block at each joint
 ##   concrete - smooth cast members meeting in solid node blocks (not used)
 ## Wasteland (the same four roles, from salvage):
-##   scrap_wood  - weathered grey planks, set a little crooked
-##   scrap_steel - box beams welded from mismatched rusty and painted offcuts
+##   scrap_wood  - weathered brown planks, set a little crooked
+##   scrap_steel - grey box beams welded from offcuts, patched with rust
 ##   chain       - heavy chain links
-##   junk        - crushed car bales, stacked across the full width
+##   old_concrete - aged concrete: stained, cracked and chipped, rusty rebar
 ## Timber and steel make two trusses, one each side of the road. Brick and
 ## concrete are built across the full width (arches, piers, frames).
 ## The deck is drawn to match the bridge: concrete on steel, planks on timber,
@@ -26,16 +26,17 @@ const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
 const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood"]
-const RUST := ["8A4B2A", "7A3F24", "9A5A34", "6E3A22", "8C4E3A", "A06A3E", "6A6662"]
-const WEATHERED := ["8E8578", "A0968A", "7C7368", "96866F", "877C6C"]
-const CAR_PAINT := ["7A4A2E", "8A5A3A", "6E3A22", "6B6F73", "5F6A70", "8C7A5A", "9A6A48", "4E5A52", "8E4A3A"]
+const SCRAP_GREY := ["6E7479", "7D8387", "62686C", "868B8E", "70777B", "5F7C86"]
+const RUST := ["7E4A30", "74432C", "865236", "6A3E2A"]
+const WEATHERED := ["7A5636", "8A6442", "6E4E30", "94704A", "735238"]
+const OLD_CONCRETE := ["A9A396", "B3AD9F", "9E988B", "ADA699"]
 const CONCRETE := "BDC0BF"
 const CONCRETE_DARK := "A7AAAA"
 
 var m                       # the bridge model, which owns the meshes
 var paint := "A8432F"       # steel colour
 var member := "steel"       # what a plain "w" piece is made of
-var deck := "steel"         # steel, timber, brick, concrete, scrap_steel, scrap_wood or junk
+var deck := "steel"         # steel, timber, brick, concrete, scrap_steel, scrap_wood or old_concrete
 var pull := "cable"         # what a plain "s" piece is made of
 var push := "brick"         # what a "brick" piece in a design is made of
 var rng := RandomNumberGenerator.new()
@@ -93,8 +94,8 @@ func build(d: Dictionary) -> void:
 			"scrap_wood":
 				for z in [-HALF_W, HALF_W]:
 					_scrap_planks(length, mid + Vector3(0, 0, z), rot)
-			"junk":
-				_junk(length, mid, rot)
+			"old_concrete":
+				_old_concrete(length, mid, rot)
 			"brick":
 				_brick(length, mid, rot)
 			"concrete":
@@ -159,21 +160,27 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for k in count:
 				var x0 := -length / 2.0 + length * k / count
 				var pl := length / count + 0.02
-				_box(Vector3(pl, 0.012, 2.0 * HALF_W - 0.03 + rng.randf_range(-0.02, 0.02)), Transform3D(rot, mid + rot * Vector3(x0 + pl / 2.0 - 0.01, top - 0.006 + k * 0.002, rng.randf_range(-0.01, 0.01))), RUST[rng.randi() % RUST.size()])
+				_box(Vector3(pl, 0.012, 2.0 * HALF_W - 0.03 + rng.randf_range(-0.02, 0.02)), Transform3D(rot, mid + rot * Vector3(x0 + pl / 2.0 - 0.01, top - 0.006 + k * 0.002, rng.randf_range(-0.01, 0.01))), (RUST[rng.randi() % RUST.size()] if rng.randf() < 0.3 else SCRAP_GREY[rng.randi() % SCRAP_GREY.size()]))
 			for z in [-HALF_W, HALF_W]:
 				_scrap_beam(length, mid + Vector3(0, -0.025, z), rot)
 			return "scrap_steel"
-		"junk":
-			# A dirt road on car bales, with stacked tyres along each edge.
-			_junk(length, mid + rot * Vector3(0, top - 0.035, 0), rot, 0.07)
-			_box(Vector3(length, 0.006, WIDE - 0.12), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, 0)), "A88A62", false)
+		"old_concrete":
+			# An old cast slab: faded asphalt with patches, chipped kerbs, and
+			# what is left of the railing.
+			_old_concrete(length, mid + rot * Vector3(0, top - 0.03, 0), rot, 0.06)
+			_box(Vector3(length, 0.004, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "5E5A56", false)
+			for k in rng.randi_range(1, 2):
+				_box(Vector3(rng.randf_range(0.04, 0.09), 0.003, rng.randf_range(0.05, 0.12)), Transform3D(rot, mid + rot * Vector3(rng.randf_range(-length, length) * 0.4, top + 0.0045, rng.randf_range(-0.08, 0.08))), "403C3A", false)
 			for z in [-1.0, 1.0]:
-				var tyres := int(length / 0.075)
-				for k in tyres:
-					var x := -length / 2.0 + (k + 0.5) * length / tyres
-					for level in rng.randi_range(1, 2):
-						var at := mid + rot * Vector3(x, top + 0.014 + level * 0.026, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.035))
-						m._cyl(0.034, 0.024, Transform3D(Basis(), at), "2A2B2E", 8, 0.034)
+				var edge := Vector3(0, 0, z * (WIDE / 2.0 - 0.025))
+				_box(Vector3(length - rng.randf_range(0.0, 0.03), 0.022 - rng.randf_range(0.0, 0.006), 0.05), Transform3D(rot, mid + rot * Vector3(0, top + 0.011, 0) + edge), "B8B2A4")
+				var posts := int(length / 0.1)
+				for k in posts:
+					if rng.randf() < 0.35:
+						continue
+					var x := -length / 2.0 + (k + 0.5) * length / posts
+					var lean := Basis(Vector3.RIGHT, z * rng.randf_range(-0.05, 0.35))
+					_box(Vector3(0.012, 0.075, 0.012), Transform3D(rot * lean, mid + rot * Vector3(x, top + 0.06, 0) + edge), "6E4A36")
 			return ""
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
@@ -231,9 +238,14 @@ func _scrap_beam(length: float, mid: Vector3, rot: Basis) -> void:
 	for k in segs:
 		var x := -length / 2.0 + (k + 0.5) * seg
 		var off := Vector3(0, rng.randf_range(-0.004, 0.004), rng.randf_range(-0.003, 0.003))
-		_box(Vector3(seg, 0.048, 0.042), Transform3D(rot, mid + rot * (Vector3(x, 0, 0) + off)), RUST[rng.randi() % RUST.size()])
+		_box(Vector3(seg, 0.048, 0.042), Transform3D(rot, mid + rot * (Vector3(x, 0, 0) + off)), SCRAP_GREY[rng.randi() % SCRAP_GREY.size()])
+		if rng.randf() < 0.35:
+			# A rust patch on each face.
+			var px := rng.randf_range(-seg, seg) * 0.3
+			for z in [-1.0, 1.0]:
+				_box(Vector3(seg * rng.randf_range(0.3, 0.55), 0.03, 0.003), Transform3D(rot, mid + rot * (Vector3(x + px, rng.randf_range(-0.008, 0.008), 0) + off) + Vector3(0, 0, z * 0.0225)), RUST[rng.randi() % RUST.size()], false)
 		if k > 0:
-			_box(Vector3(0.008, 0.054, 0.048), Transform3D(rot, mid + rot * Vector3(x - seg / 2.0, 0, 0)), "3A2A20")
+			_box(Vector3(0.008, 0.054, 0.048), Transform3D(rot, mid + rot * Vector3(x - seg / 2.0, 0, 0)), "3A3836")
 
 
 ## A scrap wood member: two weathered planks, each set slightly crooked.
@@ -245,34 +257,40 @@ func _scrap_planks(length: float, mid: Vector3, rot: Basis) -> void:
 
 ## Heavy chain: links alternately flat and on edge, dark and rusty.
 func _chain(length: float, mid: Vector3, rot: Basis) -> void:
-	var link := 0.036
+	var link := 0.05
 	var count := maxi(2, int(length / link))
 	var step := length / count
 	for z in [-HALF_W, HALF_W]:
 		for k in count:
 			var x := -length / 2.0 + (k + 0.5) * step
-			var size := Vector3(step * 1.2, 0.017, 0.006) if k % 2 == 0 else Vector3(step * 1.2, 0.006, 0.017)
-			_box(size, Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4A3B30" if k % 2 == 0 else "5C4738")
+			var size := Vector3(step * 1.25, 0.024, 0.009) if k % 2 == 0 else Vector3(step * 1.25, 0.009, 0.024)
+			_box(size, Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4A3B30" if k % 2 == 0 else "6E5240")
 
 
-## Crushed car bales across the full width: rows of flattened cubes in faded
-## paint and rust, the outer ones showing a dark band where the windows were.
-func _junk(length: float, mid: Vector3, rot: Basis, thick := BRICK_T) -> void:
-	var segs := maxi(1, roundi(length / 0.11))
+## Aged concrete across the full width: cast in short sections, each a
+## slightly different stained grey and a little out of line, with dark cracks
+## between them, rust running down the sides and rebar showing where a corner
+## broke off.
+func _old_concrete(length: float, mid: Vector3, rot: Basis, thick := CONCRETE_T) -> void:
+	var segs := maxi(1, roundi(length / 0.12))
 	var seg := length / segs
-	var across := 4
-	var cw := WIDE / across
 	for k in segs:
 		var x := -length / 2.0 + (k + 0.5) * seg
-		for j in across:
-			var z := -WIDE / 2.0 + (j + 0.5) * cw
-			var size := Vector3(seg - 0.008, thick - rng.randf_range(0.0, 0.012), cw - 0.008)
-			var tilt := Basis(Vector3.RIGHT, rng.randf_range(-0.04, 0.04))
-			var at := mid + rot * Vector3(x, rng.randf_range(-0.004, 0.004), 0) + Vector3(0, 0, z)
-			_box(size, Transform3D(rot * tilt, at), CAR_PAINT[rng.randi() % CAR_PAINT.size()])
-			if j == across - 1 or j == 0:
-				var face := Vector3(0, 0, signf(z) * (cw / 2.0 - 0.002))
-				_box(Vector3(size.x * 0.7, 0.012, 0.004), Transform3D(rot, at + face + rot * Vector3(0, rng.randf_range(-0.015, 0.015), 0)), "2E3236", false)
+		var off := Vector3(0, rng.randf_range(-0.003, 0.003), 0)
+		var at := mid + rot * (Vector3(x, 0, 0) + off)
+		_box(Vector3(seg - 0.006, thick, WIDE), Transform3D(rot, at), OLD_CONCRETE[rng.randi() % OLD_CONCRETE.size()])
+		for z in [-1.0, 1.0]:
+			var face := Vector3(0, 0, z * (WIDE / 2.0 + 0.002))
+			# A dark water stain under the top edge.
+			_box(Vector3(seg - 0.01, thick * 0.35, 0.003), Transform3D(rot, at + rot * Vector3(0, -thick * 0.2, 0) + face), "8C8578", false)
+			if rng.randf() < 0.45:
+				_box(Vector3(0.012, thick * 0.8, 0.003), Transform3D(rot, at + rot * Vector3(rng.randf_range(-seg, seg) * 0.35, -thick * 0.1, 0) + face * 1.002), "8A5A3A", false)
+		if rng.randf() < 0.3:
+			# A broken corner with two rusty bars sticking out.
+			var zc := (WIDE / 2.0 - 0.03) * (-1.0 if rng.randf() < 0.5 else 1.0)
+			_box(Vector3(0.05, thick * 0.5, 0.065), Transform3D(rot, at + rot * Vector3(seg * 0.3, thick * 0.3, 0) + Vector3(0, 0, zc)), "8E887C")
+			for dz in [-0.012, 0.012]:
+				_box(Vector3(0.07, 0.006, 0.006), Transform3D(rot * Basis(Vector3.BACK, 0.25), at + rot * Vector3(seg * 0.3, thick * 0.4, 0) + Vector3(0, 0, zc + dz)), "6E3A22", false)
 
 
 ## A cast concrete member across the full width, with faint board marks
@@ -317,9 +335,8 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
-	if kinds.has("junk"):
-		# An old engine block where car bales meet.
-		m._box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "4A4846")
+	if kinds.has("old_concrete"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "9A9488")
 	if kinds.has("brick"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D2C29E")
 	for kind in TRUSS:
@@ -332,7 +349,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		_plates(c, dirs, on_deck, kind)
 		# Bracing across the bridge: a floor beam under the deck, or a strut
 		# along the top.
-		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "6E3A22", "scrap_wood": "7C7368"}[kind]
+		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30"}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -346,7 +363,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	var steel := kind in ["steel", "scrap_steel"]
 	var reach := 0.062 if steel else 0.045
 	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
-		"scrap_steel": "5A3524", "scrap_wood": "6E4A30"}[kind]
+		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C"}[kind]
 	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:

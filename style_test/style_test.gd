@@ -20,7 +20,7 @@ var styles := [
 	_wasteland({name = "Wasteland: scrap wood", member = "scrap_wood", design = "truss"}),
 	_wasteland({name = "Wasteland: scrap steel", member = "scrap_steel", design = "truss"}),
 	_wasteland({name = "Wasteland: scrap steel and chains", member = "scrap_steel", pull = "chain", design = "string"}),
-	_wasteland({name = "Wasteland: car blocks", push = "junk", deck = "junk", design = "arch"}),
+	_wasteland({name = "Wasteland: aged concrete", push = "old_concrete", deck = "old_concrete", design = "arch"}),
 	_hills({name = "Green hills: timber", member = "timber", design = "truss"}),
 	_hills({name = "Green hills: steel", design = "truss"}),
 	_hills({name = "Green hills: steel and cables", design = "string"}),

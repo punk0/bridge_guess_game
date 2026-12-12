@@ -71,7 +71,7 @@ can see and a bridge shape it suits:
 | Light | Cheap and light, weak | Timber | Scrap wood |
 | Strong | Strong when pushed and pulled, costly | Steel | Scrap steel |
 | Pull only | Holds only when pulled | Steel cable | Chain |
-| Push only | Holds only when pushed; teaches arches | Brick | Car blocks (crushed car bales) |
+| Push only | Holds only when pushed; teaches arches | Brick | Aged concrete |
 
 A fifth "heavy" role (reinforced concrete: very strong, very heavy) was prototyped and
 dropped: its rule can't be seen at a glance and it overlaps steel and brick. A world may
@@ -93,11 +93,20 @@ a scrap fort selling fuel with a fire in a drum, a rusted water tank, a windmill
 blades gone, leaning telephone poles, tyre piles and oil drums. Dusty haze, a harsh sun
 and an orange and teal grade. The vehicle is a rusty pickup with a bull bar, a mismatched
 door and a spare tyre on the roof. Its bridges are salvage: scrap wood is weathered grey
-planks set a little crooked; scrap steel is box beams welded from mismatched rusty
-offcuts with weld bands, on a patchwork plate deck; chain is heavy links; car blocks are
-crushed car bales in faded paint and rust, built as an arch with a dirt road and tyre
-parapets. Abutments are cracked concrete patched with oil drums, railway sleepers or car
-bales, with stacked tyres at the bridge corners. The earlier canyon (blue steel bridge,
+planks set a little crooked; scrap steel is grey box beams welded from offcuts, with
+weld bands and a few rust patches, on a patchwork plate deck; chain is heavy links;
+aged concrete is cast in short stained sections with cracks between them, rust running
+down the sides and rebar showing at broken corners, built as an arch with a patched road
+and what is left of a railing. Abutments are cracked concrete patched with oil drums or
+railway sleepers, or full height with broken slabs against them for the arch, with
+stacked tyres at the bridge corners. FUEL is painted on the scrap fort's roof so it
+reads from above.
+
+Each material keeps the colour family people expect, whatever the world: steel reads
+grey or painted, wood reads brown, concrete reads pale grey. Age and wear go on top
+(rust patches, stains, crooked planks), never in place of it. Crushed car blocks were
+tried for push-only and dropped (2026-12-12): too colourful, and they did not read as
+something that holds. The earlier canyon (blue steel bridge,
 river, diner) is kept in code (`CANYON` in the style test).
 
 Bridge detail matches the world (2026-12-12): no detail smaller than about two pixels in

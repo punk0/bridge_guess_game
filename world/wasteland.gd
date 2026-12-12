@@ -76,13 +76,18 @@ func _riverbed() -> void:
 		var sd := -1.0 if k % 2 == 0 else 1.0
 		var z := rng.randf_range(-9.0, 4.8)
 		var p := Vector3(water_edge(sd, z) - sd * rng.randf_range(0.0, 0.15), y, z)
-		sph(Vector3(rng.randf_range(0.25, 0.5), 0.05, rng.randf_range(0.5, 1.1)), p, DUST_2.to_html(false), 7)
+		sph(Vector3(rng.randf_range(0.35, 0.6), 0.07, rng.randf_range(0.7, 1.4)), p, DUST.to_html(false), 7)
+	# Low ripples of blown sand across the bed.
+	for k in 9:
+		var p := Vector3(rng.randf_range(-0.6, 0.6), y, rng.randf_range(-9.0, 4.8))
+		sph(Vector3(rng.randf_range(0.5, 0.9), 0.02, rng.randf_range(0.14, 0.24)), p, MUD.lerp(DUST, 0.4).to_html(false), 7)
 	for k in 18:
 		var z := rng.randf_range(-9.0, 4.8)
 		var sd := -1.0 if rng.randf() < 0.5 else 1.0
 		boulder(Vector3(water_edge(sd, z) - sd * rng.randf_range(0.0, 0.3), y + 0.02, z), rng.randf_range(0.06, 0.18), "B0603D")
 	for pd in [[0.3, 1.4, 0.32], [-0.4, -2.4, 0.4], [0.2, -6.5, 0.5], [-0.3, 3.6, 0.28]]:
-		sph(Vector3(pd[2] * 2.0, 0.006, pd[2]), Vector3(pd[0], y, pd[1]), "5E6448", 10)
+		sph(Vector3(pd[2] * 2.2, 0.006, pd[2] * 1.2), Vector3(pd[0], y, pd[1]), "6E5A44", 14)
+		sph(Vector3(pd[2] * 1.8, 0.008, pd[2]), Vector3(pd[0], y, pd[1]), "47534E", 14)
 
 
 func _road() -> void:
@@ -112,9 +117,8 @@ func _road() -> void:
 # ---------------------------------------------------------------- bridge ends
 
 func _abutment_kind() -> String:
-	var push: String = m._style.get("deck", "")
-	if push == "junk":
-		return "junk"
+	if m._style.get("deck", "") == "old_concrete":
+		return "full"
 	if m._style.get("member", "") == "scrap_wood":
 		return "sleepers"
 	return "drums"
@@ -122,12 +126,12 @@ func _abutment_kind() -> String:
 
 ## Old cracked concrete abutments, patched with whatever was to hand: a seat
 ## for the trusses with oil drums or railway sleepers to sit on, or full
-## height with car bales stacked against it for the car-block arch.
+## height for the aged concrete arch, with broken slabs leaning against it.
 func _abutments() -> void:
 	var kind := _abutment_kind()
 	var top := TOP - 0.012
 	var bottom := WATER_Y - 0.15
-	var seat := top if kind == "junk" else -0.085
+	var seat := top if kind == "full" else -0.085
 	var body := "A39C8E"
 	for side in [-1.0, 1.0]:
 		box(Vector3(0.4, seat - bottom, 0.7), Vector3(side * 1.36, (seat + bottom) / 2.0, 0), body)
@@ -151,10 +155,13 @@ func _abutments() -> void:
 			"sleepers":
 				for k in 3:
 					box(Vector3(0.09, 0.022, 0.54), Vector3(side * 1.47, seat + 0.011 + k * 0.024, 0), "4E4034", rng.randf_range(-0.05, 0.05))
-			"junk":
-				for k in 3:
-					var at := Vector3(side * 1.12, rng.randf_range(-0.38, -0.2), -0.25 + k * 0.25)
-					box(Vector3(0.12, 0.09, 0.2), at, SHEET[rng.randi() % SHEET.size()], rng.randf_range(-0.2, 0.2))
+			"full":
+				for k in 2:
+					var at := Vector3(side * 1.1, FLOOR_Y + 0.08, -0.2 + k * 0.4)
+					m._box(Vector3(0.03, 0.2, 0.16), Transform3D(Basis(Vector3.BACK, side * 0.45) * Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), at), "9E988B")
+	# The rest of the scene must not change with the bridge, so start the
+	# shared random numbers again from a fixed point.
+	rng.seed = 4242
 
 
 ## Stacks of tyres at the corners of the bridge, one with an oil drum.
@@ -235,10 +242,19 @@ func _scrap_fort() -> void:
 	# A roof of sheets.
 	for k in 4:
 		box(Vector3(0.28, 0.012, 0.66), base + Vector3(-0.38 + k * 0.25, 0.47 + rng.randf_range(-0.01, 0.01), 0), SHEET[rng.randi() % SHEET.size()], rng.randf_range(-0.05, 0.05))
+	# FUEL painted big across the roof, to read from above.
+	var roof := Label3D.new()
+	roof.text = "FUEL"
+	roof.font_size = 190
+	roof.outline_size = 0
+	roof.pixel_size = 0.0012
+	roof.modulate = Color("EADFC4")
+	roof.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0) * Basis(Vector3.BACK, 0.04), base + Vector3(-0.05, 0.5, 0.02))
+	m.add_child(roof)
 	# A door gap and a hand-painted sign.
 	box(Vector3(0.13, 0.25, 0.016), base + Vector3(0.05, 0.125, 0.305), "1E1A18", 0.0, false)
-	box(Vector3(0.46, 0.13, 0.02), base + Vector3(-0.15, 0.56, 0.31), "8E8578", 0.06)
-	label("FUEL", base + Vector3(-0.15, 0.56, 0.322), Vector3.BACK, 70, Color("B8402E"))
+	box(Vector3(0.46, 0.11, 0.02), base + Vector3(-0.15, 0.4, 0.33), "8E8578", 0.06)
+	label("FUEL", base + Vector3(-0.15, 0.4, 0.36), Vector3.BACK, 64, Color("B8402E"))
 	# Fuel tank on stilts behind.
 	var tp := base + Vector3(-0.2, 0, -0.6)
 	for lx in [-0.15, 0.15]:
