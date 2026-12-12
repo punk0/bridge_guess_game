@@ -58,8 +58,11 @@ func build(design_key: String, style: Dictionary) -> void:
 	_mats.clear()
 	for c in get_children():
 		c.queue_free()
-	if _style.get("scene", "bench") == "meadow":
+	var scene: String = _style.get("scene", "bench")
+	if scene == "meadow":
 		_build_meadow()
+	elif scene == "faceted":
+		_build_faceted()
 	else:
 		_build_bench()
 		_build_blocks()
@@ -251,3 +254,182 @@ func _ball(size: Vector3, pos: Vector3, key: String) -> void:
 	mesh.radial_segments = 12
 	mesh.rings = 6
 	_add(mesh, Transform3D(Basis.from_scale(size), pos), key, true)
+
+
+# ---- Faceted low-poly setting -------------------------------------------
+# Everything here goes into one mesh with flat-shaded triangles and a small
+# colour change per face, which is what gives the cut-paper look.
+
+var _st: SurfaceTool
+var _rng := RandomNumberGenerator.new()
+var _noise := FastNoiseLite.new()
+
+var faceted_colors := {
+	ground = Color("C6D267"), ground2 = Color("AFC457"), path = Color("EBE2AE"),
+	cliff = Color("D8C68C"), water = Color("4DC4C6"), shard = Color("F3E9BE"),
+	boulder = Color("7C3D60"), pine = Color("5C9150"), pine2 = Color("47785A"),
+	trunk = Color("8A4B3A"), hill = Color("9DBB5E"),
+}
+
+
+func _build_faceted() -> void:
+	_rng.seed = 7
+	_noise.seed = 3
+	_noise.frequency = 0.35
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fc := faceted_colors
+	var top := DECK_T / 2.0
+
+	# Banks: a jittered grid on each side of the stream, plus a cliff face.
+	var cell := 0.42
+	var nx := 11
+	var nz := 26
+	for side in [-1.0, 1.0]:
+		var grid := []
+		for ix in nx:
+			var row := []
+			for iz in nz:
+				var x := 1.5 + ix * cell
+				var z := -8.5 + iz * cell
+				if ix > 0:
+					x += _rng.randf_range(-0.13, 0.13)
+					z += _rng.randf_range(-0.13, 0.13)
+				row.append(Vector3(side * x, _ground_h(x, z), z))
+			grid.append(row)
+		for ix in nx - 1:
+			for iz in nz - 1:
+				var a: Vector3 = grid[ix][iz]
+				var b: Vector3 = grid[ix + 1][iz]
+				var c: Vector3 = grid[ix + 1][iz + 1]
+				var d: Vector3 = grid[ix][iz + 1]
+				var mid := (a + c) / 2.0
+				var col: Color = fc.path if absf(mid.z) < 0.27 else (fc.ground if (ix + iz) % 3 else fc.ground2)
+				_tri(a, b, c, col, Vector3.UP)
+				_tri(a, c, d, col, Vector3.UP)
+		for iz in nz - 1:
+			var a: Vector3 = grid[0][iz]
+			var d: Vector3 = grid[0][iz + 1]
+			var foot_a := Vector3(side * (1.44 + _rng.randf_range(-0.05, 0.05)), -0.75, a.z)
+			var foot_d := Vector3(side * (1.44 + _rng.randf_range(-0.05, 0.05)), -0.75, d.z)
+			var out := Vector3(-side, 0.3, 0)
+			_tri(a, d, foot_d, fc.cliff, out)
+			_tri(a, foot_d, foot_a, fc.cliff, out)
+
+	# Water: a slightly uneven faceted sheet.
+	var wgrid := []
+	for ix in 7:
+		var row := []
+		for iz in 23:
+			row.append(Vector3(-1.5 + ix * 0.5, -0.45 + _rng.randf_range(-0.025, 0.025), -8.5 + iz * 0.48))
+		wgrid.append(row)
+	for ix in 6:
+		for iz in 22:
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz], wgrid[ix + 1][iz + 1], fc.water, Vector3.UP, 0.09)
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz + 1], wgrid[ix][iz + 1], fc.water, Vector3.UP, 0.09)
+
+	# Scattered props, kept clear of the path.
+	var placed := 0
+	while placed < 46:
+		var x := _rng.randf_range(1.75, 5.2)
+		var z := _rng.randf_range(-7.0, 1.4)
+		if absf(z) < 0.6:
+			continue
+		var side := -1.0 if _rng.randf() < 0.5 else 1.0
+		var base := Vector3(side * x, _ground_h(x, z) - 0.03, z)
+		var kind := _rng.randf()
+		var s := _rng.randf_range(0.7, 1.3)
+		if z > 0.3:
+			s *= 0.45
+			kind = 0.5
+		if kind < 0.3:
+			_faceted_pine(base, s)
+		elif kind < 0.7:
+			var r := 0.22 * s
+			_lathe(base, [Vector2(0, 0), Vector2(r, 0.02), Vector2(r * 0.85, r * 0.7), Vector2(0, r * 1.05)], 5, fc.boulder, r * 0.22)
+		else:
+			var r := 0.2 * s
+			var h := _rng.randf_range(0.6, 1.1) * s
+			_lathe(base, [Vector2(r, 0), Vector2(r * 0.6, h * 0.55), Vector2(0, h)], 4, fc.shard, r * 0.3)
+		placed += 1
+
+	# Far hills.
+	for m in [[-3.6, -7.6, 2.4, 2.2], [0.2, -9.0, 3.2, 2.6], [3.8, -7.9, 2.6, 2.0], [-6.0, -6.0, 2.0, 1.6], [6.2, -5.8, 2.2, 1.7]]:
+		var r: float = m[2]
+		var h: float = m[3]
+		_lathe(Vector3(m[0], -0.2, m[1]), [Vector2(r, 0), Vector2(r * 0.62, h * 0.5), Vector2(r * 0.25, h * 0.88), Vector2(0, h)], 7, fc.hill, r * 0.16)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null
+
+
+## Ground height on a bank. `x` is the distance from the centre line.
+## Flat along the path and at the stream edge, rolling everywhere else.
+func _ground_h(x: float, z: float) -> float:
+	var away := smoothstep(0.45, 1.7, absf(z)) * clampf((x - 1.5) / 0.7, 0.12, 1.0)
+	var n := _noise.get_noise_2d(x * 3.0, z * 3.0)
+	return DECK_T / 2.0 + maxf(0.0, n + 0.2) * 0.75 * away
+
+
+func _faceted_pine(base: Vector3, s: float) -> void:
+	var fc := faceted_colors
+	_lathe(base, [Vector2(0.05 * s, 0), Vector2(0.04 * s, 0.3 * s)], 5, fc.trunk, 0.0)
+	for j in 4:
+		var y := (0.2 + 0.17 * j) * s
+		var r := (0.3 - 0.06 * j) * s
+		var h := 0.27 * s
+		var col: Color = fc.pine if j % 2 == 0 else fc.pine2
+		_lathe(base, [Vector2(0, y), Vector2(r, y), Vector2(r * 0.4, y + h), Vector2(0, y + h)], 6, col, r * 0.1)
+
+
+## A shape made by spinning a profile around a vertical axis, with jitter.
+## `profile` is a list of Vector2(radius, height) from bottom to top.
+func _lathe(origin: Vector3, profile: Array, sides: int, col: Color, jitter: float) -> void:
+	var rings := []
+	var phase := _rng.randf() * TAU
+	for p in profile:
+		var ring := []
+		for i in sides:
+			var a := phase + TAU * i / sides
+			var v := Vector3(cos(a) * p.x, p.y, sin(a) * p.x)
+			if p.x > 0.0 and jitter > 0.0:
+				v += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
+			ring.append(origin + v)
+		rings.append(ring)
+	var centre: Vector3 = origin + Vector3(0, (profile[0].y + profile[-1].y) / 2.0, 0)
+	for r in rings.size() - 1:
+		for i in sides:
+			var j := (i + 1) % sides
+			var a: Vector3 = rings[r][i]
+			var b: Vector3 = rings[r][j]
+			var c: Vector3 = rings[r + 1][j]
+			var d: Vector3 = rings[r + 1][i]
+			_tri(a, b, c, col, (a + b + c) / 3.0 - centre)
+			_tri(a, c, d, col, (a + c + d) / 3.0 - centre)
+
+
+## One flat triangle. `out` says roughly which way its visible side faces.
+func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color, out: Vector3, vary := 0.06) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length() < 1e-7:
+		return
+	n = n.normalized()
+	if n.dot(out) < 0.0:
+		var t := b
+		b = c
+		c = t
+		n = -n
+	var k := 1.0 + _rng.randf_range(-vary, vary)
+	var shade := Color(col.r * k, col.g * k, col.b * k)
+	for v in [a, c, b]:
+		_st.set_normal(n)
+		_st.set_color(shade)
+		_st.add_vertex(v)

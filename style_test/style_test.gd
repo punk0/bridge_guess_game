@@ -22,8 +22,10 @@ var styles := [
 		ambient = 0.6, sun = 0.75, shadows = true, toon = true, outline = true,
 	},
 	{
-		name = "Desk lamp", bg = Color("22343A"),
-		ambient = 0.3, ambient_color = Color("9FC4D6"), sun = 0.0, shadows = true, lamp = 9.0,
+		name = "Faceted", bg = Color("A6D8D2"), scene = "faceted",
+		ambient = 0.55, ambient_color = Color("98A2EA"), sun = 1.05,
+		sun_color = Color("FFE7B4"), sun_dir = Vector3(-0.65, -0.8, -0.5), shadows = true,
+		fog_begin = 10.5, fog_end = 22.0,
 	},
 ]
 
@@ -100,6 +102,14 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = style.get("ambient_color", Color.WHITE)
 	env.ambient_light_energy = style.ambient
+	if style.has("fog_begin"):
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = style.bg
+		env.fog_depth_begin = style.fog_begin
+		env.fog_depth_end = style.fog_end
+		env.fog_density = 0.9
+		env.fog_sun_scatter = 0.0
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	vp.add_child(world_env)
