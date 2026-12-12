@@ -3,6 +3,11 @@
 ## slight shade change per face, and every round thing is low-poly.
 extends "res://world/hills_smooth.gd"
 
+var near_step := 0.17         # ground grid spacing across, near the river
+var far_step := 0.32          # and further out
+var z_step := 0.22            # along the river, near the bridge
+var jitter := 0.18            # how far grid points wander, as a share of the spacing
+
 
 func build() -> void:
 	m.flat_shapes = true
@@ -43,15 +48,15 @@ func _terrain() -> void:
 	var x := x_start
 	while x < 2.4:
 		xs.append(x)
-		x += 0.17
+		x += near_step
 	while x <= 9.6:
 		xs.append(x)
-		x += 0.32
+		x += far_step
 	var zs := []
 	var z := z_start
 	while z <= 5.4:
 		zs.append(z)
-		z += 0.3 if z < -6.0 else 0.22
+		z += 0.3 if z < -6.0 else z_step
 	for side in [-1.0, 1.0]:
 		var grid := []
 		for j in zs.size():
@@ -62,8 +67,8 @@ func _terrain() -> void:
 				# Jitter the inside points, but keep the road and the bridge
 				# ends straight.
 				if i > 0 and i < xs.size() - 1 and j > 0 and j < zs.size() - 1 and absf(zz) > 0.45:
-					var dx: float = (xs[i + 1] - xs[i - 1]) * 0.18
-					var dz: float = (zs[j + 1] - zs[j - 1]) * 0.18
+					var dx: float = (xs[i + 1] - xs[i - 1]) * jitter
+					var dz: float = (zs[j + 1] - zs[j - 1]) * jitter
 					xx += shade.randf_range(-dx, dx)
 					zz += shade.randf_range(-dz, dz)
 				row.append(Vector3(side * xx, h(side * xx, zz), zz))
@@ -93,6 +98,11 @@ func _terrain() -> void:
 	m.add_child(mi)
 
 
+## The colour of one ground face, from its centre and its normal.
+func _face_colour(mid: Vector3, _n: Vector3) -> Color:
+	return _colour(mid.x, mid.z)
+
+
 func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: RandomNumberGenerator) -> void:
 	var n := (b - a).cross(c - a)
 	if n.length() < 1e-9:
@@ -103,8 +113,7 @@ func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: RandomNum
 		b = c
 		c = t
 		n = -n
-	var mid := (a + b + c) / 3.0
-	var col := _colour(mid.x, mid.z)
+	var col := _face_colour((a + b + c) / 3.0, n)
 	var k := 1.0 + shade.randf_range(-0.035, 0.035)
 	col = Color(col.r * k, col.g * k, col.b * k)
 	var bary := [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0)]

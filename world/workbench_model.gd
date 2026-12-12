@@ -6,6 +6,7 @@ extends Node3D
 const HillsSmooth := preload("res://world/hills_smooth.gd")
 const MoonSmooth := preload("res://world/moon_smooth.gd")
 const HillsFaceted := preload("res://world/hills_faceted.gd")
+const Canyon := preload("res://world/canyon.gd")
 const U := 0.01            # one simulation unit, in 3D units
 const HALF_W := 0.2        # distance from the centre line to each truss
 const BENCH_Y := -0.5      # height of the cutting mat
@@ -64,7 +65,7 @@ func build(design_key: String, style: Dictionary) -> void:
 		"faceted":
 			_build_tile(faceted_colors, "canyon")
 		"canyon":
-			_build_canyon_world(faceted_colors)
+			Canyon.new(self).build()
 		"hills":
 			HillsFaceted.new(self).build()
 		"hills_smooth":
@@ -952,137 +953,6 @@ func _teddy(base: Vector3, s: float, col: Color) -> void:
 		_blob(base + Vector3(side * 0.17 * s, 0.13 * s, 0.03 * s), 0.055 * s, 0.14 * s, 5, col, j)
 		_blob(base + Vector3(side * 0.1 * s, 0, 0.16 * s), 0.065 * s, 0.11 * s, 5, col, j)
 		_blob(base + Vector3(side * 0.1 * s, 0.03 * s, 0.215 * s), 0.035 * s, 0.05 * s, 5, pale, 0.0)
-
-
-## A full landscape that runs past every edge of the view: two wide faceted
-## banks, a smooth river through the whole depth, props and far mountains.
-func _build_canyon_world(fc: Dictionary) -> void:
-	_rng.seed = 11
-	_noise.seed = 3
-	_noise.frequency = 0.35
-	_st = SurfaceTool.new()
-	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 13
-	var nz := 44
-	var cell := 0.42
-	var z0 := -12.6
-
-	for side in [-1.0, 1.0]:
-		var grid := []
-		for ix in nx:
-			var row := []
-			for iz in nz:
-				var x := 1.5 + ix * cell
-				var z := z0 + iz * cell
-				if ix > 0:
-					x += _rng.randf_range(-0.13, 0.13)
-					z += _rng.randf_range(-0.13, 0.13)
-				# Land rises in steps towards the back.
-				var rise := smoothstep(-2.5, -8.5, z) * 1.3 * clampf((x - 1.5) / 1.5, 0.2, 1.0)
-				row.append(Vector3(side * x, _ground_h(x, z) + rise, z))
-			grid.append(row)
-		for ix in nx - 1:
-			for iz in nz - 1:
-				var a: Vector3 = grid[ix][iz]
-				var b: Vector3 = grid[ix + 1][iz]
-				var c: Vector3 = grid[ix + 1][iz + 1]
-				var d: Vector3 = grid[ix][iz + 1]
-				var col: Color = fc.ground if (ix + iz) % 2 else fc.ground2
-				_tri(a, b, c, col, Vector3.UP)
-				_tri(a, c, d, col, Vector3.UP)
-		var inner := []
-		for iz in nz:
-			inner.append(grid[0][iz])
-		_wall(inner, Vector3(-side, 0, 0), fc.cliff, fc.cliff)
-
-	# River and road: smooth flat sheets, in contrast with the faceted land.
-	# Skip the random numbers the old faceted water used, so the scenery
-	# stays where it was when this look was chosen.
-	for i in 7 * nz + 12 * (nz - 1):
-		_rng.randf()
-	var zmid := z0 + (nz - 1) * cell / 2.0
-	if _style.get("mirror", true):
-		_water(Vector3(3.0, 0.02, (nz - 1) * cell), Vector3(0, -0.46, zmid), Color("45BFB6"))
-	else:
-		_box(Vector3(3.0, 0.02, (nz - 1) * cell), Transform3D(Basis(), Vector3(0, -0.46, zmid)), "45BFB6", false, false)
-	for side in [-1.0, 1.0]:
-		_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "F7E2B8", false, false)
-	# Rocks standing in the river, away from the bridge.
-	for t in [[-0.7, -2.2, 0.3], [0.6, -3.6, 0.4], [-0.2, -5.5, 0.5], [0.9, 1.5, 0.25], [-1.0, -1.3, 0.2]]:
-		var r: float = t[2]
-		_lathe(Vector3(t[0], -0.5, t[1]), [Vector2(r, 0), Vector2(r * 0.8, r * 0.7), Vector2(0, r * 1.1)], 5, fc.cliff, r * 0.2)
-
-	# Props scattered over both banks, clear of the road.
-	var placed := 0
-	while placed < 130:
-		var x := _rng.randf_range(1.7, 5.6)
-		var z := _rng.randf_range(-10.5, 4.6)
-		if absf(z) < 0.55:
-			continue
-		var side := -1.0 if _rng.randf() < 0.5 else 1.0
-		var rise := smoothstep(-2.5, -8.5, z) * 1.3 * clampf((x - 1.5) / 1.5, 0.2, 1.0)
-		var base := Vector3(side * x, _ground_h(x, z) + rise - 0.04, z)
-		var s := _rng.randf_range(0.6, 1.2)
-		var kind := _rng.randf()
-		if z > 0.4:
-			s *= 0.5
-			kind = maxf(kind, 0.4)
-		if kind < 0.35:
-			_faceted_pine(base, s)
-		elif kind < 0.55:
-			for k in 3:
-				var r := 0.07 * s * _rng.randf_range(0.6, 1.1)
-				var h := 0.5 * s * _rng.randf_range(0.5, 1.1)
-				var off := Vector3(_rng.randf_range(-0.1, 0.1), 0, _rng.randf_range(-0.1, 0.1)) * s
-				_lathe(base + off, [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
-		elif kind < 0.85:
-			var r := 0.15 * s
-			_lathe(base, [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
-		else:
-			var r := 0.11 * s
-			_lathe(base, [Vector2(r, 0), Vector2(r * 0.6, 0.35 * s), Vector2(0, 0.65 * s)], 4, fc.shard, 0.02)
-		placed += 1
-
-	# A few props placed by hand near the bridge ends, where the strip looks.
-	# [side, x, z, kind, size]
-	for t in [[1.0, 2.05, -0.95, "pine", 0.9], [1.0, 2.5, -1.25, "pine", 1.1], [1.0, 1.85, -1.55, "boulder", 1.1],
-			[1.0, 2.9, -0.8, "crystal", 0.9], [1.0, 2.1, 0.95, "boulder", 0.6], [1.0, 2.65, 1.25, "crystal", 0.6],
-			[-1.0, 2.2, 0.85, "crystal", 0.6], [-1.0, 2.7, 1.2, "boulder", 0.7], [-1.0, 1.9, -0.95, "boulder", 0.8]]:
-		var side: float = t[0]
-		var px: float = t[1]
-		var pz: float = t[2]
-		var sz: float = t[4]
-		var rise := smoothstep(-2.5, -8.5, pz) * 1.3 * clampf((px - 1.5) / 1.5, 0.2, 1.0)
-		var base := Vector3(side * px, _ground_h(px, pz) + rise - 0.04, pz)
-		match t[3]:
-			"pine":
-				_faceted_pine(base, sz)
-			"boulder":
-				var r := 0.15 * sz
-				_lathe(base, [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
-			"crystal":
-				for k in 3:
-					var r := 0.07 * sz * (1.0 - 0.2 * k)
-					var h := 0.5 * sz * (1.0 - 0.25 * k)
-					var off := Vector3(0.09 * (k - 1), 0, 0.06 * (k % 2)) * sz
-					_lathe(base + off, [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
-
-	# Far mountains, seen in the taller view.
-	for m in [[-4.8, -13.0, 3.2, 3.6], [0.0, -15.0, 4.4, 4.6], [4.6, -13.4, 3.4, 3.8], [-8.4, -10.5, 2.8, 2.8], [8.0, -10.2, 3.0, 3.0]]:
-		var r: float = m[2]
-		var h: float = m[3]
-		_lathe(Vector3(m[0], 0.6, m[1]), [Vector2(r, 0), Vector2(r * 0.6, h * 0.5), Vector2(r * 0.22, h * 0.88), Vector2(0, h)], 7, fc.cliff, r * 0.14)
-
-	var mi := MeshInstance3D.new()
-	mi.mesh = _st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.0
-	mi.material_override = mat
-	add_child(mi)
-	_st = null
 
 
 ## How far the moon's surface has dropped away at depth z. The ground curves

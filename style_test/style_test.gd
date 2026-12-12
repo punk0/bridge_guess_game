@@ -10,10 +10,14 @@ const INK := Color("14262B")
 
 var styles := [
 	{
-		name = "Canyon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
-		fog_begin = 11.0, fog_end = 26.0,
-		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
-		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+		name = "Canyon", bg = Color("CFE2EC"), scene = "canyon", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0, ambient = 0.55, ambient_color = Color("B8C6EC"), sun = 1.1,
+		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.6, -0.72, -0.4), shadows = true, shadow_blur = 2.0,
+	},
+	{
+		name = "Canyon, papercraft", bg = Color("D6E4EA"), scene = "canyon", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("B8C6EC"), sun = 1.1,
+		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.6, -0.72, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
 		name = "Green hills", bg = Color("CFE6F2"), scene = "hills", vehicle = "pickup",
@@ -21,12 +25,7 @@ var styles := [
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
-		name = "Tilt-shift", bg = Color("CFE6F2"), scene = "hills", vehicle = "pickup",
-		tilt_shift = true, saturation = 1.25, contrast = 1.06, pitch = 30.0, distance = 8.6, ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
-		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
-	},
-	{
-		name = "Papercraft", bg = Color("D9E7EA"), scene = "hills", vehicle = "pickup",
+		name = "Green hills, papercraft", bg = Color("D9E7EA"), scene = "hills", vehicle = "pickup",
 		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("BCD0F2"), sun = 1.05,
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
@@ -204,18 +203,6 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 	var target := Vector3(0, 0.17, 0)
 	var dist: float = style.get("distance", 8.2)
 	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
-	if style.get("tilt_shift", false):
-		# A model railway seen through a macro lens: sharp across the bridge,
-		# blurred in front of it and behind it.
-		var ca := CameraAttributesPractical.new()
-		ca.dof_blur_near_enabled = true
-		ca.dof_blur_near_distance = dist - 1.1
-		ca.dof_blur_near_transition = 1.4
-		ca.dof_blur_far_enabled = true
-		ca.dof_blur_far_distance = dist + 1.1
-		ca.dof_blur_far_transition = 2.5
-		ca.dof_blur_amount = 0.16
-		cam.attributes = ca
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	vp.add_child(cam)
 	cam.current = true

@@ -11,6 +11,8 @@ var noise := FastNoiseLite.new()
 var x_start := 0.55           # nearest column of ground to the centre line
 var z_start := -22.0          # furthest row of ground
 var rng := RandomNumberGenerator.new()
+var fence_rails := true       # post-and-rail fence behind the road
+var signpost_labels := ["Hill Farm", "River"]
 
 const GRASS_A := Color("86C25A")
 const GRASS_B := Color("71B04B")
@@ -253,7 +255,7 @@ func _roadside() -> void:
 				box(Vector3(0.024, 0.025, 0.024), p + Vector3(0, 0.11, 0), "E04A2E" if z < 0 else "F2A33A", 0.0, false)
 			px2 += 0.9
 		# Wooden post-and-rail fence behind the road.
-		var fx := 2.9
+		var fx := 2.9 if fence_rails else 99.0
 		var prev := Vector3.ZERO
 		while fx < 8.9:
 			var p := g(side * fx, -0.58)
@@ -282,7 +284,7 @@ func _roadside() -> void:
 	var sp := g(-2.62, -0.8)
 	box(Vector3(0.035, 0.74, 0.035), sp + Vector3(0, 0.37, 0), "8B6A48")
 	box(Vector3(0.045, 0.02, 0.045), sp + Vector3(0, 0.75, 0), "7A5A3E")
-	var boards := [["Hill Farm", 0.64, -1.0, 0.42], ["River", 0.53, 1.0, 0.3]]
+	var boards := [[signpost_labels[0], 0.64, -1.0, 0.42], [signpost_labels[1], 0.53, 1.0, 0.36]]
 	for bd in boards:
 		var length: float = bd[3]
 		var dir: float = bd[2]
