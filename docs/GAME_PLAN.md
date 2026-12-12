@@ -38,7 +38,8 @@ by a real physics simulation, run live on the device.
   live and the stars come from that run, not from the stored labels. The stored labels
   are only used to choose a level's four designs (one for each of 0 to 3 stars). They
   agree because the simulation is deterministic: every design kept has the same stars with
-  vehicles 15% lighter and 15% heavier, far beyond any rounding difference, and a check
+  vehicles a few percent lighter and heavier (15% on easy levels, 3% on the hardest), far
+  beyond any rounding difference, and a check
   run on each target device (Android, iOS) must reproduce the stored results exactly
   before release. If a device ever disagrees, it still shows and scores what it
   simulated.
@@ -437,8 +438,12 @@ JavaScript numbers, so a faithful port should match closely.
      loose joints, duplicates. It makes 240 to 750 candidates per scenario.
    - `tools/generate.gd <scenario> <run>` labels every candidate on all three runs: stars,
      fell on its own, failure time, first break time, peak, and the first piece to break.
-     Each run is repeated with vehicles 15% lighter and 15% heavier, and only results that
-     do not change count as clear-cut. It then picks a review set for that run: 12 that
+     Each run is repeated with vehicles 3%, 8% and 15% lighter and heavier; the result's
+     margin is the largest change that leaves it the same (decided 2026-12-12: easy levels
+     need 15%, harder ones 8% and 3%, and holders may come within 90%, 95% and 98% of
+     breaking). Checking the small changes as well catches results that are a coin toss,
+     such as a vehicle racing a bridge that is already breaking: one Pratt truss below
+     failed at 85% and 115% weight but got the pickup across at 92%. It then picks a review set for that run: 12 that
      hold (peak under 90%) and 12 that fail, alternating families and then material mixes.
      Add `pick` to choose again from the saved labels without simulating. The Brook takes
      about 8 minutes (591 candidates). Output: `designs/hills/<scenario>.json`.

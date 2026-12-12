@@ -86,7 +86,7 @@ func _show(which: int) -> void:
 	for i in _tabs.size():
 		_tint(_tabs[i], INK if i + 1 == level else Color("D9DED9"), i + 1 == level)
 	_heading.text = "Review · %s, run %d" % [_data.scenario, level]
-	_intro.text = "Convoy: %s. %d candidates labelled; these %d are clear-cut and varied%s." % [
+	_intro.text = "Convoy: %s. %d candidates labelled; these %d have clear results and vary%s." % [
 		Scenarios.convoy_text(_sc.runs[level - 1]), _data.candidates, _ids.size(),
 		"" if level == 1 else ", with the surprising ones first"]
 	for c in _list.get_children():
@@ -151,6 +151,13 @@ func _card(n: int, sc: Dictionary, d: Dictionary) -> Control:
 
 
 func _outcome(res: Dictionary) -> String:
+	var text := _result(res)
+	if res.has("margin"):
+		text += " · margin %d%%" % roundi(res.margin * 100.0)
+	return text
+
+
+func _result(res: Dictionary) -> String:
 	if res.stars == res.of:
 		return "holds (peak %d%% of breaking)" % roundi(res.peak * 100.0)
 	var text := "%d of %d across" % [res.stars, res.of]

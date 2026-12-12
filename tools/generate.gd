@@ -10,15 +10,20 @@ extends SceneTree
 ## itself, each labelling a share of the candidates, and merges what they write.
 ##
 ## Labels come only from the simulation. Each run is repeated with the
-## vehicles 15% lighter and 15% heavier: a result that changes is not clear-cut
-## and is left out of review sets (no near misses that only just hold or fail).
+## vehicles lighter and heavier (3%, 8%, 15%) to find its margin: the largest of
+## those changes that leaves the result the same. Easy runs only use results
+## with a 15% margin; harder runs allow closer calls.
 
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const Gen := preload("res://sim/generator.gd")
 
 const START_DELAY := 1.0
-const HOLDER_PEAK := 0.9      # a holder must stay this far below breaking
+const MARGINS := [0.03, 0.08, 0.15]
+## Per run (1, 2, 3): the margin a result needs, and how close to breaking a
+## bridge that carries everything may come.
+const NEED_MARGIN := [0.15, 0.08, 0.03]
+const HOLDER_PEAK := [0.9, 0.95, 0.98]
 const SET_SIZE := 24
 const MAX_FELL := 2           # designs that fall on their own, per set
 
@@ -89,10 +94,14 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 		var runs := []
 		for convoy: Array in sc.runs:
 			var base := _run(sc, d, convoy, 1.0)
-			var lo := _run(sc, d, convoy, 0.85)
-			var hi := _run(sc, d, convoy, 1.15)
-			base.clear = base.stars == lo.stars and base.stars == hi.stars \
-				and base.fell == lo.fell and base.fell == hi.fell
+			# The margin: widen the change until the result moves.
+			base.margin = 0.0
+			for m: float in MARGINS:
+				var lo := _run(sc, d, convoy, 1.0 - m)
+				var hi := _run(sc, d, convoy, 1.0 + m)
+				if lo.stars != base.stars or hi.stars != base.stars or lo.fell != base.fell or hi.fell != base.fell:
+					break
+				base.margin = m
 			base.of = convoy.size()
 			runs.append(base)
 		out[d.id] = runs
@@ -203,7 +212,7 @@ static func pick_all(designs: Array, previous: Dictionary, review: Dictionary) -
 	return out
 
 
-## The review set for one run. Only clear-cut results; holders must stay well
+## The review set for one run. Only results with the run's margin; holders must stay
 ## below breaking. Split between designs that carry the whole convoy, some of
 ## it, and none of it, alternating families and then material mixes.
 ## Run 1 is easy: designs that look as strong (or as weak) as they are come
@@ -215,10 +224,10 @@ static func pick(designs: Array, r: int, z: Dictionary, keep: Array, review: Dic
 	var scores := {}
 	for d: Dictionary in designs:
 		var res: Dictionary = d.runs[r]
-		if not res.clear or review.get(d.id, "") == "rejected":
+		if res.margin < NEED_MARGIN[r] - 0.001 or review.get(d.id, "") == "rejected":
 			continue
 		var kind := _outcome(res)
-		if kind == "all" and res.peak > HOLDER_PEAK:
+		if kind == "all" and res.peak > HOLDER_PEAK[r]:
 			continue
 		if r > 0 and d.family == "deck only":
 			continue
