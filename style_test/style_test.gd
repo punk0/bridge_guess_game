@@ -5,7 +5,7 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 132.0
-const TAGS := "ABC"
+const TAGS := "ABCD"
 const INK := Color("14262B")
 
 var styles := [
@@ -14,6 +14,13 @@ var styles := [
 		fog_begin = 11.0, fog_end = 26.0,
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+	},
+	{
+		name = "Canyon, dusk", bg = Color("F2A46C"), scene = "canyon", vehicle = "pickup",
+		dusk = true, glow = true, mirror_strength = 0.45,
+		fog_begin = 8.0, fog_end = 24.0,
+		ambient = 0.8, ambient_color = Color("8C8FDC"), sun = 1.6,
+		sun_color = Color("FF9550"), sun_dir = Vector3(0.8, -0.32, 0.45), shadows = true,
 	},
 	{
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
@@ -126,6 +133,14 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 		env.fog_depth_end = style.fog_end
 		env.fog_density = 0.9
 		env.fog_sun_scatter = 0.0
+	if style.get("glow", false):
+		env.glow_enabled = true
+		env.glow_intensity = 0.9
+		env.glow_bloom = 0.08
+		env.glow_hdr_threshold = 1.0
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_white = 2.2
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	vp.add_child(world_env)

@@ -70,6 +70,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_blocks()
 	_build_bridge(design(design_key))
 	_build_vehicle(_style.get("vehicle", "cart"), Vector3(-1.8, DECK_T / 2.0, 0.0))
+	if _style.get("dusk", false):
+		_build_dusk_lights()
 
 
 func _build_bench() -> void:
@@ -253,6 +255,12 @@ func _mat(key: String) -> StandardMaterial3D:
 		m.albedo_color = overrides[key]
 	elif colors.has(key):
 		m.albedo_color = colors[key]
+	elif key.begins_with("glow:"):
+		# A light source: shines in its own colour, brighter than white.
+		m.albedo_color = Color(key.substr(5))
+		m.emission_enabled = true
+		m.emission = m.albedo_color
+		m.emission_energy_multiplier = 3.5
 	else:
 		m.albedo_color = Color(key)   # the key is itself a hex colour
 	m.roughness = 1.0
@@ -1038,3 +1046,33 @@ func _process(_delta: float) -> void:
 	_refl_cam.keep_aspect = cam.keep_aspect
 	_refl_cam.near = cam.near
 	_refl_cam.far = cam.far
+
+
+## Evening extras: street lamps along the road and the pickup's lights on.
+func _build_dusk_lights() -> void:
+	var top := DECK_T / 2.0
+	for lx in [-4.4, -2.9, -1.75, 1.75, 2.9, 4.4]:
+		var foot := Vector3(lx, top, -0.42)
+		_cyl(0.018, 0.95, Transform3D(Basis(), foot + Vector3(0, 0.47, 0)), "2B3238", 6)
+		_box(Vector3(0.03, 0.03, 0.26), Transform3D(Basis(), foot + Vector3(0, 0.95, 0.11)), "2B3238")
+		_box(Vector3(0.07, 0.02, 0.1), Transform3D(Basis(), foot + Vector3(0, 0.93, 0.21)), "glow:FFD27A", false, false)
+		var lamp := OmniLight3D.new()
+		lamp.position = foot + Vector3(0, 0.85, 0.24)
+		lamp.light_color = Color("FFC56B")
+		lamp.light_energy = 0.8
+		lamp.omni_range = 2.2
+		lamp.omni_attenuation = 1.4
+		add_child(lamp)
+	# Pickup: headlights, tail lights and a beam along the road.
+	var car := Vector3(-1.8, top, 0.0)
+	for z in [-0.068, 0.068]:
+		_box(Vector3(0.008, 0.022, 0.032), Transform3D(Basis(), car + Vector3(0.162, 0.105, z)), "glow:FFF1C2", false, false)
+		_box(Vector3(0.008, 0.02, 0.027), Transform3D(Basis(), car + Vector3(-0.162, 0.105, z)), "glow:FF3B2A", false, false)
+	var beam := SpotLight3D.new()
+	var from := car + Vector3(0.17, 0.12, 0)
+	beam.transform = Transform3D(Basis.looking_at(Vector3(1.0, -0.12, 0.0)), from)
+	beam.light_color = Color("FFE9B8")
+	beam.light_energy = 3.0
+	beam.spot_range = 2.6
+	beam.spot_angle = 26.0
+	add_child(beam)
