@@ -271,7 +271,7 @@ reused in another world under a new skin (the rock in the river becomes a broken
 the wasteland), but sparingly: most of each world's scenarios are its own.
 
 **Pools and loads (decided 2026-12-12).** Each scenario is three levels (tiers 1, 2, 3,
-easy to hard), so Green hills has 30. A scenario has a pool of about 40 approved designs,
+easy to hard), so Green hills has 30. A scenario has a pool of about 40 designs,
 and the world has a list of test loads (`world/loads.gd`): three vehicles each, heavier in
 turn, some stopping halfway across for 2 s (a still load in the worst place). Every design
 is tested against every load. Each time a level is played it draws a load its tier allows
@@ -297,8 +297,7 @@ families (trusses above or below, arches, cable stays, suspension, cantilevers, 
 braces, king and queen posts), their settings (depth, bays, height), deliberate flaws, and
 the choice of material for each piece (the same shape can hold in strong pieces and fail
 in light ones, or fail with rope where a strut is needed). The simulation labels them, a
-script keeps the clearly different ones, and the designer approves every design from a
-contact sheet before it ships.
+script builds each scenario's pool from the clearly different ones.
 
 Designs are made once, offline, and shipped as data. Nothing is generated on the device.
 
@@ -311,7 +310,9 @@ Designs are made once, offline, and shipped as data. Nothing is generated on the
    Labels always come from the simulation, never from anyone's opinion.
 3. **A script filters.** Reject designs that are disconnected or borderline (peak stress
    ratio close to 1 for a holder, or a failure that only just happens).
-4. **A person approves** from a contact sheet of the survivors.
+4. **No manual approval (decided 2026-12-12).** The generator's designs proved good enough
+   that the pool is built automatically. The review sheet stays as an optional tool: a
+   rejected design leaves the pool, an approved one is always kept.
 
 The pool is per scenario, not per world, because designs have to fit the gap's anchors.
 
@@ -479,7 +480,7 @@ JavaScript numbers, so a faithful port should match closely.
    - Brook pool: 40 designs, 10 families. Every load can make a round at every tier, with
      at least 2 designs for each star count at tier 1 and 3 at tiers 2 and 3: about
      47 000 different rounds at tier 1, 470 000 at tier 2 and 1.3 million at tier 3.
-     24 approved, 16 waiting for review.
+     24 were approved by hand before manual approval was dropped.
    - `style_test/review.tscn` reviews the pool: each design with its stars under every load.
      `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
      seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that
