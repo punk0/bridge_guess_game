@@ -1,0 +1,150 @@
+## Green hills in the faceted style: the same valley, farm and roadside as
+## the smooth version, but the ground is cut into flat triangles with a
+## slight shade change per face, and every round thing is low-poly.
+extends "res://world/hills_smooth.gd"
+
+
+func build() -> void:
+	m.flat_shapes = true
+	super.build()
+	_clouds()
+	_outcrops()
+
+
+## A few low-poly clouds over the far end of the valley.
+func _clouds() -> void:
+	for c in [[1.0, 1.9, -13.0, 1.0], [2.4, 1.5, -11.0, 0.7], [-0.4, 2.3, -16.0, 1.3], [3.6, 2.0, -15.0, 0.9], [-3.5, 2.6, -17.0, 1.1]]:
+		var p := Vector3(c[0], c[1], c[2])
+		var s: float = c[3]
+		for puff in [[0.0, 0.0, 0.0, 0.42], [0.32, -0.04, 0.05, 0.3], [-0.3, -0.05, -0.03, 0.28], [0.12, 0.13, -0.02, 0.27], [-0.55, -0.1, 0.04, 0.18], [0.58, -0.1, 0.0, 0.17]]:
+			var mesh := SphereMesh.new()
+			mesh.radius = 0.5
+			mesh.height = 1.0
+			mesh.radial_segments = 9
+			mesh.rings = 6
+			var r: float = puff[3] * s * 2.0
+			var at := p + Vector3(puff[0], puff[1], puff[2]) * s
+			var mi := MeshInstance3D.new()
+			mi.mesh = m._flat(mesh, false)
+			mi.material_override = m._flat_mat("F8FAFC")
+			mi.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r, r * 0.8, r)), at)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.add_child(mi)
+
+
+## Faceted ground: a jittered grid of flat triangles, each coloured from
+## its centre with a small random shade change.
+func _terrain() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shade := RandomNumberGenerator.new()
+	shade.seed = 9
+	var xs := []
+	var x := x_start
+	while x < 2.4:
+		xs.append(x)
+		x += 0.17
+	while x <= 9.6:
+		xs.append(x)
+		x += 0.32
+	var zs := []
+	var z := z_start
+	while z <= 5.4:
+		zs.append(z)
+		z += 0.3 if z < -6.0 else 0.22
+	for side in [-1.0, 1.0]:
+		var grid := []
+		for j in zs.size():
+			var row := []
+			for i in xs.size():
+				var xx: float = xs[i]
+				var zz: float = zs[j]
+				# Jitter the inside points, but keep the road and the bridge
+				# ends straight.
+				if i > 0 and i < xs.size() - 1 and j > 0 and j < zs.size() - 1 and absf(zz) > 0.45:
+					var dx: float = (xs[i + 1] - xs[i - 1]) * 0.18
+					var dz: float = (zs[j + 1] - zs[j - 1]) * 0.18
+					xx += shade.randf_range(-dx, dx)
+					zz += shade.randf_range(-dz, dz)
+				row.append(Vector3(side * xx, h(side * xx, zz), zz))
+			grid.append(row)
+		for j in zs.size() - 1:
+			for i in xs.size() - 1:
+				var a: Vector3 = grid[j][i]
+				var b: Vector3 = grid[j][i + 1]
+				var c: Vector3 = grid[j + 1][i + 1]
+				var d: Vector3 = grid[j + 1][i]
+				# Alternate the diagonal so the facets do not all line up.
+				if (i + j) % 2 == 0:
+					_face(st, a, b, c, shade)
+					_face(st, a, c, d, shade)
+				else:
+					_face(st, a, b, d, shade)
+					_face(st, b, c, d, shade)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	m.add_child(mi)
+
+
+func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: RandomNumberGenerator) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length() < 1e-9:
+		return
+	n = n.normalized()
+	if n.y < 0.0:
+		var t := b
+		b = c
+		c = t
+		n = -n
+	var mid := (a + b + c) / 3.0
+	var col := _colour(mid.x, mid.z)
+	var k := 1.0 + shade.randf_range(-0.035, 0.035)
+	col = Color(col.r * k, col.g * k, col.b * k)
+	for v in [a, c, b]:
+		st.set_normal(n)
+		st.set_color(col)
+		st.add_vertex(v)
+
+
+## An angular boulder: a few flat-shaded faces, tilted at random.
+func boulder(p: Vector3, s: float, key := "A6A9A6") -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 5
+	mesh.rings = 3
+	var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
+	m._add(mesh, Transform3D(b.scaled(Vector3(s, s * rng.randf_range(0.55, 0.8), s * rng.randf_range(0.75, 1.0))), p), key, true)
+
+
+## Boulders along the waterline and grey rock outcrops on the hillsides,
+## the kind of shape the faceted look is best at.
+func _outcrops() -> void:
+	for side in [-1.0, 1.0]:
+		var z := -8.0
+		while z < 4.8:
+			if absf(z) > 0.9 and rng.randf() < 0.45:
+				var we := water_edge(side, z)
+				boulder(Vector3(we + side * rng.randf_range(-0.05, 0.08), WATER_Y + 0.02, z), rng.randf_range(0.14, 0.3), ["9EA2A0", "B0B3AE", "8F9390"][rng.randi() % 3])
+			z += rng.randf_range(0.4, 0.9)
+	var placed := 0
+	var tries := 0
+	while placed < 14 and tries < 400:
+		tries += 1
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var xs := side * rng.randf_range(2.6, 8.0)
+		var z := rng.randf_range(-12.0, -1.5)
+		if _blocked(xs, z):
+			continue
+		var p := g(xs, z) - Vector3(0, 0.06, 0)
+		var s := rng.randf_range(0.3, 0.6)
+		boulder(p, s)
+		boulder(p + Vector3(s * 0.45, -0.03, s * 0.2), s * 0.6, "B0B3AE")
+		boulder(p + Vector3(-s * 0.35, -0.04, -s * 0.25), s * 0.5, "8F9390")
+		placed += 1

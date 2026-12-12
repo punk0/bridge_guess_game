@@ -87,6 +87,12 @@ worlds:
 Sets built so far in the style test: Canyon (outdoor, with a river), Green hills, Lab (lab table with equipment), Moon (dry canyon,
 for the Space world) and Toy room.
 
+Open question: faceted or smooth for outdoor scenes. To compare them fairly, the style
+test has the same detailed green hills valley in both (B faceted, C smooth, built from one
+layout in `world/hills_smooth.gd`), and the moon in both (E faceted, F smooth). The
+faceted look is applied to any scene by the model's `flat_shapes` switch, which cuts round
+shapes down to a few flat faces with a shade per face.
+
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per
 world, and our own vehicles and UI.

@@ -16,10 +16,9 @@ var styles := [
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
 	{
-		name = "Green hills", bg = Color("D3E8EE"), scene = "hills", vehicle = "pickup",
-		fog_begin = 11.0, fog_end = 28.0,
-		ambient = 0.55, ambient_color = Color("B4C4F0"), sun = 1.0,
-		sun_color = Color("FFF1D6"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+		name = "Green hills", bg = Color("CFE6F2"), scene = "hills", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0, ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
+		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
 		name = "Green hills, smooth", bg = Color("CFE6F2"), scene = "hills_smooth", vehicle = "pickup",

@@ -5,6 +5,7 @@ extends Node3D
 
 const HillsSmooth := preload("res://world/hills_smooth.gd")
 const MoonSmooth := preload("res://world/moon_smooth.gd")
+const HillsFaceted := preload("res://world/hills_faceted.gd")
 const U := 0.01            # one simulation unit, in 3D units
 const HALF_W := 0.2        # distance from the centre line to each truss
 const BENCH_Y := -0.5      # height of the cutting mat
@@ -54,6 +55,7 @@ static func design(key: String) -> Dictionary:
 func build(design_key: String, style: Dictionary) -> void:
 	_style = style
 	_mats.clear()
+	flat_shapes = false
 	_refl_vp = null
 	for c in get_children():
 		c.queue_free()
@@ -64,7 +66,7 @@ func build(design_key: String, style: Dictionary) -> void:
 		"canyon":
 			_build_canyon_world(faceted_colors)
 		"hills":
-			_build_hills_world(hills_colors)
+			HillsFaceted.new(self).build()
 		"hills_smooth":
 			HillsSmooth.new(self).build()
 		"moon_smooth":
@@ -304,14 +306,76 @@ func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int
 	_add(mesh, xf, key, true)
 
 
+## When true, round shapes are cut down to a few flat faces, each with a
+## slightly different shade: the faceted look, for any scene.
+var flat_shapes := false
+var _flat_cache := {}
+
+
 func _add(mesh: Mesh, xf: Transform3D, key: String, shadow: bool) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _mat(key)
+	if flat_shapes and (mesh is SphereMesh or mesh is CylinderMesh):
+		mi.mesh = _flat(mesh)
+		mi.material_override = _flat_mat(key)
 	mi.transform = xf
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## A copy of a sphere or cylinder with fewer sides, flat faces and a shade
+## per face in its vertex colours. Shared between copies of the same shape.
+func _flat(mesh: PrimitiveMesh, cut := true) -> ArrayMesh:
+	var id := ""
+	if mesh is SphereMesh:
+		var sm: SphereMesh = mesh
+		if cut:
+			sm.radial_segments = clampi(sm.radial_segments, 5, 8)
+			sm.rings = clampi(sm.rings, 3, 4)
+		id = "s%d,%d" % [sm.radial_segments, sm.rings]
+	else:
+		var cm: CylinderMesh = mesh
+		cm.radial_segments = clampi(cm.radial_segments, 4, 10)
+		id = "c%d,%.4f,%.4f,%.4f" % [cm.radial_segments, cm.top_radius, cm.bottom_radius, cm.height]
+	if _flat_cache.has(id):
+		return _flat_cache[id]
+	var arr := mesh.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shade_rng := RandomNumberGenerator.new()
+	shade_rng.seed = hash(id)
+	for t in range(0, idx.size(), 3):
+		var a := verts[idx[t]]
+		var b := verts[idx[t + 1]]
+		var c := verts[idx[t + 2]]
+		var n := (b - a).cross(c - a)
+		if n.length() < 1e-9:
+			continue
+		n = n.normalized()
+		if n.dot(norms[idx[t]] + norms[idx[t + 1]] + norms[idx[t + 2]]) < 0.0:
+			n = -n
+		var k := 1.0 + shade_rng.randf_range(-0.05, 0.05)
+		for v in [a, b, c]:
+			st.set_normal(n)
+			st.set_color(Color(k, k, k))
+			st.add_vertex(v)
+	var out := st.commit()
+	_flat_cache[id] = out
+	return out
+
+
+func _flat_mat(key: String) -> StandardMaterial3D:
+	if _mats.has(key + "#flat"):
+		return _mats[key + "#flat"]
+	var mt: StandardMaterial3D = _mat(key).duplicate()
+	mt.vertex_color_use_as_albedo = true
+	_mats[key + "#flat"] = mt
+	return mt
 
 
 func _ball(size: Vector3, pos: Vector3, key: String) -> void:
@@ -1132,156 +1196,6 @@ func _crater(at: Vector3, r: float, fc: Dictionary) -> void:
 	var pit: Color = fc.pit
 	_lathe(at, [Vector2(r * 1.45, -0.03), Vector2(r * 1.12, r * 0.28), Vector2(r * 0.95, r * 0.26)], 9, rim.lightened(0.12), r * 0.05)
 	_lathe(at, [Vector2(r * 0.95, r * 0.26), Vector2(r * 0.7, -r * 0.06), Vector2(r * 0.35, -r * 0.16), Vector2(0, -r * 0.18)], 9, pit.darkened(0.35), 0.0)
-
-
-var hills_colors := {
-	grass = Color("8CC152"), grass2 = Color("7DB247"), meadow = Color("A6CF5E"),
-	earth = Color("8E6A48"), earth2 = Color("6F523A"), water = Color("4CB2CF"),
-	rock = Color("A3A6A8"), leaf = Color("4E9E3A"), leaf2 = Color("67B347"),
-	pine = Color("2E7A55"), pine2 = Color("276648"), trunk = Color("6B4A33"),
-	flower = Color("F4D35E"), flower2 = Color("F08CB0"), wall = Color("F1ECE0"), roof = Color("C2513A"),
-}
-
-
-## Height of the hills: flat by the river and the road, rolling further away
-## and rising towards the back.
-func _hills_h(x: float, z: float) -> float:
-	var back := smoothstep(-1.8, -9.0, z) * clampf((x - 1.5) / 1.8, 0.15, 1.0)
-	var roll := 0.75 + 0.55 * sin(x * 0.85 + z * 0.45) + 0.35 * sin(z * 0.9 - x * 0.3)
-	return _ground_h(x, z) * 0.7 + back * roll * 1.4
-
-
-## Rolling green hills with a river through the middle: faceted grass, an
-## earth bank along the water, smooth river and road, trees, rocks, a farm.
-func _build_hills_world(fc: Dictionary) -> void:
-	_rng.seed = 17
-	_noise.seed = 4
-	_noise.frequency = 0.3
-	_st = SurfaceTool.new()
-	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx := 14
-	var nz := 44
-	var cell := 0.42
-	var z0 := -12.6
-
-	for side in [-1.0, 1.0]:
-		var grid := []
-		for ix in nx:
-			var row := []
-			for iz in nz:
-				var x := 1.5 + ix * cell
-				var z := z0 + iz * cell
-				if ix > 0:
-					x += _rng.randf_range(-0.13, 0.13)
-					z += _rng.randf_range(-0.13, 0.13)
-				row.append(Vector3(side * x, _hills_h(x, z), z))
-			grid.append(row)
-		for ix in nx - 1:
-			for iz in nz - 1:
-				var a: Vector3 = grid[ix][iz]
-				var b: Vector3 = grid[ix + 1][iz]
-				var c: Vector3 = grid[ix + 1][iz + 1]
-				var d: Vector3 = grid[ix][iz + 1]
-				var col: Color = fc.grass if (ix + iz) % 2 else fc.grass2
-				if _noise.get_noise_2d(a.x * 1.3 + 40.0, a.z * 1.3) > 0.25:
-					col = fc.meadow
-				_tri(a, b, c, col, Vector3.UP)
-				_tri(a, c, d, col, Vector3.UP)
-		var inner := []
-		for iz in nz:
-			inner.append(grid[0][iz])
-		_wall(inner, Vector3(-side, 0, 0), fc.earth, fc.earth2)
-
-	# River and road: smooth flat sheets.
-	var zmid := z0 + (nz - 1) * cell / 2.0
-	_water(Vector3(3.0, 0.02, (nz - 1) * cell), Vector3(0, -0.46, zmid), fc.water)
-	for side in [-1.0, 1.0]:
-		_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "EADFC4", false, false)
-	# Rocks in the river.
-	for t in [[-0.8, -2.4, 0.22], [0.7, -3.9, 0.3], [-0.3, -6.0, 0.35], [0.95, 1.6, 0.18]]:
-		var r: float = t[2]
-		_lathe(Vector3(t[0], -0.5, t[1]), [Vector2(r, 0), Vector2(r * 0.8, r * 0.6), Vector2(0, r * 0.9)], 5, fc.rock, r * 0.2)
-
-	# A farmhouse on the left hill, and a fence along the road.
-	var hx := 3.4
-	var hz := -3.6
-	var hy := _hills_h(hx, hz)
-	_box(Vector3(0.9, 0.55, 0.65), Transform3D(Basis(Vector3.UP, 0.25), Vector3(-hx, hy + 0.27, hz)), "#" + fc.wall.to_html(false))
-	_lathe(Vector3(-hx, hy + 0.55, hz), [Vector2(0.72, 0), Vector2(0, 0.42)], 4, fc.roof, 0.0)
-	_box(Vector3(0.14, 0.24, 0.02), Transform3D(Basis(Vector3.UP, 0.25), Vector3(-hx + 0.08, hy + 0.12, hz + 0.33)), "7A4E2D")
-	for side in [-1.0, 1.0]:
-		var fx := 1.9
-		while fx < 6.5:
-			var fz := -0.38
-			_box(Vector3(0.025, 0.14, 0.025), Transform3D(Basis(), Vector3(side * fx, DECK_T / 2.0 + 0.07, fz)), "F1ECE0")
-			fx += 0.35
-		_box(Vector3(4.6, 0.02, 0.015), Transform3D(Basis(), Vector3(side * 4.2, DECK_T / 2.0 + 0.1, -0.38)), "F1ECE0")
-
-	# Hand-placed props near the bridge ends. [side, x, z, kind, size]
-	for t in [[1.0, 2.2, -1.0, "tree", 1.0], [1.0, 2.9, -1.5, "pine", 1.0], [1.0, 1.85, -1.6, "bush", 1.0],
-			[1.0, 2.2, 0.95, "rock", 0.8], [1.0, 2.8, 1.3, "flowers", 1.0], [-1.0, 2.1, 0.9, "bush", 0.8],
-			[-1.0, 2.7, 1.25, "flowers", 1.0], [-1.0, 1.95, -1.0, "rock", 0.9], [-1.0, 2.5, -1.5, "tree", 1.1]]:
-		var px: float = t[1]
-		var pz: float = t[2]
-		_hills_prop(Vector3(t[0] * px, _hills_h(px, pz) - 0.03, pz), t[3], t[4], fc)
-
-	# Scattered props, clear of the road and the farmhouse.
-	var placed := 0
-	while placed < 150:
-		var x := _rng.randf_range(1.75, 6.2)
-		var z := _rng.randf_range(-11.0, 4.6)
-		if absf(z) < 0.6:
-			continue
-		var side := -1.0 if _rng.randf() < 0.5 else 1.0
-		if side < 0.0 and Vector2(x - hx, z - hz).length() < 0.8:
-			continue
-		var base := Vector3(side * x, _hills_h(x, z) - 0.03, z)
-		var s := _rng.randf_range(0.7, 1.3)
-		var k := _rng.randf()
-		if z > 0.4:
-			s *= 0.6
-			k = maxf(k, 0.45)
-		var kind := "tree" if k < 0.3 else ("pine" if k < 0.45 else ("bush" if k < 0.65 else ("flowers" if k < 0.85 else "rock")))
-		_hills_prop(base, kind, s, fc)
-		placed += 1
-
-	# Far hills.
-	for m in [[-5.0, -13.5, 3.6, 1.6], [0.5, -15.5, 4.8, 2.2], [5.2, -13.8, 3.8, 1.8], [-9.0, -11.0, 3.0, 1.3], [8.6, -11.0, 3.2, 1.4]]:
-		var r: float = m[2]
-		var h: float = m[3]
-		_lathe(Vector3(m[0], 0.8, m[1]), [Vector2(r, 0), Vector2(r * 0.8, h * 0.55), Vector2(r * 0.4, h * 0.92), Vector2(0, h)], 8, fc.grass2, r * 0.08)
-
-	var mi := MeshInstance3D.new()
-	mi.mesh = _st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.0
-	mi.material_override = mat
-	add_child(mi)
-	_st = null
-
-
-func _hills_prop(base: Vector3, kind: String, s: float, fc: Dictionary) -> void:
-	match kind:
-		"tree":
-			_lathe(base, [Vector2(0.045 * s, 0), Vector2(0.035 * s, 0.32 * s)], 5, fc.trunk, 0.0)
-			_blob(base + Vector3(0, 0.22 * s, 0), 0.26 * s, 0.5 * s, 7, fc.leaf, 0.03 * s)
-			_blob(base + Vector3(0.1 * s, 0.42 * s, 0.05 * s), 0.17 * s, 0.32 * s, 6, fc.leaf2, 0.02 * s)
-		"pine":
-			_faceted_pine(base, s, fc)
-		"bush":
-			_blob(base, 0.17 * s, 0.22 * s, 6, fc.leaf2, 0.02 * s)
-			_blob(base + Vector3(0.12 * s, 0, 0.04 * s), 0.12 * s, 0.16 * s, 6, fc.leaf, 0.015 * s)
-		"rock":
-			var r := 0.13 * s
-			_lathe(base, [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.6), Vector2(0, r * 0.9)], 5, fc.rock, r * 0.2)
-		"flowers":
-			for k in 5:
-				var off := Vector3(_rng.randf_range(-0.14, 0.14), 0, _rng.randf_range(-0.1, 0.1)) * s
-				var col: Color = fc.flower if k % 2 == 0 else fc.flower2
-				_lathe(base + off, [Vector2(0.03 * s, 0.03), Vector2(0, 0.08 * s)], 4, col, 0.0)
 
 
 ## The lab: a long wooden lab table with the green cutting mat and two steel
