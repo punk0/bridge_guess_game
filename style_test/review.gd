@@ -1,46 +1,39 @@
 extends Control
-## Review sheet: the designs picked for one level, each drawn on its scenario
-## with what the simulation found on all three runs. Approve or reject each;
-## the choices are saved next to the designs file as <scenario>_review.json.
+## Review sheet for a scenario's pool: every design in it, drawn on the
+## scenario, with its stars under each test load. Approve or reject each; the
+## choices are saved next to the designs file as <scenario>_review.json. After
+## rejecting, run tools/generate.gd <scenario> pool to refill the pool.
 
 const Scenarios := preload("res://world/scenarios.gd")
+const Loads := preload("res://world/loads.gd")
+const Draw := preload("res://world/round_draw.gd")
 const Sets := preload("res://world/material_sets.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 
-const FILE := "res://designs/hills/brook.json"
+const FILE := "res://designs/hills/brook"
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
 const SOFT := Color("5A636B")
 const GOOD := Color("2E7D4F")
+const MID := Color("C98A1B")
 const BAD := Color("B23A2E")
+const FAINT := Color("B9C0C4")
 
 var scroll: ScrollContainer
 var _review := {}
 var _summary: Label
-var _ids: Array = []
-var level := 1
-var _data: Dictionary
-var _sc: Dictionary
-var _by_id := {}
-var _list: VBoxContainer
-var _heading: Label
-var _intro: Label
-var _tabs := []
+var _pool: Dictionary
 
 
 func _ready() -> void:
-	_data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+	_pool = JSON.parse_string(FileAccess.get_file_as_string(FILE + "_pool.json"))
+	var sc: Dictionary = {}
 	for s in Scenarios.HILLS:
-		if s.name == _data.scenario:
-			_sc = s
+		if s.name == _pool.scenario:
+			sc = s
 	if FileAccess.file_exists(_review_path()):
 		_review = JSON.parse_string(FileAccess.get_file_as_string(_review_path()))
-	for d in _data.designs:
-		_by_id[d.id] = d
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("level="):
-			level = int(a.trim_prefix("level="))
 
 	var bg := ColorRect.new()
 	bg.color = BG
@@ -59,45 +52,34 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 12)
 	margin.add_child(list)
 
-	_heading = _label("", 24, INK)
-	list.add_child(_heading)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	list.add_child(tabs)
-	for r in 3:
-		var b := _button("Run %d" % (r + 1))
-		b.custom_minimum_size = Vector2(90, 40)
-		b.pressed.connect(func(): _show(r + 1))
-		tabs.add_child(b)
-		_tabs.append(b)
-	_intro = _label("", 13, SOFT)
-	list.add_child(_intro)
+	list.add_child(_label("Review · %s pool" % _pool.scenario, 24, INK))
+	list.add_child(_label("%d designs. Each play of a level draws a test load and four of them: one that gets 0 stars under it, one 1, one 2 and one 3." % _pool.designs.size(), 13, SOFT))
+	var cov := Draw.coverage(_pool)
+	var lines := []
+	for tier in ["1", "2", "3"]:
+		var c: Dictionary = cov[tier]
+		lines.append("Tier %s: %d of %d loads can make a round, %s different rounds" % [tier, c.usable, c.loads,
+			_big(c.rounds)])
+	list.add_child(_label("\n".join(lines), 13, INK))
+	var legend := []
+	for slot in _pool.loads.size():
+		var li: int = _pool.loads[slot]
+		legend.append("%d · %s  (tier %d+)" % [slot + 1, Loads.text(li), Loads.HILLS[li].tier])
+	list.add_child(_label("Loads, three vehicles each, heavier in turn:\n" + "\n".join(legend), 12, SOFT))
+	list.add_child(_label("Under each design: its stars under each load. Faint: too close to call for any tier.", 12, SOFT))
 	_summary = _label("", 14, INK)
 	list.add_child(_summary)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 12)
-	list.add_child(_list)
-	_show(level)
-
-
-func _show(which: int) -> void:
-	level = which
-	_ids = _data.levels[str(level)]
-	for i in _tabs.size():
-		_tint(_tabs[i], INK if i + 1 == level else Color("D9DED9"), i + 1 == level)
-	_heading.text = "Review · %s, run %d" % [_data.scenario, level]
-	_intro.text = "Convoy: %s. %d candidates labelled; these %d have clear results and vary%s." % [
-		Scenarios.convoy_text(_sc.runs[level - 1]), _data.candidates, _ids.size(),
-		"" if level == 1 else ", with the surprising ones first"]
-	for c in _list.get_children():
-		c.queue_free()
 	var n := 1
-	for id in _ids:
-		_list.add_child(_card(n, _sc, _by_id[id]))
+	for d in _pool.designs:
+		list.add_child(_card(n, sc, d))
 		n += 1
-	if scroll:
-		scroll.scroll_vertical = 0
 	_update_summary()
+	# For screenshots: scroll=<pixels> after --.
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("scroll="):
+			await get_tree().process_frame
+			await get_tree().process_frame
+			scroll.scroll_vertical = int(a.trim_prefix("scroll="))
 
 
 func _card(n: int, sc: Dictionary, d: Dictionary) -> Control:
@@ -119,14 +101,25 @@ func _card(n: int, sc: Dictionary, d: Dictionary) -> Control:
 	card.data = sc
 	card.design = d
 	col.add_child(card)
-	for r in d.runs.size():
-		var res: Dictionary = d.runs[r]
-		var convoy := Scenarios.convoy_text(sc.runs[r])
-		var l := _label("Run %d · %s: %s" % [r + 1, convoy, _outcome(res)], 13 if r + 1 != level else 14,
-			INK if r + 1 == level else SOFT)
-		if r + 1 == level:
-			l.add_theme_color_override("font_color", GOOD if res.stars == res.of else BAD)
-		col.add_child(l)
+	# Stars under each load.
+	var grid := GridContainer.new()
+	grid.columns = 4          # one row per tier's new loads
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 2)
+	for slot in d.labels.size():
+		var lab: Dictionary = d.labels[slot]
+		var stars := int(lab.stars)
+		var text := "%d %s" % [slot + 1, "★".repeat(stars) + "☆".repeat(3 - stars)]
+		var colour := GOOD if stars == 3 else (BAD if stars == 0 else MID)
+		if not Draw.qualifies(lab, 3):
+			colour = FAINT
+		if lab.fell:
+			text = "%d fell" % (slot + 1)
+		var cell := _label(text, 13, colour)
+		cell.autowrap_mode = TextServer.AUTOWRAP_OFF
+		cell.custom_minimum_size = Vector2(68, 0)
+		grid.add_child(cell)
+	col.add_child(grid)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var yes := _button("Approve")
@@ -150,22 +143,12 @@ func _card(n: int, sc: Dictionary, d: Dictionary) -> Control:
 	return panel
 
 
-func _outcome(res: Dictionary) -> String:
-	var text := _result(res)
-	if res.has("margin"):
-		text += " · margin %d%%" % roundi(res.margin * 100.0)
-	return text
-
-
-func _result(res: Dictionary) -> String:
-	if res.stars == res.of:
-		return "holds (peak %d%% of breaking)" % roundi(res.peak * 100.0)
-	var text := "%d of %d across" % [res.stars, res.of]
-	if res.fell:
-		return "falls on its own before any vehicle"
-	if res.why != "":
-		text += "; first break: %s at %.1f s" % [_role_name(res.why.get_slice(" ", 0)), res.first_break]
-	return text
+func _big(x: float) -> String:
+	if x >= 1e6:
+		return "%.1f million" % (x / 1e6)
+	if x >= 1e3:
+		return "%d thousand" % roundi(x / 1e3)
+	return str(int(x))
 
 
 func _materials(d: Dictionary) -> String:
@@ -178,8 +161,6 @@ func _materials(d: Dictionary) -> String:
 
 ## Green hills names for the roles.
 func _role_name(role: String) -> String:
-	if role == "road":
-		return "road"
 	var i := ["light", "strong", "pull", "push"].find(role)
 	for w in Sets.WORLDS:
 		if w.key == "hills" and i >= 0:
@@ -190,13 +171,13 @@ func _role_name(role: String) -> String:
 func _update_summary() -> void:
 	var yes := 0
 	var no := 0
-	for id in _ids:
-		var st: String = _review.get(id, "")
+	for d in _pool.designs:
+		var st: String = _review.get(d.id, "")
 		if st == "approved":
 			yes += 1
 		elif st == "rejected":
 			no += 1
-	_summary.text = "Approved %d · Rejected %d · Not reviewed %d" % [yes, no, _ids.size() - yes - no]
+	_summary.text = "Approved %d · Rejected %d · Not reviewed %d" % [yes, no, _pool.designs.size() - yes - no]
 
 
 func _save() -> void:
@@ -207,7 +188,7 @@ func _save() -> void:
 
 
 func _review_path() -> String:
-	return FILE.get_basename() + "_review.json"
+	return FILE + "_review.json"
 
 
 func _label(text: String, px: int, colour: Color) -> Label:

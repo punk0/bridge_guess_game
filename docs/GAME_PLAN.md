@@ -270,14 +270,26 @@ channel, Under the power line, Crag and meadow, Soft banks, Gorge. A scenario ma
 reused in another world under a new skin (the rock in the river becomes a broken pylon in
 the wasteland), but sparingly: most of each world's scenarios are its own.
 
-**Three runs per scenario (decided 2026-12-12).** Each scenario is played three times,
-with a heavier convoy each run (for example pickup; pickup and van; van and truck), and
-later runs draw designs that are harder to tell apart. Green hills therefore has 30
-levels. Green hills vehicles: car (light, fast), pickup, van, tractor (heavy for its size,
-slow), truck, tanker (long, heavy), bus. **Every level has its own load (decided
-2026-12-12)**: a different mix of vehicles, and a vehicle may stop halfway across for 2 s
-("truck stop" in the data), a still load in the worst place, which rewards different
-designs than a vehicle driving straight over.
+**Pools and loads (decided 2026-12-12).** Each scenario is three levels (tiers 1, 2, 3,
+easy to hard), so Green hills has 30. A scenario has a pool of about 40 approved designs,
+and the world has a list of test loads (`world/loads.gd`): three vehicles each, heavier in
+turn, some stopping halfway across for 2 s (a still load in the worst place). Every design
+is tested against every load. Each time a level is played it draws a load its tier allows
+and four designs from the pool: one that gets 0 stars under that load, one 1, one 2 and
+one 3, so there is always one best answer and near misses still score. The draw
+(`world/round_draw.gd`, shared by the game and the tools):
+- Tier 1 draws from the lighter loads, needs results with a 15% margin and holders below
+  90% of breaking, and favours designs that look as strong (or as weak) as they are,
+  from four different families.
+- Tier 2 adds loads with a vehicle stopping; 8% margin, holders below 95%.
+- Tier 3 draws from every load; 3% margin, holders below 98%; favours designs that look
+  stronger or weaker than they are, and weak links and other variants.
+- A bridge that falls on its own appears in about a third of rounds at most.
+Because every play is a fresh draw, a repeat attempt is a new puzzle, and a design seen
+before may score differently under another load.
+
+Green hills vehicles: car (light, fast), pickup, van, tractor (heavy for its size, slow),
+truck, tanker (long, heavy), bus.
 
 **Designs are generated per scenario**, not drawn by hand and not shared as one pool
 across a world, because they have to fit each gap's anchors. A generator combines
@@ -301,16 +313,7 @@ Designs are made once, offline, and shipped as data. Nothing is generated on the
    ratio close to 1 for a holder, or a failure that only just happens).
 4. **A person approves** from a contact sheet of the survivors.
 
-Target: one pool of about 50 designs per world (about 8 base designs with about 6
-variations each), not 50 per level. A level is the world's pool plus a specific gap and
-convoy, so the same design has different labels on different levels.
-
-**Drawing a round:** pick four designs from the pool so that their results are clearly
-different (no near ties), with the number of 3-star answers set by the level's difficulty.
-Easy levels draw failers with obvious flaws; hard levels draw near misses. At most one
-self-collapsing bridge per round, and not in every round. Do not put two near-identical
-variants in the same round by accident. Shuffle positions. Because each attempt is a
-fresh draw, seeing the answer after a failure gives little away.
+The pool is per scenario, not per world, because designs have to fit the gap's anchors.
 
 **Vehicle models (decided 2026-12-12).** Kenney's kits, all CC0: Car Kit for Green hills
 and Urban (separate wheel models, which suit the simulation's two wheel points, and crash
@@ -466,7 +469,21 @@ JavaScript numbers, so a faithful port should match closely.
    - `style_test/run_view.tscn` plays four designs on a run at once, like a round, with
      pieces reddening as they near breaking. `tools/record_run.sh out.mp4 brook 3
      id,id,id,id` records one to video.
-   - Brook: all 24 of run 1 approved (2026-12-12); runs 2 and 3 waiting for review.
+   - **Pools and loads (2026-12-12).** `tools/generate.gd <scenario>` tests every candidate
+     against every load (the Brook: 719 candidates, 12 loads, 15 minutes on 15 cores),
+     then builds the pool: approved designs first, then one at a time the candidate that
+     fills the most gaps, a gap being a load, star count and tier with fewer than three
+     designs. `tools/generate.gd <scenario> pool` rebuilds the pool from the saved results
+     after a review, in seconds. Output: `designs/hills/<scenario>.json` (every candidate)
+     and `<scenario>_pool.json` (what the game ships).
+   - Brook pool: 40 designs, 10 families. Every load can make a round at every tier, with
+     at least 2 designs for each star count at tier 1 and 3 at tiers 2 and 3: about
+     47 000 different rounds at tier 1, 470 000 at tier 2 and 1.3 million at tier 3.
+     24 approved, 16 waiting for review.
+   - `style_test/review.tscn` reviews the pool: each design with its stars under every load.
+     `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
+     seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that
+     differs from its stored label.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
 7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
    Workbench), explainer pages, export to Android and iOS.**

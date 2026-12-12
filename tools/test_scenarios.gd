@@ -5,6 +5,7 @@ extends SceneTree
 ## Run: godot --headless --path . --script res://tools/test_scenarios.gd
 
 const Scenarios := preload("res://world/scenarios.gd")
+const Loads := preload("res://world/loads.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const F := preload("res://sim/families.gd")
 
@@ -34,7 +35,8 @@ func _init() -> void:
 			if entry[1].is_empty():
 				continue
 			var line := "  %-26s" % entry[0]
-			for run: Array in sc.runs:
+			for li in [0, 5, 10]:
+				var run: Array = Loads.HILLS[li].steps
 				var s = Builder.build(sc, entry[1])
 				s.start(run, false, 1.0)
 				var guard := 0

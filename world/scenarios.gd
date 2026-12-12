@@ -15,9 +15,9 @@ extends RefCounted
 ## "face" (a cliff face below the road), "pier" (the top of a rock in the
 ## river) or "hook" (a rock face above the road).
 ## keep_clear: no piece may enter these rectangles. Earth banks take no pins.
-## runs: three convoys of rising difficulty, each crossing in order. The
-## scenario is played three times, once per run; later runs also draw
-## designs that are harder to tell apart.
+## loads (optional): indices into world/loads.gd HILLS that this scenario may
+## draw; all of them when left out. Each scenario is three levels (tiers 1 to
+## 3); every play draws a load and four designs from the scenario's pool.
 
 const BAY := 50.0
 
@@ -28,7 +28,6 @@ const HILLS := [
 		bays = 4, rise = 0.0, water = 55.0,
 		left = {kind = "rock", bottom = 80.0}, right = {kind = "rock", bottom = 80.0},
 		anchors = [[-50, 0, "bank"], [250, 0, "bank"], [0, 0, "bank"], [200, 0, "bank"], [0, 40, "face"], [200, 40, "face"]],
-		runs = [["pickup"], ["car", "tractor"], ["van", "truck stop"]],
 	},
 	{
 		name = "Mill river",
@@ -36,7 +35,6 @@ const HILLS := [
 		bays = 6, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],
-		runs = [["pickup", "van"], ["tractor stop"], ["truck", "bus"]],
 	},
 	{
 		name = "Wide river",
@@ -44,7 +42,6 @@ const HILLS := [
 		bays = 8, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
-		runs = [["car", "van"], ["van", "tanker"], ["pickup", "truck stop", "bus"]],
 	},
 	{
 		name = "Rock in the river",
@@ -53,7 +50,6 @@ const HILLS := [
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
 		piers = [{x = 200.0, top = 30.0, w = 46.0}],
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 30, "pier"]],
-		runs = [["pickup", "van"], ["tractor", "truck"], ["van stop", "tanker", "bus"]],
 	},
 	{
 		name = "Up the valley",
@@ -61,7 +57,6 @@ const HILLS := [
 		bays = 6, rise = -50.0, water = 110.0,
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
 		anchors = [[-50, 0, "bank"], [350, -50, "bank"], [0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
-		runs = [["pickup"], ["van stop"], ["tractor", "truck"]],
 	},
 	{
 		name = "Barge channel",
@@ -70,7 +65,6 @@ const HILLS := [
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 58, "face"], [350, 58, "face"]],
 		keep_clear = [{rect = Rect2(75, 8, 200, 97), label = "Barges"}],
-		runs = [["car", "pickup"], ["van", "truck"], ["tanker stop", "bus"]],
 	},
 	{
 		name = "Under the power line",
@@ -81,7 +75,6 @@ const HILLS := [
 			[300, 55, "face"], [300, 105, "face"]],
 		keep_clear = [{rect = Rect2(-70, -95, 440, 67), label = "Power line"}],
 		power_line = -60.0,
-		runs = [["pickup", "van"], ["tractor", "tanker"], ["car", "truck stop", "bus"]],
 	},
 	{
 		name = "Crag and meadow",
@@ -90,7 +83,6 @@ const HILLS := [
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "earth", bottom = 140.0},
 		crag = {face = -40.0, top = -150.0},
 		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [-40, -70, "hook"], [-40, -120, "hook"]],
-		runs = [["pickup"], ["car", "tractor stop"], ["van", "tanker"]],
 	},
 	{
 		name = "Soft banks",
@@ -98,7 +90,6 @@ const HILLS := [
 		bays = 6, rise = 0.0, water = 90.0,
 		left = {kind = "earth", bottom = 120.0}, right = {kind = "earth", bottom = 120.0},
 		anchors = [[0, 0, "bank"], [300, 0, "bank"]],
-		runs = [["car"], ["pickup", "van stop"], ["van", "truck"]],
 	},
 	{
 		name = "Gorge",
@@ -107,12 +98,11 @@ const HILLS := [
 		left = {kind = "rock", bottom = 290.0}, right = {kind = "rock", bottom = 290.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [0, 140, "face"], [0, 220, "face"],
 			[350, 60, "face"], [350, 140, "face"], [350, 220, "face"]],
-		runs = [["pickup", "van"], ["van", "tanker"], ["truck stop", "bus", "tanker"]],
 	},
 ]
 
 
-## A convoy entry as players read it: "truck stop" is "Truck (stops halfway)".
+## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".
 static func vehicle_text(entry: String) -> String:
 	var parts := entry.split(" ")
 	var text := parts[0].capitalize()

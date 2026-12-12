@@ -4,6 +4,7 @@ extends Control
 
 const Scenarios := preload("res://world/scenarios.gd")
 const Card := preload("res://style_test/scenario_card.gd")
+const Loads := preload("res://world/loads.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -53,10 +54,7 @@ func _card(i: int, sc: Dictionary) -> Control:
 	var card := Card.new()
 	card.data = sc
 	col.add_child(card)
-	var lines := []
-	for r in sc.runs.size():
-		lines.append("Run %d: %s" % [r + 1, Scenarios.convoy_text(sc.runs[r])])
-	col.add_child(_label("\n".join(lines), 13, INK))
+	col.add_child(_label("Loads: %d of the Green hills test loads" % Loads.for_scenario(sc).size(), 13, INK))
 	return panel
 
 

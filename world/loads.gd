@@ -1,0 +1,39 @@
+extends RefCounted
+## Test loads: three vehicles crossing one after another, heavier each time.
+## Stars are how many get across. A level draws one load at random each time
+## it is played, then four designs that get 0, 1, 2 and 3 stars under it.
+##
+## A step is a vehicle key (sim/bridge_sim.gd VEHICLES), optionally followed by
+## " stop": that vehicle stops halfway across for 2 s.
+## tier: the first level tier (1 easy, 2, 3 hard) that may draw the load.
+## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32.
+
+const Scenarios := preload("res://world/scenarios.gd")
+
+const HILLS := [
+	{steps = ["car", "pickup", "van"], tier = 1},
+	{steps = ["car", "van", "truck"], tier = 1},
+	{steps = ["pickup", "van", "tractor"], tier = 1},
+	{steps = ["car", "tractor", "truck"], tier = 1},
+	{steps = ["pickup", "van stop", "truck"], tier = 2},
+	{steps = ["van", "tractor", "tanker"], tier = 2},
+	{steps = ["car", "truck", "bus"], tier = 2},
+	{steps = ["pickup", "tractor stop", "tanker"], tier = 2},
+	{steps = ["van", "truck", "bus"], tier = 3},
+	{steps = ["car stop", "van stop", "truck stop"], tier = 3},
+	{steps = ["van stop", "truck", "bus"], tier = 3},
+	{steps = ["tractor", "tanker", "bus stop"], tier = 3},
+]
+
+
+## The loads a scenario uses: its own list of indices, or all of them.
+static func for_scenario(sc: Dictionary) -> Array:
+	var out := []
+	for i in HILLS.size():
+		if not sc.has("loads") or i in sc.loads:
+			out.append(i)
+	return out
+
+
+static func text(i: int) -> String:
+	return Scenarios.convoy_text(HILLS[i].steps)
