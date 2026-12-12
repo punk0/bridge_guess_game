@@ -60,9 +60,11 @@ Build the Workbench world first. The others come later.
 The Space world was added to the list on 2026-12-12. Only its name is decided so far:
 its pieces, rule, vehicles and look are open.
 
-**Materials per world (decided 2026-12-12).** At most five materials in a world: this
-is a casual game. The sets differ between worlds, but a material can have a counterpart in
-another world with a different name and look and the same strengths. The five roles:
+**Materials per world (decided 2026-12-12).** Four materials in a world: this is a
+casual game. The sets differ between worlds, but a material can have a counterpart in
+another world with a different name and look and the same strengths. The four roles come
+in two pairs of opposites (light and strong, pull and push), each with a rule a player
+can see and a bridge shape it suits:
 
 | Role | Behaviour | Green hills (real world) |
 |---|---|---|
@@ -70,17 +72,19 @@ another world with a different name and look and the same strengths. The five ro
 | Strong | Strong when pushed and pulled, costly | Steel |
 | Pull only | Holds only when pulled | Steel cable |
 | Push only | Holds only when pushed; teaches arches | Brick |
-| Heavy | Very strong and very heavy | Reinforced concrete |
 
-A world need not use all five roles, and may swap one for a world-specific material.
+A fifth "heavy" role (reinforced concrete: very strong, very heavy) was prototyped and
+dropped: its rule can't be seen at a glance and it overlaps steel and brick. A world may
+swap one role for a material of its own only if it brings a new rule (pontoons that
+float, ice that cracks), not a heavier version of an old one. The concrete builder is
+kept in code.
 
 Green hills looks (prototyped in the style test, `world/real_bridge.gd`): timber is two
 sawn boards side by side with black iron strap plates and a plank deck; steel is painted
 I-beams with bolted gusset plates and a concrete deck; cable is dark steel rope with end
 sockets; brick is courses of brick on mortar with stone springer blocks and brick
-parapets; reinforced concrete is smooth cool-grey cast members with board marks, node
-blocks under the deck and a slab deck with railings. Timber and steel form two trusses,
-one each side of the road; brick and concrete run across the full width (arches, frames).
+parapets. Timber and steel form two trusses, one each side of the road; brick runs across
+the full width (arches, columns).
 
 Within a world, each material has one fixed colour and one fixed shape (thick stick,
 thin string, chunky block). Shape as well as colour, so it reads at small size and for

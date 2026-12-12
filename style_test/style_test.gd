@@ -22,7 +22,6 @@ var styles := [
 	_hills({name = "Green hills: steel", design = "truss"}),
 	_hills({name = "Green hills: steel and cables", design = "string"}),
 	_hills({name = "Green hills: brick", deck = "brick", design = "arch"}),
-	_hills({name = "Green hills: reinforced concrete", deck = "concrete", design = "frame"}),
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
 		fog_begin = 12.0, fog_end = 30.0,
@@ -148,7 +147,12 @@ var _big_label: Label
 var _design_button: Button
 
 
-## The green hills with one of its five bridge materials. `design` fixes
+## Not shown. Reinforced concrete (a cast strut frame) was prototyped as a fifth
+## "heavy" material and dropped on 2026-12-12: worlds have four. The builder
+## still draws it with this style.
+const CONCRETE_HILLS := {name = "Green hills: reinforced concrete", deck = "concrete", design = "frame"}
+
+## The green hills with one of its four bridge materials. `design` fixes
 ## the bridge shape for the strip; the Model button does not change it.
 static func _hills(extra: Dictionary) -> Dictionary:
 	var out := _outdoor({scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")})
