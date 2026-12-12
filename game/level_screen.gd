@@ -18,6 +18,7 @@ const Builder := preload("res://sim/design_builder.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 const Icon := preload("res://game/vehicle_icon.gd")
+const Progress := preload("res://game/progress.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -35,7 +36,6 @@ const RESULT_PAUSE := 0.8
 
 var levels: Array = Levels.hills()
 var level_i := 0
-var best := {}                 # level index -> best stars so far (this session)
 var rng := RandomNumberGenerator.new()
 
 var sc: Dictionary
@@ -66,7 +66,7 @@ var _next: Button
 
 
 func _ready() -> void:
-	var opts := {level = "1", seed = "", pick = ""}
+	var opts := {level = "", seed = "", pick = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
@@ -78,7 +78,8 @@ func _ready() -> void:
 	else:
 		rng.randomize()
 	_build_ui()
-	start_level(clampi(int(opts.level) - 1, 0, levels.size() - 1))
+	var first: int = Progress.level if opts.level == "" else int(opts.level) - 1
+	start_level(clampi(first, 0, levels.size() - 1))
 	if opts.pick != "":
 		pick(int(opts.pick) - 1)
 	if _auto and picked >= 0:
@@ -89,6 +90,7 @@ func _ready() -> void:
 
 func start_level(i: int) -> void:
 	level_i = i
+	Progress.level = i
 	var lv: Dictionary = levels[i]
 	sc = Scenarios.HILLS[lv.scenario]
 	var pool := _pool(sc)
@@ -184,7 +186,9 @@ func _finish() -> void:
 	if first:
 		for k in 4:
 			stars.append(strips[k].sim.survived())
-		best[level_i] = maxi(best.get(level_i, 0), stars[picked])
+		Progress.best[level_i] = maxi(Progress.best.get(level_i, 0), stars[picked])
+		if level_i + 1 < levels.size():
+			Progress.level = level_i + 1
 		_update_total()
 	_set_state("result")
 	if Engine.get_write_movie_path() != "":
@@ -195,8 +199,12 @@ func _set_state(s: String) -> void:
 	state = s
 	_start.visible = s == "choose"
 	_start.disabled = picked < 0
-	for st in strips:
-		st.gauge.visible = s != "choose"
+	# During the test only the pick shows how loaded it is: the others' gauges and
+	# reddening would tell which bridge holds best before the end.
+	for k in 4:
+		var show: bool = s == "result" or (s == "run" and (k == picked or not stars.is_empty()))
+		strips[k].gauge.visible = show
+		strips[k].card.tint = show
 	_again.visible = s == "result"
 	_new.visible = s == "result"
 	_next.visible = s == "result" and level_i + 1 < levels.size()
@@ -266,10 +274,7 @@ static func _vehicle(entry: String) -> String:
 
 
 func _update_total() -> void:
-	var total := 0
-	for v in best.values():
-		total += v
-	_total.text = "★ %d" % total
+	_total.text = "★ %d" % Progress.total()
 
 
 # --- Building ---------------------------------------------------------------
@@ -309,7 +314,7 @@ func _build_ui() -> void:
 	page.add_child(head)
 	var back := _button("‹", false)
 	back.custom_minimum_size = Vector2(40, 40)
-	back.tooltip_text = "Back to the map (not built yet)"
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_intro.tscn"))
 	head.add_child(back)
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -2)

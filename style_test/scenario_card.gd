@@ -16,6 +16,10 @@ var keep_aspect := true
 ## The game's look: no design-tool markings (anchor rings, arrow, bay count),
 ## and before the test the first vehicle waits on the left road.
 var play := false
+## Redden pieces as they near breaking. The level screen turns it off for the
+## bridges the player did not pick until the results: it would give away which
+## bridge holds best.
+var tint := true
 ## Bank shown beyond each road end: SIDE, or in play mode as much as fills
 ## the card's width.
 var _side := SIDE
@@ -199,7 +203,7 @@ func _draw_sim(P: Callable, s: float) -> void:
 			if role != layer:
 				continue
 			var colour: Color = ROAD if role == "road" else ROLE_COLOURS[role]
-			var load := clampf((sim.bstress[i] - 0.4) / 0.6, 0.0, 1.0)
+			var load := clampf((sim.bstress[i] - 0.4) / 0.6, 0.0, 1.0) if tint else 0.0
 			colour = colour.lerp(Color("FF2A1A"), load * 0.85)
 			var w: float = 4.0 if role == "road" else ROLE_WIDTHS[role]
 			draw_line(pts[sim.ba[i]], pts[sim.bb[i]], colour, w, true)

@@ -459,12 +459,18 @@ JavaScript numbers, so a faithful port should match closely.
    with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
-   main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
+   then the main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
    load as three vehicle icons each with a star (decided 2026-12-12: no vehicle names; a
    star fills when the picked bridge carries that vehicle over, and the vehicle crossing
    is highlighted), four strips A to D, and a short footer: "Which bridge lasts longest?"
    and "Start the test". Little explaining: players learn it in one try. The materials
-   are introduced on a world intro screen instead (not built yet). The test does not stop
+   are introduced on the world intro screen instead (`game/world_intro.tscn`, now the main
+   scene): the world's name, a made-up bridge using all four materials (not a level
+   design, so it gives nothing away), each material in a line, one line on how to play,
+   and "Play", which continues at the next level. The back button returns to it.
+   **Give little away (decided 2026-12-12):** during the test only the picked bridge
+   shows its stress gauge and reddens under load; the others' would tell which bridge
+   holds best before the end. Every bridge shows them once the results are in. The test does not stop
    when the pick breaks: seeing which bridge did best is how players learn, so once the
    pick has finished the rest plays three times faster. Each play draws a
    fresh round (`world/round_draw.gd`); the stars come from the live simulation. During
