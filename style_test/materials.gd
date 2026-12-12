@@ -78,7 +78,7 @@ static func _lab(extra: Dictionary) -> Dictionary:
 		bg = Color("E3E8E4"), scene = "lab", vehicle = "cart", bridge = "real",
 		fog_begin = 12.0, fog_end = 30.0,
 		ambient = 0.6, ambient_color = Color("E4ECF4"), sun = 0.85,
-		sun_color = Color("FFF6E6"), sun_dir = Vector3(-0.4, -1.0, -0.5), shadows = true, member = "brass",
+		sun_color = Color("FFF6E6"), sun_dir = Vector3(-0.4, -1.0, -0.5), shadows = true, member = "copper",
 	}
 	out.merge(extra, true)
 	return out

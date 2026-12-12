@@ -16,7 +16,7 @@
 ##   regolith    - blocks printed from moon dust, with print lines
 ## Lab:
 ##   balsa       - pale square balsa sticks, pinned at the joints
-##   brass       - thin brass rods soldered at the joints
+##   copper      - copper pipe with darker soldered fittings at the joints
 ##   thread      - red thread with a knot at each end
 ##   plaster     - white cast plaster blocks
 ## Green hills push only:
@@ -58,10 +58,10 @@ const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
 const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic",
-	"aluminium", "box_steel", "creosote", "wrought", "bamboo", "logs", "balsa", "brass"]
+	"aluminium", "box_steel", "creosote", "wrought", "bamboo", "logs", "balsa", "copper"]
 const PULLS := ["cable", "chain", "tether", "yarn", "stay", "eyebar", "rope", "thread"]
-const BALSA := "E8D3A0"
-const BRASS := "C9A24A"
+const BALSA := "EFE3C4"
+const COPPER := "C0683E"
 const THREAD := "C8321F"
 const PLASTER := ["F0EDE4", "E7E3D9"]
 const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
@@ -188,9 +188,9 @@ func build(d: Dictionary) -> void:
 			"balsa":
 				for z in [-HALF_W, HALF_W]:
 					_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, 0, z)), BALSA)
-			"brass":
+			"copper":
 				for z in [-HALF_W, HALF_W]:
-					m._cyl(0.014, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), BRASS, 8)
+					m._cyl(0.017, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), COPPER, 8)
 			"thread":
 				_cord(a, b, mid, dir, 0.006, THREAD, "9E2418", true)
 			"dry_stone":
@@ -375,12 +375,12 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-HALF_W, HALF_W]:
 				_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, -0.03, z)), BALSA)
 			return "balsa"
-		"brass":
-			# A grey card deck on brass rod chords.
+		"copper":
+			# A grey card deck on copper pipe chords.
 			_box(Vector3(length - 0.006, 0.012, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.006, 0)), "B9BDB8")
 			for z in [-HALF_W, HALF_W]:
-				m._cyl(0.014, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, -0.022, z)), BRASS, 8)
-			return "brass"
+				m._cyl(0.017, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, -0.022, z)), COPPER, 8)
+			return "copper"
 		"plaster":
 			# A cast plaster slab with low plaster kerbs.
 			_plaster(length, mid + rot * Vector3(0, top - 0.03, 0), rot, 0.06)
@@ -866,7 +866,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30",
 			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E",
 			"aluminium": ALUMINIUM, "box_steel": BOX_STEEL, "creosote": "3E3026", "wrought": WROUGHT,
-			"bamboo": BAMBOO, "logs": LOG, "balsa": BALSA, "brass": BRASS}[kind]
+			"bamboo": BAMBOO, "logs": LOG, "balsa": BALSA, "copper": COPPER}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -890,10 +890,10 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 		for zs in [-1.0, 1.0]:
 			m._cyl(0.016, 0.07, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "3A4046", 10)
 		return
-	if kind == "brass":
-		# A blob of solder where the rods meet.
+	if kind == "copper":
+		# A darker soldered fitting where the pipes meet.
 		for zs in [-1.0, 1.0]:
-			m._ball(Vector3(0.05, 0.05, 0.04), c + Vector3(0, 0, zs * HALF_W), "9C8A6A")
+			m._cyl(0.03, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "8A4A2C", 10)
 		return
 	if kind == "box_steel":
 		# Welded: a node block in the girder colour, no plates.

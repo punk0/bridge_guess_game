@@ -50,7 +50,7 @@ world is mostly a parameter table plus a visual style).
 
 | World | Pieces | Vehicles | Look |
 |---|---|---|---|
-| Workbench (lab) | Balsa, brass rod, red thread, plaster | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Lab table, green cutting mat, steel blocks, glassware, a whiteboard |
+| Workbench (lab) | Balsa, copper pipe, red thread, plaster | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Lab table, green cutting mat, steel blocks, glassware, a whiteboard |
 | Toy room | Lolly sticks, plastic beams, yarn, toy blocks | Toy car, wind-up train | Thick bright pieces, warm wooden floor, a rug for the river |
 | Green hills (real world) | Timber, steel, steel cable, stone | Pickup, van, truck, bus | Faceted valley, river, farm, warm sun |
 | Wasteland | Scrap wood, scrap steel, chain, aged concrete | Rusty pickup with bull bar | Bleached canyon, dry riverbed, wrecks, dusty orange and teal light |
@@ -87,12 +87,13 @@ can see and a bridge shape it suits:
 | Role | Behaviour | Lab | Green hills | Urban | Industrial | Mountain jungle | Wasteland | Space | Toy room |
 |---|---|---|---|---|---|---|---|---|---|
 | Light | Cheap and light, weak | Balsa | Timber | Aluminium | Creosoted timber | Bamboo | Scrap wood | Carbon fibre | Lolly sticks |
-| Strong | Strong when pushed and pulled, costly | Brass rod | Steel | Steel box girder | Wrought iron | Hardwood logs | Scrap steel | Alloy | Plastic beams |
+| Strong | Strong when pushed and pulled, costly | Copper pipe | Steel | Steel box girder | Wrought iron | Hardwood logs | Scrap steel | Alloy | Plastic beams |
 | Pull only | Holds only when pulled | Red thread | Steel cable | Stay cable | Eyebar chain | Rope | Chain | Tether | Yarn |
 | Push only | Holds only when pushed; teaches arches | Plaster | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
 
 Lab looks: balsa is pale square sticks with a steel pin through each joint and a balsa
-sheet deck; brass rod is thin rods soldered at the joints, on a grey card deck; red
+sheet deck; copper pipe has darker soldered fittings at the joints and a grey card deck
+(brass rod was tried first and dropped: it looked too much like balsa); red
 thread has a knot at each end; plaster is white cast blocks, which like the real thing are
 strong pushed and brittle pulled. The plaster arch springs from steel blocks on the
 cutting mat.
