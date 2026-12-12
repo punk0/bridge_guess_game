@@ -27,12 +27,21 @@ by a real physics simulation, run live on the device.
   vehicle reaches them. This is intended. Give the bridges about half a second after
   the start before the first vehicle reaches the span, so a self-collapse is clearly
   separate from a vehicle-caused one.
-- **Convoy.** Up to three vehicles cross in order, lightest first. Damage carries over
-  between vehicles (a bridge can lose a piece under the first and fail under the second).
+- **Convoy.** Every level has three vehicles (or groups of vehicles) crossing in order,
+  heavier each time (decided 2026-12-12). Damage carries over between them (a bridge can
+  lose a piece under the first and fail under the second).
 - **Stars = vehicles survived.** 0 stars if the bridge fell at the start or under the
   first vehicle, 1 if it carried the first only, 2 for the first two, 3 for all three.
-  Early levels may use one or two vehicles. Time of failure is only a tiebreaker or
-  display value, never the main score, because it is sensitive to tiny numeric changes.
+  Time of failure is only a tiebreaker or display value, never the main score, because it
+  is sensitive to tiny numeric changes.
+- **The player gets what they see (decided 2026-12-12).** The phone runs the simulation
+  live and the stars come from that run, not from the stored labels. The stored labels
+  are only used to choose a level's four designs (one for each of 0 to 3 stars). They
+  agree because the simulation is deterministic: every design kept has the same stars with
+  vehicles 15% lighter and 15% heavier, far beyond any rounding difference, and a check
+  run on each target device (Android, iOS) must reproduce the stored results exactly
+  before release. If a device ever disagrees, it still shows and scores what it
+  simulated.
 - **All four run at once** after the pick. The vehicle drives off the edge into the gap
   when a bridge is gone; it does not stop.
 - **Replay on demand** for any of the four bridges after the test.
