@@ -92,8 +92,7 @@ can see and a bridge shape it suits:
 | Push only | Holds only when pushed; teaches arches | Plaster | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
 
 Lab looks: balsa is pale square sticks with a steel pin through each joint and a balsa
-sheet deck; copper pipe is about twice as thick as the balsa, so it reads as the
-stronger piece at a glance, with darker soldered fittings at the joints and a grey card deck
+sheet deck; copper pipe is about twice as thick as the balsa, with darker soldered fittings at the joints and a grey card deck
 (brass rod was tried first and dropped: it looked too much like balsa); red
 thread has a knot at each end; plaster is white cast blocks, which like the real thing are
 strong pushed and brittle pulled. The plaster arch springs from steel blocks on the
@@ -101,6 +100,10 @@ cutting mat.
 
 The world data lives in `world/material_sets.gd`, shared by the showcase and the
 Materials strips.
+
+**Strong looks strong.** In every world the strong piece is drawn about twice as deep as
+the light one (`LIGHT_D` 0.036 against `BEAM_H` 0.072 in `world/real_bridge.gd`), so
+players read it as the stronger choice at a glance, before any colour or label.
 
 Stone replaced brick as the green hills' push-only material on 2026-12-12: an old stone
 arch is the classic country bridge, and brick moved to the Industrial world, where brick

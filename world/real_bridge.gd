@@ -49,11 +49,15 @@ extends RefCounted
 
 const HALF_W := 0.2
 const DECK_T := 0.03
-const BEAM_H := 0.05        # I-beam depth, in the truss plane
-const BEAM_W := 0.044       # flange width, across the truss
+# Strong pieces are drawn about twice as deep as light ones, so players read
+# them as stronger at a glance.
+const LIGHT_D := 0.036      # depth of a light member, in the truss plane
+const BEAM_H := 0.072       # depth of a strong member (I-beam), in the truss plane
+const BEAM_W := 0.054       # flange width, across the truss
 const FLANGE_T := 0.011
 const WEB_T := 0.009
 const PLATE_T := 0.006
+const STRONG := ["steel", "box_steel", "wrought", "logs", "scrap_steel", "alloy", "plastic", "copper"]
 const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
@@ -204,7 +208,7 @@ func build(d: Dictionary) -> void:
 					_aluminium(length, mid + Vector3(0, 0, z), rot)
 			"box_steel":
 				for z in [-HALF_W, HALF_W]:
-					_box(Vector3(length, 0.056, 0.048), Transform3D(rot, mid + Vector3(0, 0, z)), BOX_STEEL)
+					_box(Vector3(length, BEAM_H, BEAM_W), Transform3D(rot, mid + Vector3(0, 0, z)), BOX_STEEL)
 			"creosote":
 				for z in [-HALF_W, HALF_W]:
 					_timber(length, mid + Vector3(0, 0, z), rot, "3E3026", "4A3A2E")
@@ -256,7 +260,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-0.08, 0.08]:
 				_box(Vector3(length - 0.004, 0.006, 0.07), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, 0) + Vector3(0, 0, z)), "9C7346", false)
 			for z in [-HALF_W, HALF_W]:
-				_timber(length, mid + Vector3(0, -0.03, z), rot)
+				_timber(length, mid + Vector3(0, -0.024, z), rot)
 			return "timber"
 		"brick":
 			# A road between brick parapet walls with stone coping.
@@ -277,7 +281,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 					_box(Vector3(w - 0.006, DECK_T * 0.55, 2.0 * HALF_W + rng.randf_range(0.0, 0.06)), Transform3D(rot * tw, mid + rot * Vector3(x + w / 2.0, top - DECK_T * 0.28, rng.randf_range(-0.015, 0.015))), WEATHERED[rng.randi() % WEATHERED.size()])
 				x += w
 			for z in [-HALF_W, HALF_W]:
-				_scrap_planks(length, mid + Vector3(0, -0.03, z), rot)
+				_scrap_planks(length, mid + Vector3(0, -0.024, z), rot)
 			return "scrap_wood"
 		"scrap_steel":
 			# A patchwork of steel plates, each a different rust, on scrap chords.
@@ -287,7 +291,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				var pl := length / count + 0.02
 				_box(Vector3(pl, 0.012, 2.0 * HALF_W - 0.03 + rng.randf_range(-0.02, 0.02)), Transform3D(rot, mid + rot * Vector3(x0 + pl / 2.0 - 0.01, top - 0.006 + k * 0.002, rng.randf_range(-0.01, 0.01))), (RUST[rng.randi() % RUST.size()] if rng.randf() < 0.3 else SCRAP_GREY[rng.randi() % SCRAP_GREY.size()]))
 			for z in [-HALF_W, HALF_W]:
-				_scrap_beam(length, mid + Vector3(0, -0.025, z), rot)
+				_scrap_beam(length, mid + Vector3(0, -0.036, z), rot)
 			return "scrap_steel"
 		"old_concrete":
 			# An old cast slab: faded asphalt with patches, chipped kerbs, and
@@ -320,7 +324,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "7C828A", false)
 			for z in [-1.0, 1.0]:
 				_box(Vector3(length - 0.008, 0.02, 0.026), Transform3D(rot, mid + rot * Vector3(0, top + 0.008, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), ALLOY_STRIPE)
-				_alloy(length, mid + Vector3(0, -0.012, z * HALF_W), rot)
+				_alloy(length, mid + Vector3(0, -0.023, z * HALF_W), rot)
 			return "alloy"
 		"regolith":
 			# A printed slab with low printed walls along each side.
@@ -344,7 +348,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				x += 0.05
 				k += 1
 			for z in [-HALF_W, HALF_W]:
-				_lolly(length, mid + Vector3(0, -0.03, z), rot)
+				_lolly(length, mid + Vector3(0, -0.026, z), rot)
 			return "lolly"
 		"plastic":
 			# A pale plastic plate with a row of holes along each edge, on
@@ -355,7 +359,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				for z in [-1.0, 1.0]:
 					m._cyl(0.012, 0.004, Transform3D(rot, mid + rot * Vector3(-length / 2.0 + (k + 0.5) * length / holes, top + 0.001, 0) + Vector3(0, 0, z * (HALF_W - 0.04))), "C9C4B8", 8)
 			for z in [-HALF_W, HALF_W]:
-				_plastic(length, mid + Vector3(0, -0.026, z), rot, "3E8ED0")
+				_plastic(length, mid + Vector3(0, -0.037, z), rot, "3E8ED0")
 			return "plastic"
 		"blocks":
 			# A wooden ruler laid across a row of toy blocks.
@@ -438,7 +442,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "4E5256", false)
 			for z in [-1.0, 1.0]:
 				_box(Vector3(length - 0.01, 0.002, 0.008), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, z * 0.12)), "F2F2EC", false)
-				_box(Vector3(length - 0.008, 0.056, 0.048), Transform3D(rot, mid + Vector3(0, -0.014, z * HALF_W)), BOX_STEEL)
+				_box(Vector3(length - 0.008, BEAM_H, BEAM_W), Transform3D(rot, mid + Vector3(0, -0.022, z * HALF_W)), BOX_STEEL)
 			return "box_steel"
 		"creosote":
 			# A railway: tarred sleepers across, two rails along them.
@@ -449,14 +453,14 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-0.08, 0.08]:
 				_box(Vector3(length, 0.014, 0.012), Transform3D(rot, mid + rot * Vector3(0, top + 0.007, z)), "6E7074")
 			for z in [-HALF_W, HALF_W]:
-				_timber(length, mid + Vector3(0, -0.03, z), rot, "3E3026", "4A3A2E")
+				_timber(length, mid + Vector3(0, -0.024, z), rot, "3E3026", "4A3A2E")
 			return "creosote"
 		"wrought":
 			# Granite setts on iron deck plates, on wrought iron girders.
 			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.04), Transform3D(rot, mid), "6E665C")
 			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "7E766A", false)
 			for z in [-1.0, 1.0]:
-				_wrought(length, mid + Vector3(0, -0.012, z * HALF_W), rot)
+				_wrought(length, mid + Vector3(0, -0.02, z * HALF_W), rot)
 			return "wrought"
 		"bamboo":
 			# Bamboo slats across on bamboo poles.
@@ -478,7 +482,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				x += 0.05
 				k += 1
 			for z in [-HALF_W, HALF_W]:
-				_log(length, mid + Vector3(0, -0.035, z), rot)
+				_log(length, mid + Vector3(0, -0.045, z), rot)
 			return "logs"
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
@@ -499,7 +503,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "6E7276", false)
 			for z in [-1.0, 1.0]:
 				_box(Vector3(length - 0.008, 0.022, 0.03), Transform3D(rot, mid + rot * Vector3(0, top + 0.009, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), "D9D4C8")
-				_ibeam(length, mid + Vector3(0, -0.012, z * HALF_W), rot, BEAM_H * 1.15, paint)
+				_ibeam(length, mid + Vector3(0, -0.02, z * HALF_W), rot, BEAM_H, paint)
 			return "steel"
 
 
@@ -514,8 +518,8 @@ func _ibeam(length: float, mid: Vector3, rot: Basis, h: float, key: String) -> v
 
 ## A timber member: two sawn boards side by side with a thin gap between.
 func _timber(length: float, mid: Vector3, rot: Basis, a := "8F6136", b := "9E6C3D") -> void:
-	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), a)
-	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), b)
+	_box(Vector3(length, LIGHT_D, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), a)
+	_box(Vector3(length, LIGHT_D, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), b)
 
 
 func _cable(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
@@ -536,21 +540,21 @@ func _scrap_beam(length: float, mid: Vector3, rot: Basis) -> void:
 	for k in segs:
 		var x := -length / 2.0 + (k + 0.5) * seg
 		var off := Vector3(0, rng.randf_range(-0.004, 0.004), rng.randf_range(-0.003, 0.003))
-		_box(Vector3(seg, 0.048, 0.042), Transform3D(rot, mid + rot * (Vector3(x, 0, 0) + off)), SCRAP_GREY[rng.randi() % SCRAP_GREY.size()])
+		_box(Vector3(seg, BEAM_H, BEAM_W), Transform3D(rot, mid + rot * (Vector3(x, 0, 0) + off)), SCRAP_GREY[rng.randi() % SCRAP_GREY.size()])
 		if rng.randf() < 0.35:
 			# A rust patch on each face.
 			var px := rng.randf_range(-seg, seg) * 0.3
 			for z in [-1.0, 1.0]:
-				_box(Vector3(seg * rng.randf_range(0.3, 0.55), 0.03, 0.003), Transform3D(rot, mid + rot * (Vector3(x + px, rng.randf_range(-0.008, 0.008), 0) + off) + Vector3(0, 0, z * 0.0225)), RUST[rng.randi() % RUST.size()], false)
+				_box(Vector3(seg * rng.randf_range(0.3, 0.55), 0.042, 0.003), Transform3D(rot, mid + rot * (Vector3(x + px, rng.randf_range(-0.01, 0.01), 0) + off) + Vector3(0, 0, z * (BEAM_W / 2.0 + 0.0015))), RUST[rng.randi() % RUST.size()], false)
 		if k > 0:
-			_box(Vector3(0.008, 0.054, 0.048), Transform3D(rot, mid + rot * Vector3(x - seg / 2.0, 0, 0)), "3A3836")
+			_box(Vector3(0.008, BEAM_H + 0.006, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x - seg / 2.0, 0, 0)), "3A3836")
 
 
 ## A scrap wood member: two weathered planks, each set slightly crooked.
 func _scrap_planks(length: float, mid: Vector3, rot: Basis) -> void:
 	for z in [-0.012, 0.012]:
 		var tw := Basis(Vector3.BACK, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.UP, rng.randf_range(-0.02, 0.02))
-		_box(Vector3(length + rng.randf_range(-0.01, 0.03), 0.046, 0.02), Transform3D(rot * tw, mid + Vector3(0, 0, z) + rot * Vector3(rng.randf_range(-0.01, 0.01), rng.randf_range(-0.004, 0.004), 0)), WEATHERED[rng.randi() % WEATHERED.size()])
+		_box(Vector3(length + rng.randf_range(-0.01, 0.03), LIGHT_D, 0.02), Transform3D(rot * tw, mid + Vector3(0, 0, z) + rot * Vector3(rng.randf_range(-0.01, 0.01), rng.randf_range(-0.004, 0.004), 0)), WEATHERED[rng.randi() % WEATHERED.size()])
 
 
 ## Heavy chain: links alternately flat and on edge, dark and rusty.
@@ -601,9 +605,9 @@ func _carbon(length: float, mid: Vector3, rot: Basis) -> void:
 
 ## An alloy girder: a white box beam with an orange stripe along each face.
 func _alloy(length: float, mid: Vector3, rot: Basis) -> void:
-	_box(Vector3(length, 0.05, 0.044), Transform3D(rot, mid), ALLOY)
+	_box(Vector3(length, BEAM_H, BEAM_W), Transform3D(rot, mid), ALLOY)
 	for z in [-1.0, 1.0]:
-		_box(Vector3(length - 0.03, 0.012, 0.003), Transform3D(rot, mid + Vector3(0, 0, z * 0.0235)), ALLOY_STRIPE, false)
+		_box(Vector3(length - 0.03, 0.016, 0.003), Transform3D(rot, mid + Vector3(0, 0, z * (BEAM_W / 2.0 + 0.0015))), ALLOY_STRIPE, false)
 
 
 ## A tether: a flat orange strap, broad face to the camera, with a grey
@@ -641,7 +645,7 @@ func _lolly(length: float, mid: Vector3, rot: Basis) -> void:
 		_stick(step + 0.06, at, rot, LOLLY[k % LOLLY.size()])
 
 
-func _stick(l: float, at: Vector3, rot: Basis, col: String, w := 0.044, t := 0.012) -> void:
+func _stick(l: float, at: Vector3, rot: Basis, col: String, w := LIGHT_D, t := 0.012) -> void:
 	_box(Vector3(l - w, w, t), Transform3D(rot, at), col)
 	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
 	for e in [-1.0, 1.0]:
@@ -650,13 +654,13 @@ func _stick(l: float, at: Vector3, rot: Basis, col: String, w := 0.044, t := 0.0
 
 ## A plastic construction beam: one bright colour, with a row of holes.
 func _plastic(length: float, mid: Vector3, rot: Basis, col: String) -> void:
-	_box(Vector3(length, 0.05, 0.03), Transform3D(rot, mid), col)
+	_box(Vector3(length, BEAM_H, 0.04), Transform3D(rot, mid), col)
 	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
 	var holes := maxi(1, int(length / 0.08))
 	var dark := Color(col).darkened(0.35).to_html(false)
 	for k in holes:
 		var x := -length / 2.0 + (k + 0.5) * length / holes
-		m._cyl(0.012, 0.032, Transform3D(across, mid + rot * Vector3(x, 0, 0)), dark, 8)
+		m._cyl(0.016, 0.042, Transform3D(across, mid + rot * Vector3(x, 0, 0)), dark, 8)
 
 
 ## Yarn: a soft purple cord with a knot at each end.
@@ -760,9 +764,9 @@ func _bamboo(length: float, mid: Vector3, rot: Basis) -> void:
 ## A hardwood log: thick, dark and round, with a rope lashing near each end.
 func _log(length: float, mid: Vector3, rot: Basis) -> void:
 	var along := rot * Basis(Vector3.BACK, -PI / 2.0)
-	m._cyl(0.026, length, Transform3D(along, mid), LOG, 8)
+	m._cyl(BEAM_H / 2.0, length, Transform3D(along, mid), LOG, 8)
 	for e in [-1.0, 1.0]:
-		m._cyl(0.029, 0.022, Transform3D(along, mid + rot * Vector3(e * (length / 2.0 - 0.07), 0, 0)), LASHING, 8)
+		m._cyl(BEAM_H / 2.0 + 0.004, 0.022, Transform3D(along, mid + rot * Vector3(e * (length / 2.0 - 0.07), 0, 0)), LASHING, 8)
 
 
 ## A cord between two joints: a white stay cable with sockets, or a rope with
@@ -881,7 +885,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 		return    # lolly sticks are just glued where they overlap
 	if kind in ["bamboo", "logs"]:
 		# A rope lashing wrapped round the joint, on both trusses.
-		var r := 0.028 if kind == "bamboo" else 0.036
+		var r := 0.028 if kind == "bamboo" else 0.046
 		for zs in [-1.0, 1.0]:
 			m._cyl(r, 0.06, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), LASHING, 8)
 		return
@@ -898,32 +902,33 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	if kind == "box_steel":
 		# Welded: a node block in the girder colour, no plates.
 		for zs in [-1.0, 1.0]:
-			_box(Vector3(0.075, 0.075, 0.052), Transform3D(Basis(), c + Vector3(0, 0, zs * HALF_W)), Color(BOX_STEEL).darkened(0.08).to_html(false))
+			_box(Vector3(0.094, 0.094, BEAM_W + 0.006), Transform3D(Basis(), c + Vector3(0, 0, zs * HALF_W)), Color(BOX_STEEL).darkened(0.08).to_html(false))
 		return
 	if kind == "plastic":
 		# A round white hub through each joint, on both trusses.
 		for zs in [-1.0, 1.0]:
 			m._cyl(0.038, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "F7F1E3", 12)
 		return
-	var steel := kind in ["steel", "scrap_steel", "alloy", "wrought", "aluminium"]
-	var reach := 0.062 if steel else 0.045
+	var deep := kind in STRONG
+	var reach := 0.08 if deep else 0.048
 	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
 		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C", "carbon": CARBON_LUG, "alloy": "B8BEC6",
 		"aluminium": "B4BAC1", "wrought": "24473A", "creosote": "2A2826"}[kind]
 	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:
-		var side := Vector2(-u.y, u.x) * (BEAM_H * 0.5 + 0.006)
+		var side := Vector2(-u.y, u.x) * ((BEAM_H if deep else LIGHT_D) * 0.5 + 0.006)
 		var r := reach * (rng.randf_range(0.75, 1.2) if rough else 1.0)
 		pts.append(u * r + side)
 		pts.append(u * r - side)
 	# Plates are cut straight along the deck: a flat bottom edge on deck
 	# joints, a flat top edge on top joints.
-	var flat := -0.045 if on_deck else 0.032
+	var half := (BEAM_H if deep else LIGHT_D) / 2.0
+	var flat := -(half + 0.02) if on_deck else half + 0.007
 	pts.append(Vector2(-0.04, flat))
 	pts.append(Vector2(0.04, flat))
 	var hull := Geometry2D.convex_hull(pts)
-	var thick := 0.036 if kind in ["carbon", "aluminium"] else (BEAM_W if kind in ["steel", "wrought"] else 0.044)
+	var thick := 0.036 if kind in ["carbon", "aluminium"] else (BEAM_W if deep else 0.044)
 	for zs in [-1.0, 1.0]:
 		var face := thick / 2.0 + PLATE_T / 2.0
 		for f in [-1.0, 1.0]:
