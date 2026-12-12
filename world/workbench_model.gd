@@ -64,6 +64,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_meadow()
 		"faceted":
 			_build_tile(faceted_colors, "canyon")
+		"canyon":
+			_build_canyon_world(faceted_colors)
 		"moon":
 			_build_tile(moon_colors, "moon")
 			_build_stars()
@@ -660,3 +662,110 @@ func _build_toyroom() -> void:
 	_cyl(0.03, 0.08, Transform3D(flat, Vector3(0.75, ring_y + 0.04, -1.05)), "F2B92E", 10)
 	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, BENCH_Y + 0.1, -0.95)), "58B368")
 	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, -0.3), Vector3(1.35, BENCH_Y + 0.1, 0.95)), "9B5DE5")
+
+
+## A full faceted landscape that runs past every edge of the view: two wide
+## banks, a river through the whole depth, scattered props and far mountains.
+func _build_canyon_world(fc: Dictionary) -> void:
+	_rng.seed = 11
+	_noise.seed = 3
+	_noise.frequency = 0.35
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 13
+	var nz := 44
+	var cell := 0.42
+	var z0 := -12.6
+
+	for side in [-1.0, 1.0]:
+		var grid := []
+		for ix in nx:
+			var row := []
+			for iz in nz:
+				var x := 1.5 + ix * cell
+				var z := z0 + iz * cell
+				if ix > 0:
+					x += _rng.randf_range(-0.13, 0.13)
+					z += _rng.randf_range(-0.13, 0.13)
+				# Land rises in steps towards the back.
+				var rise := smoothstep(-2.5, -8.5, z) * 1.3 * clampf((x - 1.5) / 1.5, 0.2, 1.0)
+				row.append(Vector3(side * x, _ground_h(x, z) + rise, z))
+			grid.append(row)
+		for ix in nx - 1:
+			for iz in nz - 1:
+				var a: Vector3 = grid[ix][iz]
+				var b: Vector3 = grid[ix + 1][iz]
+				var c: Vector3 = grid[ix + 1][iz + 1]
+				var d: Vector3 = grid[ix][iz + 1]
+				var mid := (a + c) / 2.0
+				var col: Color = fc.path if absf(mid.z) < 0.25 else (fc.ground if (ix + iz) % 2 else fc.ground2)
+				_tri(a, b, c, col, Vector3.UP)
+				_tri(a, c, d, col, Vector3.UP)
+		var inner := []
+		for iz in nz:
+			inner.append(grid[0][iz])
+		_wall(inner, Vector3(-side, 0, 0), fc.cliff, fc.cliff)
+
+	# River.
+	var wgrid := []
+	for ix in 7:
+		var row := []
+		for iz in nz:
+			row.append(Vector3(-1.5 + ix * 0.5, -0.45 + _rng.randf_range(-0.03, 0.03), z0 + iz * cell))
+		wgrid.append(row)
+	for ix in 6:
+		for iz in nz - 1:
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz], wgrid[ix + 1][iz + 1], fc.water, Vector3.UP, 0.09)
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz + 1], wgrid[ix][iz + 1], fc.water, Vector3.UP, 0.09)
+	# Rocks standing in the river, away from the bridge.
+	for t in [[-0.7, -2.2, 0.3], [0.6, -3.6, 0.4], [-0.2, -5.5, 0.5], [0.9, 1.5, 0.25], [-1.0, -1.3, 0.2]]:
+		var r: float = t[2]
+		_lathe(Vector3(t[0], -0.5, t[1]), [Vector2(r, 0), Vector2(r * 0.8, r * 0.7), Vector2(0, r * 1.1)], 5, fc.cliff, r * 0.2)
+
+	# Props scattered over both banks, clear of the road.
+	var placed := 0
+	while placed < 130:
+		var x := _rng.randf_range(1.7, 5.6)
+		var z := _rng.randf_range(-10.5, 4.6)
+		if absf(z) < 0.55:
+			continue
+		var side := -1.0 if _rng.randf() < 0.5 else 1.0
+		var rise := smoothstep(-2.5, -8.5, z) * 1.3 * clampf((x - 1.5) / 1.5, 0.2, 1.0)
+		var base := Vector3(side * x, _ground_h(x, z) + rise - 0.04, z)
+		var s := _rng.randf_range(0.6, 1.2)
+		var kind := _rng.randf()
+		if z > 0.4:
+			s *= 0.5
+			kind = maxf(kind, 0.4)
+		if kind < 0.35:
+			_faceted_pine(base, s)
+		elif kind < 0.55:
+			for k in 3:
+				var r := 0.07 * s * _rng.randf_range(0.6, 1.1)
+				var h := 0.5 * s * _rng.randf_range(0.5, 1.1)
+				var off := Vector3(_rng.randf_range(-0.1, 0.1), 0, _rng.randf_range(-0.1, 0.1)) * s
+				_lathe(base + off, [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
+		elif kind < 0.85:
+			var r := 0.15 * s
+			_lathe(base, [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
+		else:
+			var r := 0.11 * s
+			_lathe(base, [Vector2(r, 0), Vector2(r * 0.6, 0.35 * s), Vector2(0, 0.65 * s)], 4, fc.shard, 0.02)
+		placed += 1
+
+	# Far mountains, seen in the taller view.
+	for m in [[-4.8, -13.0, 3.2, 3.6], [0.0, -15.0, 4.4, 4.6], [4.6, -13.4, 3.4, 3.8], [-8.4, -10.5, 2.8, 2.8], [8.0, -10.2, 3.0, 3.0]]:
+		var r: float = m[2]
+		var h: float = m[3]
+		_lathe(Vector3(m[0], 0.6, m[1]), [Vector2(r, 0), Vector2(r * 0.6, h * 0.5), Vector2(r * 0.22, h * 0.88), Vector2(0, h)], 7, fc.cliff, r * 0.14)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null

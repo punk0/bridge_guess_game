@@ -23,7 +23,8 @@ var styles := [
 		ambient = 0.6, sun = 0.75, shadows = true, toon = true, outline = true,
 	},
 	{
-		name = "Diorama", bg = Color("F2E8D3"), scene = "faceted", vehicle = "pickup",
+		name = "Canyon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
+		fog_begin = 11.0, fog_end = 26.0,
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
