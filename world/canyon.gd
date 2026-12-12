@@ -35,6 +35,7 @@ func build() -> void:
 	m._water(Vector3(4.8, 0.02, 27.4), Vector3(0, WATER_Y - 0.01, -8.4), RIVER)
 	_road()
 	_abutments()
+	_bridge_ends()
 	_roadside()
 	_diner()
 	_water_tower(Vector3(-3.4, 0, -3.95))

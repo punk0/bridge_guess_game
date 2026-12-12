@@ -86,6 +86,15 @@ sockets; brick is courses of brick on mortar with stone springer blocks and bric
 parapets. Timber and steel form two trusses, one each side of the road; brick runs across
 the full width (arches, columns).
 
+Bridge detail matches the world (2026-12-12): no detail smaller than about two pixels in
+a strip (no bolts or thin bracing rods); bridge faces are cut into small triangles with a
+slightly different shade each, like the faceted ground; joint plates are angular and close
+in colour to the members, so they never read as round pins. Detail steps down from the
+bridge: the abutments and approaches match the bridge (concrete seat with steel bearings
+under steel, dressed stone with a timber sill under timber, full-height stone under a brick
+arch; stone or concrete posts at the bridge corners; W-beam guard rails with flared ends),
+and the scenery further away stays simpler.
+
 Within a world, each material has one fixed colour and one fixed shape (thick stick,
 thin string, chunky block). Shape as well as colour, so it reads at small size and for
 colour-blind players. A blueprint (white line on blue) look is reserved for non-gameplay

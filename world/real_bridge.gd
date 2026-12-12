@@ -84,7 +84,6 @@ func build(d: Dictionary) -> void:
 		if links[i].is_empty():
 			continue
 		_joint(m._p(n[i], 0.0), links[i], is_deck_joint.has(i))
-	_top_bracing(n, links, is_deck_joint)
 
 
 # ---------------------------------------------------------------- decks
@@ -101,40 +100,40 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for k in count:
 				var x := -length / 2.0 + (k + 0.5) * length / count
 				var shade: String = ["B98A55", "AD7E4B", "C29560"][(k * 7 + int(mid.x * 31.0)) % 3]
-				m._box(Vector3(length / count - 0.006, DECK_T * 0.6, 2.0 * HALF_W + 0.03), Transform3D(rot, mid + rot * Vector3(x, top - DECK_T * 0.3, 0)), shade)
+				_box(Vector3(length / count - 0.006, DECK_T * 0.6, 2.0 * HALF_W + 0.03), Transform3D(rot, mid + rot * Vector3(x, top - DECK_T * 0.3, 0)), shade)
 			for z in [-0.08, 0.08]:
-				m._box(Vector3(length - 0.004, 0.006, 0.07), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, 0) + Vector3(0, 0, z)), "9C7346", false)
+				_box(Vector3(length - 0.004, 0.006, 0.07), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, 0) + Vector3(0, 0, z)), "9C7346", false)
 			for z in [-HALF_W, HALF_W]:
 				_timber(length, mid + Vector3(0, -0.03, z), rot)
 			return "timber"
 		"brick":
 			# A road between brick parapet walls with stone coping.
 			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2)
-			m._box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E7276", false)
+			_box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E7276", false)
 			for z in [-1.0, 1.0]:
 				var wall := mid + rot * Vector3(0, top + 0.035, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.02))
 				_brick(length, wall, rot, 0.07, 0.04, 3)
-				m._box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), "D2C29E")
+				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), "D2C29E")
 			return ""
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
-			m._box(Vector3(length, 0.055, WIDE), Transform3D(rot, mid + rot * Vector3(0, top - 0.0275, 0)), CONCRETE)
-			m._box(Vector3(length, 0.004, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E7276", false)
+			_box(Vector3(length, 0.055, WIDE), Transform3D(rot, mid + rot * Vector3(0, top - 0.0275, 0)), CONCRETE)
+			_box(Vector3(length, 0.004, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E7276", false)
 			for z in [-1.0, 1.0]:
 				var edge := Vector3(0, 0, z * (WIDE / 2.0 - 0.025))
-				m._box(Vector3(length, 0.025, 0.05), Transform3D(rot, mid + rot * Vector3(0, top + 0.0125, 0) + edge), "CDD0CE")
-				m._box(Vector3(length, 0.01, 0.01), Transform3D(rot, mid + rot * Vector3(0, top + 0.1, 0) + edge), "8A9096")
+				_box(Vector3(length, 0.025, 0.05), Transform3D(rot, mid + rot * Vector3(0, top + 0.0125, 0) + edge), "CDD0CE")
+				_box(Vector3(length, 0.01, 0.01), Transform3D(rot, mid + rot * Vector3(0, top + 0.1, 0) + edge), "8A9096")
 				var posts := int(length / 0.1)
 				for k in posts:
 					var x := -length / 2.0 + (k + 0.5) * length / posts
-					m._box(Vector3(0.01, 0.075, 0.01), Transform3D(rot, mid + rot * Vector3(x, top + 0.06, 0) + edge), "8A9096")
+					_box(Vector3(0.01, 0.075, 0.01), Transform3D(rot, mid + rot * Vector3(x, top + 0.06, 0) + edge), "8A9096")
 			return ""
 		_:
 			# Concrete slab with kerbs, on two steel chords.
-			m._box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.05), Transform3D(rot, mid), "BDB8AD")
-			m._box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "6E7276", false)
+			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.05), Transform3D(rot, mid), "BDB8AD")
+			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "6E7276", false)
 			for z in [-1.0, 1.0]:
-				m._box(Vector3(length - 0.008, 0.022, 0.03), Transform3D(rot, mid + rot * Vector3(0, top + 0.009, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), "D9D4C8")
+				_box(Vector3(length - 0.008, 0.022, 0.03), Transform3D(rot, mid + rot * Vector3(0, top + 0.009, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), "D9D4C8")
 				_ibeam(length, mid + Vector3(0, -0.012, z * HALF_W), rot, BEAM_H * 1.15, paint)
 			return "steel"
 
@@ -144,14 +143,14 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 ## An I-beam along local x: two flanges and a web, the web in the truss plane.
 func _ibeam(length: float, mid: Vector3, rot: Basis, h: float, key: String) -> void:
 	for y in [-1.0, 1.0]:
-		m._box(Vector3(length, FLANGE_T, BEAM_W), Transform3D(rot, mid + rot * Vector3(0, y * (h - FLANGE_T) / 2.0, 0)), key)
-	m._box(Vector3(length, h - 2.0 * FLANGE_T, WEB_T), Transform3D(rot, mid), Color(key).darkened(0.12).to_html(false))
+		_box(Vector3(length, FLANGE_T, BEAM_W), Transform3D(rot, mid + rot * Vector3(0, y * (h - FLANGE_T) / 2.0, 0)), key)
+	_box(Vector3(length, h - 2.0 * FLANGE_T, WEB_T), Transform3D(rot, mid), Color(key).darkened(0.12).to_html(false))
 
 
 ## A timber member: two sawn boards side by side with a thin gap between.
 func _timber(length: float, mid: Vector3, rot: Basis) -> void:
-	m._box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), "8F6136")
-	m._box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), "9E6C3D")
+	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), "8F6136")
+	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), "9E6C3D")
 
 
 func _cable(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
@@ -167,16 +166,16 @@ func _cable(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
 ## A cast concrete member across the full width, with faint board marks
 ## left by the formwork along its face.
 func _concrete(length: float, mid: Vector3, rot: Basis) -> void:
-	m._box(Vector3(length, CONCRETE_T, WIDE), Transform3D(rot, mid), CONCRETE)
+	_box(Vector3(length, CONCRETE_T, WIDE), Transform3D(rot, mid), CONCRETE)
 	for z in [-1.0, 1.0]:
 		for y in [-0.019, 0.0, 0.019]:
-			m._box(Vector3(length - 0.01, 0.003, 0.004), Transform3D(rot, mid + rot * Vector3(0, y, 0) + Vector3(0, 0, z * WIDE / 2.0)), CONCRETE_DARK, false)
+			_box(Vector3(length - 0.01, 0.003, 0.004), Transform3D(rot, mid + rot * Vector3(0, y, 0) + Vector3(0, 0, z * WIDE / 2.0)), CONCRETE_DARK, false)
 
 
 ## A brick member across the full width: a mortar core with two courses of
 ## bricks on it, the second set half a brick along.
 func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE, courses := 2) -> void:
-	m._box(Vector3(length, thick - 0.004, wide - 0.004), Transform3D(rot, mid), "CDBFA8")
+	_box(Vector3(length, thick - 0.004, wide - 0.004), Transform3D(rot, mid), "CDBFA8")
 	var shades := ["A9503A", "B45E44", "9C4834", "AE563D"]
 	var brick := 0.06
 	var gap := 0.007
@@ -191,7 +190,7 @@ func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := W
 			if x1 - x0 > 0.01:
 				var c := (x0 + x1) / 2.0
 				var shade: String = shades[(k * 3 + course + int(absf(mid.x) * 50.0)) % shades.size()]
-				m._box(Vector3(x1 - x0, course_t, wide), Transform3D(rot, mid + rot * Vector3(c, y, 0)), shade)
+				_box(Vector3(x1 - x0, course_t, wide), Transform3D(rot, mid + rot * Vector3(c, y, 0)), shade)
 			x += brick + gap
 			k += 1
 
@@ -205,9 +204,9 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	# Brick and concrete joints sit under the deck where they meet it.
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
-		m._box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
 	if kinds.has("brick"):
-		m._box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D2C29E")
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D2C29E")
 	for kind in TRUSS:
 		if not kinds.has(kind):
 			continue
@@ -220,66 +219,87 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		# along the top.
 		var key := paint if kind == "steel" else "8F6136"
 		if on_deck:
-			m._box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
+			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
-			m._box(Vector3(0.028, 0.034, 2.0 * HALF_W), Transform3D(Basis(), c), key)
+			_box(Vector3(0.028, 0.034, 2.0 * HALF_W), Transform3D(Basis(), c), key)
 		break
 
 
-## Plates on both faces of each truss: bolted gussets on steel, smaller
-## black strap plates on timber.
+## Plates on both faces of each truss: gussets on steel, smaller black
+## strap plates on timber. No bolts: they are too small to see in a strip.
 func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	var steel := kind == "steel"
-	var reach := 0.075 if steel else 0.06
-	var colour := Color(paint).lightened(0.06).to_html(false) if steel else "34322F"
-	var bolt := Color(paint).darkened(0.35).to_html(false) if steel else "8C8A84"
+	var reach := 0.062 if steel else 0.045
+	var colour := Color(paint).darkened(0.1).to_html(false) if steel else "574A40"
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:
 		var side := Vector2(-u.y, u.x) * (BEAM_H * 0.5 + 0.006)
 		pts.append(u * reach + side)
 		pts.append(u * reach - side)
-	for q in [Vector2(0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.03, -0.03), Vector2(-0.03, 0.03)]:
-		pts.append(q)
-	if on_deck and steel:
-		pts.append(Vector2(-0.05, -0.05))
-		pts.append(Vector2(0.05, -0.05))
+	# Plates are cut straight along the deck: a flat bottom edge on deck
+	# joints, a flat top edge on top joints.
+	var flat := -0.045 if on_deck else 0.032
+	pts.append(Vector2(-0.04, flat))
+	pts.append(Vector2(0.04, flat))
 	var hull := Geometry2D.convex_hull(pts)
 	var thick := BEAM_W if steel else 0.044
-	var across := Basis(Vector3.RIGHT, PI / 2.0)
 	for zs in [-1.0, 1.0]:
 		var face := thick / 2.0 + PLATE_T / 2.0
 		for f in [-1.0, 1.0]:
 			_plate(hull, c + Vector3(0, 0, zs * HALF_W + f * face), colour)
-		var outer: float = zs * (HALF_W + thick / 2.0 + PLATE_T + 0.002)
-		for u: Vector2 in dirs:
-			for k in ([0.032, 0.058] if steel else [0.04]):
-				var q: Vector2 = u * k
-				m._cyl(0.0065, 0.006, Transform3D(across, c + Vector3(q.x, q.y, outer)), bolt, 6)
 
 
-## Crossed rods between the top joints of the two trusses.
-func _top_bracing(n: Array, links: Dictionary, is_deck_joint: Dictionary) -> void:
-	var tops := []
-	for i in n.size():
-		if is_deck_joint.has(i):
-			continue
-		for l in links[i]:
-			if l[1] in TRUSS:
-				tops.append(m._p(n[i], 0.0))
-				break
-	tops.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.x < q.x)
-	var key := paint if member == "steel" else "34322F"
-	for k in tops.size() - 1:
-		var a: Vector3 = tops[k]
-		var b: Vector3 = tops[k + 1]
-		if a.distance_to(b) > 0.8:
-			continue
-		for zz in [[-1.0, 1.0], [1.0, -1.0]]:
-			var p0 := a + Vector3(0, 0.012, zz[0] * HALF_W)
-			var p1 := b + Vector3(0, 0.012, zz[1] * HALF_W)
-			var dirv := (p1 - p0).normalized()
-			var bx := dirv.cross(Vector3.UP).normalized()
-			m._cyl(0.006, p0.distance_to(p1), Transform3D(Basis(bx, dirv, bx.cross(dirv)), (p0 + p1) / 2.0), key, 6)
+# ---------------------------------------------------------------- facets
+
+## A box whose faces are cut into small triangles, each a slightly different
+## shade, so the bridge has the same faceted surface as the ground and rocks.
+## With `facet` false it is a plain box (road surfaces, which stay smooth).
+static var _facet_cache := {}
+
+
+func _box(size: Vector3, xf: Transform3D, key: String, facet := true) -> void:
+	if not facet:
+		m._box(size, xf, key)
+		return
+	var variant := absi(hash(Vector3i(xf.origin * 1000.0))) % 3
+	var id := "%.4f,%.4f,%.4f#%d" % [size.x, size.y, size.z, variant]
+	if not _facet_cache.has(id):
+		_facet_cache[id] = _facet_box(size, variant)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _facet_cache[id]
+	mi.material_override = m._flat_mat(key)
+	mi.transform = xf
+	m.add_child(mi)
+
+
+func _facet_box(size: Vector3, variant: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(size) + variant
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := size / 2.0
+	for axis in 3:
+		for sgn in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axis] = sgn
+			var ua := (axis + 1) % 3
+			var va := (axis + 2) % 3
+			var nu := clampi(roundi(size[ua] / 0.09), 1, 12)
+			var nv := clampi(roundi(size[va] / 0.09), 1, 12)
+			for i in nu:
+				for j in nv:
+					var q := []
+					for c in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
+						var p := Vector3.ZERO
+						p[axis] = sgn * h[axis]
+						p[ua] = -h[ua] + size[ua] * c.x / nu
+						p[va] = -h[va] + size[va] * c.y / nv
+						q.append(p)
+					var tris := [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] if (i + j) % 2 == 0 else [[q[0], q[1], q[3]], [q[1], q[2], q[3]]]
+					for t in tris:
+						var k := 1.0 + rng.randf_range(-0.045, 0.045)
+						_tri(st, t, n, Color(k, k, k))
+	return st.commit()
 
 
 ## A flat plate in the truss plane, from a convex outline around `c`.
@@ -290,7 +310,7 @@ func _plate(hull: PackedVector2Array, c: Vector3, key: String) -> void:
 	var hz := PLATE_T / 2.0
 	for i in range(1, k - 1):
 		for zz in [hz, -hz]:
-			_tri(st, [Vector3(hull[0].x, hull[0].y, zz), Vector3(hull[i].x, hull[i].y, zz), Vector3(hull[i + 1].x, hull[i + 1].y, zz)], Vector3(0, 0, signf(zz)))
+			_tri(st, [Vector3(hull[0].x, hull[0].y, zz), Vector3(hull[i].x, hull[i].y, zz), Vector3(hull[i + 1].x, hull[i + 1].y, zz)], Vector3(0, 0, signf(zz)), Color.WHITE * (0.96 + 0.08 * ((i * 5) % 3) / 2.0))
 	for i in k:
 		var a := hull[i]
 		var e := hull[i + 1]
@@ -300,10 +320,14 @@ func _plate(hull: PackedVector2Array, c: Vector3, key: String) -> void:
 		var nv := Vector3(nn.x, nn.y, 0)
 		_tri(st, [Vector3(a.x, a.y, -hz), Vector3(e.x, e.y, -hz), Vector3(e.x, e.y, hz)], nv)
 		_tri(st, [Vector3(a.x, a.y, -hz), Vector3(e.x, e.y, hz), Vector3(a.x, a.y, hz)], nv)
-	m._add(st.commit(), Transform3D(Basis(), c), key, true)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m._flat_mat(key)
+	mi.position = c
+	m.add_child(mi)
 
 
-func _tri(st: SurfaceTool, tri: Array, n: Vector3) -> void:
+func _tri(st: SurfaceTool, tri: Array, n: Vector3, col := Color.WHITE) -> void:
 	var a: Vector3 = tri[0]
 	var b: Vector3 = tri[1]
 	var c: Vector3 = tri[2]
@@ -312,4 +336,5 @@ func _tri(st: SurfaceTool, tri: Array, n: Vector3) -> void:
 		c = tri[1]
 	for v in [a, b, c]:
 		st.set_normal(n)
+		st.set_color(Color(col.r, col.g, col.b))
 		st.add_vertex(v)

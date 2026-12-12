@@ -36,6 +36,7 @@ func build() -> void:
 	m._water(Vector3(4.8, 0.02, 27.4), Vector3(0, WATER_Y - 0.01, -8.4), Color("4FAFCB"))
 	_road()
 	_abutments()
+	_bridge_ends()
 	_roadside()
 	_farm()
 	_sheep_field()
@@ -239,13 +240,25 @@ func _road() -> void:
 
 func _roadside() -> void:
 	for side in [-1.0, 1.0]:
-		# Guard rails leading onto the bridge.
+		# Guard rails leading onto the bridge: a W-beam on posts, flared away
+		# from the road and down into the ground at the far end.
 		for z in [-0.31, 0.31]:
-			var px := 1.58
+			var px := 1.72
 			while px < 2.6:
 				box(Vector3(0.025, 0.1, 0.025), g(side * px, z) + Vector3(0, 0.05, 0), "8A9196")
 				px += 0.25
-			box(Vector3(1.05, 0.035, 0.012), Vector3(side * 2.08, TOP + 0.08, z), "C3C8CC")
+			var x0: float = 1.64 if _abutment_kind() != "concrete" else 1.58
+			var rail_mid := Vector3(side * (x0 + 2.62) / 2.0, TOP + 0.08, z)
+			box(Vector3(2.62 - x0, 0.013, 0.014), rail_mid + Vector3(0, 0.011, 0), "C3C8CC")
+			box(Vector3(2.62 - x0, 0.013, 0.014), rail_mid - Vector3(0, 0.011, 0), "C3C8CC")
+			box(Vector3(2.62 - x0, 0.01, 0.01), rail_mid, "99A0A6")
+			var a := Vector3(side * 2.62, TOP + 0.08, z)
+			var b := g(side * 2.95, z * 1.25) + Vector3(0, 0.02, 0)
+			var d := b - a
+			var basis := Basis(d.normalized(), Vector3.UP.cross(d).cross(d).normalized() * -1.0, Vector3.ZERO)
+			basis.z = basis.x.cross(basis.y).normalized()
+			m._box(Vector3(d.length(), 0.034, 0.014), Transform3D(basis, (a + b) / 2.0), "C3C8CC")
+			cyl(0.022, 0.04, b + Vector3(0, 0.01, 0), "C3C8CC", 8)
 		# White marker posts along the road.
 		var px2 := 2.9
 		while px2 < 8.8:
@@ -772,14 +785,89 @@ func reeds(p: Vector3, s: float) -> void:
 			m._cyl(0.013, 0.05, Transform3D(lean, base + lean * Vector3(0, rl - 0.02, 0)), "7A5230", 8)
 
 
-## Concrete abutments where the bridge rests, with wing walls along the road.
+## The abutment each side, matched to the bridge it carries:
+##   concrete - plain cast concrete (the stick bridges of the style test)
+##   seat     - concrete with a bridge seat, steel bearings and a back wall (steel)
+##   stone    - dressed stone with a seat and a timber sill (timber)
+##   arch     - full-height dressed stone the arch springs from (brick)
+func _abutment_kind() -> String:
+	if m._style.get("bridge", "") != "real":
+		return "concrete"
+	if m._style.get("deck", "") == "brick":
+		return "arch"
+	if m._style.get("member", "steel") == "timber":
+		return "stone"
+	return "seat"
+
+
 func _abutments() -> void:
+	var kind := _abutment_kind()
+	var top := TOP - 0.012
+	var bottom := WATER_Y - 0.1
+	var seat := -0.075 if kind in ["seat", "stone"] else top
+	var mason := kind in ["stone", "arch"]
+	var body := "BDB6A6" if mason else "C4C6C2"
+	var trim := "CFC8B6" if mason else "A9ACA8"
 	for side in [-1.0, 1.0]:
-		var top := TOP - 0.012
-		var bottom := WATER_Y - 0.1
-		var hgt := top - bottom
-		box(Vector3(0.4, hgt, 0.7), Vector3(side * 1.36, bottom + hgt / 2.0, 0), "C4C6C2")
-		box(Vector3(0.05, 0.03, 0.72), Vector3(side * 1.165, top - 0.015, 0), "A9ACA8")
+		# Body up to the seat, and a back wall up to the road behind it.
+		box(Vector3(0.4, seat - bottom, 0.7), Vector3(side * 1.36, (seat + bottom) / 2.0, 0), body)
+		if seat < top:
+			box(Vector3(0.06, top - seat, 0.7), Vector3(side * 1.57, (top + seat) / 2.0, 0), body)
+			box(Vector3(0.07, 0.02, 0.72), Vector3(side * 1.57, top - 0.005, 0), trim)
+		box(Vector3(0.05, 0.03, 0.72), Vector3(side * 1.165, seat - 0.015, 0), trim)
 		for z in [-0.36, 0.36]:
-			box(Vector3(0.5, hgt + 0.03, 0.06), Vector3(side * 1.42, bottom + (hgt + 0.03) / 2.0, z), "B8BBB6")
-			box(Vector3(0.52, 0.02, 0.08), Vector3(side * 1.42, top + 0.025, z), "A9ACA8")
+			box(Vector3(0.5, top - bottom + 0.03, 0.06), Vector3(side * 1.42, bottom + (top - bottom + 0.03) / 2.0, z), body)
+			box(Vector3(0.52, 0.02, 0.08), Vector3(side * 1.42, top + 0.025, z), trim)
+		if mason:
+			# Stone blocks on the faces the camera sees: the river face and the
+			# outer face of the near wing wall.
+			_stone_face(Vector3(side * 1.16, bottom, -0.33), Vector3(0, 0, 1), 0.66, seat - bottom - 0.03, Vector3(-side, 0, 0))
+			_stone_face(Vector3(side * 1.17, bottom, 0.39), Vector3(side, 0, 0), 0.5, top - bottom + 0.015, Vector3(0, 0, 1))
+		# What the bridge sits on: steel bearings, or a timber sill.
+		if kind == "seat":
+			for z in [-0.2, 0.2]:
+				box(Vector3(0.07, 0.012, 0.07), Vector3(side * 1.47, seat + 0.006, z), "3A3F44")
+				box(Vector3(0.06, 0.012, 0.06), Vector3(side * 1.47, seat + 0.018, z), "4E5459")
+		elif kind == "stone":
+			box(Vector3(0.08, 0.03, 0.52), Vector3(side * 1.47, seat + 0.015, 0), "7A5233")
+
+
+## Coursed stone blocks on a wall face. `origin` is the bottom start corner,
+## `along` the direction the courses run, `out` the way the face looks.
+func _stone_face(origin: Vector3, along: Vector3, length: float, height: float, out: Vector3) -> void:
+	var shades := ["A8A091", "B7AF9F", "9E9687", "C2BAA9", "AFA796"]
+	# Own random numbers, so the scenery scattered later is the same
+	# whichever abutment is built.
+	var srng := RandomNumberGenerator.new()
+	srng.seed = hash(origin)
+	var course := 0.075
+	var rows := maxi(1, roundi(height / course))
+	var ch := height / rows
+	var yaw := atan2(along.z, along.x) * -1.0
+	for r in rows:
+		var t := 0.0
+		var first := true
+		while t < length - 0.01:
+			var w := srng.randf_range(0.09, 0.16)
+			if first and r % 2 == 1:
+				w = srng.randf_range(0.04, 0.08)
+			first = false
+			var t1 := minf(t + w, length)
+			var centre := origin + along * ((t + t1) / 2.0) + Vector3(0, r * ch + ch / 2.0, 0) + out * 0.008
+			box(Vector3(t1 - t - 0.008, ch - 0.008, 0.02), centre, shades[srng.randi() % shades.size()], yaw)
+			t = t1
+
+
+## A post at each corner of the bridge where the guard rail meets it:
+## a stone pier for brick and timber bridges, a concrete end block for steel.
+func _bridge_ends() -> void:
+	var kind := _abutment_kind()
+	for side in [-1.0, 1.0]:
+		for z in [-0.31, 0.31]:
+			var p := Vector3(side * 1.6, TOP, z)
+			if kind in ["stone", "arch"]:
+				box(Vector3(0.075, 0.15, 0.075), p + Vector3(0, 0.075, 0), "B7AF9F")
+				box(Vector3(0.095, 0.022, 0.095), p + Vector3(0, 0.16, 0), "CFC8B6")
+			elif kind == "seat":
+				box(Vector3(0.09, 0.13, 0.07), p + Vector3(0, 0.065, 0), "C4C6C2")
+				box(Vector3(0.1, 0.015, 0.08), p + Vector3(0, 0.137, 0), "A9ACA8")
