@@ -13,6 +13,26 @@ const SOFT := Color("5A636B")
 var scroll: ScrollContainer
 
 
+var _frame := 0
+
+
+## For screenshots: with "tour" after --, scroll a page per frame and print
+## each frame's scroll position, then quit.
+func _process(_delta: float) -> void:
+	if not "tour" in OS.get_cmdline_user_args():
+		return
+	_frame += 1
+	if _frame < 3:
+		return
+	var page := int(scroll.size.y)
+	var bar := scroll.get_v_scroll_bar()
+	var at := mini((_frame - 3) * page, int(bar.max_value - page))
+	print("frame %d scroll %d of %d" % [Engine.get_frames_drawn(), at, int(bar.max_value)])
+	if scroll.scroll_vertical >= int(bar.max_value - page) and _frame > 3:
+		get_tree().quit()
+	scroll.scroll_vertical = at
+
+
 func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.color = BG
