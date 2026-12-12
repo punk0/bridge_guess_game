@@ -779,7 +779,10 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	for i in 7 * nz + 12 * (nz - 1):
 		_rng.randf()
 	var zmid := z0 + (nz - 1) * cell / 2.0
-	_water(Vector3(3.0, 0.02, (nz - 1) * cell), Vector3(0, -0.46, zmid), Color("45BFB6"))
+	if _style.get("mirror", true):
+		_water(Vector3(3.0, 0.02, (nz - 1) * cell), Vector3(0, -0.46, zmid), Color("45BFB6"))
+	else:
+		_box(Vector3(3.0, 0.02, (nz - 1) * cell), Transform3D(Basis(), Vector3(0, -0.46, zmid)), "45BFB6", false, false)
 	for side in [-1.0, 1.0]:
 		_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "F7E2B8", false, false)
 	# Rocks standing in the river, away from the bridge.
