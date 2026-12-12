@@ -51,6 +51,9 @@ var picked := -1
 var state := "choose"          # choose, run, result
 var _wait := 0.0
 var _pools := {}
+## Simulation time at which each vehicle (by index) set off in the test, so
+## replays start every vehicle exactly when it started the first time.
+var _releases := {}
 var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
@@ -115,6 +118,7 @@ func start_level(i: int) -> void:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 	running = [false, false, false, false]
 	stars = []
+	_releases = {}
 	picked = -1
 	_set_state("choose")
 
@@ -176,6 +180,7 @@ func _process(delta: float) -> void:
 		else:
 			strips[k].status.text = _live_text(s)
 			strips[k].status.add_theme_color_override("font_color", SOFT)
+	_release_passes()
 	if state == "run":
 		_grey_out()
 		_update_chips()
@@ -201,6 +206,25 @@ func _finish() -> void:
 	_set_state("result")
 	if Engine.get_write_movie_path() != "":
 		_quit_after = 2.5
+
+
+## Every vehicle sets off on all bridges at once: a bridge whose vehicle got
+## across waits until every other bridge is done with that vehicle. Replays
+## start each vehicle at the time it started in the test.
+func _release_passes() -> void:
+	if stars.is_empty() and state == "run":
+		for st in strips:
+			if not st.sim.done and not st.sim.waiting:
+				return
+		for st in strips:
+			if st.sim.waiting:
+				_releases[st.sim.vi + 1] = st.sim.t
+				st.sim.release()
+		return
+	for st in strips:
+		var s = st.sim
+		if s.waiting and s.t >= _releases.get(s.vi + 1, 0.0) - 1e-9:
+			s.release()
 
 
 ## Collapsed bridges go grey when the next vehicle sets off on the others, so
@@ -246,6 +270,8 @@ func _set_state(s: String) -> void:
 func _live_text(s) -> String:
 	if s.vi < 0:
 		return "Gravity on…"
+	if s.waiting:
+		return "%s across" % _vehicle(s.convoy[s.vi])
 	return "%s crossing" % _vehicle(s.convoy[s.vi])
 
 
@@ -304,6 +330,7 @@ func _update_total() -> void:
 
 func _new_sim(d: Dictionary) -> RefCounted:
 	var s = Builder.build(sc, d)
+	s.sync = true
 	s.start(steps, false, 1.0)
 	return s
 

@@ -54,6 +54,7 @@ const VEHICLES := {
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
 ## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.
 const STOP_TIME := 2.0
+const FAIL_PAUSE := 1.6       # seconds after a vehicle fails before the run ends
 
 # ---- The gap: road ends, heights, water, river bed. ----
 var gap_left := LEFT
@@ -117,6 +118,15 @@ var end_timer := 0.0
 var start_delay := 0.0
 var mass_scale := 1.0         # labelling: reruns with lighter and heavier vehicles
 var fail_t := -1.0            # when the first vehicle failed
+var stuck_t := 0.0            # how long the current vehicle has sat still below the road
+## Passes (game mode). With `sync`, a bridge whose vehicle got across waits for
+## release() before the next one sets off, so the level screen can start each
+## vehicle on all four bridges at once. `wait_longest` (labelling) waits as long
+## as any bridge in a round could make it wait: until the vehicle's time limit
+## and the failure pause have run out.
+var sync := false
+var waiting := false
+var wait_longest := false
 var first_break_piece := -1   # the first piece to break
 
 
@@ -223,6 +233,8 @@ func _next_vehicle() -> void:
 	stop_t = -1.0
 	v_start = t
 	result = ""
+	stuck_t = 0.0
+	waiting = false
 	var y: float = gap_ly - veh.r
 	var half: float = veh.mass * mass_scale / 2.0
 	for k in 2:
@@ -354,6 +366,29 @@ func _snap(i: int) -> void:
 
 
 ## The road height at x: the banks either side, a straight line between.
+## Starts the next vehicle on a bridge waiting for it (see `sync`).
+func release() -> void:
+	if waiting:
+		_next_vehicle()
+
+
+func _time_limit() -> float:
+	return 13.0 + STOP_TIME if stops else 13.0
+
+
+## Both wheels well below the road and barely moving for a second, other than
+## while stopped halfway on purpose.
+func _stuck() -> bool:
+	var low := wy[0] > road_y(wx[0]) + 20.0 and wy[1] > road_y(wx[1]) + 20.0
+	var slow := absf(wvx[0]) + absf(wvy[0]) + absf(wvx[1]) + absf(wvy[1]) < 12.0
+	var parked := stops and stop_t >= 0.0
+	if low and slow and not parked:
+		stuck_t += DT
+	else:
+		stuck_t = 0.0
+	return stuck_t > 1.0
+
+
 func road_y(x: float) -> float:
 	if x <= gap_left:
 		return gap_ly
@@ -489,7 +524,11 @@ func _vehicle_move() -> void:
 			result = "held"
 		elif wy[0] > road_y(wx[0]) + 45.0 or wy[1] > road_y(wx[1]) + 45.0:
 			result = "failed"
-		elif t - v_start > (13.0 + STOP_TIME if stops else 13.0):
+		elif t - v_start > _time_limit():
+			result = "failed"
+		elif max_speed > 0.0 and _stuck():
+			# Game mode: lying still well below the road (on wreckage in a shallow
+			# gap) is a failure; no need to wait for the time limit.
 			result = "failed"
 		if result != "":
 			results.append(result)
@@ -497,9 +536,12 @@ func _vehicle_move() -> void:
 				fail_t = t
 	else:
 		end_timer += DT
-		if end_timer > (0.5 if result == "held" else 1.6):
+		if end_timer > (0.5 if result == "held" else FAIL_PAUSE):
 			if result == "held" and vi + 1 < convoy.size():
-				_next_vehicle()
+				if sync:
+					waiting = true
+				elif not wait_longest or t - v_start >= _time_limit() + FAIL_PAUSE:
+					_next_vehicle()
 			else:
 				done = true
 

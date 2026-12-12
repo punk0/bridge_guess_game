@@ -24,6 +24,10 @@ const Draw := preload("res://world/round_draw.gd")
 
 const START_DELAY := 1.0
 const MARGINS := [0.03, 0.08, 0.15]
+## Bumped whenever the simulation changes in a way that can change results:
+## saved labels from another version are not reused.
+## 2: stuck vehicles fail; passes wait for every bridge (checked at both extremes).
+const LABEL_VERSION := 2
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
@@ -75,6 +79,7 @@ func _init() -> void:
 		scenario = sc.name,
 		loads = loads,
 		load_steps = loads.map(func(li): return Loads.HILLS[li].steps),
+		label_version = LABEL_VERSION,
 		candidates = designs.size(),
 		dropped = gen.dropped,
 		designs = designs,
@@ -109,6 +114,13 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 				continue
 			var base := _run(sc, d, steps, 1.0)
 			base.margin = 0.0
+			# In the game a bridge may wait for the others before each vehicle. A
+			# result that changes between no wait and the longest wait is unusable.
+			var waited := _run(sc, d, steps, 1.0, true)
+			if waited.stars != base.stars or waited.fell != base.fell:
+				base.wait_changes = true
+				labs.append(base)
+				continue
 			for m: float in MARGINS:
 				var lo := _run(sc, d, steps, 1.0 - m)
 				var hi := _run(sc, d, steps, 1.0 + m)
@@ -129,7 +141,7 @@ static func _cached_labels(slug: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not saved.has("load_steps"):
+	if not saved.has("load_steps") or saved.get("label_version", 1) != LABEL_VERSION:
 		return {}
 	var out := {}
 	for d: Dictionary in saved.designs:
@@ -144,9 +156,10 @@ static func _shard_path(slug: String, k: int) -> String:
 	return "res://designs/hills/.%s_shard_%d.json" % [slug, k]
 
 
-static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float) -> Dictionary:
+static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, longest := false) -> Dictionary:
 	var s = Builder.build(sc, d)
 	s.mass_scale = scale
+	s.wait_longest = longest
 	s.start(steps, false, START_DELAY)
 	var guard := 0
 	while not s.done and guard < 90000:
