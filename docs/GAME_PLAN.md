@@ -72,6 +72,10 @@ worlds:
 - Natural ground (canyon banks, cliffs, moon surface, rocks, trees) is faceted: flat
   triangles, each a slightly different shade.
 - Made or calm surfaces are smooth and flat: water, roads, floors, rugs, toy blocks.
+- Water carries a faint mirror reflection of the bridge and scenery (strength 0.13). The
+  full-strength reflection and no reflection were both tried and set aside.
+- Indoors, soft lumpy things (beanbags, cushions, soft toys, blankets) are faceted, the
+  way rocks are outdoors.
 - Each scene is a full world that fills the view. No cut-out diorama tiles, because that
   is the Poly Bridge look.
 - Tried and rejected: toon shading with outlines, a rounded "storybook" look, a desk lamp

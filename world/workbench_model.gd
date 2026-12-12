@@ -974,7 +974,7 @@ const WATER_SHADER := """
 shader_type spatial;
 uniform sampler2D refl : source_color, filter_linear;
 uniform vec3 tint : source_color;
-uniform float strength = 0.3;
+uniform float strength = 0.13;
 void fragment() {
 	vec3 r = texture(refl, vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y)).rgb;
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
@@ -1003,7 +1003,7 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 	mat.shader = shader
 	mat.set_shader_parameter("refl", _refl_vp.get_texture())
 	mat.set_shader_parameter("tint", col)
-	mat.set_shader_parameter("strength", _style.get("mirror_strength", 0.3))
+	mat.set_shader_parameter("strength", _style.get("mirror_strength", 0.13))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
