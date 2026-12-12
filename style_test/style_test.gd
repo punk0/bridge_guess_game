@@ -5,7 +5,7 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 112.0
-const TAGS := "ABCDEFGHIJ"
+const TAGS := "ABCDEFGHIJKL"
 const INK := Color("14262B")
 
 ## Real-world settings share a light: a fairly low warm sun with cool blue
@@ -17,7 +17,10 @@ const OUTDOOR := {
 }
 
 var styles := [
-	_outdoor({name = "Canyon", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88")}),
+	_wasteland({name = "Wasteland: scrap wood", member = "scrap_wood", design = "truss"}),
+	_wasteland({name = "Wasteland: scrap steel", member = "scrap_steel", design = "truss"}),
+	_wasteland({name = "Wasteland: scrap steel and chains", member = "scrap_steel", pull = "chain", design = "string"}),
+	_wasteland({name = "Wasteland: car blocks", push = "junk", deck = "junk", design = "arch"}),
 	_hills({name = "Green hills: timber", member = "timber", design = "truss"}),
 	_hills({name = "Green hills: steel", design = "truss"}),
 	_hills({name = "Green hills: steel and cables", design = "string"}),
@@ -152,6 +155,23 @@ var _design_button: Button
 ## still draws it with this style.
 const CONCRETE_HILLS := {name = "Green hills: reinforced concrete", deck = "concrete", design = "frame"}
 
+## Not shown. The canyon before it became the wasteland (2026-12-12), with a
+## blue steel bridge.
+const CANYON := {name = "Canyon", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88")}
+
+## The wasteland (the canyon after the end of the world) with one of its four
+## bridge materials. Dusty haze, a harsh sun, and an orange and teal grade.
+static func _wasteland(extra: Dictionary) -> Dictionary:
+	var out := _outdoor({scene = "wasteland", vehicle = "rig", bg = Color("E8C49A"), sky_top = Color("7FA9B0"),
+		fog_begin = 9.0, fog_end = 27.0, sun = 1.35, sun_color = Color("FFD49A"), ambient_color = Color("8C9CB4"),
+		grade_low = Color(0.0, 0.035, 0.05), grade_high = Color(1.0, 0.95, 0.84), saturation = 1.08, contrast = 1.08,
+		member = "scrap_steel", deck = ""})
+	out.merge(extra, true)
+	if out.deck == "":
+		out.deck = out.member
+	return out
+
+
 ## The green hills with one of its four bridge materials. `design` fixes
 ## the bridge shape for the strip; the Model button does not change it.
 static func _hills(extra: Dictionary) -> Dictionary:
@@ -281,8 +301,8 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 	if style.get("grade", false):
 		# A slight colour grade: cool lifted shadows, warm highlights.
 		var lut := Gradient.new()
-		lut.set_color(0, Color(0.0, 0.015, 0.06))
-		lut.set_color(1, Color(1.0, 0.975, 0.93))
+		lut.set_color(0, style.get("grade_low", Color(0.0, 0.015, 0.06)))
+		lut.set_color(1, style.get("grade_high", Color(1.0, 0.975, 0.93)))
 		lut.add_point(0.5, Color(0.5, 0.49, 0.5))
 		var lut_tex := GradientTexture1D.new()
 		lut_tex.gradient = lut

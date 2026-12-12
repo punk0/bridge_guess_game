@@ -3,7 +3,12 @@
 ##   steel    - painted I-beams meeting at bolted gusset plates
 ##   cable    - steel rope with a socket at each end
 ##   brick    - courses of brick on mortar, a stone springer block at each joint
-##   concrete - smooth cast members meeting in solid node blocks
+##   concrete - smooth cast members meeting in solid node blocks (not used)
+## Wasteland (the same four roles, from salvage):
+##   scrap_wood  - weathered grey planks, set a little crooked
+##   scrap_steel - box beams welded from mismatched rusty and painted offcuts
+##   chain       - heavy chain links
+##   junk        - crushed car bales, stacked across the full width
 ## Timber and steel make two trusses, one each side of the road. Brick and
 ## concrete are built across the full width (arches, piers, frames).
 ## The deck is drawn to match the bridge: concrete on steel, planks on timber,
@@ -20,14 +25,20 @@ const PLATE_T := 0.006
 const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
-const TRUSS := ["steel", "timber"]
+const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood"]
+const RUST := ["8A4B2A", "7A3F24", "9A5A34", "6E3A22", "8C4E3A", "A06A3E", "6A6662"]
+const WEATHERED := ["8E8578", "A0968A", "7C7368", "96866F", "877C6C"]
+const CAR_PAINT := ["7A4A2E", "8A5A3A", "6E3A22", "6B6F73", "5F6A70", "8C7A5A", "9A6A48", "4E5A52", "8E4A3A"]
 const CONCRETE := "BDC0BF"
 const CONCRETE_DARK := "A7AAAA"
 
 var m                       # the bridge model, which owns the meshes
 var paint := "A8432F"       # steel colour
 var member := "steel"       # what a plain "w" piece is made of
-var deck := "steel"         # steel, timber, brick or concrete
+var deck := "steel"         # steel, timber, brick, concrete, scrap_steel, scrap_wood or junk
+var pull := "cable"         # what a plain "s" piece is made of
+var push := "brick"         # what a "brick" piece in a design is made of
+var rng := RandomNumberGenerator.new()
 
 
 func _init(model, style: Dictionary) -> void:
@@ -35,6 +46,9 @@ func _init(model, style: Dictionary) -> void:
 	paint = style.get("steel", Color("A8432F")).to_html(false)
 	member = style.get("member", "steel")
 	deck = style.get("deck", member)
+	pull = style.get("pull", "cable")
+	push = style.get("push", "brick")
+	rng.seed = 7
 
 
 func build(d: Dictionary) -> void:
@@ -50,7 +64,9 @@ func build(d: Dictionary) -> void:
 		if kind == "w":
 			kind = member
 		elif kind == "s":
-			kind = "cable"
+			kind = pull
+		elif kind == "brick":
+			kind = push
 		var length := a.distance_to(b)
 		var dir := (b - a) / length
 		var rot := Basis(Vector3.BACK, atan2(dir.y, dir.x))
@@ -69,6 +85,16 @@ func build(d: Dictionary) -> void:
 					_timber(length, mid + Vector3(0, 0, z), rot)
 			"cable":
 				_cable(a, b, mid, dir)
+			"chain":
+				_chain(length, mid, rot)
+			"scrap_steel":
+				for z in [-HALF_W, HALF_W]:
+					_scrap_beam(length, mid + Vector3(0, 0, z), rot)
+			"scrap_wood":
+				for z in [-HALF_W, HALF_W]:
+					_scrap_planks(length, mid + Vector3(0, 0, z), rot)
+			"junk":
+				_junk(length, mid, rot)
 			"brick":
 				_brick(length, mid, rot)
 			"concrete":
@@ -77,7 +103,7 @@ func build(d: Dictionary) -> void:
 				var b2 := b - dir * (0.06 if is_deck_joint.has(piece[1]) else 0.0)
 				_concrete(a2.distance_to(b2), (a2 + b2) / 2.0, rot)
 		var role: String = chord if kind == "d" else kind
-		if role != "" and role != "cable":
+		if role != "" and role != "cable" and role != "chain":
 			links[piece[0]].append([Vector2(dir.x, dir.y), role])
 			links[piece[1]].append([-Vector2(dir.x, dir.y), role])
 	for i in n.size():
@@ -114,6 +140,40 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				var wall := mid + rot * Vector3(0, top + 0.035, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.02))
 				_brick(length, wall, rot, 0.07, 0.04, 3)
 				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), "D2C29E")
+			return ""
+		"scrap_wood":
+			# Odd planks across, some missing, on scrap-wood chords.
+			var x := -length / 2.0
+			while x < length / 2.0 - 0.01:
+				var w := minf(rng.randf_range(0.035, 0.06), length / 2.0 - x)
+				if rng.randf() > 0.1:
+					var tw := Basis(Vector3.UP, rng.randf_range(-0.06, 0.06))
+					_box(Vector3(w - 0.006, DECK_T * 0.55, 2.0 * HALF_W + rng.randf_range(0.0, 0.06)), Transform3D(rot * tw, mid + rot * Vector3(x + w / 2.0, top - DECK_T * 0.28, rng.randf_range(-0.015, 0.015))), WEATHERED[rng.randi() % WEATHERED.size()])
+				x += w
+			for z in [-HALF_W, HALF_W]:
+				_scrap_planks(length, mid + Vector3(0, -0.03, z), rot)
+			return "scrap_wood"
+		"scrap_steel":
+			# A patchwork of steel plates, each a different rust, on scrap chords.
+			var count := rng.randi_range(2, 3)
+			for k in count:
+				var x0 := -length / 2.0 + length * k / count
+				var pl := length / count + 0.02
+				_box(Vector3(pl, 0.012, 2.0 * HALF_W - 0.03 + rng.randf_range(-0.02, 0.02)), Transform3D(rot, mid + rot * Vector3(x0 + pl / 2.0 - 0.01, top - 0.006 + k * 0.002, rng.randf_range(-0.01, 0.01))), RUST[rng.randi() % RUST.size()])
+			for z in [-HALF_W, HALF_W]:
+				_scrap_beam(length, mid + Vector3(0, -0.025, z), rot)
+			return "scrap_steel"
+		"junk":
+			# A dirt road on car bales, with stacked tyres along each edge.
+			_junk(length, mid + rot * Vector3(0, top - 0.035, 0), rot, 0.07)
+			_box(Vector3(length, 0.006, WIDE - 0.12), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, 0)), "A88A62", false)
+			for z in [-1.0, 1.0]:
+				var tyres := int(length / 0.075)
+				for k in tyres:
+					var x := -length / 2.0 + (k + 0.5) * length / tyres
+					for level in rng.randi_range(1, 2):
+						var at := mid + rot * Vector3(x, top + 0.014 + level * 0.026, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.035))
+						m._cyl(0.034, 0.024, Transform3D(Basis(), at), "2A2B2E", 8, 0.034)
 			return ""
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
@@ -163,6 +223,58 @@ func _cable(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
 			m._cyl(0.014, 0.05, Transform3D(srot, end + inward + Vector3(0, 0, z)), "4A4F55", 6)
 
 
+## A scrap steel member: a box beam welded from two or three offcuts, each a
+## different rust or faded paint, a little out of line, with weld bands.
+func _scrap_beam(length: float, mid: Vector3, rot: Basis) -> void:
+	var segs := maxi(1, roundi(length / 0.17))
+	var seg := length / segs
+	for k in segs:
+		var x := -length / 2.0 + (k + 0.5) * seg
+		var off := Vector3(0, rng.randf_range(-0.004, 0.004), rng.randf_range(-0.003, 0.003))
+		_box(Vector3(seg, 0.048, 0.042), Transform3D(rot, mid + rot * (Vector3(x, 0, 0) + off)), RUST[rng.randi() % RUST.size()])
+		if k > 0:
+			_box(Vector3(0.008, 0.054, 0.048), Transform3D(rot, mid + rot * Vector3(x - seg / 2.0, 0, 0)), "3A2A20")
+
+
+## A scrap wood member: two weathered planks, each set slightly crooked.
+func _scrap_planks(length: float, mid: Vector3, rot: Basis) -> void:
+	for z in [-0.012, 0.012]:
+		var tw := Basis(Vector3.BACK, rng.randf_range(-0.03, 0.03)) * Basis(Vector3.UP, rng.randf_range(-0.02, 0.02))
+		_box(Vector3(length + rng.randf_range(-0.01, 0.03), 0.046, 0.02), Transform3D(rot * tw, mid + Vector3(0, 0, z) + rot * Vector3(rng.randf_range(-0.01, 0.01), rng.randf_range(-0.004, 0.004), 0)), WEATHERED[rng.randi() % WEATHERED.size()])
+
+
+## Heavy chain: links alternately flat and on edge, dark and rusty.
+func _chain(length: float, mid: Vector3, rot: Basis) -> void:
+	var link := 0.036
+	var count := maxi(2, int(length / link))
+	var step := length / count
+	for z in [-HALF_W, HALF_W]:
+		for k in count:
+			var x := -length / 2.0 + (k + 0.5) * step
+			var size := Vector3(step * 1.2, 0.017, 0.006) if k % 2 == 0 else Vector3(step * 1.2, 0.006, 0.017)
+			_box(size, Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4A3B30" if k % 2 == 0 else "5C4738")
+
+
+## Crushed car bales across the full width: rows of flattened cubes in faded
+## paint and rust, the outer ones showing a dark band where the windows were.
+func _junk(length: float, mid: Vector3, rot: Basis, thick := BRICK_T) -> void:
+	var segs := maxi(1, roundi(length / 0.11))
+	var seg := length / segs
+	var across := 4
+	var cw := WIDE / across
+	for k in segs:
+		var x := -length / 2.0 + (k + 0.5) * seg
+		for j in across:
+			var z := -WIDE / 2.0 + (j + 0.5) * cw
+			var size := Vector3(seg - 0.008, thick - rng.randf_range(0.0, 0.012), cw - 0.008)
+			var tilt := Basis(Vector3.RIGHT, rng.randf_range(-0.04, 0.04))
+			var at := mid + rot * Vector3(x, rng.randf_range(-0.004, 0.004), 0) + Vector3(0, 0, z)
+			_box(size, Transform3D(rot * tilt, at), CAR_PAINT[rng.randi() % CAR_PAINT.size()])
+			if j == across - 1 or j == 0:
+				var face := Vector3(0, 0, signf(z) * (cw / 2.0 - 0.002))
+				_box(Vector3(size.x * 0.7, 0.012, 0.004), Transform3D(rot, at + face + rot * Vector3(0, rng.randf_range(-0.015, 0.015), 0)), "2E3236", false)
+
+
 ## A cast concrete member across the full width, with faint board marks
 ## left by the formwork along its face.
 func _concrete(length: float, mid: Vector3, rot: Basis) -> void:
@@ -205,6 +317,9 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
+	if kinds.has("junk"):
+		# An old engine block where car bales meet.
+		m._box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "4A4846")
 	if kinds.has("brick"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D2C29E")
 	for kind in TRUSS:
@@ -217,7 +332,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		_plates(c, dirs, on_deck, kind)
 		# Bracing across the bridge: a floor beam under the deck, or a strut
 		# along the top.
-		var key := paint if kind == "steel" else "8F6136"
+		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "6E3A22", "scrap_wood": "7C7368"}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -228,21 +343,24 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 ## Plates on both faces of each truss: gussets on steel, smaller black
 ## strap plates on timber. No bolts: they are too small to see in a strip.
 func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
-	var steel := kind == "steel"
+	var steel := kind in ["steel", "scrap_steel"]
 	var reach := 0.062 if steel else 0.045
-	var colour := Color(paint).darkened(0.1).to_html(false) if steel else "574A40"
+	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
+		"scrap_steel": "5A3524", "scrap_wood": "6E4A30"}[kind]
+	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:
 		var side := Vector2(-u.y, u.x) * (BEAM_H * 0.5 + 0.006)
-		pts.append(u * reach + side)
-		pts.append(u * reach - side)
+		var r := reach * (rng.randf_range(0.75, 1.2) if rough else 1.0)
+		pts.append(u * r + side)
+		pts.append(u * r - side)
 	# Plates are cut straight along the deck: a flat bottom edge on deck
 	# joints, a flat top edge on top joints.
 	var flat := -0.045 if on_deck else 0.032
 	pts.append(Vector2(-0.04, flat))
 	pts.append(Vector2(0.04, flat))
 	var hull := Geometry2D.convex_hull(pts)
-	var thick := BEAM_W if steel else 0.044
+	var thick := BEAM_W if kind == "steel" else 0.044
 	for zs in [-1.0, 1.0]:
 		var face := thick / 2.0 + PLATE_T / 2.0
 		for f in [-1.0, 1.0]:

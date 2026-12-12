@@ -66,12 +66,12 @@ another world with a different name and look and the same strengths. The four ro
 in two pairs of opposites (light and strong, pull and push), each with a rule a player
 can see and a bridge shape it suits:
 
-| Role | Behaviour | Green hills (real world) |
-|---|---|---|
-| Light | Cheap and light, weak | Timber |
-| Strong | Strong when pushed and pulled, costly | Steel |
-| Pull only | Holds only when pulled | Steel cable |
-| Push only | Holds only when pushed; teaches arches | Brick |
+| Role | Behaviour | Green hills (real world) | Wasteland |
+|---|---|---|---|
+| Light | Cheap and light, weak | Timber | Scrap wood |
+| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel |
+| Pull only | Holds only when pulled | Steel cable | Chain |
+| Push only | Holds only when pushed; teaches arches | Brick | Car blocks (crushed car bales) |
 
 A fifth "heavy" role (reinforced concrete: very strong, very heavy) was prototyped and
 dropped: its rule can't be seen at a glance and it overlaps steel and brick. A world may
@@ -85,6 +85,20 @@ I-beams with bolted gusset plates and a concrete deck; cable is dark steel rope 
 sockets; brick is courses of brick on mortar with stone springer blocks and brick
 parapets. Timber and steel form two trusses, one each side of the road; brick runs across
 the full width (arches, columns).
+
+**Wasteland (2026-12-12).** The canyon became a post-apocalyptic wasteland
+(`world/wasteland.gd`, built on the canyon's landforms): bleached rock, a dry riverbed of
+cracked mud with stagnant puddles, sand drifts and wrecks, a broken road with potholes,
+a scrap fort selling fuel with a fire in a drum, a rusted water tank, a windmill with its
+blades gone, leaning telephone poles, tyre piles and oil drums. Dusty haze, a harsh sun
+and an orange and teal grade. The vehicle is a rusty pickup with a bull bar, a mismatched
+door and a spare tyre on the roof. Its bridges are salvage: scrap wood is weathered grey
+planks set a little crooked; scrap steel is box beams welded from mismatched rusty
+offcuts with weld bands, on a patchwork plate deck; chain is heavy links; car blocks are
+crushed car bales in faded paint and rust, built as an arch with a dirt road and tyre
+parapets. Abutments are cracked concrete patched with oil drums, railway sleepers or car
+bales, with stacked tyres at the bridge corners. The earlier canyon (blue steel bridge,
+river, diner) is kept in code (`CANYON` in the style test).
 
 Bridge detail matches the world (2026-12-12): no detail smaller than about two pixels in
 a strip (no bolts or thin bracing rods); bridge faces are cut into small triangles with a

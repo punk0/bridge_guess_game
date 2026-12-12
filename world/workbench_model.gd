@@ -8,6 +8,7 @@ const MoonSmooth := preload("res://world/moon_smooth.gd")
 const HillsFaceted := preload("res://world/hills_faceted.gd")
 const Canyon := preload("res://world/canyon.gd")
 const RealBridge := preload("res://world/real_bridge.gd")
+const Wasteland := preload("res://world/wasteland.gd")
 const U := 0.01            # one simulation unit, in 3D units
 const HALF_W := 0.2        # distance from the centre line to each truss
 const BENCH_Y := -0.5      # height of the cutting mat
@@ -87,6 +88,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_tile(faceted_colors, "canyon")
 		"canyon":
 			Canyon.new(self).build()
+		"wasteland":
+			Wasteland.new(self).build()
 		"hills":
 			HillsFaceted.new(self).build()
 		"hills_smooth":
@@ -188,6 +191,8 @@ func _build_vehicle(kind: String, pos: Vector3) -> void:
 	match kind:
 		"pickup":
 			_vehicle_pickup()
+		"rig":
+			_vehicle_rig()
 		"rover":
 			_vehicle_rover()
 		"toycar":
@@ -236,8 +241,7 @@ func _vehicle_cart() -> void:
 
 
 ## Small pickup truck with a crate in the back.
-func _vehicle_pickup() -> void:
-	var red := "D9482B"
+func _vehicle_pickup(red := "D9482B") -> void:
 	_wheels(0.045, 0.035, [-0.09, 0.09], 0.1, "1B2226", "E8E4D8")
 	_vb(Vector3(0.3, 0.03, 0.17), Vector3(0, 0.055, 0), "2B3238")
 	_vb(Vector3(0.31, 0.055, 0.2), Vector3(0, 0.097, 0), red)
@@ -256,6 +260,20 @@ func _vehicle_pickup() -> void:
 	_vb(Vector3(0.014, 0.02, 0.21), Vector3(-0.158, 0.072, 0), "C9D1D6")
 	_vb(Vector3(0.075, 0.055, 0.1), Vector3(-0.085, 0.152, 0), "C99A5B")
 	_vb(Vector3(0.079, 0.008, 0.104), Vector3(-0.085, 0.152, 0), "9B7238")
+
+
+## The wasteland pickup: sun-faded and rusty, one door from another car, a
+## bull bar of pipe on the front and a spare tyre and jerry cans on top.
+func _vehicle_rig() -> void:
+	_vehicle_pickup("A8603A")
+	_vb(Vector3(0.112, 0.07, 0.006), Vector3(0.03, 0.115, 0.101), "5F7C86")
+	for z in [-0.06, 0.06]:
+		_vb(Vector3(0.012, 0.07, 0.012), Vector3(0.172, 0.09, z), "3A3634")
+	_vb(Vector3(0.012, 0.012, 0.2), Vector3(0.172, 0.12, 0), "3A3634")
+	_vb(Vector3(0.012, 0.012, 0.2), Vector3(0.172, 0.075, 0), "3A3634")
+	_vc(0.04, 0.024, Vector3(0.03, 0.225, 0), "2A2B2E", "y", 8)
+	for z in [-0.03, 0.03]:
+		_vb(Vector3(0.04, 0.05, 0.025), Vector3(-0.12, 0.19, z), "4E6A4A")
 
 
 ## Six-wheeled moon rover with a solar panel, camera mast and dish.
