@@ -542,11 +542,30 @@ JavaScript numbers, so a faithful port should match closely.
      load usable at every tier, about 17 000 to 52 000 different rounds per scenario at
      tier 1 and 360 000 to 1.3 million at tier 3. Labels are cached by design and load,
      so changing a few loads only re-tests those (all ten scenarios: about 85 minutes).
+   - **Labels version 2 (2026-12-12).** Two game-mode rules were added to the simulation,
+     and labels now record `label_version` (2) so old cached results are re-tested:
+     - *Stuck vehicle:* a vehicle sitting on wreckage below the road (both wheels more than
+       20 px below it, nearly still, not at a planned stop) for over 1 s fails, instead of
+       waiting for the 13 s time limit.
+     - *Passes start together:* every bridge waits at the end of a pass until all the
+       bridges still standing have finished it, then the next vehicle sets off on all of
+       them at once. Each load is tested both ways (start right away, and wait for the
+       slowest); a result that changes is marked `wait_changes` and gets margin 0, so the
+       draw never uses it.
+     - Re-tested: the first five scenarios (Brook, Mill river, Wide river, Rock in the
+       river, Up the valley), which cover levels 1 to 12 and some later ones. Of 43 620
+       results, 94 changed stars (89 lost one, mostly vehicles that now fail when stuck)
+       across 33 designs, and 548 are marked `wait_changes`. The pools kept 146 of 160
+       designs; every load still makes a round at every tier, and 6000 test draws gave no
+       empty rounds and no two alike bridges.
+     - Not yet re-tested: Barge channel, Under the power line, Soft banks, Crag and meadow,
+       Gorge (still version 1 labels; re-test before release, about 2 hours).
    - `style_test/review.tscn` reviews the pool: each design with its stars under every load.
      `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
      seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that
      differs from its stored label.
-6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
+6. **Progression.** Runs, checkpoints, world select and unlock, replays, ads, saving
+   progress: the rules are in `rules.md`.
 7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
    Workbench), explainer pages, export to Android and iOS.**
 
