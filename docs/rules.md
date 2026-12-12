@@ -168,8 +168,25 @@ There are two kinds of replay:
 
 - **Stars come from the simulation on the phone.** Every pool design's result was also
   tested in advance. If the two ever differ, the player gets the **higher** of the two.
-- Progress (best runs, unlocked worlds, the open run) is saved on the device. How it
-  survives a new phone is not decided yet (section 8).
+- Progress (best runs, unlocked worlds, the open run) is saved on the device.
+- **Backup uses the phone's own backup.** On Android, the export allows user data backup,
+  so Auto Backup copies the save to the player's Google account and restores it on a new
+  phone. On iOS, the save sits where iCloud device backups include it. There is no
+  account sign-in and no sync between Android and iPhone. Android backs up about once a
+  day, so a restored save can be up to a day old.
+
+## 7a. Run summary
+
+A summary screen ends every run: after level 30, after a failed checkpoint, and after
+quitting. It shows:
+
+- the run's stars, for each set of 10 levels and in total;
+- **"New best!"** when the run beat the world's best run, otherwise the best to compare;
+- how far the run is from 90;
+- the run's **longest streak of 3-star picks** (a replay's result counts for its level);
+- for a failed checkpoint, the target that was missed.
+
+From the summary the player can start a new run or go to the world select screen.
 
 ## 8. Not decided yet
 
@@ -180,10 +197,11 @@ Do not build these without asking. They were discussed but not settled.
   does not change. Whether to offer it, when, and at what price are open. Build the
   replay code so that "ad watched" and "purchase owned" are both ways to grant an ad
   replay, so this can be added later without restructuring.
-- **Save backup across phones.** Options: the phone's own backup (Android Auto Backup,
-  iCloud device backup), or Google Play Games / Game Center saved games.
-- **The end of a run and the end of the game:** what the screen after level 30 shows,
-  what happens after world 8, and any extra replay value.
+- **Google Play Games / Game Center saved games**, for sync across phones, on top of
+  the phone's own backup.
+- **The end of the game:** what happens after world 8, and any extra replay value
+  (ideas discussed: a best 3-star streak record per world, a bridge book of every design
+  seen, a mixed final world).
 - **Target age** of the game, which affects ads (section 6).
 
 ## 8a. Decided against
@@ -262,6 +280,8 @@ Automated tests for the rules, separate from the physics tests:
   the pick brings back that pick's result; closing it on the result screen keeps the
   replay offer.
 - A saved run keeps its starting settings after the settings change.
+- The run summary shows the right totals per set, "New best!" only when the run beat
+  the best, and the longest 3-star streak counting replays.
 - Every level draw contains exactly one bridge of each star value.
 - Every pool design gives the same result in the game as in the advance test, on each
   target device; where they differ, the higher one is awarded.

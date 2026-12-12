@@ -573,8 +573,9 @@ JavaScript numbers, so a faithful port should match closely.
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
-only, no daily puzzle. Still open there: a no-ads purchase, save backup across phones,
-the end of a run and of the game, and the target age.
+only, no daily puzzle, the phone's own backup for saves, a summary after every run.
+Still open there: a no-ads purchase, synced saves, the end of the game, and the target
+age.
 
 - Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
 - Names: the game, the worlds, the vehicles.
