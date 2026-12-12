@@ -8,13 +8,12 @@ const HALF_W := 0.2        # distance from the centre line to each truss
 const BENCH_Y := -0.5      # height of the cutting mat
 const DECK_T := 0.03       # deck plank thickness
 const STICK := 0.055       # stick cross-section
-const OUTLINE := 0.007     # outline thickness (toon style only)
 
 var colors := {
 	mat = Color("2A7566"), grid = Color("4A8B7E"), block = Color("55697A"),
 	stick = Color("EBC782"), deck = Color("D7AE69"), pin = Color("6B4A22"),
 	string = Color("C8321F"), cart = Color("F2B92E"), weight = Color("2F3840"),
-	wheel = Color("1B2226"), outline = Color("14262B"),
+	wheel = Color("1B2226"),
 	grass = Color("7CBF45"), sand = Color("EAD9A8"), water = Color("3FCDB0"),
 	rock = Color("A3A8AE"), leaf = Color("58A83C"), leaf2 = Color("6DBE48"),
 	pine = Color("2E7A63"), trunk = Color("7A5230"), flower = Color("E58BC0"),
@@ -263,23 +262,14 @@ func _mat(key: String) -> StandardMaterial3D:
 		m.albedo_color = Color(key)   # the key is itself a hex colour
 	m.roughness = 1.0
 	m.metallic_specular = 0.0
-	if _style.get("toon", false):
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	if key == "outline":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_FRONT
 	_mats[key] = m
 	return m
 
 
-func _box(size: Vector3, xf: Transform3D, key: String, outlined := true, shadow := true) -> void:
+func _box(size: Vector3, xf: Transform3D, key: String, _unused := true, shadow := true) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	_add(mesh, xf, key, shadow)
-	if outlined and _style.get("outline", false):
-		var hull := BoxMesh.new()
-		hull.size = size + Vector3.ONE * 2.0 * OUTLINE
-		_add(hull, xf, "outline", false)
 
 
 func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int, top := -1.0) -> void:
@@ -290,14 +280,6 @@ func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int
 	mesh.radial_segments = sides
 	mesh.rings = 0
 	_add(mesh, xf, key, true)
-	if _style.get("outline", false):
-		var hull := CylinderMesh.new()
-		hull.top_radius = (radius if top < 0.0 else top) + OUTLINE
-		hull.bottom_radius = radius + OUTLINE
-		hull.height = height + 2.0 * OUTLINE
-		hull.radial_segments = sides
-		hull.rings = 0
-		_add(hull, xf, "outline", false)
 
 
 func _add(mesh: Mesh, xf: Transform3D, key: String, shadow: bool) -> void:
@@ -375,7 +357,6 @@ func _ball(size: Vector3, pos: Vector3, key: String) -> void:
 # colour change per face, which is what gives the cut-paper look.
 
 var _st: SurfaceTool
-var _st_hull: SurfaceTool   # outline copies of props (toon style only)
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 
@@ -558,34 +539,20 @@ func _faceted_pine(base: Vector3, s: float) -> void:
 
 ## A shape made by spinning a profile around a vertical axis, with jitter.
 ## `profile` is a list of Vector2(radius, height) from bottom to top.
-## When an outline mesh is being built, a slightly larger dark copy goes into it.
 func _lathe(origin: Vector3, profile: Array, sides: int, col: Color, jitter: float) -> void:
 	var rings := []
-	var hull := []
-	var grow := 0.014
 	var phase := _rng.randf() * TAU
-	for k in profile.size():
-		var p: Vector2 = profile[k]
+	for p in profile:
 		var ring := []
-		var hring := []
 		for i in sides:
 			var a := phase + TAU * i / sides
-			var dir := Vector3(cos(a), 0, sin(a))
-			var jit := Vector3.ZERO
+			var v := Vector3(cos(a) * p.x, p.y, sin(a) * p.x)
 			if p.x > 0.0 and jitter > 0.0:
-				jit = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
-			ring.append(origin + dir * p.x + Vector3(0, p.y, 0) + jit)
-			var lift := grow if k == profile.size() - 1 else 0.0
-			hring.append(origin + dir * (p.x + grow) + Vector3(0, p.y + lift, 0) + jit)
+				v += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
+			ring.append(origin + v)
 		rings.append(ring)
-		hull.append(hring)
 	var centre: Vector3 = origin + Vector3(0, (profile[0].y + profile[-1].y) / 2.0, 0)
 	_lathe_faces(rings, sides, col, centre, 0.06)
-	if _st_hull != null:
-		var keep := _st
-		_st = _st_hull
-		_lathe_faces(hull, sides, colors.outline, centre, 0.0)
-		_st = keep
 
 
 func _lathe_faces(rings: Array, sides: int, col: Color, centre: Vector3, vary: float) -> void:
@@ -693,9 +660,6 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	_noise.frequency = 0.35
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	if _style.get("outline", false):
-		_st_hull = SurfaceTool.new()
-		_st_hull.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := 13
 	var nz := 44
 	var cell := 0.42
@@ -790,23 +754,9 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	mat.metallic_specular = 0.0
-	if _style.get("toon", false):
-		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
-	if _st_hull != null:
-		var hull := MeshInstance3D.new()
-		hull.mesh = _st_hull.commit()
-		var hmat := StandardMaterial3D.new()
-		hmat.vertex_color_use_as_albedo = true
-		hmat.vertex_color_is_srgb = true
-		hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		hmat.cull_mode = BaseMaterial3D.CULL_FRONT
-		hull.material_override = hmat
-		hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(hull)
-		_st_hull = null
 
 
 ## How far the moon's surface has dropped away at depth z. The ground curves

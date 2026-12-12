@@ -4,8 +4,8 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 122.0
-const TAGS := "ABCDEF"
+const STRIP_H := 132.0
+const TAGS := "ABCDE"
 const INK := Color("14262B")
 
 var styles := [
@@ -17,12 +17,6 @@ var styles := [
 	{
 		name = "Workbench", bg = Color("8FB3AE"),
 		ambient = 0.55, sun = 0.8, shadows = true,
-	},
-	{
-		name = "Canyon, toon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
-		fog_begin = 11.0, fog_end = 26.0, toon = true, outline = true,
-		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
-		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
 	{
 		name = "Canyon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
