@@ -59,15 +59,21 @@ func build(design_key: String, style: Dictionary) -> void:
 	for c in get_children():
 		c.queue_free()
 	var scene: String = _style.get("scene", "bench")
-	if scene == "meadow":
-		_build_meadow()
-	elif scene == "faceted":
-		_build_faceted()
-	else:
-		_build_bench()
-		_build_blocks()
+	match scene:
+		"meadow":
+			_build_meadow()
+		"faceted":
+			_build_tile(faceted_colors, "canyon")
+		"moon":
+			_build_tile(moon_colors, "moon")
+			_build_stars()
+		"toyroom":
+			_build_toyroom()
+		_:
+			_build_bench()
+			_build_blocks()
 	_build_bridge(design(design_key))
-	_build_cart(Vector3(-1.8, DECK_T / 2.0, 0.0), 0.08)
+	_build_vehicle(_style.get("vehicle", "cart"), Vector3(-1.8, DECK_T / 2.0, 0.0))
 
 
 func _build_bench() -> void:
@@ -94,6 +100,9 @@ func _build_blocks() -> void:
 func _build_bridge(d: Dictionary) -> void:
 	var n: Array = d.n
 	var is_deck_joint := {}
+	var stick_t: float = _style.get("stick", STICK)
+	var palette: Array = _style.get("stick_palette", ["stick"])
+	var count := 0
 	for piece in d.b:
 		var a := _p(n[piece[0]], 0.0)
 		var b := _p(n[piece[1]], 0.0)
@@ -109,8 +118,10 @@ func _build_bridge(d: Dictionary) -> void:
 				for z in [-HALF_W, HALF_W]:
 					_box(Vector3(length, 0.04, 0.04), Transform3D(rot, mid + Vector3(0, 0, z)), "deck")
 			"w":
+				var key: String = palette[count % palette.size()]
+				count += 1
 				for z in [-HALF_W, HALF_W]:
-					_box(Vector3(length, STICK, STICK), Transform3D(rot, mid + Vector3(0, 0, z)), "stick")
+					_box(Vector3(length, stick_t, stick_t), Transform3D(rot, mid + Vector3(0, 0, z)), key)
 			"s":
 				var srot := Basis(Vector3.BACK, angle - PI / 2.0)
 				for z in [-HALF_W, HALF_W]:
@@ -124,18 +135,113 @@ func _build_bridge(d: Dictionary) -> void:
 			_box(Vector3(0.035, 0.035, 2.0 * HALF_W), Transform3D(Basis(), p), "stick")
 
 
-## A test cart with its weight block. `pos` is the point on the road surface
-## under the middle of the cart. `weight_size` is the edge of the weight cube.
-func _build_cart(pos: Vector3, weight_size: float) -> void:
-	var r := 0.045
-	var across := Basis(Vector3.RIGHT, PI / 2.0)
-	for dx in [-0.08, 0.08]:
-		for dz in [-0.12, 0.12]:
-			_cyl(r, 0.035, Transform3D(across, pos + Vector3(dx, r, dz)), "wheel", 10)
-	var body_y: float = r + 0.03
-	_box(Vector3(0.26, 0.07, 0.2), Transform3D(Basis(), pos + Vector3(0, body_y, 0)), "cart")
-	var wy: float = body_y + 0.035 + weight_size / 2.0
-	_box(Vector3.ONE * weight_size, Transform3D(Basis(), pos + Vector3(0, wy, 0)), "weight")
+## Vehicles. `pos` is the point on the road under the middle of the vehicle,
+## which faces +x. Each is built from boxes and cylinders, part by part.
+var _vpos := Vector3.ZERO
+
+
+func _build_vehicle(kind: String, pos: Vector3) -> void:
+	_vpos = pos
+	match kind:
+		"pickup":
+			_vehicle_pickup()
+		"rover":
+			_vehicle_rover()
+		"toycar":
+			_vehicle_toycar()
+		_:
+			_vehicle_cart()
+
+
+func _vb(size: Vector3, at: Vector3, key: String, tilt := 0.0) -> void:
+	_box(size, Transform3D(Basis(Vector3.BACK, tilt), _vpos + at), key)
+
+
+## A cylinder part. axis: "y" upright, "z" across the vehicle, "x" along it.
+func _vc(radius: float, length: float, at: Vector3, key: String, axis := "z", sides := 10, top := -1.0) -> void:
+	var basis := Basis()
+	if axis == "z":
+		basis = Basis(Vector3.RIGHT, PI / 2.0)
+	elif axis == "x":
+		basis = Basis(Vector3.BACK, -PI / 2.0)
+	_cyl(radius, length, Transform3D(basis, _vpos + at), key, sides, top)
+
+
+func _wheels(r: float, width: float, xs: Array, dz: float, tyre: String, hub: String) -> void:
+	for dx in xs:
+		for z in [-dz, dz]:
+			_vc(r, width, Vector3(dx, r, z), tyre, "z", 12)
+			_vc(r * 0.5, width + 0.008, Vector3(dx, r, z), hub, "z", 8)
+		_vc(0.008, dz * 2.0, Vector3(dx, r, 0), "8A949B", "z", 6)
+
+
+## Lab trolley carrying a stack of brass test weights.
+func _vehicle_cart() -> void:
+	_wheels(0.04, 0.03, [-0.09, 0.09], 0.115, "1B2226", "C9D1D6")
+	_vb(Vector3(0.28, 0.018, 0.19), Vector3(0, 0.068, 0), "2E6FB7")
+	for z in [-0.089, 0.089]:
+		_vb(Vector3(0.28, 0.03, 0.012), Vector3(0, 0.085, z), "24578F")
+	_vb(Vector3(0.012, 0.03, 0.19), Vector3(-0.134, 0.085, 0), "24578F")
+	_vb(Vector3(0.04, 0.01, 0.012), Vector3(0.155, 0.068, 0), "8A949B")
+	var y := 0.077
+	for r in [0.062, 0.056, 0.05]:
+		_vc(r, 0.03, Vector3(0, y + 0.015, 0), "C79A3B", "y", 12)
+		_vc(r * 0.96, 0.004, Vector3(0, y + 0.032, 0), "8C6A22", "y", 12)
+		y += 0.034
+	_vc(0.012, 0.04, Vector3(0, y + 0.02, 0), "8A949B", "y", 8)
+	_vc(0.02, 0.008, Vector3(0, y + 0.044, 0), "8A949B", "y", 8)
+
+
+## Small pickup truck with a crate in the back.
+func _vehicle_pickup() -> void:
+	var red := "D9482B"
+	_wheels(0.045, 0.035, [-0.09, 0.09], 0.1, "1B2226", "E8E4D8")
+	_vb(Vector3(0.3, 0.03, 0.17), Vector3(0, 0.055, 0), "2B3238")
+	_vb(Vector3(0.31, 0.055, 0.2), Vector3(0, 0.097, 0), red)
+	_vb(Vector3(0.07, 0.022, 0.19), Vector3(0.118, 0.135, 0), red)
+	_vb(Vector3(0.11, 0.075, 0.18), Vector3(0.03, 0.162, 0), red)
+	_vb(Vector3(0.125, 0.012, 0.19), Vector3(0.03, 0.205, 0), "F3EAD2")
+	_vb(Vector3(0.006, 0.045, 0.15), Vector3(0.086, 0.168, 0), "243B53")
+	_vb(Vector3(0.006, 0.04, 0.15), Vector3(-0.026, 0.17, 0), "243B53")
+	_vb(Vector3(0.075, 0.042, 0.184), Vector3(0.03, 0.17, 0), "243B53")
+	for z in [-0.094, 0.094]:
+		_vb(Vector3(0.125, 0.04, 0.012), Vector3(-0.092, 0.144, z), red)
+		_vb(Vector3(0.006, 0.02, 0.03), Vector3(0.157, 0.105, z * 0.72), "FFE9A8")
+		_vb(Vector3(0.006, 0.018, 0.025), Vector3(-0.157, 0.105, z * 0.72), "8E1F16")
+	_vb(Vector3(0.012, 0.04, 0.2), Vector3(-0.149, 0.144, 0), red)
+	_vb(Vector3(0.014, 0.02, 0.21), Vector3(0.158, 0.072, 0), "C9D1D6")
+	_vb(Vector3(0.014, 0.02, 0.21), Vector3(-0.158, 0.072, 0), "C9D1D6")
+	_vb(Vector3(0.075, 0.055, 0.1), Vector3(-0.085, 0.152, 0), "C99A5B")
+	_vb(Vector3(0.079, 0.008, 0.104), Vector3(-0.085, 0.152, 0), "9B7238")
+
+
+## Six-wheeled moon rover with a solar panel, camera mast and dish.
+func _vehicle_rover() -> void:
+	_wheels(0.04, 0.035, [-0.105, 0.0, 0.105], 0.11, "5A5F6B", "D9DCE2")
+	_vb(Vector3(0.27, 0.045, 0.15), Vector3(0, 0.088, 0), "ECEEF2")
+	_vb(Vector3(0.11, 0.045, 0.12), Vector3(-0.06, 0.132, 0), "D9A93A")
+	_vb(Vector3(0.15, 0.007, 0.21), Vector3(-0.06, 0.172, 0), "27407A", 0.18)
+	_vb(Vector3(0.156, 0.004, 0.216), Vector3(-0.06, 0.168, 0), "C9D1D6", 0.18)
+	_vc(0.006, 0.13, Vector3(0.1, 0.175, 0.03), "8A949B", "y", 6)
+	_vb(Vector3(0.04, 0.028, 0.06), Vector3(0.1, 0.25, 0.03), "ECEEF2")
+	for z in [0.015, 0.045]:
+		_vb(Vector3(0.006, 0.014, 0.014), Vector3(0.122, 0.25, z), "1B2226")
+	_vc(0.005, 0.07, Vector3(0.06, 0.145, -0.045), "8A949B", "y", 6)
+	_vc(0.012, 0.03, Vector3(0.06, 0.195, -0.045), "ECEEF2", "y", 10, 0.055)
+	_vb(Vector3(0.03, 0.012, 0.012), Vector3(0.15, 0.085, 0), "E4572E")
+
+
+## Chunky wooden toy car.
+func _vehicle_toycar() -> void:
+	_wheels(0.055, 0.04, [-0.085, 0.085], 0.105, "F2B92E", "E4572E")
+	_vb(Vector3(0.31, 0.065, 0.16), Vector3(0, 0.1, 0), "E4572E")
+	_vc(0.072, 0.16, Vector3(-0.02, 0.135, 0), "3E8ED0", "z", 14)
+	_vc(0.045, 0.165, Vector3(-0.02, 0.14, 0), "BFE3F5", "z", 12)
+	_vb(Vector3(0.09, 0.03, 0.16), Vector3(0.105, 0.14, 0), "E4572E")
+	for z in [-0.05, 0.05]:
+		_vc(0.016, 0.012, Vector3(0.158, 0.11, z), "FFF6D8", "x", 8)
+	_vc(0.03, 0.04, Vector3(-0.02, 0.215, 0), "F6C89F", "y", 10)
+	_vc(0.034, 0.02, Vector3(-0.02, 0.24, 0), "58B368", "y", 10)
 
 
 func _p(joint: Vector2, z: float) -> Vector3:
@@ -146,7 +252,13 @@ func _mat(key: String) -> StandardMaterial3D:
 	if _mats.has(key):
 		return _mats[key]
 	var m := StandardMaterial3D.new()
-	m.albedo_color = colors[key]
+	var overrides: Dictionary = _style.get("piece_colors", {})
+	if overrides.has(key):
+		m.albedo_color = overrides[key]
+	elif colors.has(key):
+		m.albedo_color = colors[key]
+	else:
+		m.albedo_color = Color(key)   # the key is itself a hex colour
 	m.roughness = 1.0
 	m.metallic_specular = 0.0
 	if _style.get("toon", false):
@@ -168,9 +280,9 @@ func _box(size: Vector3, xf: Transform3D, key: String, outlined := true, shadow 
 		_add(hull, xf, "outline", false)
 
 
-func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int) -> void:
+func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int, top := -1.0) -> void:
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
+	mesh.top_radius = radius if top < 0.0 else top
 	mesh.bottom_radius = radius
 	mesh.height = height
 	mesh.radial_segments = sides
@@ -178,7 +290,7 @@ func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int
 	_add(mesh, xf, key, true)
 	if _style.get("outline", false):
 		var hull := CylinderMesh.new()
-		hull.top_radius = radius + OUTLINE
+		hull.top_radius = (radius if top < 0.0 else top) + OUTLINE
 		hull.bottom_radius = radius + OUTLINE
 		hull.height = height + 2.0 * OUTLINE
 		hull.radial_segments = sides
@@ -272,6 +384,13 @@ var faceted_colors := {
 	crystal = Color("8CE6CF"),
 }
 
+var moon_colors := {
+	ground = Color("B3B6C2"), ground2 = Color("A2A5B2"), path = Color("CDD0DA"),
+	cliff = Color("8D90A0"), earth = Color("666A7C"), water = Color("3A3D52"),
+	deep = Color("2B2D40"), water_vary = 0.05, rock = Color("8A8D9C"),
+	rim = Color("C3C6D0"), pit = Color("7E8192"), pole = Color("E8EAF0"), flag = Color("F08A2C"),
+}
+
 const TILE_X := 2.15       # half length of the diorama tile
 const TILE_BACK := -1.6
 const TILE_FRONT := 0.9
@@ -280,13 +399,12 @@ const TILE_BOTTOM := -0.95
 
 ## A small cut-out landscape tile, like a papercraft diorama: two banks, a
 ## channel of water between them, and cut sides showing the earth.
-func _build_faceted() -> void:
+func _build_tile(fc: Dictionary, kind: String) -> void:
 	_rng.seed = 7
 	_noise.seed = 3
 	_noise.frequency = 0.35
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fc := faceted_colors
 	var xs := [1.5, 1.82, TILE_X]
 	var nz := 8
 	var dz := (TILE_FRONT - TILE_BACK) / (nz - 1)
@@ -330,18 +448,10 @@ func _build_faceted() -> void:
 		_wall(front, Vector3(0, 0, 1), fc.cliff, fc.earth)
 		_wall(back, Vector3(0, 0, -1), fc.cliff, fc.earth)
 
-		# Props, kept clear of the path. Each is [distance from centre, z, size].
-		for t in [[1.93, -1.25, 0.75], [1.72, -0.72, 0.55]]:
-			_faceted_pine(_on_ground(side, t[0], t[1]), t[2] * (1.0 if side < 0 else 0.85))
-		for t in [[1.98, -0.62, 1.0], [1.9, -0.5, 0.6], [2.04, -0.47, 0.75]]:
-			var r: float = 0.07 * t[2]
-			var h: float = 0.5 * t[2]
-			_lathe(_on_ground(-side, t[0], t[1]), [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
-		for t in [[1.7, -1.3, 1.0], [1.95, 0.62, 0.7], [1.68, 0.55, 0.45]]:
-			var r: float = 0.14 * t[2]
-			_lathe(_on_ground(side, t[0], t[1]), [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
-		var sr := 0.1
-		_lathe(_on_ground(side, 2.0, -0.95 if side > 0 else 0.5), [Vector2(sr, 0), Vector2(sr * 0.6, 0.3), Vector2(0, 0.55)], 4, fc.shard, 0.02)
+		if kind == "moon":
+			_moon_props(side, fc)
+		else:
+			_canyon_props(side, fc)
 
 	# Water: an uneven faceted sheet, with a cut face at the front.
 	var wx := 7
@@ -353,8 +463,8 @@ func _build_faceted() -> void:
 		wgrid.append(row)
 	for ix in wx - 1:
 		for iz in nz - 1:
-			_tri(wgrid[ix][iz], wgrid[ix + 1][iz], wgrid[ix + 1][iz + 1], fc.water, Vector3.UP, 0.09)
-			_tri(wgrid[ix][iz], wgrid[ix + 1][iz + 1], wgrid[ix][iz + 1], fc.water, Vector3.UP, 0.09)
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz], wgrid[ix + 1][iz + 1], fc.water, Vector3.UP, fc.get("water_vary", 0.09))
+			_tri(wgrid[ix][iz], wgrid[ix + 1][iz + 1], wgrid[ix][iz + 1], fc.water, Vector3.UP, fc.get("water_vary", 0.09))
 	var wfront := []
 	for ix in wx:
 		wfront.append(wgrid[ix][nz - 1])
@@ -370,6 +480,37 @@ func _build_faceted() -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+
+
+## Canyon props, kept clear of the path. Each is [distance from centre, z, size].
+func _canyon_props(side: float, fc: Dictionary) -> void:
+	for t in [[1.93, -1.25, 0.75], [1.72, -0.72, 0.55]]:
+		_faceted_pine(_on_ground(side, t[0], t[1]), t[2] * (1.0 if side < 0 else 0.85))
+	for t in [[1.98, -0.62, 1.0], [1.9, -0.5, 0.6], [2.04, -0.47, 0.75]]:
+		var r: float = 0.07 * t[2]
+		var h: float = 0.5 * t[2]
+		_lathe(_on_ground(-side, t[0], t[1]), [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
+	for t in [[1.7, -1.3, 1.0], [1.95, 0.62, 0.7], [1.68, 0.55, 0.45]]:
+		var r: float = 0.14 * t[2]
+		_lathe(_on_ground(side, t[0], t[1]), [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
+	var sr := 0.1
+	_lathe(_on_ground(side, 2.0, -0.95 if side > 0 else 0.5), [Vector2(sr, 0), Vector2(sr * 0.6, 0.3), Vector2(0, 0.55)], 4, fc.shard, 0.02)
+
+
+func _moon_props(side: float, fc: Dictionary) -> void:
+	for t in [[1.9, -1.15, 1.0], [1.78, 0.58, 0.6]]:
+		var r: float = 0.17 * t[2] * (1.0 if side < 0 else 0.8)
+		var base := _on_ground(side, t[0], t[1]) + Vector3(0, 0.035, 0)
+		_lathe(base, [Vector2(r * 1.25, -0.01), Vector2(r, 0.045), Vector2(r * 0.7, 0.0)], 8, fc.rim, 0.006)
+		_lathe(base, [Vector2(r * 0.7, 0.0), Vector2(0, -0.005)], 8, fc.pit, 0.0)
+	for t in [[2.02, -0.6, 1.0], [1.7, -1.4, 0.7], [1.98, 0.7, 0.5], [1.66, -0.55, 0.4]]:
+		var r: float = 0.11 * t[2]
+		_lathe(_on_ground(-side, t[0], t[1]), [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.8), Vector2(0, r * 1.15)], 5, fc.rock, r * 0.22)
+	if side > 0:
+		var foot := _on_ground(side, 1.95, -0.85) + Vector3(0, 0.03, 0)
+		_lathe(foot, [Vector2(0.008, 0), Vector2(0.008, 0.5)], 4, fc.pole, 0.0)
+		_tri(foot + Vector3(0, 0.5, 0), foot + Vector3(0.2, 0.44, 0), foot + Vector3(0, 0.38, 0), fc.flag, Vector3(0, 0, 1), 0.0)
+		_tri(foot + Vector3(0, 0.5, 0), foot + Vector3(0.2, 0.44, 0), foot + Vector3(0, 0.38, 0), fc.flag, Vector3(0, 0, -1), 0.0)
 
 
 func _on_ground(side: float, x: float, z: float) -> Vector3:
@@ -455,3 +596,67 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color, out: Vector3, vary := 
 		_st.set_normal(n)
 		_st.set_color(shade)
 		_st.add_vertex(v)
+
+
+## Stars and a distant planet behind the moon tile. Unshaded, one mesh.
+func _build_stars() -> void:
+	_rng.seed = 21
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 320:
+		var c := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-5.5, 3.5), _rng.randf_range(-11, -5))
+		var r := _rng.randf_range(0.012, 0.03)
+		var col := Color(1, 1, 1).lerp(Color("9FC0FF"), _rng.randf())
+		_tri(c + Vector3(-r, 0, 0), c + Vector3(r, 0, 0), c + Vector3(0, r * 1.6, 0), col, Vector3(0, 0, 1), 0.0)
+		_tri(c + Vector3(-r, 0, 0), c + Vector3(r, 0, 0), c + Vector3(0, -r * 1.6, 0), col, Vector3(0, 0, 1), 0.0)
+	var pr := 0.55
+	var profile := []
+	for k in 7:
+		var a := PI * k / 6.0
+		profile.append(Vector2(sin(a) * pr, -cos(a) * pr))
+	_lathe(Vector3(3.3, -0.75, -7.5), profile, 9, Color("3D7FD6"), 0.03)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_st = null
+
+
+## Toy room: wooden floor, a rug, and the bridge resting on stacks of blocks.
+func _build_toyroom() -> void:
+	var flat := Basis()
+	var bright := ["E4572E", "F2B92E", "3E8ED0", "58B368", "9B5DE5", "F28482"]
+	_box(Vector3(9.0, 0.04, 3.0), Transform3D(flat, Vector3(0, BENCH_Y - 0.02, 0)), "D8A565", false)
+	var z := -1.2
+	while z <= 1.3:
+		_box(Vector3(9.0, 0.002, 0.012), Transform3D(flat, Vector3(0, BENCH_Y + 0.001, z)), "BE8C50", false, false)
+		z += 0.3
+	_box(Vector3(9.0, 0.14, 0.04), Transform3D(flat, Vector3(0, BENCH_Y + 0.07, -1.48)), "FBF6EA", false)
+	_box(Vector3(2.7, 0.012, 1.5), Transform3D(flat, Vector3(0, BENCH_Y + 0.006, 0.05)), "5BB8C9", false)
+	_box(Vector3(2.4, 0.014, 1.2), Transform3D(flat, Vector3(0, BENCH_Y + 0.007, 0.05)), "8ED3DD", false)
+	var h := (DECK_T / 2.0 - BENCH_Y) / 2.0
+	var n := 0
+	for side in [-1.0, 1.0]:
+		for layer in 2:
+			for ix in 2:
+				for iz in 2:
+					var c := Vector3(side * (1.655 + ix * 0.31), BENCH_Y + h * (layer + 0.5), -0.155 + iz * 0.31)
+					_box(Vector3(0.3, h - 0.004, 0.3), Transform3D(flat, c), bright[(n * 5 + layer) % bright.size()])
+					n += 1
+	# Toys lying around behind the bridge.
+	_ball(Vector3.ONE * 0.36, Vector3(-0.75, BENCH_Y + 0.18, -1.0), "E4572E")
+	_ball(Vector3(0.365, 0.09, 0.365), Vector3(-0.75, BENCH_Y + 0.18, -1.0), "FBF6EA")
+	var ring_y := BENCH_Y
+	var k := 0
+	for r in [0.17, 0.14, 0.11, 0.08]:
+		_cyl(r, 0.07, Transform3D(flat, Vector3(0.75, ring_y + 0.035, -1.05)), bright[k + 1], 14)
+		ring_y += 0.07
+		k += 1
+	_cyl(0.03, 0.08, Transform3D(flat, Vector3(0.75, ring_y + 0.04, -1.05)), "F2B92E", 10)
+	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, BENCH_Y + 0.1, -0.95)), "58B368")
+	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, -0.3), Vector3(1.35, BENCH_Y + 0.1, 0.95)), "9B5DE5")

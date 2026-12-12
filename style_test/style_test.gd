@@ -1,39 +1,57 @@
 extends Control
-## Style test: the same Workbench model drawn in four rendering styles, at the
-## real size of the game's strips. Tap a strip to see that style larger below.
+## Style test: the same bridge drawn in several settings and rendering styles,
+## at close to the real size of the game's strips. Tap a strip to see it large.
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 132.0
+const STRIP_H := 122.0
+const TAGS := "ABCDEF"
 const INK := Color("14262B")
 
 var styles := [
 	{
-		name = "Storybook", bg = Color("A9D592"), scene = "meadow",
+		name = "Storybook", bg = Color("A9D592"), scene = "meadow", vehicle = "pickup",
 		ambient = 0.5, ambient_color = Color("CFE4FF"), sun = 0.95,
 		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.8, -0.75, -0.55), shadows = true,
 	},
 	{
-		name = "Soft shadows", bg = Color("8FB3AE"),
+		name = "Workbench", bg = Color("8FB3AE"),
 		ambient = 0.55, sun = 0.8, shadows = true,
 	},
 	{
-		name = "Toon outline", bg = Color("8FB3AE"),
+		name = "Workbench, toon", bg = Color("8FB3AE"),
 		ambient = 0.6, sun = 0.75, shadows = true, toon = true, outline = true,
 	},
 	{
-		name = "Diorama", bg = Color("F2E8D3"), scene = "faceted",
+		name = "Diorama", bg = Color("F2E8D3"), scene = "faceted", vehicle = "pickup",
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+	},
+	{
+		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
+		ambient = 0.3, ambient_color = Color("93A4FF"), sun = 1.35,
+		sun_dir = Vector3(-0.6, -0.65, -0.45), shadows = true,
+		piece_colors = {
+			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
+			pin = Color("F08A2C"), string = Color("F2C230"),
+		},
+	},
+	{
+		name = "Toy room", bg = Color("F3D7B5"), scene = "toyroom", vehicle = "toycar",
+		ambient = 0.6, ambient_color = Color("FFF3E2"), sun = 0.75,
+		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
+		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],
+		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
 	},
 ]
 
 var _design := "truss"
-var _selected := 1
+var _selected := -1
 var _views: Array = []        # one per strip: {vp, model, rect, style}
 var _frames: Array = []       # strip border panels
 var _big: Dictionary = {}     # the large preview view
 var _big_holder: Control
+var _overlay: ColorRect
 var _big_label: Label
 var _design_button: Button
 
@@ -53,7 +71,7 @@ func _ready() -> void:
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 6)
 	margin.add_child(col)
 
 	var header := HBoxContainer.new()
@@ -76,16 +94,26 @@ func _ready() -> void:
 		var view := _make_view(styles[i], strip)
 		_views.append(view)
 		_frames.append(_add_frame(strip))
-		_add_tag(strip, "%s  %s" % ["ABCD"[i], styles[i].name])
+		_add_tag(strip, "%s  %s" % [TAGS[i], styles[i].name])
 		strip.gui_input.connect(_on_strip_input.bind(i))
 
+	# Large view, shown over the strips when one is tapped. Tap it to close.
+	_overlay = ColorRect.new()
+	_overlay.color = Color(0.08, 0.15, 0.17, 0.82)
+	_overlay.visible = false
+	add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_overlay.gui_input.connect(_on_overlay_input)
 	_big_holder = Control.new()
-	_big_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(_big_holder)
+	_big_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.add_child(_big_holder)
+	_big_holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_big_holder.custom_minimum_size = Vector2(366, 420)
+	_big_holder.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 
 	get_viewport().size_changed.connect(_sync_sizes)
 	_refresh_labels()
-	_select(_selected)
+	_sync_sizes.call_deferred()
 
 
 func _make_view(style: Dictionary, parent: Control) -> Dictionary:
@@ -168,6 +196,7 @@ func _add_frame(parent: Control) -> Panel:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.add_theme_stylebox_override("panel", _frame_style(Color("C9D3D6")))
 	return frame
 
 
@@ -203,24 +232,37 @@ func _on_strip_input(event: InputEvent, index: int) -> void:
 		_select(index)
 
 
+func _on_overlay_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_close_big()
+
+
 func _select(index: int) -> void:
 	_selected = index
 	for i in _frames.size():
-		var color := Color("1E9E5A") if i == index else Color("C9D3D6")
-		_frames[i].add_theme_stylebox_override("panel", _frame_style(color))
+		_frames[i].add_theme_stylebox_override("panel", _frame_style(Color("C9D3D6")))
 	for c in _big_holder.get_children():
 		c.queue_free()
 	_big = _make_view(styles[index], _big_holder)
 	_add_frame(_big_holder).add_theme_stylebox_override("panel", _frame_style(Color("1E9E5A")))
-	_big_label = _add_tag(_big_holder, "%s  %s" % ["ABCD"[index], styles[index].name])
+	_big_label = _add_tag(_big_holder, "%s  %s" % [TAGS[index], styles[index].name])
+	_overlay.visible = true
 	_sync_sizes.call_deferred()
+
+
+func _close_big() -> void:
+	_overlay.visible = false
+	for c in _big_holder.get_children():
+		c.queue_free()
+	_big = {}
 
 
 func _toggle_design() -> void:
 	_design = "string" if _design == "truss" else "truss"
 	for v in _views:
 		v.model.build(_design, v.style)
-	_big.model.build(_design, _big.style)
+	if not _big.is_empty():
+		_big.model.build(_design, _big.style)
 	_refresh_labels()
 
 
