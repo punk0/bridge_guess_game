@@ -33,6 +33,7 @@ func build() -> void:
 	_terrain()
 	m._water(Vector3(4.8, 0.02, 27.4), Vector3(0, WATER_Y - 0.01, -8.4), Color("4FAFCB"))
 	_road()
+	_abutments()
 	_roadside()
 	_farm()
 	_sheep_field()
@@ -277,74 +278,233 @@ func _roadside() -> void:
 	_round_sign(Vector3(1.98, 0, 0.47), Vector3(0.3, 0, 0.95), "5t")
 	# Narrow bridge warning on the far side.
 	_triangle_sign(Vector3(-2.2, 0, -0.47), Vector3(-0.2, 0, 0.98))
-	# A signpost at the left with two arrows.
-	var sp := g(-3.6, 0.5)
-	cyl(0.016, 0.75, sp + Vector3(0, 0.375, 0), "F4F4EE", 8)
-	box(Vector3(0.36, 0.075, 0.012), sp + Vector3(-0.12, 0.66, 0.0), "2F7A4C")
-	box(Vector3(0.32, 0.075, 0.012), sp + Vector3(0.1, 0.55, 0.0), "2F7A4C")
-	label("Hill Farm", sp + Vector3(-0.12, 0.66, 0.008), Vector3.BACK, 40, Color.WHITE)
-	label("River", sp + Vector3(0.1, 0.55, 0.008), Vector3.BACK, 40, Color.WHITE)
+	# A wooden signpost at the left with two arrow boards.
+	var sp := g(-2.62, -0.8)
+	box(Vector3(0.035, 0.74, 0.035), sp + Vector3(0, 0.37, 0), "8B6A48")
+	box(Vector3(0.045, 0.02, 0.045), sp + Vector3(0, 0.75, 0), "7A5A3E")
+	var boards := [["Hill Farm", 0.64, -1.0, 0.42], ["River", 0.53, 1.0, 0.3]]
+	for bd in boards:
+		var length: float = bd[3]
+		var dir: float = bd[2]
+		var hh := 0.04
+		var pts := [Vector2(-length / 2.0, -hh), Vector2(length / 2.0 - 0.05, -hh), Vector2(length / 2.0, 0), Vector2(length / 2.0 - 0.05, hh), Vector2(-length / 2.0, hh)]
+		var bb := Basis(Vector3.UP, 0.0 if dir > 0.0 else PI)
+		var cpos := sp + Vector3(dir * (length / 2.0 - 0.03), bd[1], 0.03)
+		prism(pts, 0.016, Transform3D(bb, cpos), "F4F1E8")
+		var inner := []
+		for v in pts:
+			inner.append(v * Vector2(0.94, 0.72))
+		prism(inner, 0.004, Transform3D(bb, cpos + Vector3(0, 0, 0.009)), "2F7A4C")
+		prism(inner, 0.004, Transform3D(bb, cpos - Vector3(0, 0, 0.009)), "2F7A4C")
+		label(bd[0], cpos + Vector3(-dir * 0.015, 0, 0.0115), Vector3.BACK, 34, Color.WHITE)
+
+
+## A basis whose local Z points along `facing` (flattened) and Y stays up.
+func upright_basis(facing: Vector3) -> Basis:
+	var f := Vector3(facing.x, 0, facing.z).normalized()
+	return Basis(Vector3.UP.cross(f), Vector3.UP, f)
+
+
+## Grey sign post with a cap, standing behind a sign face at `top`.
+func _sign_post(base: Vector3, top: float) -> void:
+	cyl(0.013, top, base + Vector3(0, top / 2.0, 0), "8A9196", 10)
+	cyl(0.015, 0.012, base + Vector3(0, top + 0.006, 0), "6F767B", 10)
 
 
 func _round_sign(at: Vector3, facing: Vector3, text: String) -> void:
 	var base := g(at.x, at.z)
-	cyl(0.012, 0.5, base + Vector3(0, 0.25, 0), "8A9196", 8)
-	var c := base + Vector3(0, 0.52, 0)
-	var b := facing_basis(facing)
-	cyl(0.1, 0.012, c, "D23C2E", 24, -1.0, b)
-	cyl(0.077, 0.014, c + facing.normalized() * 0.001, "FAFAF5", 24, -1.0, b)
-	label(text, c + facing.normalized() * 0.009, facing, 56)
+	var f := Vector3(facing.x, 0, facing.z).normalized()
+	var b := upright_basis(f)
+	var c := base + Vector3(0, 0.5, 0) + f * 0.02
+	_sign_post(base, 0.54)
+	var disc := b * Basis(Vector3.RIGHT, PI / 2.0)
+	cyl(0.1, 0.01, c, "9AA0A5", 28, -1.0, disc)
+	cyl(0.1, 0.006, c + f * 0.007, "D23C2E", 28, -1.0, disc)
+	cyl(0.074, 0.006, c + f * 0.009, "FAFAF5", 28, -1.0, disc)
+	label(text, c + f * 0.0125, f, 60)
 
 
 func _triangle_sign(at: Vector3, facing: Vector3) -> void:
 	var base := g(at.x, at.z)
-	cyl(0.012, 0.5, base + Vector3(0, 0.25, 0), "8A9196", 8)
-	var c := base + Vector3(0, 0.52, 0)
-	var b := facing_basis(facing)
-	cyl(0.13, 0.012, c, "D23C2E", 3, -1.0, b)
-	cyl(0.095, 0.014, c + facing.normalized() * 0.001 - Vector3(0, 0.008, 0), "FAFAF5", 3, -1.0, b)
-	# Two posts narrowing: the "narrow bridge" symbol.
-	var f := facing.normalized() * 0.009
-	var side := facing.normalized().cross(Vector3.UP).normalized()
-	for s in [-1.0, 1.0]:
-		var a: Vector3 = c + f + side * s * 0.035 + Vector3(0, -0.04, 0)
-		var e: Vector3 = c + f + side * s * 0.018 + Vector3(0, 0.035, 0)
-		beam(a, e, 0.006, "1E2326", 4)
+	var f := Vector3(facing.x, 0, facing.z).normalized()
+	var b := upright_basis(f)
+	var c := base + Vector3(0, 0.5, 0) + f * 0.02
+	_sign_post(base, 0.52)
+	var tri := [Vector2(-0.15, -0.087), Vector2(0.15, -0.087), Vector2(0, 0.173)]
+	prism(tri, 0.008, Transform3D(b, c), "9AA0A5")
+	prism(tri, 0.006, Transform3D(b, c + f * 0.006), "D23C2E")
+	var inner := []
+	for v in tri:
+		inner.append(v * 0.68)
+	prism(inner, 0.006, Transform3D(b, c + f * 0.008), "FAFAF5")
+	# "Road narrows": two edges bending in towards the top.
+	var x := b.x
+	for sgn in [-1.0, 1.0]:
+		var p0: Vector3 = c + f * 0.0115 + x * sgn * 0.042 + Vector3(0, -0.045, 0)
+		var p1: Vector3 = c + f * 0.0115 + x * sgn * 0.042 + Vector3(0, -0.005, 0)
+		var p2: Vector3 = c + f * 0.0115 + x * sgn * 0.02 + Vector3(0, 0.04, 0)
+		beam(p0, p1, 0.006, "1E2326", 6)
+		beam(p1, p2, 0.006, "1E2326", 6)
+
+
+## Extrudes a convex outline (in local XY) along local Z, with flat faces.
+func prism(pts: Array, depth: float, xf: Transform3D, key: String, shadow := true) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hz := depth / 2.0
+	var n := pts.size()
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += p
+	mid /= float(n)
+	for i in range(1, n - 1):
+		for zz in [hz, -hz]:
+			_ptri(st, Vector3(pts[0].x, pts[0].y, zz), Vector3(pts[i].x, pts[i].y, zz), Vector3(pts[i + 1].x, pts[i + 1].y, zz), Vector3(0, 0, signf(zz)))
+	for i in n:
+		var a: Vector2 = pts[i]
+		var e: Vector2 = pts[(i + 1) % n]
+		var d := e - a
+		var nn := Vector2(d.y, -d.x).normalized()
+		if nn.dot((a + e) / 2.0 - mid) < 0.0:
+			nn = -nn
+		var nv := Vector3(nn.x, nn.y, 0)
+		var a0 := Vector3(a.x, a.y, -hz)
+		var a1 := Vector3(a.x, a.y, hz)
+		var e0 := Vector3(e.x, e.y, -hz)
+		var e1 := Vector3(e.x, e.y, hz)
+		_ptri(st, a0, e0, e1, nv)
+		_ptri(st, a0, e1, a1, nv)
+	m._add(st.commit(), xf, key, shadow)
+
+
+func _ptri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	st.set_normal(n)
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		st.add_vertex(a)
+		st.add_vertex(c)
+		st.add_vertex(b)
+	else:
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.add_vertex(c)
 
 
 # ---------------------------------------------------------------- farm
 
-func _farm() -> void:
-	# Farmhouse.
-	var hp := Vector3(-3.7, 0, -3.4)
-	var y := minf(minf(h(hp.x - 0.5, hp.z - 0.35), h(hp.x + 0.5, hp.z - 0.35)), minf(h(hp.x - 0.5, hp.z + 0.35), h(hp.x + 0.5, hp.z + 0.35)))
-	box(Vector3(1.0, 0.9, 0.7), Vector3(hp.x, y + 0.15, hp.z), "F3EBDD")
-	var roof := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))
-	cyl(0.46, 1.14, Vector3(hp.x, y + 0.83, hp.z), "B54A35", 3, -1.0, roof)
-	box(Vector3(0.12, 0.35, 0.12), Vector3(hp.x + 0.3, y + 1.0, hp.z - 0.12), "9C8F84")
-	box(Vector3(0.15, 0.26, 0.02), Vector3(hp.x, y + 0.73, hp.z + 0.355), "6E4A2E")
-	for wx in [-0.32, 0.32]:
-		box(Vector3(0.2, 0.18, 0.02), Vector3(hp.x + wx, y + 0.82, hp.z + 0.352), "FFFFFF")
-		box(Vector3(0.16, 0.14, 0.024), Vector3(hp.x + wx, y + 0.82, hp.z + 0.354), "8FC0DB")
-	box(Vector3(0.5, 0.04, 0.3), Vector3(hp.x, y + 0.6, hp.z + 0.5), "D9CBB0")
-	# Garden path from the house down to the road.
-	for i in 6:
-		var t := float(i) / 5.0
-		var px := lerpf(hp.x, -3.25, t)
-		var pz := lerpf(hp.z + 0.5, -0.62, t)
-		box(Vector3(0.22, 0.01, 0.42), g(px, pz) + Vector3(0, 0.004, 0), "D8C79E", 0.0, false)
-	box(Vector3(0.06, 0.1, 0.05), g(-3.05, -0.66) + Vector3(0, 0.28, 0), "2E6FB7")
-	cyl(0.01, 0.24, g(-3.05, -0.66) + Vector3(0, 0.12, 0), "6B4A33", 6)
+## A building with a pitched roof. Returns its frame: origin on the floor
+## at the centre, x along the ridge, z out of the front wall.
+func gable(at: Vector2, w: float, d: float, wall_h: float, pitch: float, yaw: float, wall: String, roof: String, base_key := "A89F94") -> Transform3D:
+	var bs := Basis(Vector3.UP, yaw)
+	var ymin := 99.0
+	var ymax := -99.0
+	for cx in [-0.5, 0.5]:
+		for cz in [-0.5, 0.5]:
+			var q: Vector3 = Vector3(at.x, 0, at.y) + bs * Vector3(cx * w, 0, cz * d)
+			var gy := h(q.x, q.z)
+			ymin = minf(ymin, gy)
+			ymax = maxf(ymax, gy)
+	# Set into the hillside: the uphill walls go into the ground, and the
+	# stone base only shows on the downhill side.
+	var fl := lerpf(ymin, ymax, 0.45) + 0.03
+	var fr := Transform3D(bs, Vector3(at.x, fl, at.y))
+	# Stone base down into the slope, walls, then the gable ends.
+	var base_h := fl - (ymin - 0.12)
+	box(Vector3(w + 0.03, base_h, d + 0.03), fr * Vector3(0, 0.02 - base_h / 2.0, 0), base_key, yaw)
+	box(Vector3(w, wall_h, d), fr * Vector3(0, wall_h / 2.0, 0), wall, yaw)
+	var tri := [Vector2(-d / 2.0, 0), Vector2(d / 2.0, 0), Vector2(0, pitch)]
+	prism(tri, w, Transform3D(bs * Basis(Vector3.UP, PI / 2.0), fr * Vector3(0, wall_h, 0)), wall)
+	# Two roof slabs with eaves, and a ridge cap.
+	var half := d / 2.0
+	var slope := Vector2(half, pitch).length()
+	for sgn in [-1.0, 1.0]:
+		var n := Vector3(0, half, sgn * pitch).normalized()
+		var down := Vector3(0, -pitch, sgn * half).normalized()
+		var centre := Vector3(0, wall_h + pitch / 2.0, sgn * half / 2.0) + down * 0.05 + n * 0.018
+		var rb := Basis(Vector3.RIGHT, n, Vector3.RIGHT.cross(n))
+		m._box(Vector3(w + 0.14, 0.036, slope + 0.1), Transform3D(bs * rb, fr * centre), roof)
+	box(Vector3(w + 0.15, 0.03, 0.05), fr * Vector3(0, wall_h + pitch + 0.02, 0), roof, yaw)
+	return fr
 
-	# Barn and silo.
-	var bp := Vector3(-5.4, 0, -5.2)
-	var by := h(bp.x, bp.z) - 0.25
-	box(Vector3(1.1, 1.0, 0.8), Vector3(bp.x, by + 0.5, bp.z), "B23A2E")
-	cyl(0.5, 1.2, Vector3(bp.x, by + 1.17, bp.z), "5E6468", 3, -1.0, roof)
-	box(Vector3(0.36, 0.42, 0.02), Vector3(bp.x, by + 0.46, bp.z + 0.405), "F4F1E8")
-	box(Vector3(0.3, 0.36, 0.024), Vector3(bp.x, by + 0.46, bp.z + 0.407), "8E2A22")
-	cyl(0.22, 1.4, Vector3(bp.x + 0.85, by + 0.7, bp.z - 0.1), "C9CED2", 20)
-	sph(Vector3.ONE * 0.44, Vector3(bp.x + 0.85, by + 1.4, bp.z - 0.1), "B4BBC0", 20)
+
+## A window with a white frame, glass, a sill and optional shutters, on the
+## wall whose outward normal (in the building frame) is `nrm`.
+func window(fr: Transform3D, at: Vector3, nrm: Vector3, size: Vector2, shutters := "") -> void:
+	var yaw := fr.basis.get_euler().y + atan2(nrm.x, nrm.z)
+	var side := Vector3(nrm.z, 0, -nrm.x)
+	box(Vector3(size.x + 0.03, size.y + 0.03, 0.016), fr * (at + nrm * 0.006), "FAF7F0", yaw, false)
+	box(Vector3(size.x, size.y, 0.016), fr * (at + nrm * 0.009), "86B4CF", yaw, false)
+	box(Vector3(0.008, size.y, 0.018), fr * (at + nrm * 0.01), "FAF7F0", yaw, false)
+	box(Vector3(size.x, 0.008, 0.018), fr * (at + nrm * 0.01), "FAF7F0", yaw, false)
+	box(Vector3(size.x + 0.05, 0.014, 0.035), fr * (at + nrm * 0.016 - Vector3(0, size.y / 2.0 + 0.016, 0)), "FAF7F0", yaw)
+	if shutters != "":
+		for sg in [-1.0, 1.0]:
+			box(Vector3(size.x * 0.42, size.y + 0.03, 0.012), fr * (at + nrm * 0.008 + side * sg * (size.x * 0.71 + 0.015)), shutters, yaw, false)
+
+
+func _farm() -> void:
+	# Farmhouse: front faces the road.
+	var fr := gable(Vector2(-3.7, -3.4), 0.95, 0.66, 0.46, 0.34, 0.0, "F3EBDD", "B54A35")
+	var front := Vector3(0, 0, 1)
+	var fz := 0.33
+	window(fr, Vector3(-0.29, 0.26, fz), front, Vector2(0.13, 0.13), "3F7A5A")
+	window(fr, Vector3(0.29, 0.26, fz), front, Vector2(0.13, 0.13), "3F7A5A")
+	window(fr, Vector3(0.475, 0.26, 0.0), Vector3(1, 0, 0), Vector2(0.13, 0.13), "3F7A5A")
+	window(fr, Vector3(0.475, 0.6, 0.0), Vector3(1, 0, 0), Vector2(0.09, 0.09))
+	# Door with a step and a little porch roof on posts.
+	box(Vector3(0.17, 0.3, 0.014), fr * Vector3(0, 0.15, fz + 0.005), "FAF7F0", 0.0, false)
+	box(Vector3(0.13, 0.27, 0.016), fr * Vector3(0, 0.135, fz + 0.008), "6E4A2E", 0.0, false)
+	sph(Vector3.ONE * 0.014, fr * Vector3(0.04, 0.13, fz + 0.018), "E2C46A", 8)
+	box(Vector3(0.28, 0.04, 0.12), fr * Vector3(0, -0.01, fz + 0.06), "B8AFA3")
+	for px in [-0.15, 0.15]:
+		cyl(0.012, 0.36, fr * Vector3(px, 0.18, fz + 0.17), "FAF7F0", 8)
+	m._box(Vector3(0.38, 0.025, 0.22), Transform3D(Basis(Vector3.RIGHT, 0.25), fr * Vector3(0, 0.38, fz + 0.1)), "B54A35")
+	# Chimney through the back slope.
+	box(Vector3(0.1, 0.3, 0.1), fr * Vector3(-0.28, 0.72, -0.12), "A0715A")
+	box(Vector3(0.12, 0.025, 0.12), fr * Vector3(-0.28, 0.875, -0.12), "8A5E4A")
+	# Flower boxes under the front windows.
+	for wx in [-0.29, 0.29]:
+		box(Vector3(0.15, 0.035, 0.04), fr * Vector3(wx, 0.165, fz + 0.03), "8B6A48")
+		for k in 4:
+			sph(Vector3.ONE * 0.028, fr * Vector3(wx - 0.05 + k * 0.033, 0.19, fz + 0.03), ["E05A7A", "F2C230", "FFFFFF", "E05A7A"][k], 8)
+	# Stepping stones from the porch down to the road.
+	for i in 9:
+		var t := float(i) / 8.0
+		var px := lerpf(-3.7, -3.3, t) + 0.04 * sin(t * 6.0)
+		var pz := lerpf(-3.4 + 0.5, -0.66, t)
+		cyl(0.07, 0.03, g(px, pz) + Vector3(0, 0.002, 0), "D8C79E", 14)
+	# Mailbox by the road.
+	var mb := g(-3.05, -0.66)
+	box(Vector3(0.025, 0.24, 0.025), mb + Vector3(0, 0.12, 0), "6B4A33")
+	box(Vector3(0.07, 0.07, 0.11), mb + Vector3(0, 0.26, 0), "D23C2E")
+	cyl(0.035, 0.11, mb + Vector3(0, 0.295, 0), "D23C2E", 14, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
+	box(Vector3(0.008, 0.05, 0.012), mb + Vector3(0.04, 0.3, 0.02), "F2C230")
+
+	# Barn: the gable end with the big doors faces the road.
+	var bfr := gable(Vector2(-5.4, -5.2), 1.15, 0.85, 0.6, 0.4, -PI / 2.0, "B23A2E", "5E6468")
+	var out := Vector3(1, 0, 0)    # the gable end facing +z in the world
+	var ex := 0.575
+	box(Vector3(0.016, 0.47, 0.44), bfr * Vector3(ex + 0.006, 0.235, 0), "F4F1E8", -PI / 2.0, false)
+	box(Vector3(0.016, 0.43, 0.4), bfr * Vector3(ex + 0.01, 0.215, 0), "8E2A22", -PI / 2.0, false)
+	for sz in [-1.0, 1.0]:
+		var c0 := Vector3(ex + 0.02, 0.02, sz * 0.19)
+		var c1 := Vector3(ex + 0.02, 0.41, sz * 0.01)
+		beam(bfr * c0, bfr * c1, 0.01, "F4F1E8", 4)
+		beam(bfr * Vector3(ex + 0.02, 0.02, sz * 0.01), bfr * Vector3(ex + 0.02, 0.41, sz * 0.19), 0.01, "F4F1E8", 4)
+	box(Vector3(0.016, 0.012, 0.4), bfr * Vector3(ex + 0.02, 0.43, 0), "F4F1E8", -PI / 2.0, false)
+	window(bfr, Vector3(ex, 0.78, 0), out, Vector2(0.16, 0.16))
+	box(Vector3(0.017, 0.15, 0.15), bfr * Vector3(ex + 0.012, 0.78, 0), "8E2A22", -PI / 2.0, false)
+	# White trim on the corners.
+	for cz in [-0.425, 0.425]:
+		for cx in [-ex, ex]:
+			box(Vector3(0.03, 0.6, 0.03), bfr * Vector3(cx, 0.3, cz), "F4F1E8", -PI / 2.0, false)
+	# Silo beside it, with bands and a ladder.
+	var sb := g(-4.45, -5.55) - Vector3(0, 0.1, 0)
+	cyl(0.22, 1.5, sb + Vector3(0, 0.75, 0), "C9CED2", 24)
+	for k in 5:
+		cyl(0.226, 0.025, sb + Vector3(0, 0.2 + k * 0.28, 0), "AEB4B9", 24)
+	sph(Vector3.ONE * 0.45, sb + Vector3(0, 1.5, 0), "B4BBC0", 24)
+	for sz in [-0.04, 0.04]:
+		box(Vector3(0.01, 1.4, 0.01), sb + Vector3(0.2, 0.75, 0.1 + sz), "8A9196", 0.0, false)
 
 	# Hay bales in a field.
 	for hb in [[-4.6, -1.7, 0.2], [-5.1, -2.0, 1.4], [-4.3, -2.3, 2.2], [-5.6, -1.5, 0.7]]:
@@ -608,3 +768,16 @@ func reeds(p: Vector3, s: float) -> void:
 		m._cyl(0.006, rl, Transform3D(lean, base + lean * Vector3(0, rl / 2.0, 0)), "6E9A3E", 5)
 		if k % 2 == 0:
 			m._cyl(0.013, 0.05, Transform3D(lean, base + lean * Vector3(0, rl - 0.02, 0)), "7A5230", 8)
+
+
+## Concrete abutments where the bridge rests, with wing walls along the road.
+func _abutments() -> void:
+	for side in [-1.0, 1.0]:
+		var top := TOP - 0.012
+		var bottom := WATER_Y - 0.1
+		var hgt := top - bottom
+		box(Vector3(0.4, hgt, 0.7), Vector3(side * 1.36, bottom + hgt / 2.0, 0), "C4C6C2")
+		box(Vector3(0.05, 0.03, 0.72), Vector3(side * 1.165, top - 0.015, 0), "A9ACA8")
+		for z in [-0.36, 0.36]:
+			box(Vector3(0.5, hgt + 0.03, 0.06), Vector3(side * 1.42, bottom + (hgt + 0.03) / 2.0, z), "B8BBB6")
+			box(Vector3(0.52, 0.02, 0.08), Vector3(side * 1.42, top + 0.025, z), "A9ACA8")
