@@ -1331,19 +1331,19 @@ func _build_lab() -> void:
 	_build_blocks()
 
 	# Glassware behind the bridge: beakers with coloured liquid, a flask.
-	for b in [[2.3, -1.05, 0.22, 0.5, "4FB0C6"], [2.75, -1.35, 0.17, 0.4, "E86A5A"], [0.6, -1.9, 0.18, 0.42, "F2B92E"]]:
+	for b in [[2.3, -1.05, 0.22, 0.5, "4FB0C6"], [2.75, -1.15, 0.17, 0.4, "E86A5A"], [0.6, -1.9, 0.18, 0.42, "F2B92E"]]:
 		var r: float = b[2]
 		var h: float = b[3]
-		var c := Vector3(b[0], t, b[1])
+		var c := Vector3(b[0], _lab_floor(b[0], b[1]), b[1])
 		_cyl(r * 0.92, h * 0.55, Transform3D(flat, c + Vector3(0, h * 0.28, 0)), b[4], 14)
 		_cyl(r, h, Transform3D(flat, c + Vector3(0, h / 2.0, 0)), "glass:DDEFF2", 14)
-	var fl := Vector3(-2.6, t, -0.95)
+	var fl := Vector3(-2.6, _lab_floor(-2.6, -0.95), -0.95)
 	_cyl(0.27, 0.24, Transform3D(flat, fl + Vector3(0, 0.12, 0)), "8E6AD0", 14, 0.13)
 	_cyl(0.3, 0.48, Transform3D(flat, fl + Vector3(0, 0.24, 0)), "glass:DDEFF2", 14, 0.07)
 	_cyl(0.07, 0.26, Transform3D(flat, fl + Vector3(0, 0.6, 0)), "glass:DDEFF2", 10)
 
 	# Test tube rack.
-	var rk := Vector3(-1.75, t, -1.5)
+	var rk := Vector3(-1.75, _lab_floor(-1.75, -1.5), -1.5)
 	_box(Vector3(0.62, 0.03, 0.2), Transform3D(flat, rk + Vector3(0, 0.02, 0)), "FAFBF8")
 	_box(Vector3(0.62, 0.03, 0.2), Transform3D(flat, rk + Vector3(0, 0.2, 0)), "FAFBF8")
 	for sx in [-0.3, 0.3]:
@@ -1355,7 +1355,7 @@ func _build_lab() -> void:
 		_cyl(0.032, 0.34, Transform3D(flat, rk + Vector3(tx, 0.18, 0)), "glass:DDEFF2", 8)
 
 	# Microscope.
-	var ms := Vector3(-1.0, t, -1.95)
+	var ms := Vector3(-1.0, _lab_floor(-1.0, -1.95), -1.95)
 	_box(Vector3(0.32, 0.05, 0.4), Transform3D(flat, ms + Vector3(0, 0.025, 0)), "EDEFEC")
 	_box(Vector3(0.08, 0.42, 0.1), Transform3D(Basis(Vector3.RIGHT, -0.25), ms + Vector3(0, 0.25, -0.12)), "EDEFEC")
 	_box(Vector3(0.24, 0.025, 0.22), Transform3D(flat, ms + Vector3(0, 0.2, 0.04)), "2F3840")
@@ -1363,7 +1363,7 @@ func _build_lab() -> void:
 	_cyl(0.03, 0.08, Transform3D(Basis(Vector3.RIGHT, 0.45), ms + Vector3(0, 0.58, -0.07)), "EDEFEC", 10)
 
 	# Retort stand holding a round flask over a burner.
-	var rs := Vector3(1.3, t, -1.75)
+	var rs := Vector3(1.3, _lab_floor(1.3, -1.75), -1.75)
 	_box(Vector3(0.36, 0.03, 0.24), Transform3D(flat, rs + Vector3(0, 0.015, 0)), "2F3840")
 	_cyl(0.015, 1.0, Transform3D(flat, rs + Vector3(-0.12, 0.5, 0)), "B9C2C4", 8)
 	_box(Vector3(0.26, 0.025, 0.025), Transform3D(flat, rs + Vector3(0.0, 0.62, 0)), "B9C2C4")
@@ -1373,7 +1373,7 @@ func _build_lab() -> void:
 	_cyl(0.05, 0.3, Transform3D(flat, rs + Vector3(0.1, 0.15, 0)), "5D6C78", 10)
 
 	# Further back: a digital scale with brass weights, a laptop, books, a lamp.
-	var sc := Vector3(-0.3, t, -2.3)
+	var sc := Vector3(-0.3, _lab_floor(-0.3, -2.3), -2.3)
 	_box(Vector3(0.5, 0.08, 0.5), Transform3D(flat, sc + Vector3(0, 0.04, 0)), "EDEFEC")
 	_box(Vector3(0.22, 0.004, 0.07), Transform3D(Basis(Vector3.RIGHT, -0.0), sc + Vector3(0, 0.082, 0.17)), "2D4A3E", false, false)
 	_cyl(0.18, 0.015, Transform3D(flat, sc + Vector3(0, 0.09, -0.04)), "B9C2C4", 16)
@@ -1381,39 +1381,39 @@ func _build_lab() -> void:
 	for r in [0.08, 0.065, 0.05]:
 		_cyl(r, 0.05, Transform3D(flat, sc + Vector3(0, wy + 0.025, -0.04)), "C79A3B", 12)
 		wy += 0.05
-	var lp := Vector3(2.3, t, -2.6)
+	var lp := Vector3(2.3, _lab_floor(2.3, -2.6), -2.6)
 	_box(Vector3(0.7, 0.03, 0.48), Transform3D(flat, lp + Vector3(0, 0.015, 0)), "8A949B")
 	_box(Vector3(0.7, 0.46, 0.02), Transform3D(Basis(Vector3.RIGHT, -0.25), lp + Vector3(0, 0.25, -0.27)), "8A949B")
 	_box(Vector3(0.64, 0.4, 0.004), Transform3D(Basis(Vector3.RIGHT, -0.25), lp + Vector3(0, 0.25, -0.255)), "2B4A6A", false, false)
-	var by := t
+	var by := _lab_floor(-1.9, -2.6)
 	for bk in [[0.8, 0.12, "2E6FB7"], [0.72, 0.1, "C8321F"], [0.76, 0.14, "F2B92E"], [0.66, 0.09, "3E8E5E"]]:
 		_box(Vector3(bk[0], bk[1], 0.55), Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.15, 0.15)), Vector3(-1.9, by + bk[1] / 2.0, -2.6)), bk[2])
 		by += bk[1]
-	var lm := Vector3(-3.6, t, -2.6)
+	var lm := Vector3(-3.6, _lab_floor(-3.6, -2.6), -2.6)
 	_cyl(0.16, 0.04, Transform3D(flat, lm + Vector3(0, 0.02, 0)), "2F3840", 14)
 	_box(Vector3(0.04, 0.7, 0.04), Transform3D(Basis(Vector3.BACK, -0.3), lm + Vector3(0.1, 0.36, 0)), "2F3840")
 	_box(Vector3(0.04, 0.5, 0.04), Transform3D(Basis(Vector3.BACK, 1.0), lm + Vector3(0.42, 0.78, 0)), "2F3840")
 	_cyl(0.07, 0.2, Transform3D(Basis(Vector3.BACK, 2.6), lm + Vector3(0.66, 0.72, 0)), "F2B92E", 12, 0.16)
 
 	# On the mat in front: a steel ruler, pencils, a notebook, string, pins, sticks.
-	_box(Vector3(2.4, 0.006, 0.12), Transform3D(Basis(Vector3.UP, 0.04), Vector3(0.2, t + 0.003, 1.15)), "D3D8DB", false)
+	_box(Vector3(2.4, 0.006, 0.12), Transform3D(Basis(Vector3.UP, 0.04), Vector3(0.2, _lab_floor(0.2, 1.15) + 0.003, 1.15)), "D3D8DB", false)
 	for i in 23:
 		_box(Vector3(0.006, 0.002, 0.05 if i % 2 else 0.08), Transform3D(Basis(Vector3.UP, 0.04), Vector3(-0.9 + i * 0.1, t + 0.007, 1.11 + i * 0.004)), "2F3840", false, false)
 	for i in 3:
 		var col: String = ["F2B92E", "2E6FB7", "C8321F"][i]
-		_cyl(0.018, 0.55, Transform3D(Basis(Vector3.UP, 0.4 + i * 0.12) * Basis(Vector3.BACK, PI / 2.0), Vector3(1.15 + i * 0.05, t + 0.018, 1.6 + i * 0.06)), col, 6)
-	_box(Vector3(0.7, 0.03, 0.5), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, t + 0.015, 1.7)), "2E6FB7")
-	_box(Vector3(0.66, 0.006, 0.46), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, t + 0.033, 1.7)), "FAFBF8", false, false)
-	var sp := Vector3(2.25, t, 0.9)
+		_cyl(0.018, 0.55, Transform3D(Basis(Vector3.UP, 0.4 + i * 0.12) * Basis(Vector3.BACK, PI / 2.0), Vector3(1.15 + i * 0.05, _lab_floor(9.0, 9.0) + 0.018, 1.6 + i * 0.06)), col, 6)
+	_box(Vector3(0.7, 0.03, 0.5), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, _lab_floor(-1.6, 1.7) + 0.015, 1.7)), "2E6FB7")
+	_box(Vector3(0.66, 0.006, 0.46), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, _lab_floor(-1.6, 1.7) + 0.033, 1.7)), "FAFBF8", false, false)
+	var sp := Vector3(2.25, _lab_floor(2.25, 0.9), 0.9)
 	_cyl(0.1, 0.12, Transform3D(flat, sp + Vector3(0, 0.06, 0)), "C8321F", 14)
 	_cyl(0.13, 0.015, Transform3D(flat, sp + Vector3(0, 0.0075, 0)), "D9B98A", 14)
 	_cyl(0.13, 0.015, Transform3D(flat, sp + Vector3(0, 0.1275, 0)), "D9B98A", 14)
-	_box(Vector3(0.3, 0.06, 0.2), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-2.55, t + 0.03, 0.95)), "C79A3B")
+	_box(Vector3(0.3, 0.06, 0.2), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-2.55, _lab_floor(-2.55, 0.95) + 0.03, 0.95)), "C79A3B")
 	for i in 6:
-		_box(Vector3(1.1, 0.04, 0.04), Transform3D(Basis(Vector3.UP, 0.08 * i - 0.2), Vector3(3.6, t + 0.02 + (i / 3) * 0.04, 0.4 + (i % 3) * 0.05)), "stick")
+		_box(Vector3(1.1, 0.04, 0.04), Transform3D(Basis(Vector3.UP, 0.08 * i - 0.2), Vector3(3.6, _lab_floor(3.6, 0.4) + 0.02 + (i / 3) * 0.04, 0.4 + (i % 3) * 0.05)), "stick")
 
 	# A tray of test weights, the same kind the carts carry.
-	var tr := Vector3(0.0, t, 2.05)
+	var tr := Vector3(0.0, _lab_floor(0.0, 2.05), 2.05)
 	_box(Vector3(1.1, 0.04, 0.42), Transform3D(Basis(Vector3.UP, 0.05), tr + Vector3(0, 0.02, 0)), "5D6C78")
 	var wx := -0.35
 	for w in [0.07, 0.09, 0.12]:
@@ -1423,8 +1423,8 @@ func _build_lab() -> void:
 
 	# Soft, crumpled things are faceted: paper balls and a plant.
 	for p in [[-3.4, 0.6, 0.11], [1.95, 1.65, 0.09], [-0.6, 1.75, 0.1], [4.2, -1.1, 0.12]]:
-		_blob(Vector3(p[0], t, p[1]), p[2], p[2] * 1.7, 6, Color("F4F1E8"), p[2] * 0.25)
-	var pt := Vector3(4.6, t, -2.3)
+		_blob(Vector3(p[0], _lab_floor(p[0], p[1]) - p[2] * 0.3, p[1]), p[2], p[2] * 1.7, 6, Color("F4F1E8"), p[2] * 0.25)
+	var pt := Vector3(4.6, _lab_floor(4.6, -2.3), -2.3)
 	_cyl(0.18, 0.3, Transform3D(flat, pt + Vector3(0, 0.15, 0)), "C8673C", 10, 0.22)
 	for lf in [[0.0, 0.0, 0.26, 0.5], [0.12, 0.08, 0.18, 0.34], [-0.13, -0.05, 0.17, 0.3]]:
 		_blob(pt + Vector3(lf[0], 0.28, lf[1]), lf[2], lf[3], 7, Color("4E9E3A"), 0.03)
@@ -1439,3 +1439,11 @@ func _build_lab() -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+
+
+## Height of whatever is under (x, z) in the lab: the top of the cutting mat,
+## or the table top, which is a mat's thickness lower.
+func _lab_floor(x: float, z: float) -> float:
+	if absf(x) <= 3.0 and absf(z) <= 1.3:
+		return BENCH_Y
+	return BENCH_Y - 0.04
