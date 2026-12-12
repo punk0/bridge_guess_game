@@ -5,7 +5,7 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 132.0
-const TAGS := "ABCD"
+const TAGS := "ABCDE"
 const INK := Color("14262B")
 
 var styles := [
@@ -20,6 +20,12 @@ var styles := [
 		fog_begin = 11.0, fog_end = 28.0,
 		ambient = 0.55, ambient_color = Color("B4C4F0"), sun = 1.0,
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+	},
+	{
+		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
+		fog_begin = 12.0, fog_end = 30.0,
+		ambient = 0.6, ambient_color = Color("E4ECF4"), sun = 0.85,
+		sun_color = Color("FFF6E6"), sun_dir = Vector3(-0.4, -1.0, -0.5), shadows = true,
 	},
 	{
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",

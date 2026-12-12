@@ -84,9 +84,8 @@ worlds:
 - Tried and rejected: toon shading with outlines, a rounded "storybook" look, a desk lamp
   lighting variant, and fully faceted water.
 
-Sets built so far in the style test: Canyon (outdoor, with a river), Moon (dry canyon,
-for the Space world) and Toy room. The Workbench set exists in code but is not shown in
-the style test at the moment.
+Sets built so far in the style test: Canyon (outdoor, with a river), Green hills, Lab (lab table with equipment), Moon (dry canyon,
+for the Space world) and Toy room.
 
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per

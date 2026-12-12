@@ -52,6 +52,7 @@ static func design(key: String) -> Dictionary:
 func build(design_key: String, style: Dictionary) -> void:
 	_style = style
 	_mats.clear()
+	_refl_vp = null
 	for c in get_children():
 		c.queue_free()
 	var scene: String = _style.get("scene", "bench")
@@ -67,6 +68,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_stars()
 		"toyroom":
 			_build_toyroom()
+		"lab":
+			_build_lab()
 		_:
 			_build_bench()
 			_build_blocks()
@@ -257,6 +260,14 @@ func _mat(key: String) -> StandardMaterial3D:
 		m.albedo_color = overrides[key]
 	elif colors.has(key):
 		m.albedo_color = colors[key]
+	elif key.begins_with("glass:"):
+		# See-through glass, tinted by the colour after the prefix.
+		m.albedo_color = Color(key.substr(6), 0.4)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.15
+		m.metallic_specular = 0.6
+		_mats[key] = m
+		return m
 	elif key.begins_with("glow:"):
 		# A light source: shines in its own colour, brighter than white.
 		m.albedo_color = Color(key.substr(5))
@@ -1265,3 +1276,166 @@ func _hills_prop(base: Vector3, kind: String, s: float, fc: Dictionary) -> void:
 				var off := Vector3(_rng.randf_range(-0.14, 0.14), 0, _rng.randf_range(-0.1, 0.1)) * s
 				var col: Color = fc.flower if k % 2 == 0 else fc.flower2
 				_lathe(base + off, [Vector2(0.03 * s, 0.03), Vector2(0, 0.08 * s)], 4, col, 0.0)
+
+
+## The lab: a long wooden lab table with the green cutting mat and two steel
+## blocks for the bridge, lab equipment around it and the room behind.
+func _build_lab() -> void:
+	_rng.seed = 31
+	var flat := Basis()
+	var t := BENCH_Y           # top of the cutting mat
+	var table := t - 0.04      # top of the table
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# Table top, running past both sides of the view, and its front edge.
+	_box(Vector3(14.0, 0.12, 7.5), Transform3D(flat, Vector3(0, table - 0.06, -0.6)), "D9B98A", false)
+	_box(Vector3(14.0, 0.05, 0.05), Transform3D(flat, Vector3(0, table - 0.03, 3.13)), "C4A272", false)
+	# Room: floor far below, back wall with a whiteboard, shelves and a window.
+	_box(Vector3(30.0, 0.1, 30.0), Transform3D(flat, Vector3(0, table - 1.6, -4.0)), "B9C2C4", false)
+	_box(Vector3(30.0, 8.0, 0.1), Transform3D(flat, Vector3(0, table + 3.0, -4.4)), "E3E8E4", false)
+	_box(Vector3(30.0, 0.5, 0.06), Transform3D(flat, Vector3(0, table + 0.25, -4.33)), "C7D0CE", false)
+	_box(Vector3(3.2, 1.6, 0.05), Transform3D(flat, Vector3(-0.6, table + 1.9, -4.32)), "FAFBF8", false)
+	_box(Vector3(3.3, 0.06, 0.12), Transform3D(flat, Vector3(-0.6, table + 1.08, -4.28)), "9AA4A6", false)
+	# A truss sketched on the whiteboard.
+	var wb := Vector3(-0.6, table + 1.9, -4.29)
+	for seg in [[-1.0, -0.3, 1.0, -0.3], [-0.7, 0.2, 0.7, 0.2], [-1.0, -0.3, -0.7, 0.2], [-0.7, 0.2, -0.35, -0.3],
+			[-0.35, -0.3, 0.0, 0.2], [0.0, 0.2, 0.35, -0.3], [0.35, -0.3, 0.7, 0.2], [0.7, 0.2, 1.0, -0.3]]:
+		var a := Vector2(seg[0], seg[1])
+		var b := Vector2(seg[2], seg[3])
+		var mid := (a + b) / 2.0
+		var ang := (b - a).angle()
+		_box(Vector3((b - a).length(), 0.025, 0.01), Transform3D(Basis(Vector3.BACK, ang), wb + Vector3(mid.x, mid.y, 0)), "2E6FB7", false, false)
+	# Window on the right.
+	_box(Vector3(2.4, 1.8, 0.06), Transform3D(flat, Vector3(3.6, table + 2.1, -4.32)), "FAFBF8", false)
+	for wx in [-0.58, 0.58]:
+		_box(Vector3(1.06, 1.6, 0.02), Transform3D(flat, Vector3(3.6 + wx, table + 2.1, -4.28)), "CFEAF4", false, false)
+	# Shelf with bottles on the left wall.
+	_box(Vector3(2.6, 0.06, 0.4), Transform3D(flat, Vector3(-4.6, table + 1.5, -4.2)), "FAFBF8")
+	for i in 7:
+		var bx := -5.7 + i * 0.36
+		var bh := _rng.randf_range(0.25, 0.45)
+		var key: String = ["glass:7FB5C9", "glass:A6D38D", "glass:E9A86A", "4A5A66"][i % 4]
+		_cyl(0.09, bh, Transform3D(flat, Vector3(bx, table + 1.53 + bh / 2.0, -4.15)), key, 10)
+
+	# The cutting mat and its grid.
+	_box(Vector3(6.0, 0.04, 2.6), Transform3D(flat, Vector3(0, t - 0.02, 0)), "mat", false)
+	var gx := -2.5
+	while gx <= 2.5:
+		_box(Vector3(0.01, 0.002, 2.6), Transform3D(flat, Vector3(gx, t + 0.001, 0)), "grid", false, false)
+		gx += 0.5
+	var gz := -1.2
+	while gz <= 1.3:
+		_box(Vector3(6.0, 0.002, 0.01), Transform3D(flat, Vector3(0, t + 0.001, gz)), "grid", false, false)
+		gz += 0.3
+	_build_blocks()
+
+	# Glassware behind the bridge: beakers with coloured liquid, a flask.
+	for b in [[2.3, -1.05, 0.22, 0.5, "4FB0C6"], [2.75, -1.35, 0.17, 0.4, "E86A5A"], [0.6, -1.9, 0.18, 0.42, "F2B92E"]]:
+		var r: float = b[2]
+		var h: float = b[3]
+		var c := Vector3(b[0], t, b[1])
+		_cyl(r * 0.92, h * 0.55, Transform3D(flat, c + Vector3(0, h * 0.28, 0)), b[4], 14)
+		_cyl(r, h, Transform3D(flat, c + Vector3(0, h / 2.0, 0)), "glass:DDEFF2", 14)
+	var fl := Vector3(-2.6, t, -0.95)
+	_cyl(0.27, 0.24, Transform3D(flat, fl + Vector3(0, 0.12, 0)), "8E6AD0", 14, 0.13)
+	_cyl(0.3, 0.48, Transform3D(flat, fl + Vector3(0, 0.24, 0)), "glass:DDEFF2", 14, 0.07)
+	_cyl(0.07, 0.26, Transform3D(flat, fl + Vector3(0, 0.6, 0)), "glass:DDEFF2", 10)
+
+	# Test tube rack.
+	var rk := Vector3(-1.75, t, -1.5)
+	_box(Vector3(0.62, 0.03, 0.2), Transform3D(flat, rk + Vector3(0, 0.02, 0)), "FAFBF8")
+	_box(Vector3(0.62, 0.03, 0.2), Transform3D(flat, rk + Vector3(0, 0.2, 0)), "FAFBF8")
+	for sx in [-0.3, 0.3]:
+		_box(Vector3(0.02, 0.2, 0.2), Transform3D(flat, rk + Vector3(sx, 0.11, 0)), "FAFBF8")
+	for i in 5:
+		var tx := -0.22 + i * 0.11
+		var col: String = ["E86A5A", "4FB0C6", "A6D38D", "F2B92E", "8E6AD0"][i]
+		_cyl(0.028, 0.18, Transform3D(flat, rk + Vector3(tx, 0.1, 0)), col, 8)
+		_cyl(0.032, 0.34, Transform3D(flat, rk + Vector3(tx, 0.18, 0)), "glass:DDEFF2", 8)
+
+	# Microscope.
+	var ms := Vector3(-1.0, t, -1.95)
+	_box(Vector3(0.32, 0.05, 0.4), Transform3D(flat, ms + Vector3(0, 0.025, 0)), "EDEFEC")
+	_box(Vector3(0.08, 0.42, 0.1), Transform3D(Basis(Vector3.RIGHT, -0.25), ms + Vector3(0, 0.25, -0.12)), "EDEFEC")
+	_box(Vector3(0.24, 0.025, 0.22), Transform3D(flat, ms + Vector3(0, 0.2, 0.04)), "2F3840")
+	_cyl(0.045, 0.3, Transform3D(Basis(Vector3.RIGHT, 0.45), ms + Vector3(0, 0.42, 0.0)), "2F3840", 10)
+	_cyl(0.03, 0.08, Transform3D(Basis(Vector3.RIGHT, 0.45), ms + Vector3(0, 0.58, -0.07)), "EDEFEC", 10)
+
+	# Retort stand holding a round flask over a burner.
+	var rs := Vector3(1.3, t, -1.75)
+	_box(Vector3(0.36, 0.03, 0.24), Transform3D(flat, rs + Vector3(0, 0.015, 0)), "2F3840")
+	_cyl(0.015, 1.0, Transform3D(flat, rs + Vector3(-0.12, 0.5, 0)), "B9C2C4", 8)
+	_box(Vector3(0.26, 0.025, 0.025), Transform3D(flat, rs + Vector3(0.0, 0.62, 0)), "B9C2C4")
+	_cyl(0.11, 0.014, Transform3D(Basis(Vector3.RIGHT, 0.0), rs + Vector3(0.1, 0.62, 0)), "B9C2C4", 12)
+	_ball(Vector3.ONE * 0.24, rs + Vector3(0.1, 0.72, 0), "glass:DDEFF2")
+	_ball(Vector3(0.18, 0.12, 0.18), rs + Vector3(0.1, 0.69, 0), "4FB0C6")
+	_cyl(0.05, 0.3, Transform3D(flat, rs + Vector3(0.1, 0.15, 0)), "5D6C78", 10)
+
+	# Further back: a digital scale with brass weights, a laptop, books, a lamp.
+	var sc := Vector3(-0.3, t, -2.3)
+	_box(Vector3(0.5, 0.08, 0.5), Transform3D(flat, sc + Vector3(0, 0.04, 0)), "EDEFEC")
+	_box(Vector3(0.22, 0.004, 0.07), Transform3D(Basis(Vector3.RIGHT, -0.0), sc + Vector3(0, 0.082, 0.17)), "2D4A3E", false, false)
+	_cyl(0.18, 0.015, Transform3D(flat, sc + Vector3(0, 0.09, -0.04)), "B9C2C4", 16)
+	var wy := 0.1
+	for r in [0.08, 0.065, 0.05]:
+		_cyl(r, 0.05, Transform3D(flat, sc + Vector3(0, wy + 0.025, -0.04)), "C79A3B", 12)
+		wy += 0.05
+	var lp := Vector3(2.3, t, -2.6)
+	_box(Vector3(0.7, 0.03, 0.48), Transform3D(flat, lp + Vector3(0, 0.015, 0)), "8A949B")
+	_box(Vector3(0.7, 0.46, 0.02), Transform3D(Basis(Vector3.RIGHT, -0.25), lp + Vector3(0, 0.25, -0.27)), "8A949B")
+	_box(Vector3(0.64, 0.4, 0.004), Transform3D(Basis(Vector3.RIGHT, -0.25), lp + Vector3(0, 0.25, -0.255)), "2B4A6A", false, false)
+	var by := t
+	for bk in [[0.8, 0.12, "2E6FB7"], [0.72, 0.1, "C8321F"], [0.76, 0.14, "F2B92E"], [0.66, 0.09, "3E8E5E"]]:
+		_box(Vector3(bk[0], bk[1], 0.55), Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.15, 0.15)), Vector3(-1.9, by + bk[1] / 2.0, -2.6)), bk[2])
+		by += bk[1]
+	var lm := Vector3(-3.6, t, -2.6)
+	_cyl(0.16, 0.04, Transform3D(flat, lm + Vector3(0, 0.02, 0)), "2F3840", 14)
+	_box(Vector3(0.04, 0.7, 0.04), Transform3D(Basis(Vector3.BACK, -0.3), lm + Vector3(0.1, 0.36, 0)), "2F3840")
+	_box(Vector3(0.04, 0.5, 0.04), Transform3D(Basis(Vector3.BACK, 1.0), lm + Vector3(0.42, 0.78, 0)), "2F3840")
+	_cyl(0.07, 0.2, Transform3D(Basis(Vector3.BACK, 2.6), lm + Vector3(0.66, 0.72, 0)), "F2B92E", 12, 0.16)
+
+	# On the mat in front: a steel ruler, pencils, a notebook, string, pins, sticks.
+	_box(Vector3(2.4, 0.006, 0.12), Transform3D(Basis(Vector3.UP, 0.04), Vector3(0.2, t + 0.003, 1.15)), "D3D8DB", false)
+	for i in 23:
+		_box(Vector3(0.006, 0.002, 0.05 if i % 2 else 0.08), Transform3D(Basis(Vector3.UP, 0.04), Vector3(-0.9 + i * 0.1, t + 0.007, 1.11 + i * 0.004)), "2F3840", false, false)
+	for i in 3:
+		var col: String = ["F2B92E", "2E6FB7", "C8321F"][i]
+		_cyl(0.018, 0.55, Transform3D(Basis(Vector3.UP, 0.4 + i * 0.12) * Basis(Vector3.BACK, PI / 2.0), Vector3(1.15 + i * 0.05, t + 0.018, 1.6 + i * 0.06)), col, 6)
+	_box(Vector3(0.7, 0.03, 0.5), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, t + 0.015, 1.7)), "2E6FB7")
+	_box(Vector3(0.66, 0.006, 0.46), Transform3D(Basis(Vector3.UP, -0.2), Vector3(-1.6, t + 0.033, 1.7)), "FAFBF8", false, false)
+	var sp := Vector3(2.25, t, 0.9)
+	_cyl(0.1, 0.12, Transform3D(flat, sp + Vector3(0, 0.06, 0)), "C8321F", 14)
+	_cyl(0.13, 0.015, Transform3D(flat, sp + Vector3(0, 0.0075, 0)), "D9B98A", 14)
+	_cyl(0.13, 0.015, Transform3D(flat, sp + Vector3(0, 0.1275, 0)), "D9B98A", 14)
+	_box(Vector3(0.3, 0.06, 0.2), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-2.55, t + 0.03, 0.95)), "C79A3B")
+	for i in 6:
+		_box(Vector3(1.1, 0.04, 0.04), Transform3D(Basis(Vector3.UP, 0.08 * i - 0.2), Vector3(3.6, t + 0.02 + (i / 3) * 0.04, 0.4 + (i % 3) * 0.05)), "stick")
+
+	# A tray of test weights, the same kind the carts carry.
+	var tr := Vector3(0.0, t, 2.05)
+	_box(Vector3(1.1, 0.04, 0.42), Transform3D(Basis(Vector3.UP, 0.05), tr + Vector3(0, 0.02, 0)), "5D6C78")
+	var wx := -0.35
+	for w in [0.07, 0.09, 0.12]:
+		_cyl(w, w * 1.3, Transform3D(flat, tr + Vector3(wx, 0.04 + w * 0.65, 0)), "2F3840", 6)
+		_cyl(w * 0.35, 0.04, Transform3D(flat, tr + Vector3(wx, 0.06 + w * 1.3, 0)), "2F3840", 8)
+		wx += 0.33
+
+	# Soft, crumpled things are faceted: paper balls and a plant.
+	for p in [[-3.4, 0.6, 0.11], [1.95, 1.65, 0.09], [-0.6, 1.75, 0.1], [4.2, -1.1, 0.12]]:
+		_blob(Vector3(p[0], t, p[1]), p[2], p[2] * 1.7, 6, Color("F4F1E8"), p[2] * 0.25)
+	var pt := Vector3(4.6, t, -2.3)
+	_cyl(0.18, 0.3, Transform3D(flat, pt + Vector3(0, 0.15, 0)), "C8673C", 10, 0.22)
+	for lf in [[0.0, 0.0, 0.26, 0.5], [0.12, 0.08, 0.18, 0.34], [-0.13, -0.05, 0.17, 0.3]]:
+		_blob(pt + Vector3(lf[0], 0.28, lf[1]), lf[2], lf[3], 7, Color("4E9E3A"), 0.03)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null
