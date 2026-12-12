@@ -302,6 +302,11 @@ self-collapsing bridge per round, and not in every round. Do not put two near-id
 variants in the same round by accident. Shuffle positions. Because each attempt is a
 fresh draw, seeing the answer after a failure gives little away.
 
+**Vehicle models (decided 2026-12-12).** Kenney's kits, all CC0: Car Kit for Green hills
+and Urban (separate wheel models, which suit the simulation's two wheel points, and crash
+debris for failures), Toy Car Kit for the Toy room, Train Kit for Urban double-decker
+bridges with track. Listed in `assets/CREDITS.md`.
+
 ## 5. Technical decisions
 
 - **Engine:** Godot 4.8, GDScript (not C#), Mobile renderer. Minimum Android 9.
