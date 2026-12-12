@@ -67,6 +67,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_stars()
 		"toyroom":
 			_build_toyroom()
+		"toyroom_faceted":
+			_build_toyroom_faceted()
 		_:
 			_build_bench()
 			_build_blocks()
@@ -893,3 +895,119 @@ func _plain_pine(base: Vector3, s: float) -> void:
 	for j in 3:
 		var y := (0.32 + 0.2 * j) * s
 		_cyl((0.26 - 0.06 * j) * s, 0.36 * s, Transform3D(Basis(), base + Vector3(0, y, 0)), "2F8279" if j % 2 == 0 else "266A6C", 8, 0.0)
+
+
+## The toy room in the faceted look: a floor of uneven wood triangles, a
+## rumpled rug, slightly crooked blocks and low-poly toys. One mesh.
+func _build_toyroom_faceted() -> void:
+	_rng.seed = 13
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bright := [Color("E4572E"), Color("F2B92E"), Color("3E8ED0"), Color("58B368"), Color("9B5DE5"), Color("F28482")]
+
+	# Floor: straight plank rows, with the triangle corners shifted along them.
+	var rows := 11
+	var cols := 23
+	var fgrid := []
+	for iz in rows:
+		var row := []
+		for ix in cols:
+			var x := -4.95 + ix * 0.45
+			if ix > 0 and ix < cols - 1:
+				x += _rng.randf_range(-0.16, 0.16)
+			row.append(Vector3(x, BENCH_Y, -1.5 + iz * 0.3))
+		fgrid.append(row)
+	for iz in rows - 1:
+		var wood := Color("D8A565") if iz % 2 == 0 else Color("CC9656")
+		for ix in cols - 1:
+			_tri(fgrid[iz][ix], fgrid[iz][ix + 1], fgrid[iz + 1][ix + 1], wood, Vector3.UP, 0.08)
+			_tri(fgrid[iz][ix], fgrid[iz + 1][ix + 1], fgrid[iz + 1][ix], wood, Vector3.UP, 0.08)
+
+	# Rug: lies flat at its edge, rumpled in the middle.
+	var rx := 8
+	var rz := 6
+	var rgrid := []
+	for ix in rx:
+		var row := []
+		for iz in rz:
+			var edge := ix == 0 or iz == 0 or ix == rx - 1 or iz == rz - 1
+			var lift := 0.012 if edge else _rng.randf_range(0.02, 0.06)
+			var p := Vector3(-1.35 + ix * 2.7 / (rx - 1), BENCH_Y + lift, -0.7 + iz * 1.5 / (rz - 1))
+			if not edge:
+				p += Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.06, 0.06))
+			row.append(p)
+		rgrid.append(row)
+	for ix in rx - 1:
+		for iz in rz - 1:
+			var border := ix == 0 or iz == 0 or ix == rx - 2 or iz == rz - 2
+			var col := Color("5BB8C9") if border else Color("8ED3DD")
+			_tri(rgrid[ix][iz], rgrid[ix + 1][iz], rgrid[ix + 1][iz + 1], col, Vector3.UP, 0.07)
+			_tri(rgrid[ix][iz], rgrid[ix + 1][iz + 1], rgrid[ix][iz + 1], col, Vector3.UP, 0.07)
+
+	# Block stacks under each end of the bridge.
+	var h := (DECK_T / 2.0 - BENCH_Y) / 2.0
+	var n := 0
+	for side in [-1.0, 1.0]:
+		for layer in 2:
+			for ix in 2:
+				for iz in 2:
+					var c := Vector3(side * (1.655 + ix * 0.31), BENCH_Y + h * (layer + 0.5), -0.155 + iz * 0.31)
+					var top_layer := layer == 1
+					_fbox(c, Vector3(0.3, h - 0.004, 0.3), bright[(n * 5 + layer) % bright.size()], 0.012, top_layer)
+					n += 1
+
+	# Toys behind the bridge.
+	var pr := 0.2
+	var ball := []
+	for k in 6:
+		var a := PI * k / 5.0
+		ball.append(Vector2(sin(a) * pr, pr - cos(a) * pr))
+	_lathe(Vector3(-0.75, BENCH_Y, -1.0), ball, 8, bright[0], 0.012)
+	var ring_y := BENCH_Y
+	var k2 := 1
+	for r in [0.18, 0.15, 0.12, 0.09]:
+		_lathe(Vector3(0.85, ring_y, -1.05), [Vector2(0, 0), Vector2(r, 0), Vector2(r * 1.08, 0.04), Vector2(r, 0.08), Vector2(0, 0.08)], 8, bright[k2], 0.008)
+		ring_y += 0.08
+		k2 += 1
+	_lathe(Vector3(0.05, BENCH_Y, -1.05), [Vector2(0.24, 0), Vector2(0, 0.42)], 4, bright[1], 0.01)
+	_fbox(Vector3(-2.75, BENCH_Y + 0.11, -0.95), Vector3.ONE * 0.22, bright[3], 0.015, false)
+	_fbox(Vector3(2.75, BENCH_Y + 0.11, -1.05), Vector3.ONE * 0.22, bright[4], 0.015, false)
+	_fbox(Vector3(1.35, BENCH_Y + 0.1, 0.98), Vector3.ONE * 0.2, bright[5], 0.015, false)
+	# Cushions: squashed lumpy blobs.
+	for cu in [[-1.9, -1.15, 0.42, Color("F28482")], [2.05, -1.2, 0.38, Color("9B5DE5")], [-3.2, 0.6, 0.4, Color("58B368")]]:
+		var cr: float = cu[2]
+		var prof := []
+		for k in 5:
+			var a := PI * k / 4.0
+			prof.append(Vector2(sin(a) * cr, (1.0 - cos(a)) * cr * 0.32))
+		_lathe(Vector3(cu[0], BENCH_Y, cu[1]), prof, 7, cu[3], 0.03)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null
+	_box(Vector3(10.0, 0.14, 0.04), Transform3D(Basis(), Vector3(0, BENCH_Y + 0.07, -1.5)), "FBF6EA", false)
+
+
+## A box with slightly shifted corners, as flat triangles. When `flat_top` is
+## set the top corners stay level, so things can rest on it.
+func _fbox(centre: Vector3, size: Vector3, col: Color, jitter: float, flat_top: bool) -> void:
+	var c := []
+	for i in 8:
+		var sx := -0.5 if i & 1 == 0 else 0.5
+		var sy := -0.5 if i & 2 == 0 else 0.5
+		var sz := -0.5 if i & 4 == 0 else 0.5
+		var j := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
+		if sy < 0.0 or (flat_top and sy > 0.0):
+			j.y = 0.0
+		c.append(centre + Vector3(sx * size.x, sy * size.y, sz * size.z) + j)
+	for f in [[0, 1, 3, 2, Vector3(0, 0, -1)], [4, 5, 7, 6, Vector3(0, 0, 1)], [0, 2, 6, 4, Vector3(-1, 0, 0)],
+			[1, 3, 7, 5, Vector3(1, 0, 0)], [2, 3, 7, 6, Vector3(0, 1, 0)], [0, 1, 5, 4, Vector3(0, -1, 0)]]:
+		_tri(c[f[0]], c[f[1]], c[f[2]], col, f[4], 0.05)
+		_tri(c[f[0]], c[f[2]], c[f[3]], col, f[4], 0.05)

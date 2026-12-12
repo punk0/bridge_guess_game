@@ -4,8 +4,8 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 132.0
-const TAGS := "ABCDE"
+const STRIP_H := 122.0
+const TAGS := "ABCDEF"
 const INK := Color("14262B")
 
 var styles := [
@@ -37,6 +37,13 @@ var styles := [
 	{
 		name = "Toy room", bg = Color("F3D7B5"), scene = "toyroom", vehicle = "toycar",
 		ambient = 0.6, ambient_color = Color("FFF3E2"), sun = 0.75,
+		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
+		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],
+		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
+	},
+	{
+		name = "Toy room, faceted", bg = Color("F3D7B5"), scene = "toyroom_faceted", vehicle = "toycar",
+		ambient = 0.55, ambient_color = Color("E9DDF7"), sun = 0.9,
 		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
 		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],
 		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
