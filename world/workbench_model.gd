@@ -81,10 +81,15 @@ func build(design_key: String, style: Dictionary) -> void:
 		_:
 			_build_bench()
 			_build_blocks()
+	var scenery := {}
+	for c in get_children():
+		scenery[c] = true
 	_build_bridge(design(design_key))
 	_build_vehicle(_style.get("vehicle", "cart"), Vector3(-1.8, DECK_T / 2.0, 0.0))
 	if _style.get("dusk", false):
 		_build_dusk_lights()
+	if _style.get("paper", false):
+		_paperize(scenery)
 
 
 func _build_bench() -> void:
@@ -360,11 +365,14 @@ func _flat(mesh: PrimitiveMesh, cut := true) -> ArrayMesh:
 		if n.dot(norms[idx[t]] + norms[idx[t + 1]] + norms[idx[t + 2]]) < 0.0:
 			n = -n
 		var k := 1.0 + shade_rng.randf_range(-0.05, 0.05)
-		for v in [a, b, c]:
+		var bary := [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0)]
+		for q in 3:
 			st.set_normal(n)
 			st.set_color(Color(k, k, k))
-			st.add_vertex(v)
+			st.set_uv(bary[q])
+			st.add_vertex([a, b, c][q])
 	var out := st.commit()
+	out.set_meta("bary", true)
 	_flat_cache[id] = out
 	return out
 
@@ -376,6 +384,129 @@ func _flat_mat(key: String) -> StandardMaterial3D:
 	mt.vertex_color_use_as_albedo = true
 	_mats[key + "#flat"] = mt
 	return mt
+
+
+# ---- Papercraft --------------------------------------------------------
+# Every plain material is swapped for one that looks like matte card: a
+# fibre grain, and a thin darker line along each face's edges (the folds)
+# on meshes whose UVs carry the corners of each triangle.
+
+const PAPER_SHADER := """
+shader_type spatial;
+render_mode cull_back, specular_disabled;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform bool use_vertex = false;
+uniform bool vertex_srgb = false;
+uniform float edge = 0.0;
+uniform int mode = 0;          // 1: UVs hold triangle corners, 2: a box
+uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
+varying vec3 wpos;
+varying vec3 wnrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 c = albedo.rgb;
+	if (use_vertex) {
+		vec3 v = COLOR.rgb;
+		if (vertex_srgb) {
+			v = mix(pow((v + vec3(0.055)) / 1.055, vec3(2.4)), v / 12.92, lessThan(v, vec3(0.04045)));
+		}
+		c *= v;
+	}
+	vec3 n = abs(wnrm);
+	vec2 p = n.y > max(n.x, n.z) ? wpos.xz : (n.x > n.z ? wpos.zy : wpos.xy);
+	float coarse = texture(grain, p * 0.7).r;
+	float fine = texture(grain, p * 5.0 + vec2(0.37, 0.71)).r;
+	c *= 0.87 + 0.13 * coarse + 0.12 * (fine - 0.5);
+	if (mode == 1) {
+		float b = min(min(UV.x, UV.y), 1.0 - UV.x - UV.y);
+		float w = fwidth(b) * 0.9;
+		c *= 1.0 - edge * (1.0 - smoothstep(0.0, w, b));
+	} else if (mode == 2) {
+		// Box faces carry 0 to 1 across each face in their UVs. Cut card
+		// shows a lighter edge, where the paper's core catches the light.
+		vec2 e = min(UV, 1.0 - UV);
+		float b = min(e.x, e.y);
+		float w = fwidth(b) * 2.6;
+		c = mix(c, vec3(1.0), edge * (1.0 - smoothstep(0.0, w, b)));
+	}
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+
+## Card edges go on the scenery only, so the bridge stays easy to read.
+func _paperize(scenery: Dictionary) -> void:
+	var shader := Shader.new()
+	shader.code = PAPER_SHADER
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	nz.frequency = 0.045
+	nz.fractal_octaves = 4
+	tex.noise = nz
+	var made := {}
+	var boxes := {}
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		var sm := mi.material_override as StandardMaterial3D
+		if sm == null or sm.emission_enabled or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		var mode := 0
+		if not scenery.has(mi):
+			pass
+		elif mi.mesh != null and mi.mesh.has_meta("bary"):
+			mode = 1
+		elif mi.mesh is BoxMesh:
+			mode = 2
+			mi.mesh = _paper_box((mi.mesh as BoxMesh).size, boxes)
+		var id := "%d|%d" % [sm.get_instance_id(), mode]
+		if not made.has(id):
+			var pm := ShaderMaterial.new()
+			pm.shader = shader
+			pm.set_shader_parameter("albedo", sm.albedo_color)
+			pm.set_shader_parameter("use_vertex", sm.vertex_color_use_as_albedo)
+			pm.set_shader_parameter("vertex_srgb", sm.vertex_color_is_srgb)
+			pm.set_shader_parameter("mode", mode)
+			pm.set_shader_parameter("edge", [0.0, 0.12, 0.45][mode])
+			pm.set_shader_parameter("grain", tex)
+			made[id] = pm
+		mi.material_override = made[id]
+
+
+## A box whose UVs run from 0 to 1 across each face, for the card edges.
+func _paper_box(size: Vector3, cache: Dictionary) -> ArrayMesh:
+	var id := "%.4f,%.4f,%.4f" % [size.x, size.y, size.z]
+	if cache.has(id):
+		return cache[id]
+	var src := BoxMesh.new()
+	src.size = size
+	var arr := src.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uvs := PackedVector2Array()
+	uvs.resize(verts.size())
+	for i in verts.size():
+		var n := norms[i].abs()
+		var v := verts[i]
+		var a := Vector2(v.y / size.y, v.z / size.z)
+		if n.y > 0.5:
+			a = Vector2(v.x / size.x, v.z / size.z)
+		elif n.z > 0.5:
+			a = Vector2(v.x / size.x, v.y / size.y)
+		uvs[i] = a + Vector2(0.5, 0.5)
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	cache[id] = out
+	return out
 
 
 func _ball(size: Vector3, pos: Vector3, key: String) -> void:

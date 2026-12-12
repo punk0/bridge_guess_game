@@ -87,11 +87,17 @@ worlds:
 Sets built so far in the style test: Canyon (outdoor, with a river), Green hills, Lab (lab table with equipment), Moon (dry canyon,
 for the Space world) and Toy room.
 
-Open question: faceted or smooth for outdoor scenes. To compare them fairly, the style
-test has the same detailed green hills valley in both (B faceted, C smooth, built from one
-layout in `world/hills_smooth.gd`), and the moon in both (E faceted, F smooth). The
-faceted look is applied to any scene by the model's `flat_shapes` switch, which cuts round
-shapes down to a few flat faces with a shade per face.
+Outdoor scenes are faceted (decided 2026-12-12). The same detailed valley was built in
+both styles to compare them (faceted and smooth, from one layout in
+`world/hills_smooth.gd`); the smooth versions of the valley and the moon are kept in code
+but not shown. The faceted look is applied to any scene by the model's `flat_shapes`
+switch, which cuts round shapes down to a few flat faces with a shade per face. Poly
+Bridge 3 has moved to smoother faces, so faceted ground also sets us apart from it.
+
+Bridge materials: the Toy room, Lab and Moon worlds each get their own bridge materials.
+Real-world settings (Canyon, Green hills and the like) use real-world materials, drawn in
+a style that is not Poly Bridge's. Being explored on top of the faceted look: tilt-shift
+miniature and papercraft.
 
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per

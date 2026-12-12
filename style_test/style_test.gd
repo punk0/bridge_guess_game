@@ -21,9 +21,13 @@ var styles := [
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
-		name = "Green hills, smooth", bg = Color("CFE6F2"), scene = "hills_smooth", vehicle = "pickup",
-		fog_begin = 12.0, fog_end = 32.0,
-		ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
+		name = "Tilt-shift", bg = Color("CFE6F2"), scene = "hills", vehicle = "pickup",
+		tilt_shift = true, saturation = 1.25, contrast = 1.06, pitch = 30.0, distance = 8.6, ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
+		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
+	},
+	{
+		name = "Papercraft", bg = Color("D9E7EA"), scene = "hills", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("BCD0F2"), sun = 1.05,
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
@@ -36,15 +40,6 @@ var styles := [
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
 		ambient = 0.3, ambient_color = Color("93A4FF"), sun = 1.35,
 		sun_dir = Vector3(-0.6, -0.65, -0.45), shadows = true,
-		piece_colors = {
-			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
-			pin = Color("F08A2C"), string = Color("F2C230"),
-		},
-	},
-	{
-		name = "Moon, smooth", bg = Color("0B0D1A"), scene = "moon_smooth", vehicle = "rover",
-		ambient = 0.36, ambient_color = Color("93A4FF"), sun = 1.3,
-		sun_dir = Vector3(-0.66, -0.66, 0.3), shadows = true, shadow_blur = 0.6,
 		piece_colors = {
 			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
 			pin = Color("F08A2C"), string = Color("F2C230"),
@@ -68,6 +63,26 @@ const DUSK_CANYON := {
 		fog_begin = 8.0, fog_end = 24.0,
 		ambient = 0.8, ambient_color = Color("8C8FDC"), sun = 1.6,
 		sun_color = Color("FF9550"), sun_dir = Vector3(0.8, -0.32, 0.45), shadows = true,
+	}
+
+## Not shown. The green hills valley in the smooth style, built to compare with the
+## faceted one. Faceted was chosen on 2026-12-12.
+const SMOOTH_HILLS := {
+		name = "Green hills, smooth", bg = Color("CFE6F2"), scene = "hills_smooth", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0,
+		ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
+		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
+	}
+
+## Not shown. The moon in the smooth style, set aside with the smooth hills.
+const SMOOTH_MOON := {
+		name = "Moon, smooth", bg = Color("0B0D1A"), scene = "moon_smooth", vehicle = "rover",
+		ambient = 0.36, ambient_color = Color("93A4FF"), sun = 1.3,
+		sun_dir = Vector3(-0.66, -0.66, 0.3), shadows = true, shadow_blur = 0.6,
+		piece_colors = {
+			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
+			pin = Color("F08A2C"), string = Color("F2C230"),
+		},
 	}
 
 var _design := "truss"
@@ -162,6 +177,10 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 		env.fog_depth_end = style.fog_end
 		env.fog_density = 0.9
 		env.fog_sun_scatter = 0.0
+	if style.has("saturation"):
+		env.adjustment_enabled = true
+		env.adjustment_saturation = style.saturation
+		env.adjustment_contrast = style.get("contrast", 1.0)
 	if style.get("glow", false):
 		env.glow_enabled = true
 		env.glow_intensity = 0.9
@@ -181,9 +200,22 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 	cam.near = 1.0
 	cam.far = 40.0
 	var yaw := deg_to_rad(14.0)
-	var pitch := deg_to_rad(18.0)
+	var pitch := deg_to_rad(style.get("pitch", 18.0))
 	var target := Vector3(0, 0.17, 0)
-	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * 8.2
+	var dist: float = style.get("distance", 8.2)
+	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	if style.get("tilt_shift", false):
+		# A model railway seen through a macro lens: sharp across the bridge,
+		# blurred in front of it and behind it.
+		var ca := CameraAttributesPractical.new()
+		ca.dof_blur_near_enabled = true
+		ca.dof_blur_near_distance = dist - 1.1
+		ca.dof_blur_near_transition = 1.4
+		ca.dof_blur_far_enabled = true
+		ca.dof_blur_far_distance = dist + 1.1
+		ca.dof_blur_far_transition = 2.5
+		ca.dof_blur_amount = 0.16
+		cam.attributes = ca
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	vp.add_child(cam)
 	cam.current = true

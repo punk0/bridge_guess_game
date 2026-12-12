@@ -83,6 +83,7 @@ func _terrain() -> void:
 					_face(st, b, c, d, shade)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
+	mi.mesh.set_meta("bary", true)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
@@ -106,10 +107,13 @@ func _face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, shade: RandomNum
 	var col := _colour(mid.x, mid.z)
 	var k := 1.0 + shade.randf_range(-0.035, 0.035)
 	col = Color(col.r * k, col.g * k, col.b * k)
-	for v in [a, c, b]:
+	var bary := [Vector2(1, 0), Vector2(0, 1), Vector2(0, 0)]
+	var vs := [a, c, b]
+	for q in 3:
 		st.set_normal(n)
 		st.set_color(col)
-		st.add_vertex(v)
+		st.set_uv(bary[q])
+		st.add_vertex(vs[q])
 
 
 ## An angular boulder: a few flat-shaded faces, tilted at random.
