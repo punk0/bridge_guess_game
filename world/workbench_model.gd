@@ -67,7 +67,7 @@ func build(design_key: String, style: Dictionary) -> void:
 		"canyon":
 			_build_canyon_world(faceted_colors)
 		"moon":
-			_build_tile(moon_colors, "moon")
+			_build_moon_world(moon_colors)
 			_build_stars()
 		"toyroom":
 			_build_toyroom()
@@ -605,18 +605,18 @@ func _build_stars() -> void:
 	_rng.seed = 21
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 320:
-		var c := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-5.5, 3.5), _rng.randf_range(-11, -5))
-		var r := _rng.randf_range(0.012, 0.03)
+	for i in 460:
+		var c := Vector3(_rng.randf_range(-15, 15), _rng.randf_range(-10, 5), _rng.randf_range(-19, -11))
+		var r := _rng.randf_range(0.02, 0.05)
 		var col := Color(1, 1, 1).lerp(Color("9FC0FF"), _rng.randf())
 		_tri(c + Vector3(-r, 0, 0), c + Vector3(r, 0, 0), c + Vector3(0, r * 1.6, 0), col, Vector3(0, 0, 1), 0.0)
 		_tri(c + Vector3(-r, 0, 0), c + Vector3(r, 0, 0), c + Vector3(0, -r * 1.6, 0), col, Vector3(0, 0, 1), 0.0)
-	var pr := 0.55
+	var pr := 0.8
 	var profile := []
 	for k in 7:
 		var a := PI * k / 6.0
 		profile.append(Vector2(sin(a) * pr, -cos(a) * pr))
-	_lathe(Vector3(3.3, -0.75, -7.5), profile, 9, Color("3D7FD6"), 0.03)
+	_lathe(Vector3(0.6, -3.0, -16.0), profile, 9, Color("3D7FD6"), 0.03)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _st.commit()
 	var mat := StandardMaterial3D.new()
@@ -758,6 +758,129 @@ func _build_canyon_world(fc: Dictionary) -> void:
 		var r: float = m[2]
 		var h: float = m[3]
 		_lathe(Vector3(m[0], 0.6, m[1]), [Vector2(r, 0), Vector2(r * 0.6, h * 0.5), Vector2(r * 0.22, h * 0.88), Vector2(0, h)], 7, fc.cliff, r * 0.14)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null
+
+
+## How far the moon's surface has dropped away at depth z. The ground curves
+## down towards the back so the horizon and the sky sit inside the view.
+func _moon_drop(z: float) -> float:
+	var d := minf(0.0, z + 0.8)
+	return 0.035 * d * d
+
+
+func _moon_h(x: float, z: float) -> float:
+	return DECK_T / 2.0 + (_ground_h(x, z) - DECK_T / 2.0) * 0.6 - _moon_drop(z)
+
+
+## A full moon surface that runs past every edge of the view, split by a dry
+## canyon with a rocky floor. No water.
+func _build_moon_world(fc: Dictionary) -> void:
+	_rng.seed = 5
+	_noise.seed = 9
+	_noise.frequency = 0.35
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 14
+	var nz := 37
+	var cell := 0.42
+	var z0 := -9.6
+	var depth := 1.5
+
+	for side in [-1.0, 1.0]:
+		var grid := []
+		for ix in nx:
+			var row := []
+			for iz in nz:
+				var x := 1.5 + ix * cell
+				var z := z0 + iz * cell
+				if ix > 0:
+					x += _rng.randf_range(-0.13, 0.13)
+					z += _rng.randf_range(-0.13, 0.13)
+				row.append(Vector3(side * x, _moon_h(x, z), z))
+			grid.append(row)
+		for ix in nx - 1:
+			for iz in nz - 1:
+				var a: Vector3 = grid[ix][iz]
+				var b: Vector3 = grid[ix + 1][iz]
+				var c: Vector3 = grid[ix + 1][iz + 1]
+				var d: Vector3 = grid[ix][iz + 1]
+				var mid := (a + c) / 2.0
+				var col: Color = fc.path if absf(mid.z) < 0.25 else (fc.ground if (ix + iz) % 2 else fc.ground2)
+				_tri(a, b, c, col, Vector3.UP)
+				_tri(a, c, d, col, Vector3.UP)
+		# Canyon wall: two bands, with a jittered ledge line between them.
+		# The ledge points are made once per row so neighbours share them.
+		var ledge := []
+		for iz in nz:
+			var top: Vector3 = grid[0][iz]
+			ledge.append(Vector3(side * (1.5 - _rng.randf_range(0.03, 0.16)), top.y - depth * _rng.randf_range(0.35, 0.55), top.z))
+		var out := Vector3(-side, 0.2, 0)
+		for iz in nz - 1:
+			var a: Vector3 = grid[0][iz]
+			var b: Vector3 = grid[0][iz + 1]
+			var a1: Vector3 = ledge[iz]
+			var b1: Vector3 = ledge[iz + 1]
+			var a2 := Vector3(side * 1.3, a.y - depth - 0.1, a.z)
+			var b2 := Vector3(side * 1.3, b.y - depth - 0.1, b.z)
+			_tri(a, b, b1, fc.cliff, out)
+			_tri(a, b1, a1, fc.cliff, out)
+			_tri(a1, b1, b2, fc.earth, out)
+			_tri(a1, b2, a2, fc.earth, out)
+
+	# Canyon floor: dark, uneven rock.
+	var fgrid := []
+	for ix in 7:
+		var row := []
+		for iz in nz:
+			var z := z0 + iz * cell
+			row.append(Vector3(-1.5 + ix * 0.5, DECK_T / 2.0 - _moon_drop(z) - depth + _rng.randf_range(-0.09, 0.09), z))
+		fgrid.append(row)
+	for ix in 6:
+		for iz in nz - 1:
+			_tri(fgrid[ix][iz], fgrid[ix + 1][iz], fgrid[ix + 1][iz + 1], fc.water, Vector3.UP, 0.1)
+			_tri(fgrid[ix][iz], fgrid[ix + 1][iz + 1], fgrid[ix][iz + 1], fc.water, Vector3.UP, 0.1)
+	for t in [[-0.6, -1.6, 0.3], [0.5, -3.0, 0.4], [0.2, 1.2, 0.3], [-0.9, 0.7, 0.2], [0.8, -0.6, 0.22]]:
+		var r: float = t[2]
+		var base := Vector3(t[0], DECK_T / 2.0 - _moon_drop(t[1]) - depth - 0.05, t[1])
+		_lathe(base, [Vector2(r, 0), Vector2(r * 0.8, r * 0.7), Vector2(0, r * 1.1)], 5, fc.earth, r * 0.2)
+
+	# Craters and rocks over both sides, clear of the track.
+	var placed := 0
+	while placed < 110:
+		var x := _rng.randf_range(1.75, 6.4)
+		var z := _rng.randf_range(-8.6, 4.8)
+		if absf(z) < 0.55:
+			continue
+		var side := -1.0 if _rng.randf() < 0.5 else 1.0
+		var base := Vector3(side * x, _moon_h(x, z), z)
+		var s := _rng.randf_range(0.5, 1.4)
+		if z > 0.4:
+			s *= 0.6
+		if _rng.randf() < 0.45 and x > 1.95:
+			var r := 0.17 * s
+			var c := base + Vector3(0, 0.01, 0)
+			_lathe(c, [Vector2(r * 1.3, -0.03), Vector2(r, 0.05 * s), Vector2(r * 0.68, -0.005)], 8, fc.rim, 0.008)
+			_lathe(c, [Vector2(r * 0.68, -0.005), Vector2(0, -0.01)], 8, fc.pit, 0.0)
+		else:
+			var r := 0.1 * s
+			_lathe(base - Vector3(0, 0.03, 0), [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.8), Vector2(0, r * 1.15)], 5, fc.rock, r * 0.22)
+		placed += 1
+
+	# Flag by the far end of the bridge.
+	var foot := Vector3(1.95, _moon_h(1.95, -0.85) - 0.02, -0.85)
+	_lathe(foot, [Vector2(0.008, 0), Vector2(0.008, 0.5)], 4, fc.pole, 0.0)
+	for face in [1.0, -1.0]:
+		_tri(foot + Vector3(0, 0.5, 0), foot + Vector3(0.2, 0.44, 0), foot + Vector3(0, 0.38, 0), fc.flag, Vector3(0, 0, face), 0.0)
 
 	var mi := MeshInstance3D.new()
 	mi.mesh = _st.commit()
