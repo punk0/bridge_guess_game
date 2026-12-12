@@ -5,7 +5,7 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 132.0
-const TAGS := "ABCD"
+const TAGS := "ABC"
 const INK := Color("14262B")
 
 var styles := [
@@ -14,13 +14,6 @@ var styles := [
 		fog_begin = 11.0, fog_end = 26.0,
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
-	},
-	{
-		name = "Canyon, dusk", bg = Color("F2A46C"), scene = "canyon", vehicle = "pickup",
-		dusk = true, glow = true, mirror_strength = 0.45,
-		fog_begin = 8.0, fog_end = 24.0,
-		ambient = 0.8, ambient_color = Color("8C8FDC"), sun = 1.6,
-		sun_color = Color("FF9550"), sun_dir = Vector3(0.8, -0.32, 0.45), shadows = true,
 	},
 	{
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
@@ -40,6 +33,16 @@ var styles := [
 		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
 	},
 ]
+
+## Not shown. A dusk version of the canyon (low sun, haze, glow, street lamps,
+## headlights). Set aside on 2026-12-12; add it to `styles` to see it again.
+const DUSK_CANYON := {
+		name = "Canyon, dusk", bg = Color("F2A46C"), scene = "canyon", vehicle = "pickup",
+		dusk = true, glow = true, mirror_strength = 0.45,
+		fog_begin = 8.0, fog_end = 24.0,
+		ambient = 0.8, ambient_color = Color("8C8FDC"), sun = 1.6,
+		sun_color = Color("FF9550"), sun_dir = Vector3(0.8, -0.32, 0.45), shadows = true,
+	}
 
 var _design := "truss"
 var _selected := -1

@@ -78,6 +78,9 @@ worlds:
   way rocks are outdoors.
 - Each scene is a full world that fills the view. No cut-out diorama tiles, because that
   is the Poly Bridge look.
+- A dusk lighting (low orange sun, haze, glow, street lamps, headlights) was built and set
+  aside: it looks good large but makes the bridge harder to read in a strip. Its code is
+  kept (`DUSK_CANYON` in the style test) in case we return to it.
 - Tried and rejected: toon shading with outlines, a rounded "storybook" look, a desk lamp
   lighting variant, and fully faceted water.
 

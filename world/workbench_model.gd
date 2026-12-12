@@ -829,6 +829,30 @@ func _build_canyon_world(fc: Dictionary) -> void:
 			_lathe(base, [Vector2(r, 0), Vector2(r * 0.6, 0.35 * s), Vector2(0, 0.65 * s)], 4, fc.shard, 0.02)
 		placed += 1
 
+	# A few props placed by hand near the bridge ends, where the strip looks.
+	# [side, x, z, kind, size]
+	for t in [[1.0, 2.05, -0.95, "pine", 0.9], [1.0, 2.5, -1.25, "pine", 1.1], [1.0, 1.85, -1.55, "boulder", 1.1],
+			[1.0, 2.9, -0.8, "crystal", 0.9], [1.0, 2.1, 0.95, "boulder", 0.6], [1.0, 2.65, 1.25, "crystal", 0.6],
+			[-1.0, 2.2, 0.85, "crystal", 0.6], [-1.0, 2.7, 1.2, "boulder", 0.7], [-1.0, 1.9, -0.95, "boulder", 0.8]]:
+		var side: float = t[0]
+		var px: float = t[1]
+		var pz: float = t[2]
+		var sz: float = t[4]
+		var rise := smoothstep(-2.5, -8.5, pz) * 1.3 * clampf((px - 1.5) / 1.5, 0.2, 1.0)
+		var base := Vector3(side * px, _ground_h(px, pz) + rise - 0.04, pz)
+		match t[3]:
+			"pine":
+				_faceted_pine(base, sz)
+			"boulder":
+				var r := 0.15 * sz
+				_lathe(base, [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.75), Vector2(0, r * 1.1)], 5, fc.boulder, r * 0.2)
+			"crystal":
+				for k in 3:
+					var r := 0.07 * sz * (1.0 - 0.2 * k)
+					var h := 0.5 * sz * (1.0 - 0.25 * k)
+					var off := Vector3(0.09 * (k - 1), 0, 0.06 * (k % 2)) * sz
+					_lathe(base + off, [Vector2(r, 0), Vector2(r * 1.25, h * 0.7), Vector2(0, h)], 5, fc.crystal, r * 0.15)
+
 	# Far mountains, seen in the taller view.
 	for m in [[-4.8, -13.0, 3.2, 3.6], [0.0, -15.0, 4.4, 4.6], [4.6, -13.4, 3.4, 3.8], [-8.4, -10.5, 2.8, 2.8], [8.0, -10.2, 3.0, 3.0]]:
 		var r: float = m[2]
@@ -951,6 +975,11 @@ func _build_moon_world(fc: Dictionary) -> void:
 			var r := 0.1 * s
 			_lathe(base - Vector3(0, 0.03, 0), [Vector2(0, 0), Vector2(r, 0.01), Vector2(r * 0.8, r * 0.8), Vector2(0, r * 1.15)], 5, fc.rock, r * 0.22)
 		placed += 1
+
+	# Craters near the bridge, where the strip looks. [x, z, radius]
+	for c in [[-2.3, -1.2, 0.32], [-2.75, 0.85, 0.26], [-2.0, 0.8, 0.15], [2.7, -1.1, 0.3], [2.5, 0.5, 0.28],
+			[2.05, 1.3, 0.17], [-3.6, -2.4, 0.45], [3.9, -2.9, 0.5]]:
+		_crater(Vector3(c[0], _moon_h(absf(c[0]), c[1]), c[1]), c[2], fc)
 
 	# Flag by the far end of the bridge.
 	var foot := Vector3(1.95, _moon_h(1.95, -0.85) - 0.02, -0.85)
@@ -1076,3 +1105,11 @@ func _build_dusk_lights() -> void:
 	beam.spot_range = 2.6
 	beam.spot_angle = 26.0
 	add_child(beam)
+
+
+## A crater: a raised ring of rim, then a bowl sinking to a darker floor.
+func _crater(at: Vector3, r: float, fc: Dictionary) -> void:
+	var rim: Color = fc.rim
+	var pit: Color = fc.pit
+	_lathe(at, [Vector2(r * 1.45, -0.03), Vector2(r * 1.12, r * 0.28), Vector2(r * 0.95, r * 0.26)], 9, rim.lightened(0.12), r * 0.05)
+	_lathe(at, [Vector2(r * 0.95, r * 0.26), Vector2(r * 0.7, -r * 0.06), Vector2(r * 0.35, -r * 0.16), Vector2(0, -r * 0.18)], 9, pit.darkened(0.35), 0.0)
