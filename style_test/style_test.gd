@@ -24,7 +24,7 @@ var styles := [
 	_hills({name = "Green hills: timber", member = "timber", design = "truss"}),
 	_hills({name = "Green hills: steel", design = "truss"}),
 	_hills({name = "Green hills: steel and cables", design = "string"}),
-	_hills({name = "Green hills: brick", deck = "brick", design = "arch"}),
+	_hills({name = "Green hills: stone", push = "stone", deck = "stone", design = "arch"}),
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
 		fog_begin = 12.0, fog_end = 30.0,

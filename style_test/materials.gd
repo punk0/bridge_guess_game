@@ -4,42 +4,7 @@ extends "res://style_test/style_test.gd"
 ## materials look different in each world but behave the same. The button
 ## groups the strips by world or by role. Tap a strip to see it large.
 
-const ROLES := [
-	["Light", "Cheap and light, weak"],
-	["Strong", "Strong when pushed and pulled, costly"],
-	["Pull only", "Holds only when pulled"],
-	["Push only", "Holds only when pushed: arches"],
-]
-
-## Per world: its name, then per role the material's name and the style keys
-## that draw it. Light and strong are shown as a truss, pull only as a
-## string bridge on strong towers, push only as an arch.
-const WORLDS := [
-	["Green hills", "hills", [
-		["Timber", {member = "timber", design = "truss"}],
-		["Steel", {member = "steel", design = "truss"}],
-		["Steel cable", {member = "steel", pull = "cable", design = "string"}],
-		["Brick", {push = "brick", deck = "brick", design = "arch"}],
-	]],
-	["Wasteland", "wasteland", [
-		["Scrap wood", {member = "scrap_wood", design = "truss"}],
-		["Scrap steel", {member = "scrap_steel", design = "truss"}],
-		["Chain", {member = "scrap_steel", pull = "chain", design = "string"}],
-		["Aged concrete", {push = "old_concrete", deck = "old_concrete", design = "arch"}],
-	]],
-	["Space", "space", [
-		["Carbon fibre", {member = "carbon", design = "truss"}],
-		["Alloy", {member = "alloy", design = "truss"}],
-		["Tether", {member = "alloy", pull = "tether", design = "string"}],
-		["Printed regolith", {push = "regolith", deck = "regolith", design = "arch"}],
-	]],
-	["Toy room", "toy", [
-		["Lolly sticks", {member = "lolly", design = "truss"}],
-		["Plastic beams", {member = "plastic", design = "truss"}],
-		["Yarn", {member = "plastic", pull = "yarn", design = "string"}],
-		["Toy blocks", {push = "blocks", deck = "blocks", design = "arch"}],
-	]],
-]
+const Sets := preload("res://world/material_sets.gd")
 
 var _by_role := false
 
@@ -49,32 +14,38 @@ func _init() -> void:
 	styles = _make_styles()
 
 
+## The worlds that have a scene built for them.
+func _worlds() -> Array:
+	return Sets.WORLDS.filter(func(w): return w.scene)
+
+
 func _make_styles() -> Array:
 	var out := []
+	var worlds := _worlds()
 	if _by_role:
-		for r in ROLES.size():
-			for w in WORLDS.size():
-				var st := _style_for(w, r)
-				st.name = "%s · %s" % [WORLDS[w][0], WORLDS[w][2][r][0]]
+		for r in Sets.ROLES.size():
+			for w in worlds.size():
+				var st := _style_for(worlds[w], r)
+				st.name = "%s · %s" % [worlds[w].name, worlds[w].sets[r][0]]
 				if w == 0:
-					st.section = ROLES[r][0]
-					st.section_note = ROLES[r][1]
+					st.section = Sets.ROLES[r][0]
+					st.section_note = Sets.ROLES[r][1]
 				out.append(st)
 	else:
-		for w in WORLDS.size():
-			for r in ROLES.size():
-				var st := _style_for(w, r)
-				st.name = "%s · %s" % [ROLES[r][0], WORLDS[w][2][r][0]]
+		for w in worlds.size():
+			for r in Sets.ROLES.size():
+				var st := _style_for(worlds[w], r)
+				st.name = "%s · %s" % [Sets.ROLES[r][0], worlds[w].sets[r][0]]
 				if r == 0:
-					st.section = WORLDS[w][0]
+					st.section = worlds[w].name
 				out.append(st)
 	return out
 
 
-func _style_for(w: int, r: int) -> Dictionary:
-	var extra: Dictionary = WORLDS[w][2][r][1].duplicate()
+func _style_for(world: Dictionary, r: int) -> Dictionary:
+	var extra: Dictionary = world.sets[r][1].duplicate()
 	var out: Dictionary
-	match WORLDS[w][1]:
+	match world.key:
 		"hills":
 			out = _hills(extra)
 		"wasteland":

@@ -57,11 +57,14 @@ world is mostly a parameter table plus a visual style).
 | Space | Carbon fibre, alloy, tether, printed regolith | Moon rover | Grey moon canyon, black sky, stars |
 | Industrial | Creosoted timber, wrought iron, eyebar chain, brick | To be decided (horse cart, traction engine, steam locomotive suggested) | Brick mills and chimneys, canals, sooty brick, bottle-green and black paint, hazy grey-gold sky |
 | Mountain jungle | Bamboo, hardwood logs, rope, dry stone | To be decided | Deep green gorges, waterfalls, mist, terraces, old stone ruins |
+| Urban | Aluminium, steel box girder, stay cable, precast concrete | Car, taxi, bus, lorry, tram (suggested) | Skyline, river or canal between embankment walls, road markings, street lamps, traffic |
 
 Build the Workbench world first. The others come later.
 
-The world list was set on 2026-12-12: six worlds after the Workbench. Space, Industrial
-and Mountain jungle were added that day. The Industrial world fits the roles with real
+The world list was set on 2026-12-12: seven worlds after the Workbench. Space, Industrial,
+Mountain jungle and Urban were added that day. Urban uses modern city materials, so it
+does not repeat the green hills set; its steel is smooth welded boxes, not bolted trusses.
+Seven worlds is a lot for a casual game: later worlds may come as updates after launch. The Industrial world fits the roles with real
 materials of its era (brick railway viaducts, riveted wrought iron, eyebar chains of the
 early suspension bridges); cast iron appears there only as detail (railings, lamp posts,
 bearings). The Mountain jungle exists to give rope its iconic bridge, a walkway across a
@@ -76,25 +79,32 @@ another world with a different name and look and the same strengths. The four ro
 in two pairs of opposites (light and strong, pull and push), each with a rule a player
 can see and a bridge shape it suits:
 
-| Role | Behaviour | Green hills (real world) | Wasteland | Space | Toy room | Industrial | Mountain jungle |
-|---|---|---|---|---|---|---|---|
-| Light | Cheap and light, weak | Timber | Scrap wood | Carbon fibre | Lolly sticks | Creosoted timber | Bamboo |
-| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel | Alloy | Plastic beams | Wrought iron | Hardwood logs |
-| Pull only | Holds only when pulled | Steel cable | Chain | Tether | Yarn | Eyebar chain | Rope |
-| Push only | Holds only when pushed; teaches arches | Stone | Aged concrete | Printed regolith | Toy blocks | Brick | Dry stone |
+| Role | Behaviour | Green hills | Urban | Industrial | Mountain jungle | Wasteland | Space | Toy room |
+|---|---|---|---|---|---|---|---|---|
+| Light | Cheap and light, weak | Timber | Aluminium | Creosoted timber | Bamboo | Scrap wood | Carbon fibre | Lolly sticks |
+| Strong | Strong when pushed and pulled, costly | Steel | Steel box girder | Wrought iron | Hardwood logs | Scrap steel | Alloy | Plastic beams |
+| Pull only | Holds only when pulled | Steel cable | Stay cable | Eyebar chain | Rope | Chain | Tether | Yarn |
+| Push only | Holds only when pushed; teaches arches | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
+
+The world data lives in `world/material_sets.gd`, shared by the showcase and the
+Materials strips.
 
 Stone replaced brick as the green hills' push-only material on 2026-12-12: an old stone
 arch is the classic country bridge, and brick moved to the Industrial world, where brick
-viaducts are the bridge of the era. Built so far: the green hills (still with brick),
-wasteland, space and toy room sets. Not built yet: green hills stone, and the Industrial
-and Mountain jungle sets and scenes.
+viaducts are the bridge of the era. All 28 materials are built and shown in the
+showcase. Scenes exist for green hills, wasteland, space and toy room; Urban, Industrial
+and Mountain jungle have materials but no scene yet.
 
-Planned looks, not built yet. Green hills stone: dressed blocks in warm grey and buff,
-some weathered or mossy, an arch ring of wedge-shaped stones on edge with a keystone, and
-low stone walls with flat coping along the deck. Industrial: creosoted timber is tarred
+Looks. Green hills stone: dressed golden limestone blocks set on end, so an arch shows a
+ring of voussoirs, a few weathered green, and low stone walls with flat coping along the
+deck. Urban: aluminium is pale square tubes with a groove along each face and a ribbed
+plank deck; steel box girders are smooth blue boxes, welded, with node blocks instead of
+plates; stay cables are white with grey sockets; precast concrete is clean pale segments
+with a slim steel railing. Industrial: creosoted timber is tarred
 dark brown-black; wrought iron is riveted plate or lattice girders painted bottle green;
 eyebar chain is flat grey iron bars joined by pins; brick is small sooty red brick with
-blue-black brick on the arch edges. Mountain jungle: bamboo is pale, thin and ringed,
+a course of blue-black engineering brick underneath. The creosoted timber deck carries a
+railway on sleepers; the wrought iron deck is granite setts. Mountain jungle: bamboo is pale, thin and ringed,
 lashed at the joints; hardwood logs are thick, dark and round, bound with rope lashings;
 rope is twisted fibre with knots at the ends; dry stone is rough stacked stones without
 mortar.
@@ -341,8 +351,8 @@ JavaScript numbers, so a faithful port should match closely.
 5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
    and a contact sheet. First pool for the Workbench world.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
-7. **The other worlds (Toy room, Green hills, Wasteland, Space, Industrial, Mountain
-   jungle), explainer pages, export to Android and iOS.**
+7. **The other worlds (Toy room, Green hills, Urban, Industrial, Mountain jungle,
+   Wasteland, Space), explainer pages, export to Android and iOS.**
 
 ## 9. Still open (ask before deciding)
 
@@ -352,6 +362,7 @@ JavaScript numbers, so a faithful port should match closely.
 - Whether stress colouring on pieces is shown during the run (the prototype tints beams
   red as they near breaking).
 - Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
+- What the Workbench (lab) world becomes now that seven themed worlds are planned.
 - Names: the game, the worlds, the vehicles.
 - A daily puzzle mode was discussed as a possible addition, not a decision.
 - Monetisation has not been discussed.

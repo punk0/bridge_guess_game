@@ -5,15 +5,16 @@ extends Node3D
 ## two cables down to the deck, push only as a small arch.
 
 const Model := preload("res://world/workbench_model.gd")
-const Mats := preload("res://style_test/materials.gd")
+const Sets := preload("res://world/material_sets.gd")
 
 const INK := Color("14262B")
 const SOFT := Color("5C6E73")
 const BACKDROP := "E8E5DF"
 const COLS := [-2.85, -0.95, 0.95, 2.85]
-const ROWS := [4.6, 1.2, -2.2, -5.6]
-const ROLE_Y := 6.9
-const SCALE := 1.45          # samples are drawn a little larger than in a strip
+const ROW_TOP := 6.15
+const ROW_STEP := 2.18
+const ROLE_Y := 7.55
+const SCALE := 1.15          # samples are drawn a little larger than in a strip
 const TURN := -28.0          # each sample is turned this far, in degrees, to show its depth
 
 ## Sample shapes, in simulation units (the span runs from x 100 to 200).
@@ -40,15 +41,16 @@ var _cam: Camera3D
 func _ready() -> void:
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	_setup_view()
-	for r in Mats.ROLES.size():
-		_label(Mats.ROLES[r][0], Vector3(COLS[r], ROLE_Y, 0), 60, SOFT)
-	for w in Mats.WORLDS.size():
-		var world: Array = Mats.WORLDS[w]
-		_label(world[0], Vector3(-3.72, ROWS[w] + 1.3, 0), 78, INK, HORIZONTAL_ALIGNMENT_LEFT)
-		for r in Mats.ROLES.size():
-			var entry: Array = world[2][r]
-			_sample(world[1], entry[1], SHAPES[r], Vector3(COLS[r], ROWS[w], 0))
-			_label(entry[0], Vector3(COLS[r], ROWS[w] - 0.95, 0), 52, INK)
+	for r in Sets.ROLES.size():
+		_label(Sets.ROLES[r][0], Vector3(COLS[r], ROLE_Y, 0), 56, SOFT)
+	for w in Sets.WORLDS.size():
+		var world: Dictionary = Sets.WORLDS[w]
+		var y := ROW_TOP - w * ROW_STEP
+		_label(world.name, Vector3(-3.72, y + 0.82, 0), 62, INK, HORIZONTAL_ALIGNMENT_LEFT)
+		for r in Sets.ROLES.size():
+			var entry: Array = world.sets[r]
+			_sample(world.faceted, entry[1], SHAPES[r], Vector3(COLS[r], y, 0))
+			_label(entry[0], Vector3(COLS[r], y - 0.66, 0), 44, INK)
 
 
 func _setup_view() -> void:
@@ -72,7 +74,7 @@ func _setup_view() -> void:
 	_cam.far = 80.0
 	var yaw := 0.0
 	var pitch := deg_to_rad(14.0)
-	var target := Vector3(0, 0.35, 0)
+	var target := Vector3(0, -0.05, 0)
 	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * 30.0
 	_cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	add_child(_cam)
@@ -105,7 +107,7 @@ func _setup_view() -> void:
 
 
 ## One material sample, centred on `at`.
-func _sample(world: String, keys: Dictionary, shape: Dictionary, at: Vector3) -> void:
+func _sample(faceted: bool, keys: Dictionary, shape: Dictionary, at: Vector3) -> void:
 	var style := {bridge = "real", steel = Color("A8432F")}
 	style.merge(keys, true)
 	if not style.has("deck"):
@@ -114,7 +116,7 @@ func _sample(world: String, keys: Dictionary, shape: Dictionary, at: Vector3) ->
 	add_child(model)
 	model._style = style
 	# The faceted worlds have faceted round parts too.
-	model.flat_shapes = world in ["hills", "wasteland"]
+	model.flat_shapes = faceted
 	model._build_bridge(shape)
 	var box := AABB()
 	var first := true

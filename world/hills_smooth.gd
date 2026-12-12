@@ -793,7 +793,7 @@ func reeds(p: Vector3, s: float) -> void:
 func _abutment_kind() -> String:
 	if m._style.get("bridge", "") != "real":
 		return "concrete"
-	if m._style.get("deck", "") == "brick":
+	if m._style.get("deck", "") in ["brick", "stone"]:
 		return "arch"
 	if m._style.get("member", "steel") == "timber":
 		return "stone"

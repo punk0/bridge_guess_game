@@ -14,6 +14,23 @@
 ##   alloy       - white alloy box girders with an orange stripe
 ##   tether      - flat orange straps with a buckle at each end
 ##   regolith    - blocks printed from moon dust, with print lines
+## Green hills push only:
+##   stone       - dressed stone blocks, an arch ring of voussoirs
+## Urban:
+##   aluminium   - pale silver extruded square tubes
+##   box_steel   - smooth welded steel box girders, painted blue
+##   stay        - white sheathed stay cables
+##   precast     - clean precast concrete segments
+## Industrial:
+##   creosote    - tarred dark timber, carrying a railway on sleepers
+##   wrought     - riveted wrought iron girders painted bottle green
+##   eyebar      - flat iron bars joined end to end by pins
+##   soot_brick  - sooty red brick with blue-black engineering brick edges
+## Mountain jungle:
+##   bamboo      - pale ringed bamboo poles, lashed at the joints
+##   logs        - thick dark hardwood logs with rope lashings
+##   rope        - twisted fibre rope with knots at the ends
+##   dry_stone   - rough stacked stones without mortar
 ## Toy room:
 ##   lolly       - lolly sticks, overlapped and glued
 ##   plastic     - bright plastic construction beams with holes, round hubs
@@ -35,8 +52,22 @@ const PLATE_T := 0.006
 const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
-const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic"]
-const PULLS := ["cable", "chain", "tether", "yarn"]
+const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic",
+	"aluminium", "box_steel", "creosote", "wrought", "bamboo", "logs"]
+const PULLS := ["cable", "chain", "tether", "yarn", "stay", "eyebar", "rope"]
+const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
+const DRY_STONE := ["6E6A62", "7E786C", "5F5B55", "75705F", "686358"]
+const SOOT_BRICK := ["94452F", "84402F", "9E5638", "7A392B"]
+const ENGINEERING_BRICK := "3E3B44"
+const WROUGHT := "2F5A45"
+const EYEBAR := "5E6266"
+const BAMBOO := "C8B76A"
+const LOG := "5A3E2A"
+const LASHING := "B89A6A"
+const ALUMINIUM := "C9CED4"
+const BOX_STEEL := "3A7CA5"
+const STAY := "EEF0F2"
+const PRECAST := ["D6D8D6", "CDD0CE"]
 const CARBON := "33373D"
 const CARBON_LUG := "AEB4BC"
 const ALLOY := "E4E7EB"
@@ -141,6 +172,38 @@ func build(d: Dictionary) -> void:
 				_blocks(length, mid, rot)
 			"brick":
 				_brick(length, mid, rot)
+			"stone":
+				_stone(length, mid, rot)
+			"dry_stone":
+				_dry_stone(length, mid, rot)
+			"soot_brick":
+				_brick(length, mid, rot, BRICK_T, WIDE, 3, SOOT_BRICK, "5A4E48", ENGINEERING_BRICK)
+			"precast":
+				_precast(length, mid, rot)
+			"aluminium":
+				for z in [-HALF_W, HALF_W]:
+					_aluminium(length, mid + Vector3(0, 0, z), rot)
+			"box_steel":
+				for z in [-HALF_W, HALF_W]:
+					_box(Vector3(length, 0.056, 0.048), Transform3D(rot, mid + Vector3(0, 0, z)), BOX_STEEL)
+			"creosote":
+				for z in [-HALF_W, HALF_W]:
+					_timber(length, mid + Vector3(0, 0, z), rot, "3E3026", "4A3A2E")
+			"wrought":
+				for z in [-HALF_W, HALF_W]:
+					_wrought(length, mid + Vector3(0, 0, z), rot)
+			"bamboo":
+				for z in [-HALF_W, HALF_W]:
+					_bamboo(length, mid + Vector3(0, 0, z), rot)
+			"logs":
+				for z in [-HALF_W, HALF_W]:
+					_log(length, mid + Vector3(0, 0, z), rot)
+			"stay":
+				_cord(a, b, mid, dir, 0.009, STAY, "8A9096", false)
+			"rope":
+				_cord(a, b, mid, dir, 0.009, LASHING, "8E7048", true)
+			"eyebar":
+				_eyebar(length, mid, rot)
 			"concrete":
 				# Stop short of the deck so the corner doesn't poke through it.
 				var a2 := a + dir * (0.06 if is_deck_joint.has(piece[0]) else 0.0)
@@ -287,6 +350,99 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				tick += 0.05
 				t += 1
 			return ""
+		"stone":
+			# A road between low stone walls with flat coping stones.
+			_stone(length, mid + rot * Vector3(0, top - 0.03, 0), rot, 0.06)
+			_box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "8A8274", false)
+			for z in [-1.0, 1.0]:
+				var wall := mid + rot * Vector3(0, top + 0.03, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.025))
+				_stone(length, wall, rot, 0.06, 0.05)
+				_box(Vector3(length, 0.014, 0.062), Transform3D(rot, wall + rot * Vector3(0, 0.037, 0)), "D6C49A")
+			return ""
+		"dry_stone":
+			# A packed earth path on rough stone, with a low kerb of stones.
+			_dry_stone(length, mid + rot * Vector3(0, top - 0.035, 0), rot, 0.07)
+			_box(Vector3(length, 0.006, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "8A6E4E", false)
+			for z in [-1.0, 1.0]:
+				_dry_stone(length, mid + rot * Vector3(0, top + 0.02, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.03)), rot, 0.04, 0.06, 1)
+			return ""
+		"soot_brick":
+			# Cobbled setts between sooty brick parapets with dark coping.
+			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2, SOOT_BRICK, "5A4E48", ENGINEERING_BRICK)
+			_box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E665C", false)
+			for z in [-1.0, 1.0]:
+				var wall := mid + rot * Vector3(0, top + 0.035, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.02))
+				_brick(length, wall, rot, 0.07, 0.04, 3, SOOT_BRICK, "5A4E48")
+				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), ENGINEERING_BRICK)
+			return ""
+		"precast":
+			# A precast deck with asphalt, kerbs and a slim steel railing.
+			_precast(length, mid + rot * Vector3(0, top - 0.03, 0), rot, 0.06)
+			_box(Vector3(length, 0.004, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "4E5256", false)
+			for z in [-1.0, 1.0]:
+				var edge := Vector3(0, 0, z * (WIDE / 2.0 - 0.025))
+				_box(Vector3(length, 0.022, 0.05), Transform3D(rot, mid + rot * Vector3(0, top + 0.011, 0) + edge), PRECAST[0])
+				_box(Vector3(length, 0.008, 0.008), Transform3D(rot, mid + rot * Vector3(0, top + 0.095, 0) + edge), "8A9096")
+				var posts := int(length / 0.08)
+				for k in posts:
+					_box(Vector3(0.008, 0.075, 0.008), Transform3D(rot, mid + rot * Vector3(-length / 2.0 + (k + 0.5) * length / posts, top + 0.058, 0) + edge), "8A9096")
+			return ""
+		"aluminium":
+			# Ribbed aluminium planks on aluminium chords.
+			_box(Vector3(length - 0.008, 0.014, 2.0 * HALF_W - 0.03), Transform3D(rot, mid + rot * Vector3(0, top - 0.007, 0)), "BEC4CA")
+			for z in [-0.09, 0.0, 0.09]:
+				_box(Vector3(length - 0.01, 0.003, 0.008), Transform3D(rot, mid + rot * Vector3(0, top + 0.001, z)), "A3AAB2", false)
+			for z in [-HALF_W, HALF_W]:
+				_aluminium(length, mid + Vector3(0, -0.02, z), rot)
+			return "aluminium"
+		"box_steel":
+			# A concrete deck with asphalt and white edge lines, on box girders.
+			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.04), Transform3D(rot, mid), "C4C6C2")
+			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "4E5256", false)
+			for z in [-1.0, 1.0]:
+				_box(Vector3(length - 0.01, 0.002, 0.008), Transform3D(rot, mid + rot * Vector3(0, top + 0.003, z * 0.12)), "F2F2EC", false)
+				_box(Vector3(length - 0.008, 0.056, 0.048), Transform3D(rot, mid + Vector3(0, -0.014, z * HALF_W)), BOX_STEEL)
+			return "box_steel"
+		"creosote":
+			# A railway: tarred sleepers across, two rails along them.
+			var x := -length / 2.0 + 0.02
+			while x < length / 2.0:
+				_box(Vector3(0.03, 0.016, 2.0 * HALF_W + 0.02), Transform3D(rot, mid + rot * Vector3(x, top - 0.008, 0)), "3A2E26")
+				x += 0.05
+			for z in [-0.08, 0.08]:
+				_box(Vector3(length, 0.014, 0.012), Transform3D(rot, mid + rot * Vector3(0, top + 0.007, z)), "6E7074")
+			for z in [-HALF_W, HALF_W]:
+				_timber(length, mid + Vector3(0, -0.03, z), rot, "3E3026", "4A3A2E")
+			return "creosote"
+		"wrought":
+			# Granite setts on iron deck plates, on wrought iron girders.
+			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.04), Transform3D(rot, mid), "6E665C")
+			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "7E766A", false)
+			for z in [-1.0, 1.0]:
+				_wrought(length, mid + Vector3(0, -0.012, z * HALF_W), rot)
+			return "wrought"
+		"bamboo":
+			# Bamboo slats across on bamboo poles.
+			var x := -length / 2.0 + 0.018
+			var k := 0
+			while x < length / 2.0:
+				m._cyl(0.014, 2.0 * HALF_W, Transform3D(rot * Basis(Vector3.RIGHT, PI / 2.0), mid + rot * Vector3(x, top - 0.012, 0)), BAMBOO if k % 2 == 0 else "BCAA5C", 6)
+				x += 0.034
+				k += 1
+			for z in [-HALF_W, HALF_W]:
+				_bamboo(length, mid + Vector3(0, -0.035, z), rot)
+			return "bamboo"
+		"logs":
+			# Split planks across on hardwood log chords.
+			var x := -length / 2.0 + 0.025
+			var k := 0
+			while x < length / 2.0:
+				_box(Vector3(0.046, 0.016, 2.0 * HALF_W), Transform3D(rot, mid + rot * Vector3(x, top - 0.008, 0)), "6E4E34" if k % 2 == 0 else "7A573A")
+				x += 0.05
+				k += 1
+			for z in [-HALF_W, HALF_W]:
+				_log(length, mid + Vector3(0, -0.035, z), rot)
+			return "logs"
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
 			_box(Vector3(length, 0.055, WIDE), Transform3D(rot, mid + rot * Vector3(0, top - 0.0275, 0)), CONCRETE)
@@ -320,9 +476,9 @@ func _ibeam(length: float, mid: Vector3, rot: Basis, h: float, key: String) -> v
 
 
 ## A timber member: two sawn boards side by side with a thin gap between.
-func _timber(length: float, mid: Vector3, rot: Basis) -> void:
-	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), "8F6136")
-	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), "9E6C3D")
+func _timber(length: float, mid: Vector3, rot: Basis, a := "8F6136", b := "9E6C3D") -> void:
+	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, -0.012)), a)
+	_box(Vector3(length, 0.05, 0.02), Transform3D(rot, mid + Vector3(0, 0, 0.012)), b)
 
 
 func _cable(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
@@ -491,6 +647,108 @@ func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1) -> void:
 			_box(Vector3(seg - 0.008, thick, cw - 0.008), Transform3D(rot, at), TOY[_toy_n])
 
 
+## Dressed stone across the full width: blocks set on end with mortar joints,
+## so an arch shows a ring of voussoirs. A few blocks are weathered green.
+func _stone(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE) -> void:
+	_box(Vector3(length, thick - 0.006, wide - 0.006), Transform3D(rot, mid), "7E6E52")
+	var segs := maxi(1, roundi(length / 0.075))
+	var seg := length / segs
+	for k in segs:
+		var col: String = STONE[rng.randi() % STONE.size()]
+		if rng.randf() < 0.08:
+			col = "8E9466"
+		var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0)
+		_box(Vector3(seg - 0.007, thick, wide), Transform3D(rot, at), col)
+
+
+## Dry stone across the full width: rough stones of different sizes stacked
+## without mortar, each a little out of line.
+func _dry_stone(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE, courses := 2) -> void:
+	var ch := thick / courses
+	for c in courses:
+		var x := -length / 2.0
+		while x < length / 2.0 - 0.01:
+			var w := minf(rng.randf_range(0.045, 0.085), length / 2.0 - x)
+			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))
+			var at := mid + rot * Vector3(x + w / 2.0, -thick / 2.0 + (c + 0.5) * ch + rng.randf_range(-0.003, 0.003), 0)
+			_box(Vector3(w - 0.004, ch * rng.randf_range(0.85, 1.05), wide - rng.randf_range(0.0, 0.03)), Transform3D(rot * tilt, at), DRY_STONE[rng.randi() % DRY_STONE.size()])
+			x += w
+
+
+## Precast concrete across the full width: clean pale segments with crisp
+## dark joints between them.
+func _precast(length: float, mid: Vector3, rot: Basis, thick := CONCRETE_T) -> void:
+	var segs := maxi(1, roundi(length / 0.15))
+	var seg := length / segs
+	for k in segs:
+		var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0)
+		_box(Vector3(seg - 0.006, thick, WIDE), Transform3D(rot, at), PRECAST[k % PRECAST.size()])
+
+
+## Aluminium: a pale square tube with a groove along each face.
+func _aluminium(length: float, mid: Vector3, rot: Basis) -> void:
+	_box(Vector3(length, 0.034, 0.034), Transform3D(rot, mid), ALUMINIUM)
+	for z in [-1.0, 1.0]:
+		_box(Vector3(length - 0.01, 0.006, 0.002), Transform3D(rot, mid + Vector3(0, 0, z * 0.0175)), "A3AAB2", false)
+
+
+## Wrought iron: a green girder with darker riveted cover plates along it.
+func _wrought(length: float, mid: Vector3, rot: Basis) -> void:
+	_ibeam(length, mid, rot, BEAM_H, WROUGHT)
+	var n := maxi(1, int(length / 0.12))
+	for k in n:
+		var x := -length / 2.0 + (k + 0.5) * length / n
+		_box(Vector3(0.026, BEAM_H + 0.004, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x, 0, 0)), "24473A")
+
+
+## Bamboo: a pale round pole with a darker ring at each node.
+func _bamboo(length: float, mid: Vector3, rot: Basis) -> void:
+	var along := rot * Basis(Vector3.BACK, -PI / 2.0)
+	m._cyl(0.017, length, Transform3D(along, mid), BAMBOO, 8)
+	var n := maxi(1, int(length / 0.09))
+	for k in n:
+		var x := -length / 2.0 + (k + 0.5) * length / n
+		m._cyl(0.019, 0.01, Transform3D(along, mid + rot * Vector3(x, 0, 0)), "9C8A48", 8)
+
+
+## A hardwood log: thick, dark and round, with a rope lashing near each end.
+func _log(length: float, mid: Vector3, rot: Basis) -> void:
+	var along := rot * Basis(Vector3.BACK, -PI / 2.0)
+	m._cyl(0.026, length, Transform3D(along, mid), LOG, 8)
+	for e in [-1.0, 1.0]:
+		m._cyl(0.029, 0.022, Transform3D(along, mid + rot * Vector3(e * (length / 2.0 - 0.07), 0, 0)), LASHING, 8)
+
+
+## A cord between two joints: a white stay cable with sockets, or a rope with
+## a knot at each end.
+func _cord(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3, r: float, col: String, end_col: String, knots: bool) -> void:
+	var srot := Basis(Vector3.BACK, atan2(dir.y, dir.x) - PI / 2.0)
+	var length := a.distance_to(b)
+	for z in [-HALF_W, HALF_W]:
+		m._cyl(r, length, Transform3D(srot, mid + Vector3(0, 0, z)), col, 6)
+		for end in [a, b]:
+			var inward: Vector3 = (mid - end).normalized() * 0.035
+			if knots:
+				m._ball(Vector3.ONE * 0.034, end + inward + Vector3(0, 0, z), end_col)
+			else:
+				m._cyl(r * 1.8, 0.05, Transform3D(srot, end + inward + Vector3(0, 0, z)), end_col, 6)
+
+
+## Eyebar chain: flat iron bars, broad face to the camera, joined end to end
+## through round eyes by pins.
+func _eyebar(length: float, mid: Vector3, rot: Basis) -> void:
+	var n := maxi(1, ceili(length / 0.2))
+	var step := length / n
+	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
+	for z in [-HALF_W, HALF_W]:
+		for k in n:
+			var x := -length / 2.0 + (k + 0.5) * step
+			_box(Vector3(step - 0.03, 0.022, 0.007), Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), EYEBAR)
+		for k in n + 1:
+			var x := -length / 2.0 + k * step
+			m._cyl(0.021, 0.012, Transform3D(across, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4E5256", 10)
+
+
 ## A cast concrete member across the full width, with faint board marks
 ## left by the formwork along its face.
 func _concrete(length: float, mid: Vector3, rot: Basis) -> void:
@@ -502,9 +760,9 @@ func _concrete(length: float, mid: Vector3, rot: Basis) -> void:
 
 ## A brick member across the full width: a mortar core with two courses of
 ## bricks on it, the second set half a brick along.
-func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE, courses := 2) -> void:
-	_box(Vector3(length, thick - 0.004, wide - 0.004), Transform3D(rot, mid), "CDBFA8")
-	var shades := ["A9503A", "B45E44", "9C4834", "AE563D"]
+func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE, courses := 2,
+		shades: Array = ["A9503A", "B45E44", "9C4834", "AE563D"], core := "CDBFA8", edge := "") -> void:
+	_box(Vector3(length, thick - 0.004, wide - 0.004), Transform3D(rot, mid), core)
 	var brick := 0.06
 	var gap := 0.007
 	var course_t := (thick - gap * (courses - 1)) / courses
@@ -518,6 +776,8 @@ func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := W
 			if x1 - x0 > 0.01:
 				var c := (x0 + x1) / 2.0
 				var shade: String = shades[(k * 3 + course + int(absf(mid.x) * 50.0)) % shades.size()]
+				if edge != "" and course == 0:
+					shade = edge
 				_box(Vector3(x1 - x0, course_t, wide), Transform3D(rot, mid + rot * Vector3(c, y, 0)), shade)
 			x += brick + gap
 			k += 1
@@ -533,6 +793,12 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
+	if kinds.has("stone"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D6C49A")
+	if kinds.has("soot_brick"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), ENGINEERING_BRICK)
+	if kinds.has("precast"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "C4C7C5")
 	if kinds.has("regolith"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "8E8C86")
 	if kinds.has("old_concrete"):
@@ -550,7 +816,9 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		# Bracing across the bridge: a floor beam under the deck, or a strut
 		# along the top.
 		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30",
-			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E"}[kind]
+			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E",
+			"aluminium": ALUMINIUM, "box_steel": BOX_STEEL, "creosote": "3E3026", "wrought": WROUGHT,
+			"bamboo": BAMBOO, "logs": LOG}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -563,15 +831,27 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	if kind == "lolly":
 		return    # lolly sticks are just glued where they overlap
+	if kind in ["bamboo", "logs"]:
+		# A rope lashing wrapped round the joint, on both trusses.
+		var r := 0.028 if kind == "bamboo" else 0.036
+		for zs in [-1.0, 1.0]:
+			m._cyl(r, 0.06, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), LASHING, 8)
+		return
+	if kind == "box_steel":
+		# Welded: a node block in the girder colour, no plates.
+		for zs in [-1.0, 1.0]:
+			_box(Vector3(0.075, 0.075, 0.052), Transform3D(Basis(), c + Vector3(0, 0, zs * HALF_W)), Color(BOX_STEEL).darkened(0.08).to_html(false))
+		return
 	if kind == "plastic":
 		# A round white hub through each joint, on both trusses.
 		for zs in [-1.0, 1.0]:
 			m._cyl(0.038, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "F7F1E3", 12)
 		return
-	var steel := kind in ["steel", "scrap_steel", "alloy"]
+	var steel := kind in ["steel", "scrap_steel", "alloy", "wrought", "aluminium"]
 	var reach := 0.062 if steel else 0.045
 	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
-		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C", "carbon": CARBON_LUG, "alloy": "B8BEC6"}[kind]
+		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C", "carbon": CARBON_LUG, "alloy": "B8BEC6",
+		"aluminium": "B4BAC1", "wrought": "24473A", "creosote": "2A2826"}[kind]
 	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:
@@ -585,7 +865,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	pts.append(Vector2(-0.04, flat))
 	pts.append(Vector2(0.04, flat))
 	var hull := Geometry2D.convex_hull(pts)
-	var thick := 0.036 if kind == "carbon" else (BEAM_W if kind == "steel" else 0.044)
+	var thick := 0.036 if kind in ["carbon", "aluminium"] else (BEAM_W if kind in ["steel", "wrought"] else 0.044)
 	for zs in [-1.0, 1.0]:
 		var face := thick / 2.0 + PLATE_T / 2.0
 		for f in [-1.0, 1.0]:
