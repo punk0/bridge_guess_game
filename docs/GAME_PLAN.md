@@ -2,7 +2,8 @@
 
 This file is the full context for building the game. It was written at the end of a design
 conversation and a browser prototype. Read it before making changes. The reference physics
-lives in `prototype_physics.js` (next to this file).
+lives in `prototype_physics.js` (next to this file). Progression, scoring across levels,
+replays and ads are in `rules.md` (next to this file), which wins where the two differ.
 
 Working title: none yet. Project folder: `bridge_guess_game`.
 
@@ -51,8 +52,8 @@ by a real physics simulation, run live on the device.
 
 ## 3. Worlds
 
-Several worlds, each with several levels, a 1 to 3 star rating per level, and a minimum
-star total to unlock the next world (keep the threshold low, about half the stars).
+Eight worlds of 30 levels, played as runs, with star totals to unlock each world. The
+rules for runs, checkpoints, unlocking, replays and ads are in `rules.md`.
 
 Each world has its own set of building pieces, its own landscape, its own vehicles, and
 its own material behaviour (the simulation treats materials as sets of numbers, so a
@@ -551,15 +552,13 @@ JavaScript numbers, so a faithful port should match closely.
 
 ## 9. Still open (ask before deciding)
 
-- Exact scoring when a round has more than one 3-star bridge, and whether a level is one
-  round or several rounds in a row.
-- Whether retries are limited (lives, or restarting the world after repeated failures).
-- Whether stress colouring on pieces is shown during the run (the prototype tints beams
-  red as they near breaking).
+Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
+is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
+only, no daily puzzle. Still open there: a no-ads purchase, save backup across phones,
+the end of a run and of the game, and the target age.
+
 - Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
 - Names: the game, the worlds, the vehicles.
-- A daily puzzle mode was discussed as a possible addition, not a decision.
-- Monetisation has not been discussed.
 
 ## 10. Working rules for this project
 
