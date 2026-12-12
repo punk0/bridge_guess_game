@@ -48,17 +48,27 @@ Each world has its own set of building pieces, its own landscape, its own vehicl
 its own material behaviour (the simulation treats materials as sets of numbers, so a
 world is mostly a parameter table plus a visual style).
 
-| World | Pieces | Rule it teaches | Vehicles | Look |
-|---|---|---|---|---|
-| Workbench (lab) | Balsa sticks, string, pins | Triangles hold; string only pulls | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Cream sticks, red string, green cutting mat, steel blocks |
-| Toy room | Wooden blocks, plastic bricks, straws | Stacking and arches; blocks only push | Toy car, wind-up train | Thick bright pieces, warm floor |
-| Real world | Steel, concrete, cables | Heavier loads, longer spans | Van, truck, bus | Dusk scene, warm lit beams, strong shadows |
-| Space | To be decided | To be decided | To be decided | To be decided |
+| World | Pieces | Vehicles | Look |
+|---|---|---|---|
+| Workbench (lab) | Balsa sticks, string, pins | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Cream sticks, red string, green cutting mat, steel blocks |
+| Toy room | Lolly sticks, plastic beams, yarn, toy blocks | Toy car, wind-up train | Thick bright pieces, warm wooden floor, a rug for the river |
+| Green hills (real world) | Timber, steel, steel cable, stone | Pickup, van, truck, bus | Faceted valley, river, farm, warm sun |
+| Wasteland | Scrap wood, scrap steel, chain, aged concrete | Rusty pickup with bull bar | Bleached canyon, dry riverbed, wrecks, dusty orange and teal light |
+| Space | Carbon fibre, alloy, tether, printed regolith | Moon rover | Grey moon canyon, black sky, stars |
+| Industrial | Creosoted timber, wrought iron, eyebar chain, brick | To be decided (horse cart, traction engine, steam locomotive suggested) | Brick mills and chimneys, canals, sooty brick, bottle-green and black paint, hazy grey-gold sky |
+| Mountain jungle | Bamboo, hardwood logs, rope, dry stone | To be decided | Deep green gorges, waterfalls, mist, terraces, old stone ruins |
 
 Build the Workbench world first. The others come later.
 
-The Space world was added to the list on 2026-12-12. Only its name is decided so far:
-its pieces, rule, vehicles and look are open.
+The world list was set on 2026-12-12: six worlds after the Workbench. Space, Industrial
+and Mountain jungle were added that day. The Industrial world fits the roles with real
+materials of its era (brick railway viaducts, riveted wrought iron, eyebar chains of the
+early suspension bridges); cast iron appears there only as detail (railings, lamp posts,
+bearings). The Mountain jungle exists to give rope its iconic bridge, a walkway across a
+gorge, and gives stone a second, rougher home. Medieval and ancient Rome were considered
+and not chosen: neither has an honest "strong" material, and their timber and stone
+repeat other worlds. Rome may return as a special world if it brings a new rule
+(pontoon bridges that float).
 
 **Materials per world (decided 2026-12-12).** Four materials in a world: this is a
 casual game. The sets differ between worlds, but a material can have a counterpart in
@@ -66,12 +76,28 @@ another world with a different name and look and the same strengths. The four ro
 in two pairs of opposites (light and strong, pull and push), each with a rule a player
 can see and a bridge shape it suits:
 
-| Role | Behaviour | Green hills (real world) | Wasteland | Space | Toy room |
-|---|---|---|---|---|---|
-| Light | Cheap and light, weak | Timber | Scrap wood | Carbon fibre | Lolly sticks |
-| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel | Alloy | Plastic beams |
-| Pull only | Holds only when pulled | Steel cable | Chain | Tether | Yarn |
-| Push only | Holds only when pushed; teaches arches | Brick | Aged concrete | Printed regolith | Toy blocks |
+| Role | Behaviour | Green hills (real world) | Wasteland | Space | Toy room | Industrial | Mountain jungle |
+|---|---|---|---|---|---|---|---|
+| Light | Cheap and light, weak | Timber | Scrap wood | Carbon fibre | Lolly sticks | Creosoted timber | Bamboo |
+| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel | Alloy | Plastic beams | Wrought iron | Hardwood logs |
+| Pull only | Holds only when pulled | Steel cable | Chain | Tether | Yarn | Eyebar chain | Rope |
+| Push only | Holds only when pushed; teaches arches | Stone | Aged concrete | Printed regolith | Toy blocks | Brick | Dry stone |
+
+Stone replaced brick as the green hills' push-only material on 2026-12-12: an old stone
+arch is the classic country bridge, and brick moved to the Industrial world, where brick
+viaducts are the bridge of the era. Built so far: the green hills (still with brick),
+wasteland, space and toy room sets. Not built yet: green hills stone, and the Industrial
+and Mountain jungle sets and scenes.
+
+Planned looks, not built yet. Green hills stone: dressed blocks in warm grey and buff,
+some weathered or mossy, an arch ring of wedge-shaped stones on edge with a keystone, and
+low stone walls with flat coping along the deck. Industrial: creosoted timber is tarred
+dark brown-black; wrought iron is riveted plate or lattice girders painted bottle green;
+eyebar chain is flat grey iron bars joined by pins; brick is small sooty red brick with
+blue-black brick on the arch edges. Mountain jungle: bamboo is pale, thin and ringed,
+lashed at the joints; hardwood logs are thick, dark and round, bound with rope lashings;
+rope is twisted fibre with knots at the ends; dry stone is rough stacked stones without
+mortar.
 
 The four worlds and their sets were picked on 2026-12-12. The showcase
 (`style_test/showcase.tscn`) shows a sample of all sixteen in one view on a plain
@@ -315,8 +341,8 @@ JavaScript numbers, so a faithful port should match closely.
 5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
    and a contact sheet. First pool for the Workbench world.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
-7. **The other worlds (Toy room, Real world, Space), explainer pages, export to Android
-   and iOS.**
+7. **The other worlds (Toy room, Green hills, Wasteland, Space, Industrial, Mountain
+   jungle), explainer pages, export to Android and iOS.**
 
 ## 9. Still open (ask before deciding)
 
@@ -325,7 +351,7 @@ JavaScript numbers, so a faithful port should match closely.
 - Whether retries are limited (lives, or restarting the world after repeated failures).
 - Whether stress colouring on pieces is shown during the run (the prototype tints beams
   red as they near breaking).
-- The Space world: its pieces, the rule it teaches, its vehicles and its look.
+- Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
 - Names: the game, the worlds, the vehicles.
 - A daily puzzle mode was discussed as a possible addition, not a decision.
 - Monetisation has not been discussed.
