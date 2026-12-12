@@ -23,6 +23,8 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 window/size/viewport_width=390
 window/size/viewport_height=844
+window/size/window_width_override=780
+window/size/window_height_override=1688
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
