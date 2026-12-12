@@ -248,6 +248,102 @@ static func suspension(sc: Dictionary, height: float, sag: float, tower: String,
 	return _design("suspension", "Suspension", joints, pieces)
 
 
+## A bowstring: an arch above the road from one road end to the other, the
+## road hung from it. The road ties the arch's ends, so it needs no cliff
+## faces. braced: diagonal hangers as well (a network arch).
+static func bowstring(sc: Dictionary, rise: float, rib: String, hangers: String, braced := false) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var joints := []
+	var first := bays + 1
+	for k in range(1, bays):
+		var u := float(k) / bays
+		joints.append([d[k].x, d[k].y - rise * 4.0 * u * (1.0 - u)])
+	var top := func(k: int) -> int:
+		if k <= 0:
+			return 0
+		if k >= bays:
+			return bays
+		return first + k - 1
+	var pieces := []
+	for k in bays:
+		pieces.append([top.call(k), top.call(k + 1), rib])
+	for k in range(1, bays):
+		pieces.append([top.call(k), k, hangers])
+		if braced:
+			if k + 1 < bays:
+				pieces.append([top.call(k), k + 1, hangers])
+			if k - 1 > 0:
+				pieces.append([top.call(k), k - 1, hangers])
+	return _design("bowstring", "Bowstring arch" + (", braced" if braced else ""), joints, pieces)
+
+
+## A lens truss: one chord curving up over the road, one curving down under it,
+## both meeting the road at its ends, with posts through every deck joint.
+static func lens(sc: Dictionary, up: float, down: float, chord: String, post: String) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var joints := []
+	var first := bays + 1
+	for k in range(1, bays):
+		var u := float(k) / bays
+		joints.append([d[k].x, d[k].y - up * 4.0 * u * (1.0 - u)])
+	for k in range(1, bays):
+		var u := float(k) / bays
+		joints.append([d[k].x, d[k].y + down * 4.0 * u * (1.0 - u)])
+	var top := func(k: int) -> int:
+		return 0 if k <= 0 else (bays if k >= bays else first + k - 1)
+	var bottom := func(k: int) -> int:
+		return 0 if k <= 0 else (bays if k >= bays else first + bays - 1 + k - 1)
+	var pieces := []
+	for k in bays:
+		pieces.append([top.call(k), top.call(k + 1), chord])
+		pieces.append([bottom.call(k), bottom.call(k + 1), chord])
+	for k in range(1, bays):
+		pieces.append([top.call(k), k, post])
+		pieces.append([bottom.call(k), k, post])
+	return _design("lens truss", "Lens truss", joints, pieces)
+
+
+## Two designs on the same scenario as one. Joints in the same place are shared.
+static func combine(sc: Dictionary, a: Dictionary, b: Dictionary, name: String) -> Dictionary:
+	if a.is_empty() or b.is_empty():
+		return {}
+	var bays: int = sc.bays
+	var out := a.duplicate(true)
+	var map := {}
+	for i in b.joints.size():
+		var j: Array = b.joints[i]
+		var found := -1
+		for n in out.joints.size():
+			if absf(out.joints[n][0] - j[0]) < 0.5 and absf(out.joints[n][1] - j[1]) < 0.5:
+				found = n
+		if found < 0:
+			out.joints.append([j[0], j[1]])
+			found = out.joints.size() - 1
+		map[bays + 1 + i] = bays + 1 + found
+	for p in b.pieces:
+		out.pieces.append([map.get(p[0], p[0]), map.get(p[1], p[1]), p[2]])
+	out.family = "hybrid"
+	out.name = name
+	out.variant = "hybrid"
+	return out
+
+
+## The same design with piece i in another material.
+static func swap(design: Dictionary, i: int, role: String) -> Dictionary:
+	if design.is_empty() or i >= design.pieces.size() or design.pieces[i][2] == role:
+		return {}
+	var out := design.duplicate(true)
+	var was: String = out.pieces[i][2]
+	out.pieces[i][2] = role
+	var weaker := {strong = 3, light = 2, push = 2, pull = 1}
+	var weak: bool = weaker.get(role, 0) < weaker.get(was, 0) or (role == "pull")
+	out.variant = "weak link" if weak else "strong link"
+	out.name += ", one %s piece in %s" % [was, role]
+	return out
+
+
 ## Adds a post from every pier anchor up to the deck joint above it.
 static func with_piers(sc: Dictionary, design: Dictionary, role: String) -> Dictionary:
 	if design.is_empty():

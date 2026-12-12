@@ -55,10 +55,7 @@ func _card(i: int, sc: Dictionary) -> Control:
 	col.add_child(card)
 	var lines := []
 	for r in sc.runs.size():
-		var names := []
-		for v: String in sc.runs[r]:
-			names.append(v.capitalize())
-		lines.append("Run %d: %s" % [r + 1, ", ".join(names)])
+		lines.append("Run %d: %s" % [r + 1, Scenarios.convoy_text(sc.runs[r])])
 	col.add_child(_label("\n".join(lines), 13, INK))
 	return panel
 

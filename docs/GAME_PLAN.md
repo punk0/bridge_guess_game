@@ -263,7 +263,11 @@ the wasteland), but sparingly: most of each world's scenarios are its own.
 **Three runs per scenario (decided 2026-12-12).** Each scenario is played three times,
 with a heavier convoy each run (for example pickup; pickup and van; van and truck), and
 later runs draw designs that are harder to tell apart. Green hills therefore has 30
-levels. Green hills vehicles: pickup, van, truck, bus.
+levels. Green hills vehicles: car (light, fast), pickup, van, tractor (heavy for its size,
+slow), truck, tanker (long, heavy), bus. **Every level has its own load (decided
+2026-12-12)**: a different mix of vehicles, and a vehicle may stop halfway across for 2 s
+("truck stop" in the data), a still load in the worst place, which rewards different
+designs than a vehicle driving straight over.
 
 **Designs are generated per scenario**, not drawn by hand and not shared as one pool
 across a world, because they have to fit each gap's anchors. A generator combines
@@ -427,7 +431,23 @@ JavaScript numbers, so a faithful port should match closely.
    - `style_test/review.tscn` is the contact sheet: each design drawn on its scenario,
      coloured by material, with its result on all three runs and Approve / Reject buttons
      saving to `designs/hills/<scenario>_review.json`.
-   - First set: Brook, run 1 (24 designs, 8 families), waiting for review.
+   - More families for harder levels: bowstring arches, lens trusses, trusses in two
+     halves that meet unjoined, hybrids (two systems at once), and weak and strong links
+     (a design with one piece in another material, which looks almost the same).
+   - Labelling runs on every core (`tools/generate.gd <scenario>`; the Brook's 719
+     candidates take 90 s) and picks a set for each of the three runs. Run 1 puts first
+     the designs that look as strong or as weak as they are; runs 2 and 3 put first those
+     that look stronger or weaker than they are (a "looks strong" score from how much
+     material a design uses and which), closer calls and the unusual variants. Sets with
+     more than one vehicle split between designs that carry all of the convoy, some of it
+     and none. At most 2 designs per set fall on their own (decided 2026-12-12).
+   - Design ids come from the design itself, so they stay the same when designs are
+     added. Approved designs keep their place in a set when it is picked again; rejected
+     designs are never picked.
+   - `style_test/run_view.tscn` plays four designs on a run at once, like a round, with
+     pieces reddening as they near breaking. `tools/record_run.sh out.mp4 brook 3
+     id,id,id,id` records one to video.
+   - Brook: all 24 of run 1 approved (2026-12-12); runs 2 and 3 waiting for review.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
 7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
    Workbench), explainer pages, export to Android and iOS.**

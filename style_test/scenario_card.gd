@@ -7,6 +7,18 @@ extends Control
 var data: Dictionary
 ## Optional: a design to draw on the gap (see sim/design_builder.gd).
 var design: Dictionary = {}
+## Optional: a running simulation of that design (sim/bridge_sim.gd). When set,
+## the pieces are drawn where the simulation has them, tinted by load, and the
+## vehicle is drawn on the road.
+var sim: RefCounted = null
+## False: the card takes the height it is given and centres the drawing in it.
+var keep_aspect := true
+
+const TYPE_ROLES := ["road", "light", "light", "light", "strong", "pull", "push"]
+const VEHICLE_COLOURS := {pickup = Color("D9822B"), van = Color("4F86C6"), truck = Color("C94C3C"),
+	bus = Color("E2B33C"), car = Color("6A9F4E"), tractor = Color("3E8E3A"), tanker = Color("A9B4BC")}
+const VEHICLE_HEIGHTS := {pickup = 9.0, van = 13.0, truck = 14.0, bus = 15.0, car = 8.0, tractor = 15.0,
+	tanker = 13.0}
 
 const ROLE_COLOURS := {light = Color("B07A45"), strong = Color("B5432F"), pull = Color("2E3338"),
 	push = Color("C2A878")}
@@ -30,11 +42,14 @@ const SIDE := 75.0      # bank shown beyond each road end
 
 
 func _ready() -> void:
+	clip_contents = true
 	resized.connect(_fit_height)
 
 
 ## The drawing keeps the scenario's proportions: its height follows its width.
 func _fit_height() -> void:
+	if not keep_aspect:
+		return
 	var b := _bounds()
 	var h := roundf(size.x * b.size.y / b.size.x)
 	if absf(custom_minimum_size.y - h) > 0.5:
@@ -114,7 +129,9 @@ func _draw() -> void:
 	draw_line(P.call(length, rise), P.call(length + SIDE, rise), ROAD, 4.0)
 	var a: Vector2 = P.call(0, 0)
 	var e: Vector2 = P.call(length, rise)
-	if design.is_empty():
+	if sim != null:
+		_draw_sim(P, s)
+	elif design.is_empty():
 		_dashed(a, e, Color(ROAD, 0.55), 2.0)
 		for k in data.bays + 1:
 			var q := a.lerp(e, float(k) / data.bays)
@@ -154,6 +171,48 @@ func _draw_design(P: Callable, a: Vector2, e: Vector2) -> void:
 	draw_line(a, e, ROAD, 4.0)
 	for q in pts:
 		draw_circle(q, 2.2, INK)
+
+
+## The simulation as it stands: broken pieces gone, loaded pieces reddened.
+func _draw_sim(P: Callable, s: float) -> void:
+	var pts := []
+	for i in sim.nx.size():
+		pts.append(P.call(sim.nx[i], sim.ny[i]))
+	for layer in ["push", "light", "strong", "pull", "road"]:
+		for i in sim.ba.size():
+			if sim.bbroken[i]:
+				continue
+			var role: String = TYPE_ROLES[sim.btype[i]]
+			if role != layer:
+				continue
+			var colour: Color = ROAD if role == "road" else ROLE_COLOURS[role]
+			var load := clampf((sim.bstress[i] - 0.4) / 0.6, 0.0, 1.0)
+			colour = colour.lerp(Color("FF2A1A"), load * 0.85)
+			var w: float = 4.0 if role == "road" else ROLE_WIDTHS[role]
+			draw_line(pts[sim.ba[i]], pts[sim.bb[i]], colour, w, true)
+	for i in pts.size():
+		draw_circle(pts[i], 2.2, INK)
+	if sim.vi < 0 or sim.veh.is_empty():
+		return
+	var key: String = String(sim.convoy[sim.vi]).get_slice(" ", 0)
+	var w0: Vector2 = P.call(sim.wx[0], sim.wy[0])
+	var w1: Vector2 = P.call(sim.wx[1], sim.wy[1])
+	var r: float = sim.veh.r * s
+	var u := (w1 - w0).normalized()
+	var up := Vector2(u.y, -u.x)
+	var h: float = VEHICLE_HEIGHTS.get(key, 12.0) * s
+	var back := w0 - u * r * 1.2 + up * r * 0.4
+	var front := w1 + u * r * 1.2 + up * r * 0.4
+	var body := PackedVector2Array([back, front, front + up * h, back + up * h])
+	if key == "pickup":
+		# A cab at the front and an open bed behind.
+		var mid := back.lerp(front, 0.45)
+		body = PackedVector2Array([back, front, front + up * h, mid + up * h, mid + up * h * 0.55, back + up * h * 0.55])
+	draw_colored_polygon(body, VEHICLE_COLOURS.get(key, INK))
+	draw_polyline(body + PackedVector2Array([body[0]]), Color(INK, 0.6), 1.0, true)
+	for c in [w0, w1]:
+		draw_circle(c, r, INK)
+		draw_circle(c, r * 0.45, Color("B8BEC4"))
 
 
 func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictionary, _length: float) -> void:

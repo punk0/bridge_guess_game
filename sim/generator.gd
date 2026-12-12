@@ -63,6 +63,58 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			for tower in RIGID:
 				for cable in ["pull", "strong"]:
 					raw.append(F.suspension(sc, h, sag, tower, cable))
+	# Bowstrings, lens trusses and trusses in two halves that meet unjoined.
+	for rise in [40.0, 60.0]:
+		for rib in ["strong", "light", "push"]:
+			for hangers in ["pull", "light"]:
+				for braced in [false, true]:
+					raw.append(F.bowstring(sc, rise, rib, hangers, braced))
+	for shape in [[30.0, 20.0], [40.0, 28.0]]:
+		for chord in RIGID:
+			for post in ["pull", "light"]:
+				raw.append(F.lens(sc, shape[0], shape[1], chord, post))
+	var m := bays / 2
+	for pattern in ["warren", "pratt", "howe"]:
+		for role in RIGID:
+			var halves := F.combine(sc, F.truss(sc, 44.0, pattern, role, role, 0, m),
+				F.truss(sc, 44.0, pattern, role, role, m, bays), "%s truss in two halves" % pattern.capitalize())
+			if not halves.is_empty():
+				halves.family = "truss above"
+				halves.variant = "split"
+			raw.append(halves)
+	# Hybrids: two systems at once. They look strong; some are, some are not.
+	for role in ["light", "push"]:
+		var braces := F.struts(sc, 1, role)
+		raw.append(F.combine(sc, F.kingpost(sc, 50.0, false, "light", "light"), braces, "King post on knee braces"))
+		raw.append(F.combine(sc, F.truss(sc, 44.0, "warren", "light", "light"), braces, "Warren truss on knee braces"))
+		raw.append(F.combine(sc, F.cable_stay(sc, 70.0, "light", "pull"), braces, "Cable stays on knee braces"))
+		raw.append(F.combine(sc, F.bowstring(sc, 50.0, "light", "pull"), braces, "Bowstring on knee braces"))
+	for role in RIGID:
+		raw.append(F.combine(sc, F.cable_stay(sc, 70.0, role, "pull", -1, "left"),
+			F.struts(sc, 1, "push", "both"), "Cable stays from one bank, knee braces"))
+		raw.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role, 0, m),
+			F.cable_stay(sc, 70.0, role, "pull", -1, "left"), "Half truss, half cable stays"))
+		raw.append(F.combine(sc, F.kingpost(sc, 50.0, true, role, role),
+			F.truss(sc, -30.0, "warren", role, role), "Queen post over a truss below"))
+	# Weak and strong links: a design with one piece in another material. They
+	# look almost the same as the design they come from.
+	var bases := [
+		F.truss(sc, 44.0, "warren", "light", "light"), F.truss(sc, 44.0, "warren", "strong", "strong"),
+		F.truss(sc, 44.0, "pratt", "strong", "strong"), F.truss(sc, 44.0, "howe", "light", "light"),
+		F.truss(sc, -44.0, "warren", "light", "light"), F.truss(sc, -44.0, "pratt", "strong", "strong"),
+		F.kingpost(sc, 60.0, false, "light", "light"), F.kingpost(sc, 60.0, true, "strong", "strong"),
+		F.arch(sc, "parabola", "light", "solid", "light"), F.arch(sc, "loads", "push", "solid", "push"),
+		F.bowstring(sc, 50.0, "strong", "pull"), F.bowstring(sc, 50.0, "light", "light"),
+		F.cable_stay(sc, 70.0, "strong", "pull"), F.lens(sc, 40.0, 28.0, "light", "pull"),
+	]
+	var swaps := {light = ["pull", "strong"], strong = ["light", "pull"], pull = ["light"], push = ["light"]}
+	for base in bases:
+		if base.is_empty():
+			continue
+		var n: int = base.pieces.size()
+		for i in [0, n / 2, n - 1]:
+			for role in swaps[base.pieces[i][2]]:
+				raw.append(F.swap(base, i, role))
 	# Bridges that also stand on a rock in the river.
 	for base in raw.duplicate():
 		if base.is_empty() or not base.family in ["truss above", "deck only", "king post"]:
@@ -71,7 +123,8 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			raw.append(F.with_piers(sc, base, role))
 	# Flaws: one piece left out of otherwise sound trusses and arches.
 	for base in raw.duplicate():
-		if base.is_empty() or not base.family in ["truss above", "truss below", "arch"]:
+		if base.is_empty() or not base.family in ["truss above", "truss below", "arch"] \
+				or base.get("variant", "") != "":
 			continue
 		var roles := {}
 		for p in base.pieces:
@@ -83,7 +136,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			var flawed: Dictionary = base.duplicate(true)
 			flawed.pieces.remove_at(i)
 			flawed.name += ", one piece missing"
-			flawed.flaw = "missing piece"
+			flawed.variant = "missing piece"
 			raw.append(flawed)
 
 	var out := []
@@ -101,8 +154,12 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			dropped["duplicate"] = dropped.get("duplicate", 0) + 1
 			continue
 		seen[key] = true
-		d.id = "%s-%03d" % [sc.name.to_lower().replace(" ", "_"), out.size()]
+		# The id comes from the design itself, so it stays the same when other
+		# designs are added and reviews keep pointing at the right one.
+		d.id = "%s-%s" % [sc.name.to_lower().replace(" ", "_"), key.md5_text().substr(0, 8)]
 		d.materials = _materials(d)
+		d.variant = d.get("variant", "")
+		d.looks = looks_strong(sc, d)
 		out.append(d)
 	return {designs = out, dropped = dropped}
 
@@ -185,6 +242,20 @@ static func _key(d: Dictionary) -> String:
 		ps.append("%d-%d-%s" % [mini(p[0], p[1]), maxi(p[0], p[1]), p[2]])
 	ps.sort()
 	return ";".join(parts) + "|" + ";".join(ps)
+
+
+## How strong a design looks, before anyone sees it tested: how much material
+## it has, with steel and stone counting for more than timber and cable, per
+## bay of span. Hard levels pick designs whose results go against this.
+static func looks_strong(sc: Dictionary, d: Dictionary) -> float:
+	var weight := {light = 1.0, strong = 1.6, pull = 0.35, push = 1.8}
+	var pts := Builder.deck(sc)
+	for j in d.joints:
+		pts.append(Vector2(j[0], j[1]))
+	var total := 0.0
+	for p in d.pieces:
+		total += pts[p[0]].distance_to(pts[p[1]]) * weight[p[2]]
+	return snappedf(total / (sc.bays * 50.0), 0.01)
 
 
 ## Pieces per role, for filtering and for the review sheet.

@@ -48,7 +48,12 @@ const VEHICLES := {
 	# Green hills.
 	pickup = {name = "Pickup", mass = 15.0, wb = 26.0, r = 6.5, speed = 76.0},
 	bus = {name = "Bus", mass = 32.0, wb = 56.0, r = 7.5, speed = 60.0},
+	tractor = {name = "Tractor", mass = 22.0, wb = 18.0, r = 9.0, speed = 40.0},
+	tanker = {name = "Tanker", mass = 30.0, wb = 46.0, r = 7.5, speed = 58.0},
 }
+## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
+## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.
+const STOP_TIME := 2.0
 
 # ---- The gap: road ends, heights, water, river bed. ----
 var gap_left := LEFT
@@ -81,12 +86,15 @@ var btype := PackedInt32Array()
 var bbroken := PackedByteArray()
 var bstub := PackedByteArray()        # half of a snapped piece, never breaks again
 var bstress := PackedFloat64Array()   # strain / limit, last step
+var bk := PackedFloat64Array()        # stiffness: EA, lowered for some stubs (see _snap)
 
 # ---- The convoy: one vehicle on the bridge at a time, two wheels and a stiff axle. ----
 var convoy: Array = []
 var vi := -1                  # index of the vehicle crossing, -1 before the first
 var veh: Dictionary
 var v_start := 0.0            # when the current vehicle set off
+var stops := false            # the current vehicle stops halfway
+var stop_t := -1.0            # when it stopped; -2 once it has driven on
 var wx := PackedFloat64Array([0, 0])
 var wy := PackedFloat64Array([0, 0])
 var wvx := PackedFloat64Array([0, 0])
@@ -171,6 +179,7 @@ func _push_beam(a: int, b: int, length: float, type: int, stub: bool) -> void:
 	bbroken.append(0)
 	bstub.append(1 if stub else 0)
 	bstress.append(0.0)
+	bk.append(EA[type])
 
 
 ## Starts a test with a convoy (vehicle keys, in order). With `settle`, the
@@ -208,7 +217,10 @@ func start(keys: Array, settle := true, delay := 0.0) -> void:
 ## Puts the next vehicle of the convoy on the road behind the left bank.
 func _next_vehicle() -> void:
 	vi += 1
-	veh = VEHICLES[convoy[vi]]
+	var parts: PackedStringArray = String(convoy[vi]).split(" ")
+	veh = VEHICLES[parts[0]]
+	stops = parts.size() > 1 and parts[1] == "stop"
+	stop_t = -1.0
 	v_start = t
 	result = ""
 	var y: float = gap_ly - veh.r
@@ -270,7 +282,7 @@ func step() -> void:
 			i += 1
 			continue
 		var relv := (nvx[b] - nvx[a]) * ux + (nvy[b] - nvy[a]) * uy
-		var f: float = EA[type] * strain + 26.0 * relv
+		var f: float = bk[i] * strain + 26.0 * relv
 		nfx[a] += f * ux
 		nfy[a] += f * uy
 		nfx[b] -= f * ux
@@ -332,6 +344,13 @@ func _snap(i: int) -> void:
 	var last := nx.size() - 1
 	_push_beam(a, last - 1, bl[i] / 2.0, btype[i], true)
 	_push_beam(last, b, bl[i] / 2.0, btype[i], true)
+	# A short stiff stub with a light free end would spring faster than one
+	# step can follow and fly off; cap its stiffness so it stays stable.
+	# Game mode only: the prototype check stays exact.
+	if max_speed > 0.0:
+		var k_max := 0.8 * hm * (bl[i] / 2.0) / (DT * DT)
+		bk[bk.size() - 1] = minf(bk[bk.size() - 1], k_max)
+		bk[bk.size() - 2] = minf(bk[bk.size() - 2], k_max)
 
 
 ## The road height at x: the banks either side, a straight line between.
@@ -348,6 +367,13 @@ func _vehicle_forces() -> void:
 	const CD := 60.0
 	var r: float = veh.r
 	var speed: float = veh.speed
+	if stops and stop_t > -2.0:
+		if stop_t < 0.0 and (wx[0] + wx[1]) / 2.0 >= (gap_left + gap_right) / 2.0:
+			stop_t = t
+		if stop_t >= 0.0:
+			speed = 0.0
+			if t - stop_t > STOP_TIME:
+				stop_t = -2.0
 	var wb: float = veh.wb
 	for k in 2:
 		wfx[k] = 0.0
@@ -463,7 +489,7 @@ func _vehicle_move() -> void:
 			result = "held"
 		elif wy[0] > road_y(wx[0]) + 45.0 or wy[1] > road_y(wx[1]) + 45.0:
 			result = "failed"
-		elif t - v_start > 13.0:
+		elif t - v_start > (13.0 + STOP_TIME if stops else 13.0):
 			result = "failed"
 		if result != "":
 			results.append(result)

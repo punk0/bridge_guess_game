@@ -8,7 +8,6 @@ const Sets := preload("res://world/material_sets.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 
 const FILE := "res://designs/hills/brook.json"
-const LEVEL := 1
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -20,20 +19,28 @@ var scroll: ScrollContainer
 var _review := {}
 var _summary: Label
 var _ids: Array = []
+var level := 1
+var _data: Dictionary
+var _sc: Dictionary
+var _by_id := {}
+var _list: VBoxContainer
+var _heading: Label
+var _intro: Label
+var _tabs := []
 
 
 func _ready() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	var sc: Dictionary = {}
+	_data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	for s in Scenarios.HILLS:
-		if s.name == data.scenario:
-			sc = s
+		if s.name == _data.scenario:
+			_sc = s
 	if FileAccess.file_exists(_review_path()):
 		_review = JSON.parse_string(FileAccess.get_file_as_string(_review_path()))
-	var by_id := {}
-	for d in data.designs:
-		by_id[d.id] = d
-	_ids = data.levels[str(LEVEL)]
+	for d in _data.designs:
+		_by_id[d.id] = d
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("level="):
+			level = int(a.trim_prefix("level="))
 
 	var bg := ColorRect.new()
 	bg.color = BG
@@ -52,16 +59,44 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 12)
 	margin.add_child(list)
 
-	var convoy := ", ".join(sc.runs[LEVEL - 1].map(func(v): return v.capitalize()))
-	list.add_child(_label("Review · %s, run %d" % [data.scenario, LEVEL], 24, INK))
-	list.add_child(_label("Convoy: %s. %d candidates labelled; these %d are clear-cut and varied." % [
-		convoy, data.candidates, _ids.size()], 13, SOFT))
+	_heading = _label("", 24, INK)
+	list.add_child(_heading)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	list.add_child(tabs)
+	for r in 3:
+		var b := _button("Run %d" % (r + 1))
+		b.custom_minimum_size = Vector2(90, 40)
+		b.pressed.connect(func(): _show(r + 1))
+		tabs.add_child(b)
+		_tabs.append(b)
+	_intro = _label("", 13, SOFT)
+	list.add_child(_intro)
 	_summary = _label("", 14, INK)
 	list.add_child(_summary)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 12)
+	list.add_child(_list)
+	_show(level)
+
+
+func _show(which: int) -> void:
+	level = which
+	_ids = _data.levels[str(level)]
+	for i in _tabs.size():
+		_tint(_tabs[i], INK if i + 1 == level else Color("D9DED9"), i + 1 == level)
+	_heading.text = "Review · %s, run %d" % [_data.scenario, level]
+	_intro.text = "Convoy: %s. %d candidates labelled; these %d are clear-cut and varied%s." % [
+		Scenarios.convoy_text(_sc.runs[level - 1]), _data.candidates, _ids.size(),
+		"" if level == 1 else ", with the surprising ones first"]
+	for c in _list.get_children():
+		c.queue_free()
 	var n := 1
 	for id in _ids:
-		list.add_child(_card(n, sc, by_id[id]))
+		_list.add_child(_card(n, _sc, _by_id[id]))
 		n += 1
+	if scroll:
+		scroll.scroll_vertical = 0
 	_update_summary()
 
 
@@ -76,17 +111,20 @@ func _card(n: int, sc: Dictionary, d: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", 5)
 	panel.add_child(col)
 	col.add_child(_label("%d · %s" % [n, d.name], 17, INK))
-	col.add_child(_label(_materials(d), 13, SOFT))
+	var info := _materials(d)
+	if d.get("variant", "") != "":
+		info += " · " + d.variant
+	col.add_child(_label(info, 13, SOFT))
 	var card := Card.new()
 	card.data = sc
 	card.design = d
 	col.add_child(card)
 	for r in d.runs.size():
 		var res: Dictionary = d.runs[r]
-		var convoy := ", ".join(sc.runs[r].map(func(v): return v.capitalize()))
-		var l := _label("Run %d · %s: %s" % [r + 1, convoy, _outcome(res)], 13 if r + 1 != LEVEL else 14,
-			INK if r + 1 == LEVEL else SOFT)
-		if r + 1 == LEVEL:
+		var convoy := Scenarios.convoy_text(sc.runs[r])
+		var l := _label("Run %d · %s: %s" % [r + 1, convoy, _outcome(res)], 13 if r + 1 != level else 14,
+			INK if r + 1 == level else SOFT)
+		if r + 1 == level:
 			l.add_theme_color_override("font_color", GOOD if res.stars == res.of else BAD)
 		col.add_child(l)
 	var row := HBoxContainer.new()
