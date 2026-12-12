@@ -73,8 +73,12 @@ can see and a bridge shape it suits:
 | Pull only | Holds only when pulled | Steel cable | Chain | Tether | Yarn |
 | Push only | Holds only when pushed; teaches arches | Brick | Aged concrete | Printed regolith | Toy blocks |
 
-The four worlds and their sets were picked on 2026-12-12. All sixteen can be seen side by
-side in the Materials scene (`style_test/materials.tscn`), grouped by world or by role.
+The four worlds and their sets were picked on 2026-12-12. The showcase
+(`style_test/showcase.tscn`) shows a sample of all sixteen in one view on a plain
+backdrop, a row per world and a column per role: two truss panels for light and strong,
+a post with two cables for pull, a small arch for push. The Materials scene
+(`style_test/materials.tscn`) shows each one as a game strip in its world, grouped by
+world or by role.
 
 Space looks: carbon fibre is thin dark round tubes with pale alloy sleeves at the ends;
 alloy is white box girders with an orange stripe and a white plate deck with orange
