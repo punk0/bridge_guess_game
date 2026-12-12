@@ -15,11 +15,17 @@ const Loads := preload("res://world/loads.gd")
 ## bridge that carries all three vehicles may come.
 const NEED_MARGIN := [0.15, 0.08, 0.03]
 const HOLDER_PEAK := [0.9, 0.95, 0.98]
-const FELL_CHANCE := 0.3       # rounds that may use a bridge that falls on its own
+## Per tier: the share of rounds that may use a bridge that falls on its own
+## (an obvious 0, so rarer as tiers rise).
+const FELL_CHANCE := [0.35, 0.2, 0.1]
 
 
-## Whether a result is clear enough for a tier.
+## Whether a result is clear enough for a tier. A bridge that starts breaking
+## under its own weight only counts as a 0: one that falls apart and still
+## scores would look wrong to the player.
 static func qualifies(lab: Dictionary, tier: int) -> bool:
+	if lab.fell and lab.stars > 0:
+		return false
 	if lab.margin < NEED_MARGIN[tier - 1] - 0.001:
 		return false
 	if lab.stars == 3 and lab.peak > HOLDER_PEAK[tier - 1]:
@@ -37,12 +43,20 @@ static func slots(loads: Array, tier: int) -> Array:
 
 
 ## For one load slot and tier: the designs for each star count, [[0], [1], [2], [3]].
+## A star count no design reaches with the tier's margin uses the next tier's
+## (a scenario with few possible designs, like the Barge channel, plays a little
+## tighter at tier 1 rather than losing the load).
 static func options(designs: Array, slot: int, tier: int) -> Array:
 	var out := [[], [], [], []]
 	for d in designs:
 		var lab: Dictionary = d.labels[slot]
 		if qualifies(lab, tier):
 			out[int(lab.stars)].append(d)
+	if tier < 3:
+		for s in 4:
+			if out[s].is_empty():
+				out[s] = designs.filter(func(d): return int(d.labels[slot].stars) == s \
+					and qualifies(d.labels[slot], tier + 1))
 	return out
 
 
@@ -87,7 +101,8 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: RandomNumberGenerator,
 		slot: int) -> Dictionary:
 	var usable := list
-	if stars == 0 and rng.randf() > FELL_CHANCE:
+	# A bridge that falls on its own is an obvious 0: only in some rounds.
+	if stars == 0 and rng.randf() > FELL_CHANCE[tier - 1]:
 		var standing := list.filter(func(d): return not d.labels[slot].fell)
 		if not standing.is_empty():
 			usable = standing
@@ -101,6 +116,17 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 			w = exp(-1.5 * surprise)
 		elif tier == 3:
 			w = exp(1.5 * surprise) * (2.0 if d.get("variant", "") != "" else 1.0)
+		# Higher tiers want the four bridges closer in what they can carry: results
+		# near the edge (a small margin: a little more or less weight would change
+		# the stars), and holders that come close to breaking.
+		var lab: Dictionary = d.labels[slot]
+		if tier >= 2:
+			if tier == 3:
+				w *= 3.0 if lab.margin < 0.05 else (2.0 if lab.margin < 0.1 else 1.0)
+			elif lab.margin < 0.1:
+				w *= 2.0
+			if stars == 3:
+				w *= 1.0 + (4.0 if tier == 3 else 2.0) * maxf(0.0, lab.peak - 0.7)
 		weights.append(w)
 		total += w
 	var x := rng.randf() * total

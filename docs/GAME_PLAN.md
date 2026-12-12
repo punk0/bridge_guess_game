@@ -284,12 +284,33 @@ one 3, so there is always one best answer and near misses still score. The draw
 - Tier 2 adds loads with a vehicle stopping; 8% margin, holders below 95%.
 - Tier 3 draws from every load; 3% margin, holders below 98%; favours designs that look
   stronger or weaker than they are, and weak links and other variants.
-- A bridge that falls on its own appears in about a third of rounds at most.
+- Higher tiers draw bridges closer in what they can carry (decided 2026-12-12): results
+  near the edge (a small margin) and holders that come close to breaking are favoured.
+- When no design reaches a star count with the tier's margin, that star count uses the
+  next tier's margin (the Barge channel, where barges leave few possible designs, plays a
+  little tighter at tier 1 rather than losing loads).
+- A bridge that starts breaking under its own weight only ever fills the 0-star slot,
+  even if a vehicle gets across before it collapses: falling apart and still scoring
+  would look wrong.
+- A bridge that falls on its own may appear in about a third of tier 1 rounds, a fifth
+  of tier 2 and a tenth of tier 3.
+
+**Level order: a staircase (decided 2026-12-12)**, `world/levels.gd`. A new scenario at
+tier 1, then the ones before it come back a tier harder: Brook 1, Mill river 1, Brook 2,
+Wide river 1, Mill river 2, Brook 3, Rock in the river 1, ... Gorge 3. Difficulty rises
+smoothly, scenarios keep rotating, and each returns harder.
 Because every play is a fresh draw, a repeat attempt is a new puzzle, and a design seen
 before may score differently under another load.
 
 Green hills vehicles: car (light, fast), pickup, van, tractor (heavy for its size, slow),
 truck, tanker (long, heavy), bus.
+
+**Loads step up enough for their tier (learnt 2026-12-12).** A tier 1 result must hold
+with every vehicle 15% lighter or heavier, so each vehicle in a tier 1 load must weigh at
+least 1.35 times the one before (1.15 / 0.85); otherwise no bridge can carry one and
+break under the next with that margin. Tier 2 (8%) needs x1.17, tier 3 (3%) x1.07.
+Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32. Tier 1 loads
+are therefore like car, van, truck; pickup, van, tractor only appears at tier 3.
 
 **Designs are generated per scenario**, not drawn by hand and not shared as one pool
 across a world, because they have to fit each gap's anchors. A generator combines
@@ -481,6 +502,10 @@ JavaScript numbers, so a faithful port should match closely.
      at least 2 designs for each star count at tier 1 and 3 at tiers 2 and 3: about
      47 000 different rounds at tier 1, 470 000 at tier 2 and 1.3 million at tier 3.
      24 were approved by hand before manual approval was dropped.
+   - All ten Green hills scenarios have pools (2026-12-12): 30 to 40 designs each, every
+     load usable at every tier, about 17 000 to 52 000 different rounds per scenario at
+     tier 1 and 360 000 to 1.3 million at tier 3. Labels are cached by design and load,
+     so changing a few loads only re-tests those (all ten scenarios: about 85 minutes).
    - `style_test/review.tscn` reviews the pool: each design with its stars under every load.
      `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
      seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that

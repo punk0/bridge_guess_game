@@ -174,7 +174,7 @@ func _describe(s, now: float, expect: int) -> String:
 		var stars: int = s.survived()
 		var text := "%s  %d of %d" % ["★".repeat(stars) + "☆".repeat(s.convoy.size() - stars), stars, s.convoy.size()]
 		if s.fell_on_its_own():
-			text = "Fell on its own · 0 stars"
+			text = "Fell on its own · 0 stars" if stars == 0 else text + " · broke on its own"
 		if expect >= 0 and stars != expect:
 			text += "  (label says %d!)" % expect
 		return text

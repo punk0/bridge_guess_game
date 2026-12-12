@@ -74,6 +74,7 @@ func _init() -> void:
 	var data := {
 		scenario = sc.name,
 		loads = loads,
+		load_steps = loads.map(func(li): return Loads.HILLS[li].steps),
 		candidates = designs.size(),
 		dropped = gen.dropped,
 		designs = designs,
@@ -88,6 +89,7 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 	var k := int(spec.get_slice("/", 0))
 	var n := int(spec.get_slice("/", 1))
 	var designs: Array = Gen.candidates(sc).designs
+	var cache := _cached_labels(slug)
 	var out := {}
 	for i in range(k, designs.size(), n):
 		var d: Dictionary = designs[i]
@@ -95,6 +97,12 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 		var fell_at_start := {}
 		for li in Loads.for_scenario(sc):
 			var steps: Array = Loads.HILLS[li].steps
+			var known: Dictionary = cache.get(d.id, {}).get(",".join(steps), {})
+			if not known.is_empty():
+				labs.append(known)
+				if known.fell and known.margin >= 0.149:
+					fell_at_start = known
+				continue
 			# A bridge that falls before the first vehicle does so under every load.
 			if not fell_at_start.is_empty():
 				labs.append(fell_at_start.duplicate())
@@ -112,6 +120,24 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 			labs.append(base)
 		out[d.id] = labs
 	_write(_shard_path(slug, k), out)
+
+
+## Labels from the last run, by design id and then by load ("car,van stop,truck"),
+## so a run after the loads change only tests the new ones.
+static func _cached_labels(slug: String) -> Dictionary:
+	var path := "res://designs/hills/%s.json" % slug
+	if not FileAccess.file_exists(path):
+		return {}
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not saved.has("load_steps"):
+		return {}
+	var out := {}
+	for d: Dictionary in saved.designs:
+		var by_load := {}
+		for slot in saved.load_steps.size():
+			by_load[",".join(saved.load_steps[slot])] = d.labels[slot]
+		out[d.id] = by_load
+	return out
 
 
 static func _shard_path(slug: String, k: int) -> String:

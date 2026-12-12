@@ -10,19 +10,22 @@ extends RefCounted
 
 const Scenarios := preload("res://world/scenarios.gd")
 
+## Each step must be heavy enough over the one before that the level's margin
+## (see world/round_draw.gd) can tell them apart: at least x1.35 for tier 1 (a
+## result that holds 15% either way) and x1.17 for tier 2 (8%).
 const HILLS := [
-	{steps = ["car", "pickup", "van"], tier = 1},
 	{steps = ["car", "van", "truck"], tier = 1},
-	{steps = ["pickup", "van", "tractor"], tier = 1},
-	{steps = ["car", "tractor", "truck"], tier = 1},
+	{steps = ["car", "tractor", "bus"], tier = 1},
+	{steps = ["pickup", "tractor", "bus"], tier = 1},
+	{steps = ["car", "van", "tanker"], tier = 1},
 	{steps = ["pickup", "van stop", "truck"], tier = 2},
-	{steps = ["van", "tractor", "tanker"], tier = 2},
-	{steps = ["car", "truck", "bus"], tier = 2},
-	{steps = ["pickup", "tractor stop", "tanker"], tier = 2},
+	{steps = ["car", "tractor stop", "tanker"], tier = 2},
+	{steps = ["pickup", "van", "truck"], tier = 2},
+	{steps = ["car stop", "van", "truck"], tier = 2},
 	{steps = ["van", "truck", "bus"], tier = 3},
 	{steps = ["car stop", "van stop", "truck stop"], tier = 3},
 	{steps = ["van stop", "truck", "bus"], tier = 3},
-	{steps = ["tractor", "tanker", "bus stop"], tier = 3},
+	{steps = ["pickup", "van", "tractor"], tier = 3},
 ]
 
 
