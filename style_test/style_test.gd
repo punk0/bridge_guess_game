@@ -5,7 +5,7 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 112.0
-const TAGS := "ABCDEFG"
+const TAGS := "ABCDEFGHIJ"
 const INK := Color("14262B")
 
 ## Real-world settings share a light: a fairly low warm sun with cool blue
@@ -13,12 +13,16 @@ const INK := Color("14262B")
 const OUTDOOR := {
 	fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, ambient_color = Color("8F9CD8"), sun = 1.25,
 	sun_color = Color("FFD9A6"), sun_dir = Vector3(0.62, -0.55, -0.56), shadows = true, shadow_blur = 1.5,
-	grade = true, bridge = "steel", vehicle = "pickup",
+	grade = true, bridge = "real", vehicle = "pickup",
 }
 
 var styles := [
 	_outdoor({name = "Canyon", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88")}),
-	_outdoor({name = "Green hills", scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")}),
+	_hills({name = "Green hills: timber", member = "timber", design = "truss"}),
+	_hills({name = "Green hills: steel", design = "truss"}),
+	_hills({name = "Green hills: steel and cables", design = "string"}),
+	_hills({name = "Green hills: brick", deck = "brick", design = "arch"}),
+	_hills({name = "Green hills: reinforced concrete", deck = "concrete", design = "frame"}),
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
 		fog_begin = 12.0, fog_end = 30.0,
@@ -144,6 +148,14 @@ var _big_label: Label
 var _design_button: Button
 
 
+## The green hills with one of its five bridge materials. `design` fixes
+## the bridge shape for the strip; the Model button does not change it.
+static func _hills(extra: Dictionary) -> Dictionary:
+	var out := _outdoor({scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")})
+	out.merge(extra, true)
+	return out
+
+
 static func _outdoor(extra: Dictionary) -> Dictionary:
 	var out := OUTDOOR.duplicate()
 	out.merge(extra, true)
@@ -167,6 +179,13 @@ func _ready() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	margin.add_child(col)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
 
 	var header := HBoxContainer.new()
 	col.add_child(header)
@@ -180,11 +199,12 @@ func _ready() -> void:
 	_design_button.custom_minimum_size = Vector2(150, 40)
 	_design_button.pressed.connect(_toggle_design)
 	header.add_child(_design_button)
+	col.add_child(scroll)
 
 	for i in styles.size():
 		var strip := Control.new()
 		strip.custom_minimum_size = Vector2(0, STRIP_H)
-		col.add_child(strip)
+		list.add_child(strip)
 		var view := _make_view(styles[i], strip)
 		_views.append(view)
 		_frames.append(_add_frame(strip))
@@ -326,7 +346,7 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 
 	var model := Model.new()
 	vp.add_child(model)
-	model.build(_design, style)
+	model.build(style.get("design", _design), style)
 
 	var rect := TextureRect.new()
 	rect.texture = vp.get_texture()
@@ -408,9 +428,9 @@ func _close_big() -> void:
 func _toggle_design() -> void:
 	_design = "string" if _design == "truss" else "truss"
 	for v in _views:
-		v.model.build(_design, v.style)
+		v.model.build(v.style.get("design", _design), v.style)
 	if not _big.is_empty():
-		_big.model.build(_design, _big.style)
+		_big.model.build(_big.style.get("design", _design), _big.style)
 	_refresh_labels()
 
 
