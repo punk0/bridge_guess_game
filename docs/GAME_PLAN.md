@@ -59,14 +59,15 @@ world is mostly a parameter table plus a visual style).
 | Mountain jungle | Bamboo, hardwood logs, rope, dry stone | To be decided | Deep green gorges, waterfalls, mist, terraces, old stone ruins |
 | Urban | Aluminium, steel box girder, stay cable, precast concrete | Car, taxi, bus, lorry, tram (suggested) | Skyline, river or canal between embankment walls, road markings, street lamps, traffic |
 
-Build the Green hills world first (decided 2026-12-12). The others come later.
+**Green hills is world 1 (decided 2026-12-12)**: the setting players know best. It is
+built first and is the most polished world; the others come later.
 
-**Workbench and tutorial (decided 2026-12-12).** The Workbench stays as the first world:
-a model-testing lab. The tutorial is not a world: it uses the blueprint look (white line
+**Workbench and tutorial (decided 2026-12-12).** The Workbench stays as a world: a
+model-testing lab, after Green hills. The tutorial is not a world: it uses the blueprint look (white line
 on blue), introducing each role's rule once, with no stars. A classroom challenge
 (spaghetti, skewers, string) was considered and not chosen.
 
-The world list was set on 2026-12-12: seven worlds after the Workbench. Space, Industrial,
+The world list was set on 2026-12-12: eight worlds in all. Space, Industrial,
 Mountain jungle and Urban were added that day. Urban uses modern city materials, so it
 does not repeat the green hills set; its steel is smooth welded boxes, not bolted trusses.
 Seven worlds is a lot for a casual game: later worlds may come as updates after launch. The Industrial world fits the roles with real
@@ -313,7 +314,7 @@ fresh draw, seeing the answer after a failure gives little away.
 
 Portrait, 390 x 844 reference size, top to bottom:
 
-1. Header: back button, world name ("Workbench"), "World 1 · Test 4 of 12", star total.
+1. Header: back button, world name ("Green hills"), "World 1 · Test 4 of 12", star total.
 2. Test load bar: the convoy in order, for example 1 kg, 2 kg, 5 kg.
 3. Four strips labelled A to D, each a three-quarter view of one model spanning two
    blocks on the workbench, with the first cart waiting on the left block.
@@ -373,22 +374,26 @@ JavaScript numbers, so a faithful port should match closely.
 
 ## 8. Milestones
 
-1. **Port the physics.** `Sim` class in GDScript, no rendering. A headless test script
-   (run with `godot --headless --script ...`) that builds every prototype design, runs
-   every vehicle, and compares against the table in section 7. Do not move on until it
-   passes.
+1. **Port the physics. Done 2026-12-12.** `sim/bridge_sim.gd`, with the 14 prototype
+   designs in `sim/prototype_designs.gd`. `tools/test_sim.gd` runs every design with every
+   vehicle and compares each run with the JS prototype's own output
+   (`sim/reference.json`, made by `node tools/sim_reference.js`): all 42 runs are
+   identical to the last digit, and the set takes about 5 s. Run it with
+   `godot --headless --path . --script res://tools/test_sim.gd`. Found while porting: in
+   archPosts and archBraced with the truck, joints fly off to infinity (NaN) after the
+   collapse; the game needs a guard for that before it draws a run.
 2. **New rules in the simulation.** Settling off, gravity on at start, a start delay
    before the first vehicle, convoys of up to three vehicles with damage carried over,
    result recorded as vehicles survived plus failure time. Extend the headless test.
-3. **One 3D test scene.** A single Workbench bridge drawn in 3D from the simulation:
-   sticks, string, pins, blocks, cutting mat, cart. Fixed three-quarter camera. This is
+3. **One 3D test scene.** A single Green hills bridge drawn in 3D from the simulation,
+   with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
 4. **The game screen.** Four strips, selection, start, results, replay, as in section 6.
 5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
-   and a contact sheet. First pool for the Workbench world.
+   and a contact sheet. First designs for the Green hills scenarios.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
-7. **The other worlds (Toy room, Green hills, Urban, Industrial, Mountain jungle,
-   Wasteland, Space), explainer pages, export to Android and iOS.**
+7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
+   Workbench), explainer pages, export to Android and iOS.**
 
 ## 9. Still open (ask before deciding)
 
