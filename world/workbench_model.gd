@@ -375,6 +375,7 @@ func _ball(size: Vector3, pos: Vector3, key: String) -> void:
 # colour change per face, which is what gives the cut-paper look.
 
 var _st: SurfaceTool
+var _st_hull: SurfaceTool   # outline copies of props (toon style only)
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 
@@ -557,19 +558,37 @@ func _faceted_pine(base: Vector3, s: float) -> void:
 
 ## A shape made by spinning a profile around a vertical axis, with jitter.
 ## `profile` is a list of Vector2(radius, height) from bottom to top.
+## When an outline mesh is being built, a slightly larger dark copy goes into it.
 func _lathe(origin: Vector3, profile: Array, sides: int, col: Color, jitter: float) -> void:
 	var rings := []
+	var hull := []
+	var grow := 0.014
 	var phase := _rng.randf() * TAU
-	for p in profile:
+	for k in profile.size():
+		var p: Vector2 = profile[k]
 		var ring := []
+		var hring := []
 		for i in sides:
 			var a := phase + TAU * i / sides
-			var v := Vector3(cos(a) * p.x, p.y, sin(a) * p.x)
+			var dir := Vector3(cos(a), 0, sin(a))
+			var jit := Vector3.ZERO
 			if p.x > 0.0 and jitter > 0.0:
-				v += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
-			ring.append(origin + v)
+				jit = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * jitter
+			ring.append(origin + dir * p.x + Vector3(0, p.y, 0) + jit)
+			var lift := grow if k == profile.size() - 1 else 0.0
+			hring.append(origin + dir * (p.x + grow) + Vector3(0, p.y + lift, 0) + jit)
 		rings.append(ring)
+		hull.append(hring)
 	var centre: Vector3 = origin + Vector3(0, (profile[0].y + profile[-1].y) / 2.0, 0)
+	_lathe_faces(rings, sides, col, centre, 0.06)
+	if _st_hull != null:
+		var keep := _st
+		_st = _st_hull
+		_lathe_faces(hull, sides, colors.outline, centre, 0.0)
+		_st = keep
+
+
+func _lathe_faces(rings: Array, sides: int, col: Color, centre: Vector3, vary: float) -> void:
 	for r in rings.size() - 1:
 		for i in sides:
 			var j := (i + 1) % sides
@@ -577,8 +596,8 @@ func _lathe(origin: Vector3, profile: Array, sides: int, col: Color, jitter: flo
 			var b: Vector3 = rings[r][j]
 			var c: Vector3 = rings[r + 1][j]
 			var d: Vector3 = rings[r + 1][i]
-			_tri(a, b, c, col, (a + b + c) / 3.0 - centre)
-			_tri(a, c, d, col, (a + c + d) / 3.0 - centre)
+			_tri(a, b, c, col, (a + b + c) / 3.0 - centre, vary)
+			_tri(a, c, d, col, (a + c + d) / 3.0 - centre, vary)
 
 
 ## One flat triangle. `out` says roughly which way its visible side faces.
@@ -592,7 +611,9 @@ func _tri(a: Vector3, b: Vector3, c: Vector3, col: Color, out: Vector3, vary := 
 		b = c
 		c = t
 		n = -n
-	var k := 1.0 + _rng.randf_range(-vary, vary)
+	var k := 1.0
+	if vary > 0.0:
+		k += _rng.randf_range(-vary, vary)
 	var shade := Color(col.r * k, col.g * k, col.b * k)
 	for v in [a, c, b]:
 		_st.set_normal(n)
@@ -672,6 +693,9 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	_noise.frequency = 0.35
 	_st = SurfaceTool.new()
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if _style.get("outline", false):
+		_st_hull = SurfaceTool.new()
+		_st_hull.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := 13
 	var nz := 44
 	var cell := 0.42
@@ -766,9 +790,23 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	mat.vertex_color_is_srgb = true
 	mat.roughness = 1.0
 	mat.metallic_specular = 0.0
+	if _style.get("toon", false):
+		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+	if _st_hull != null:
+		var hull := MeshInstance3D.new()
+		hull.mesh = _st_hull.commit()
+		var hmat := StandardMaterial3D.new()
+		hmat.vertex_color_use_as_albedo = true
+		hmat.vertex_color_is_srgb = true
+		hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hmat.cull_mode = BaseMaterial3D.CULL_FRONT
+		hull.material_override = hmat
+		hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(hull)
+		_st_hull = null
 
 
 ## How far the moon's surface has dropped away at depth z. The ground curves
