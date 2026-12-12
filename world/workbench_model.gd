@@ -1003,6 +1003,7 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 	mat.shader = shader
 	mat.set_shader_parameter("refl", _refl_vp.get_texture())
 	mat.set_shader_parameter("tint", col)
+	mat.set_shader_parameter("strength", _style.get("mirror_strength", 0.3))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
