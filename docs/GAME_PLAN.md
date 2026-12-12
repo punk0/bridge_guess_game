@@ -97,9 +97,21 @@ Bridge 3 has moved to smoother faces, so faceted ground also sets us apart from 
 Bridge materials: the Toy room, Lab and Moon worlds each get their own bridge materials.
 Real-world settings (Canyon, Green hills and the like) use real-world materials, drawn in
 a style that is not Poly Bridge's. Tilt-shift miniature was tried and
-dropped (it doesn't read in the narrow strip). Papercraft (paper grain, fold creases, light cut
-edges, on top of the faceted look) is still being explored; the canyon and green hills are shown both
-ways.
+dropped (it doesn't read in the narrow strip). Papercraft (paper grain, fold creases, light
+cut edges) was tried and set aside when faceted was chosen; the model still supports it
+(`paper = true`).
+
+Setting faceted apart from Poly Bridge (2026-12-12):
+
+- Real-world bridges are painted steel (`bridge = "steel"`): I-beams meeting at bolted
+  gusset plates, a concrete deck with kerbs on floor beams, crossed bracing along the top,
+  and steel rope with end sockets for cables. No round joint pins, which are Poly Bridge's
+  look. The paint colour is set per scene (blue-grey in the canyon, red oxide in the hills).
+- Outdoor light: a lower warm sun with cool blue shadows, a sky that goes from a warm pale
+  horizon (also the fog colour) to blue overhead, and a slight warm/cool colour grade.
+- Two edge treatments are being compared on the canyon: ink outlines (a full-screen pass
+  that draws dark lines where depth jumps; unlike the rejected toon look, the faceted
+  shading stays) and facet edges (a thin light line on each ground facet and box edge).
 
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per

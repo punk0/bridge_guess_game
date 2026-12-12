@@ -91,6 +91,8 @@ func build(design_key: String, style: Dictionary) -> void:
 		_build_dusk_lights()
 	if _style.get("paper", false):
 		_paperize(scenery)
+	elif _style.get("facet_edges", false):
+		_paperize(scenery, true)
 
 
 func _build_bench() -> void:
@@ -115,6 +117,9 @@ func _build_blocks() -> void:
 
 
 func _build_bridge(d: Dictionary) -> void:
+	if _style.get("bridge", "sticks") == "steel":
+		_build_steel_bridge(d)
+		return
 	var n: Array = d.n
 	var is_deck_joint := {}
 	var stick_t: float = _style.get("stick", STICK)
@@ -150,6 +155,153 @@ func _build_bridge(d: Dictionary) -> void:
 			_cyl(0.021, 0.085, Transform3D(across, p + Vector3(0, 0, z)), "pin", 8)
 		if not is_deck_joint.has(i):
 			_box(Vector3(0.035, 0.035, 2.0 * HALF_W), Transform3D(Basis(), p), "stick")
+
+
+# ---- Steel bridge (real-world settings) -----------------------------------
+# Painted steel I-beams meeting at bolted gusset plates, a concrete deck on
+# floor beams, bracing across the top, and steel rope for cables. Same joints
+# and pieces as the stick model, so the simulation can drive either.
+
+const BEAM_H := 0.05        # I-beam depth, in the truss plane
+const BEAM_W := 0.044       # flange width, across the truss
+const FLANGE_T := 0.011
+const WEB_T := 0.009
+const PLATE_T := 0.006
+
+
+func _build_steel_bridge(d: Dictionary) -> void:
+	var n: Array = d.n
+	var paint: String = _style.get("steel", Color("41708A")).to_html(false)
+	var bolt := Color(paint).darkened(0.35).to_html(false)
+	var links := {}              # joint -> directions of the pieces that meet there
+	var is_deck_joint := {}
+	for i in n.size():
+		links[i] = []
+	for piece in d.b:
+		var a := _p(n[piece[0]], 0.0)
+		var b := _p(n[piece[1]], 0.0)
+		var length := a.distance_to(b)
+		var dir := (b - a) / length
+		var rot := Basis(Vector3.BACK, atan2(dir.y, dir.x))
+		var mid := (a + b) / 2.0
+		match piece[2]:
+			"d":
+				is_deck_joint[piece[0]] = true
+				is_deck_joint[piece[1]] = true
+				# Concrete slab with a kerb each side, on two bottom chords.
+				_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.05), Transform3D(rot, mid), "BDB8AD")
+				_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, DECK_T / 2.0, 0)), "6E7276", false)
+				for z in [-1.0, 1.0]:
+					_box(Vector3(length - 0.008, 0.022, 0.03), Transform3D(rot, mid + rot * Vector3(0, DECK_T / 2.0 + 0.009, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), "D9D4C8")
+					_ibeam(length, mid + Vector3(0, -0.012, z * HALF_W), rot, BEAM_H * 1.15, paint)
+				links[piece[0]].append(Vector2(dir.x, dir.y))
+				links[piece[1]].append(-Vector2(dir.x, dir.y))
+			"w":
+				for z in [-HALF_W, HALF_W]:
+					_ibeam(length, mid + Vector3(0, 0, z), rot, BEAM_H, paint)
+				links[piece[0]].append(Vector2(dir.x, dir.y))
+				links[piece[1]].append(-Vector2(dir.x, dir.y))
+			"s":
+				var srot := Basis(Vector3.BACK, atan2(dir.y, dir.x) - PI / 2.0)
+				for z in [-HALF_W, HALF_W]:
+					_cyl(0.008, length, Transform3D(srot, mid + Vector3(0, 0, z)), "2E3338", 6)
+					for end in [a, b]:
+						var inward: Vector3 = (mid - end).normalized() * 0.03
+						_cyl(0.014, 0.05, Transform3D(srot, end + inward + Vector3(0, 0, z)), bolt, 6)
+	# Gusset plates, both faces of each truss, with bolts on the outer face.
+	for i in n.size():
+		var dirs: Array = links[i]
+		if dirs.is_empty():
+			continue
+		var c := _p(n[i], 0.0)
+		var pts := PackedVector2Array()
+		var reach := 0.075
+		for u: Vector2 in dirs:
+			var side := Vector2(-u.y, u.x) * (BEAM_H * 0.5 + 0.006)
+			pts.append(u * reach + side)
+			pts.append(u * reach - side)
+		pts.append(Vector2(0.03, 0.03))
+		pts.append(Vector2(-0.03, -0.03))
+		pts.append(Vector2(0.03, -0.03))
+		pts.append(Vector2(-0.03, 0.03))
+		if is_deck_joint.has(i):
+			pts.append(Vector2(-0.05, -0.05))
+			pts.append(Vector2(0.05, -0.05))
+		var hull := Geometry2D.convex_hull(pts)
+		for zs in [-1.0, 1.0]:
+			var face := BEAM_W / 2.0 + PLATE_T / 2.0
+			for f in [-1.0, 1.0]:
+				_plate(hull, c + Vector3(0, 0, zs * HALF_W + f * face), paint)
+			var outer: float = zs * (HALF_W + BEAM_W / 2.0 + PLATE_T + 0.002)
+			var across := Basis(Vector3.RIGHT, PI / 2.0)
+			for u: Vector2 in dirs:
+				for k in [0.032, 0.058]:
+					var q: Vector2 = u * k
+					_cyl(0.0065, 0.006, Transform3D(across, c + Vector3(q.x, q.y, outer)), bolt, 6)
+		# Bracing across the bridge: floor beams under the deck, struts and
+		# crossed rods along the top.
+		if is_deck_joint.has(i):
+			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.035, 0)), paint)
+		else:
+			_box(Vector3(0.028, 0.034, 2.0 * HALF_W), Transform3D(Basis(), c), paint)
+	var tops := []
+	for i in n.size():
+		if not is_deck_joint.has(i) and not links[i].is_empty():
+			tops.append(_p(n[i], 0.0))
+	tops.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.x < q.x)
+	for k in tops.size() - 1:
+		var a: Vector3 = tops[k]
+		var b: Vector3 = tops[k + 1]
+		if a.distance_to(b) > 0.8:
+			continue
+		for zz in [[-1.0, 1.0], [1.0, -1.0]]:
+			var p0 := a + Vector3(0, 0.012, zz[0] * HALF_W)
+			var p1 := b + Vector3(0, 0.012, zz[1] * HALF_W)
+			var mid := (p0 + p1) / 2.0
+			var dirv := (p1 - p0).normalized()
+			var bx := dirv.cross(Vector3.UP).normalized()
+			_cyl(0.006, p0.distance_to(p1), Transform3D(Basis(bx, dirv, bx.cross(dirv)), mid), paint, 6)
+
+
+## An I-beam along local x: two flanges and a web, the web in the truss plane.
+func _ibeam(length: float, mid: Vector3, rot: Basis, h: float, key: String) -> void:
+	for y in [-1.0, 1.0]:
+		_box(Vector3(length, FLANGE_T, BEAM_W), Transform3D(rot, mid + rot * Vector3(0, y * (h - FLANGE_T) / 2.0, 0)), key)
+	_box(Vector3(length, h - 2.0 * FLANGE_T, WEB_T), Transform3D(rot, mid), Color(key).darkened(0.12).to_html(false))
+
+
+## A flat steel plate in the truss plane, from a convex outline around `c`.
+func _plate(hull: PackedVector2Array, c: Vector3, key: String) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := hull.size() - 1     # convex_hull repeats the first point at the end
+	var hz := PLATE_T / 2.0
+	for i in range(1, k - 1):
+		for zz in [hz, -hz]:
+			var tri := [Vector3(hull[0].x, hull[0].y, zz), Vector3(hull[i].x, hull[i].y, zz), Vector3(hull[i + 1].x, hull[i + 1].y, zz)]
+			_plate_tri(st, tri, Vector3(0, 0, signf(zz)))
+	for i in k:
+		var a := hull[i]
+		var e := hull[i + 1]
+		var nn := Vector2(e.y - a.y, a.x - e.x).normalized()
+		if nn.dot((a + e) / 2.0) < 0.0:
+			nn = -nn
+		var nv := Vector3(nn.x, nn.y, 0)
+		_plate_tri(st, [Vector3(a.x, a.y, -hz), Vector3(e.x, e.y, -hz), Vector3(e.x, e.y, hz)], nv)
+		_plate_tri(st, [Vector3(a.x, a.y, -hz), Vector3(e.x, e.y, hz), Vector3(a.x, a.y, hz)], nv)
+	_add(st.commit(), Transform3D(Basis(), c), Color(key).lightened(0.06).to_html(false), true)
+
+
+func _plate_tri(st: SurfaceTool, tri: Array, n: Vector3) -> void:
+	var a: Vector3 = tri[0]
+	var b: Vector3 = tri[1]
+	var c: Vector3 = tri[2]
+	if (b - a).cross(c - a).dot(n) > 0.0:
+		b = tri[2]
+		c = tri[1]
+	for v in [a, b, c]:
+		st.set_normal(n)
+		st.add_vertex(v)
 
 
 ## Vehicles. `pos` is the point on the road under the middle of the vehicle,
@@ -400,6 +552,8 @@ uniform bool use_vertex = false;
 uniform bool vertex_srgb = false;
 uniform float edge = 0.0;
 uniform int mode = 0;          // 1: UVs hold triangle corners, 2: a box
+uniform float grain_amt = 1.0;
+uniform bool light_folds = false;  // mode 1 edges lighter, not darker
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -422,11 +576,12 @@ void fragment() {
 	vec2 p = n.y > max(n.x, n.z) ? wpos.xz : (n.x > n.z ? wpos.zy : wpos.xy);
 	float coarse = texture(grain, p * 0.7).r;
 	float fine = texture(grain, p * 5.0 + vec2(0.37, 0.71)).r;
-	c *= 0.87 + 0.13 * coarse + 0.12 * (fine - 0.5);
+	c *= mix(1.0, 0.87 + 0.13 * coarse + 0.12 * (fine - 0.5), grain_amt);
 	if (mode == 1) {
 		float b = min(min(UV.x, UV.y), 1.0 - UV.x - UV.y);
-		float w = fwidth(b) * 0.9;
-		c *= 1.0 - edge * (1.0 - smoothstep(0.0, w, b));
+		float w = fwidth(b) * 1.1;
+		float on = 1.0 - smoothstep(0.0, w, b);
+		c = light_folds ? mix(c, vec3(1.0), edge * on) : c * (1.0 - edge * on);
 	} else if (mode == 2) {
 		// Box faces carry 0 to 1 across each face in their UVs. Cut card
 		// shows a lighter edge, where the paper's core catches the light.
@@ -441,7 +596,9 @@ void fragment() {
 """
 
 ## Card edges go on the scenery only, so the bridge stays easy to read.
-func _paperize(scenery: Dictionary) -> void:
+## With `facets`, the same pass draws no paper grain and gives each facet a
+## thin light edge instead, as if every face were bevelled.
+func _paperize(scenery: Dictionary, facets := false) -> void:
 	var shader := Shader.new()
 	shader.code = PAPER_SHADER
 	var tex := NoiseTexture2D.new()
@@ -476,7 +633,9 @@ func _paperize(scenery: Dictionary) -> void:
 			pm.set_shader_parameter("use_vertex", sm.vertex_color_use_as_albedo)
 			pm.set_shader_parameter("vertex_srgb", sm.vertex_color_is_srgb)
 			pm.set_shader_parameter("mode", mode)
-			pm.set_shader_parameter("edge", [0.0, 0.12, 0.45][mode])
+			pm.set_shader_parameter("edge", ([0.0, 0.14, 0.24] if facets else [0.0, 0.12, 0.45])[mode])
+			pm.set_shader_parameter("grain_amt", 0.0 if facets else 1.0)
+			pm.set_shader_parameter("light_folds", facets)
 			pm.set_shader_parameter("grain", tex)
 			made[id] = pm
 		mi.material_override = made[id]

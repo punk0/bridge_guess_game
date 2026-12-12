@@ -8,27 +8,19 @@ const STRIP_H := 112.0
 const TAGS := "ABCDEFG"
 const INK := Color("14262B")
 
+## Real-world settings share a light: a fairly low warm sun with cool blue
+## shadows, a sky that deepens overhead, and a slight warm/cool colour grade.
+const OUTDOOR := {
+	fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, ambient_color = Color("8F9CD8"), sun = 1.25,
+	sun_color = Color("FFD9A6"), sun_dir = Vector3(0.62, -0.55, -0.56), shadows = true, shadow_blur = 1.5,
+	grade = true, bridge = "steel", vehicle = "pickup",
+}
+
 var styles := [
-	{
-		name = "Canyon", bg = Color("CFE2EC"), scene = "canyon", vehicle = "pickup",
-		fog_begin = 12.0, fog_end = 32.0, ambient = 0.55, ambient_color = Color("B8C6EC"), sun = 1.1,
-		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.6, -0.72, -0.4), shadows = true, shadow_blur = 2.0,
-	},
-	{
-		name = "Canyon, papercraft", bg = Color("D6E4EA"), scene = "canyon", vehicle = "pickup",
-		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("B8C6EC"), sun = 1.1,
-		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.6, -0.72, -0.4), shadows = true, shadow_blur = 2.0,
-	},
-	{
-		name = "Green hills", bg = Color("CFE6F2"), scene = "hills", vehicle = "pickup",
-		fog_begin = 12.0, fog_end = 32.0, ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
-		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
-	},
-	{
-		name = "Green hills, papercraft", bg = Color("D9E7EA"), scene = "hills", vehicle = "pickup",
-		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("BCD0F2"), sun = 1.05,
-		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
-	},
+	_outdoor({name = "Canyon", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88")}),
+	_outdoor({name = "Canyon, ink outlines", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88"), outline = true}),
+	_outdoor({name = "Canyon, facet edges", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88"), facet_edges = true}),
+	_outdoor({name = "Green hills", scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")}),
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
 		fog_begin = 12.0, fog_end = 30.0,
@@ -84,6 +76,61 @@ const SMOOTH_MOON := {
 		},
 	}
 
+## Not shown. Papercraft (paper grain, fold creases, light cut edges) over the
+## faceted look: set aside on 2026-12-12 when faceted was chosen. The model
+## still supports it with `paper = true`.
+const PAPER_CANYON := {
+		name = "Canyon, papercraft", bg = Color("D6E4EA"), scene = "canyon", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0, ambient = 0.5, paper = true, saturation = 0.88, ambient_color = Color("B8C6EC"), sun = 1.1,
+		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.6, -0.72, -0.4), shadows = true, shadow_blur = 2.0,
+	}
+
+const SKY_SHADER := """
+shader_type sky;
+uniform vec3 horizon : source_color;
+uniform vec3 top : source_color;
+void sky() {
+	float h = clamp(EYEDIR.y, 0.0, 1.0);
+	COLOR = mix(horizon, top, smoothstep(0.0, 0.55, pow(h, 0.7)));
+}
+"""
+
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_mix, fog_disabled, shadows_disabled;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform vec3 ink : source_color = vec3(0.13, 0.08, 0.07);
+uniform float strength = 0.92;
+uniform float threshold = 0.03;
+uniform float thickness = 1.6;
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+float lin(vec2 uv, mat4 inv) {
+	float d = texture(depth_tex, uv).r;
+	vec4 v = inv * vec4(uv * 2.0 - 1.0, d, 1.0);
+	return -v.z / v.w;
+}
+
+void fragment() {
+	vec2 px = thickness / VIEWPORT_SIZE;
+	float c = lin(SCREEN_UV, INV_PROJECTION_MATRIX);
+	float l = lin(SCREEN_UV - vec2(px.x, 0.0), INV_PROJECTION_MATRIX);
+	float r = lin(SCREEN_UV + vec2(px.x, 0.0), INV_PROJECTION_MATRIX);
+	float u = lin(SCREEN_UV - vec2(0.0, px.y), INV_PROJECTION_MATRIX);
+	float d = lin(SCREEN_UV + vec2(0.0, px.y), INV_PROJECTION_MATRIX);
+	// Second difference: near zero across flat or gently curved ground,
+	// large at silhouettes and sharp creases.
+	float e = abs(l + r + u + d - 4.0 * c) / c;
+	float on = smoothstep(threshold, threshold * 2.0, e);
+	on *= 1.0 - smoothstep(14.0, 24.0, c);
+	ALBEDO = ink;
+	ALPHA = on * strength;
+}
+"""
+
 var _design := "truss"
 var _selected := -1
 var _views: Array = []        # one per strip: {vp, model, rect, style}
@@ -93,6 +140,12 @@ var _big_holder: Control
 var _overlay: ColorRect
 var _big_label: Label
 var _design_button: Button
+
+
+static func _outdoor(extra: Dictionary) -> Dictionary:
+	var out := OUTDOOR.duplicate()
+	out.merge(extra, true)
+	return out
 
 
 func _ready() -> void:
@@ -188,6 +241,29 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		env.tonemap_white = 2.2
+	if style.has("sky_top"):
+		# A sky that is pale and warm at the horizon (the fog colour) and
+		# deepens to blue overhead.
+		var sky_mat := ShaderMaterial.new()
+		sky_mat.shader = Shader.new()
+		sky_mat.shader.code = SKY_SHADER
+		sky_mat.set_shader_parameter("horizon", style.bg)
+		sky_mat.set_shader_parameter("top", style.sky_top)
+		env.sky = Sky.new()
+		env.sky.sky_material = sky_mat
+		env.background_mode = Environment.BG_SKY
+	if style.get("grade", false):
+		# A slight colour grade: cool lifted shadows, warm highlights.
+		var lut := Gradient.new()
+		lut.set_color(0, Color(0.0, 0.015, 0.06))
+		lut.set_color(1, Color(1.0, 0.975, 0.93))
+		lut.add_point(0.5, Color(0.5, 0.49, 0.5))
+		var lut_tex := GradientTexture1D.new()
+		lut_tex.gradient = lut
+		env.adjustment_enabled = true
+		env.adjustment_color_correction = lut_tex
+		env.adjustment_saturation = style.get("saturation", 1.06)
+		env.adjustment_contrast = style.get("contrast", 1.04)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	vp.add_child(world_env)
@@ -206,6 +282,23 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	vp.add_child(cam)
 	cam.current = true
+	if style.get("outline", false):
+		# Ink lines wherever the depth jumps: object outlines and sharp
+		# creases, drawn by a full-screen pass. Kept off the water
+		# reflection's layer.
+		var ink := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2, 2)
+		ink.mesh = quad
+		var ink_mat := ShaderMaterial.new()
+		ink_mat.shader = Shader.new()
+		ink_mat.shader.code = OUTLINE_SHADER
+		ink.material_override = ink_mat
+		ink.layers = 1 << 10
+		ink.extra_cull_margin = 16384.0
+		ink.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ink.position = Vector3(0, 0, -2.0)
+		cam.add_child(ink)
 
 	if style.sun > 0.0:
 		var sun := DirectionalLight3D.new()
