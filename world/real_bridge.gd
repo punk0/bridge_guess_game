@@ -14,6 +14,11 @@
 ##   alloy       - white alloy box girders with an orange stripe
 ##   tether      - flat orange straps with a buckle at each end
 ##   regolith    - blocks printed from moon dust, with print lines
+## Lab:
+##   balsa       - pale square balsa sticks, pinned at the joints
+##   brass       - thin brass rods soldered at the joints
+##   thread      - red thread with a knot at each end
+##   plaster     - white cast plaster blocks
 ## Green hills push only:
 ##   stone       - dressed stone blocks, an arch ring of voussoirs
 ## Urban:
@@ -53,8 +58,12 @@ const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
 const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic",
-	"aluminium", "box_steel", "creosote", "wrought", "bamboo", "logs"]
-const PULLS := ["cable", "chain", "tether", "yarn", "stay", "eyebar", "rope"]
+	"aluminium", "box_steel", "creosote", "wrought", "bamboo", "logs", "balsa", "brass"]
+const PULLS := ["cable", "chain", "tether", "yarn", "stay", "eyebar", "rope", "thread"]
+const BALSA := "E8D3A0"
+const BRASS := "C9A24A"
+const THREAD := "C8321F"
+const PLASTER := ["F0EDE4", "E7E3D9"]
 const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
 const DRY_STONE := ["6E6A62", "7E786C", "5F5B55", "75705F", "686358"]
 const SOOT_BRICK := ["94452F", "84402F", "9E5638", "7A392B"]
@@ -174,6 +183,16 @@ func build(d: Dictionary) -> void:
 				_brick(length, mid, rot)
 			"stone":
 				_stone(length, mid, rot)
+			"plaster":
+				_plaster(length, mid, rot)
+			"balsa":
+				for z in [-HALF_W, HALF_W]:
+					_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, 0, z)), BALSA)
+			"brass":
+				for z in [-HALF_W, HALF_W]:
+					m._cyl(0.014, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), BRASS, 8)
+			"thread":
+				_cord(a, b, mid, dir, 0.006, THREAD, "9E2418", true)
 			"dry_stone":
 				_dry_stone(length, mid, rot)
 			"soot_brick":
@@ -349,6 +368,24 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				_box(Vector3(0.005, 0.002, tl), Transform3D(rot, mid + rot * Vector3(tick, top + 0.005, 0) + Vector3(0, 0, WIDE / 2.0 - 0.03 - tl / 2.0)), "5A4A2A", false)
 				tick += 0.05
 				t += 1
+			return ""
+		"balsa":
+			# A thin balsa sheet on balsa chords.
+			_box(Vector3(length - 0.006, 0.012, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.006, 0)), "E2CC92")
+			for z in [-HALF_W, HALF_W]:
+				_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, -0.03, z)), BALSA)
+			return "balsa"
+		"brass":
+			# A grey card deck on brass rod chords.
+			_box(Vector3(length - 0.006, 0.012, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.006, 0)), "B9BDB8")
+			for z in [-HALF_W, HALF_W]:
+				m._cyl(0.014, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, -0.022, z)), BRASS, 8)
+			return "brass"
+		"plaster":
+			# A cast plaster slab with low plaster kerbs.
+			_plaster(length, mid + rot * Vector3(0, top - 0.03, 0), rot, 0.06)
+			for z in [-1.0, 1.0]:
+				_box(Vector3(length - 0.004, 0.026, 0.045), Transform3D(rot, mid + rot * Vector3(0, top + 0.013, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.025))), PLASTER[1])
 			return ""
 		"stone":
 			# A road between low stone walls with flat coping stones.
@@ -647,6 +684,15 @@ func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1) -> void:
 			_box(Vector3(seg - 0.008, thick, cw - 0.008), Transform3D(rot, at), TOY[_toy_n])
 
 
+## Cast plaster across the full width: white blocks with thin seams.
+func _plaster(length: float, mid: Vector3, rot: Basis, thick := CONCRETE_T) -> void:
+	var segs := maxi(1, roundi(length / 0.12))
+	var seg := length / segs
+	for k in segs:
+		var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0)
+		_box(Vector3(seg - 0.005, thick, WIDE), Transform3D(rot, at), PLASTER[k % PLASTER.size()])
+
+
 ## Dressed stone across the full width: blocks set on end with mortar joints,
 ## so an arch shows a ring of voussoirs. A few blocks are weathered green.
 func _stone(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE) -> void:
@@ -797,6 +843,8 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D6C49A")
 	if kinds.has("soot_brick"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), ENGINEERING_BRICK)
+	if kinds.has("plaster"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "DCD8CE")
 	if kinds.has("precast"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "C4C7C5")
 	if kinds.has("regolith"):
@@ -818,7 +866,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30",
 			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E",
 			"aluminium": ALUMINIUM, "box_steel": BOX_STEEL, "creosote": "3E3026", "wrought": WROUGHT,
-			"bamboo": BAMBOO, "logs": LOG}[kind]
+			"bamboo": BAMBOO, "logs": LOG, "balsa": BALSA, "brass": BRASS}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -836,6 +884,16 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 		var r := 0.028 if kind == "bamboo" else 0.036
 		for zs in [-1.0, 1.0]:
 			m._cyl(r, 0.06, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), LASHING, 8)
+		return
+	if kind == "balsa":
+		# A steel pin through each joint, its head showing on both faces.
+		for zs in [-1.0, 1.0]:
+			m._cyl(0.016, 0.07, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "3A4046", 10)
+		return
+	if kind == "brass":
+		# A blob of solder where the rods meet.
+		for zs in [-1.0, 1.0]:
+			m._ball(Vector3(0.05, 0.05, 0.04), c + Vector3(0, 0, zs * HALF_W), "9C8A6A")
 		return
 	if kind == "box_steel":
 		# Welded: a node block in the girder colour, no plates.

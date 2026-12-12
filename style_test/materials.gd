@@ -52,6 +52,8 @@ func _style_for(world: Dictionary, r: int) -> Dictionary:
 			out = _wasteland(extra)
 		"space":
 			out = _space(extra)
+		"lab":
+			out = _lab(extra)
 		_:
 			out = _toy(extra)
 	if not out.has("deck") or out.deck == "":
@@ -65,6 +67,18 @@ static func _space(extra: Dictionary) -> Dictionary:
 		bg = Color("0B0D1A"), scene = "moon", vehicle = "rover", bridge = "real",
 		ambient = 0.3, ambient_color = Color("93A4FF"), sun = 1.35,
 		sun_dir = Vector3(-0.6, -0.65, -0.45), shadows = true, member = "alloy",
+	}
+	out.merge(extra, true)
+	return out
+
+
+## The lab, with real bridge materials.
+static func _lab(extra: Dictionary) -> Dictionary:
+	var out := {
+		bg = Color("E3E8E4"), scene = "lab", vehicle = "cart", bridge = "real",
+		fog_begin = 12.0, fog_end = 30.0,
+		ambient = 0.6, ambient_color = Color("E4ECF4"), sun = 0.85,
+		sun_color = Color("FFF6E6"), sun_dir = Vector3(-0.4, -1.0, -0.5), shadows = true, member = "brass",
 	}
 	out.merge(extra, true)
 	return out

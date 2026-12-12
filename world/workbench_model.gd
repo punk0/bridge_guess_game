@@ -107,6 +107,8 @@ func build(design_key: String, style: Dictionary) -> void:
 				_toy_abutments()
 		"lab":
 			_build_lab()
+			if design_key == "arch":
+				_lab_abutments()
 		_:
 			_build_bench()
 			_build_blocks()
@@ -978,6 +980,14 @@ func _build_toyroom() -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+
+
+## Steel blocks on the cutting mat for the arch to spring from, with the deck
+## ends on top.
+func _lab_abutments() -> void:
+	var top := -0.065
+	for side in [-1.0, 1.0]:
+		_box(Vector3(0.34, top - BENCH_Y, 0.62), Transform3D(Basis(), Vector3(side * 1.33, (top + BENCH_Y) / 2.0, 0)), "block")
 
 
 ## Toy block stacks for the arch to spring from, with the deck ends on top.

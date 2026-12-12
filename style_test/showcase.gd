@@ -11,10 +11,10 @@ const INK := Color("14262B")
 const SOFT := Color("5C6E73")
 const BACKDROP := "E8E5DF"
 const COLS := [-2.85, -0.95, 0.95, 2.85]
-const ROW_TOP := 6.15
-const ROW_STEP := 2.18
-const ROLE_Y := 7.55
-const SCALE := 1.15          # samples are drawn a little larger than in a strip
+const ROW_TOP := 6.6
+const ROW_STEP := 1.98
+const ROLE_Y := 7.85
+const SCALE := 1.05          # samples are drawn a little larger than in a strip
 const TURN := -28.0          # each sample is turned this far, in degrees, to show its depth
 
 ## Sample shapes, in simulation units (the span runs from x 100 to 200).
@@ -46,11 +46,11 @@ func _ready() -> void:
 	for w in Sets.WORLDS.size():
 		var world: Dictionary = Sets.WORLDS[w]
 		var y := ROW_TOP - w * ROW_STEP
-		_label(world.name, Vector3(-3.72, y + 0.82, 0), 62, INK, HORIZONTAL_ALIGNMENT_LEFT)
+		_label(world.name, Vector3(-3.72, y + 0.74, 0), 58, INK, HORIZONTAL_ALIGNMENT_LEFT)
 		for r in Sets.ROLES.size():
 			var entry: Array = world.sets[r]
 			_sample(world.faceted, entry[1], SHAPES[r], Vector3(COLS[r], y, 0))
-			_label(entry[0], Vector3(COLS[r], y - 0.66, 0), 44, INK)
+			_label(entry[0], Vector3(COLS[r], y - 0.6, 0), 42, INK)
 
 
 func _setup_view() -> void:
@@ -74,7 +74,7 @@ func _setup_view() -> void:
 	_cam.far = 80.0
 	var yaw := 0.0
 	var pitch := deg_to_rad(14.0)
-	var target := Vector3(0, -0.05, 0)
+	var target := Vector3(0, -0.1, 0)
 	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * 30.0
 	_cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	add_child(_cam)

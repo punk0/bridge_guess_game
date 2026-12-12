@@ -50,7 +50,7 @@ world is mostly a parameter table plus a visual style).
 
 | World | Pieces | Vehicles | Look |
 |---|---|---|---|
-| Workbench (lab) | Balsa sticks, string, pins | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Cream sticks, red string, green cutting mat, steel blocks |
+| Workbench (lab) | Balsa, brass rod, red thread, plaster | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Lab table, green cutting mat, steel blocks, glassware, a whiteboard |
 | Toy room | Lolly sticks, plastic beams, yarn, toy blocks | Toy car, wind-up train | Thick bright pieces, warm wooden floor, a rug for the river |
 | Green hills (real world) | Timber, steel, steel cable, stone | Pickup, van, truck, bus | Faceted valley, river, farm, warm sun |
 | Wasteland | Scrap wood, scrap steel, chain, aged concrete | Rusty pickup with bull bar | Bleached canyon, dry riverbed, wrecks, dusty orange and teal light |
@@ -60,6 +60,11 @@ world is mostly a parameter table plus a visual style).
 | Urban | Aluminium, steel box girder, stay cable, precast concrete | Car, taxi, bus, lorry, tram (suggested) | Skyline, river or canal between embankment walls, road markings, street lamps, traffic |
 
 Build the Workbench world first. The others come later.
+
+**Workbench and tutorial (decided 2026-12-12).** The Workbench stays as the first world:
+a model-testing lab. The tutorial is not a world: it uses the blueprint look (white line
+on blue), introducing each role's rule once, with no stars. A classroom challenge
+(spaghetti, skewers, string) was considered and not chosen.
 
 The world list was set on 2026-12-12: seven worlds after the Workbench. Space, Industrial,
 Mountain jungle and Urban were added that day. Urban uses modern city materials, so it
@@ -79,20 +84,26 @@ another world with a different name and look and the same strengths. The four ro
 in two pairs of opposites (light and strong, pull and push), each with a rule a player
 can see and a bridge shape it suits:
 
-| Role | Behaviour | Green hills | Urban | Industrial | Mountain jungle | Wasteland | Space | Toy room |
-|---|---|---|---|---|---|---|---|---|
-| Light | Cheap and light, weak | Timber | Aluminium | Creosoted timber | Bamboo | Scrap wood | Carbon fibre | Lolly sticks |
-| Strong | Strong when pushed and pulled, costly | Steel | Steel box girder | Wrought iron | Hardwood logs | Scrap steel | Alloy | Plastic beams |
-| Pull only | Holds only when pulled | Steel cable | Stay cable | Eyebar chain | Rope | Chain | Tether | Yarn |
-| Push only | Holds only when pushed; teaches arches | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
+| Role | Behaviour | Lab | Green hills | Urban | Industrial | Mountain jungle | Wasteland | Space | Toy room |
+|---|---|---|---|---|---|---|---|---|---|
+| Light | Cheap and light, weak | Balsa | Timber | Aluminium | Creosoted timber | Bamboo | Scrap wood | Carbon fibre | Lolly sticks |
+| Strong | Strong when pushed and pulled, costly | Brass rod | Steel | Steel box girder | Wrought iron | Hardwood logs | Scrap steel | Alloy | Plastic beams |
+| Pull only | Holds only when pulled | Red thread | Steel cable | Stay cable | Eyebar chain | Rope | Chain | Tether | Yarn |
+| Push only | Holds only when pushed; teaches arches | Plaster | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
+
+Lab looks: balsa is pale square sticks with a steel pin through each joint and a balsa
+sheet deck; brass rod is thin rods soldered at the joints, on a grey card deck; red
+thread has a knot at each end; plaster is white cast blocks, which like the real thing are
+strong pushed and brittle pulled. The plaster arch springs from steel blocks on the
+cutting mat.
 
 The world data lives in `world/material_sets.gd`, shared by the showcase and the
 Materials strips.
 
 Stone replaced brick as the green hills' push-only material on 2026-12-12: an old stone
 arch is the classic country bridge, and brick moved to the Industrial world, where brick
-viaducts are the bridge of the era. All 28 materials are built and shown in the
-showcase. Scenes exist for green hills, wasteland, space and toy room; Urban, Industrial
+viaducts are the bridge of the era. All 32 materials are built and shown in the
+showcase. Scenes exist for the lab, green hills, wasteland, space and toy room; Urban, Industrial
 and Mountain jungle have materials but no scene yet.
 
 Looks. Green hills stone: dressed golden limestone blocks set on end, so an arch shows a
@@ -174,7 +185,8 @@ and the scenery further away stays simpler.
 Within a world, each material has one fixed colour and one fixed shape (thick stick,
 thin string, chunky block). Shape as well as colour, so it reads at small size and for
 colour-blind players. A blueprint (white line on blue) look is reserved for non-gameplay
-screens: a one-page explainer at the start of each world, a "why it broke" view, credits.
+screens: the tutorial, a one-page explainer at the start of each world, a "why it broke"
+view, credits.
 
 **Visual style (decided 2026-12-12 from the style test scene).** One style across all
 worlds:
@@ -362,7 +374,6 @@ JavaScript numbers, so a faithful port should match closely.
 - Whether stress colouring on pieces is shown during the run (the prototype tints beams
   red as they near breaking).
 - Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
-- What the Workbench (lab) world becomes now that seven themed worlds are planned.
 - Names: the game, the worlds, the vehicles.
 - A daily puzzle mode was discussed as a possible addition, not a decision.
 - Monetisation has not been discussed.

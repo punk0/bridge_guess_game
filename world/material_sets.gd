@@ -15,6 +15,12 @@ const ROLES := [
 ## Light and strong are drawn as a truss, pull only as a string bridge on
 ## strong towers, push only as an arch.
 const WORLDS := [
+	{name = "Lab", key = "lab", faceted = false, scene = true, sets = [
+		["Balsa", {member = "balsa", design = "truss"}],
+		["Brass rod", {member = "brass", design = "truss"}],
+		["Red thread", {member = "brass", pull = "thread", design = "string"}],
+		["Plaster", {push = "plaster", deck = "plaster", design = "arch"}],
+	]},
 	{name = "Green hills", key = "hills", faceted = true, scene = true, sets = [
 		["Timber", {member = "timber", design = "truss"}],
 		["Steel", {member = "steel", design = "truss"}],
