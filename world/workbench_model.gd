@@ -779,7 +779,7 @@ func _build_canyon_world(fc: Dictionary) -> void:
 	for i in 7 * nz + 12 * (nz - 1):
 		_rng.randf()
 	var zmid := z0 + (nz - 1) * cell / 2.0
-	_box(Vector3(3.0, 0.02, (nz - 1) * cell), Transform3D(Basis(), Vector3(0, -0.46, zmid)), "45BFB6", false, false)
+	_water(Vector3(3.0, 0.02, (nz - 1) * cell), Vector3(0, -0.46, zmid), Color("45BFB6"))
 	for side in [-1.0, 1.0]:
 		_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "F7E2B8", false, false)
 	# Rocks standing in the river, away from the bridge.
@@ -958,3 +958,79 @@ func _build_moon_world(fc: Dictionary) -> void:
 	add_child(mi)
 	_st = null
 
+
+
+## A flat sheet of water that mirrors what stands above it. A second camera,
+## flipped below the water line, renders the scene into `_refl_vp`, and the
+## water's shader lays that picture over its own colour.
+var _refl_vp: SubViewport
+var _refl_cam: Camera3D
+var _water_y := 0.0
+
+const WATER_SHADER := """
+shader_type spatial;
+uniform sampler2D refl : source_color, filter_linear;
+uniform vec3 tint : source_color;
+uniform float strength = 0.3;
+void fragment() {
+	vec3 r = texture(refl, vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y)).rgb;
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	ALBEDO = mix(tint, r, clamp(strength * (0.5 + f), 0.0, 0.9));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"""
+
+
+func _water(size: Vector3, pos: Vector3, col: Color) -> void:
+	_water_y = pos.y + size.y / 2.0
+	_refl_vp = SubViewport.new()
+	_refl_vp.msaa_3d = Viewport.MSAA_2X
+	_refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_refl_vp)
+	_refl_cam = Camera3D.new()
+	_refl_cam.cull_mask = 1
+	_refl_vp.add_child(_refl_cam)
+
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(size.x, size.z)
+	var shader := Shader.new()
+	shader.code = WATER_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("refl", _refl_vp.get_texture())
+	mat.set_shader_parameter("tint", col)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = Vector3(pos.x, _water_y, pos.z)
+	mi.layers = 2
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _process(_delta: float) -> void:
+	if _refl_vp == null:
+		return
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d()
+	if cam == null:
+		return
+	_refl_vp.world_3d = vp.find_world_3d()
+	var want := Vector2i(vp.get_visible_rect().size)
+	if want.x > 0 and want.y > 0 and _refl_vp.size != want:
+		_refl_vp.size = want
+	# Flip the camera through the water plane. Its up axis is negated to keep
+	# a normal right-handed camera, which the shader undoes by flipping v.
+	var t := cam.global_transform
+	var o := t.origin
+	var bx := t.basis.x
+	var by := t.basis.y
+	var bz := t.basis.z
+	_refl_cam.global_transform = Transform3D(
+		Basis(Vector3(bx.x, -bx.y, bx.z), Vector3(-by.x, by.y, -by.z), Vector3(bz.x, -bz.y, bz.z)),
+		Vector3(o.x, 2.0 * _water_y - o.y, o.z))
+	_refl_cam.fov = cam.fov
+	_refl_cam.keep_aspect = cam.keep_aspect
+	_refl_cam.near = cam.near
+	_refl_cam.far = cam.far
