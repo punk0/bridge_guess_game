@@ -66,12 +66,25 @@ another world with a different name and look and the same strengths. The four ro
 in two pairs of opposites (light and strong, pull and push), each with a rule a player
 can see and a bridge shape it suits:
 
-| Role | Behaviour | Green hills (real world) | Wasteland |
-|---|---|---|---|
-| Light | Cheap and light, weak | Timber | Scrap wood |
-| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel |
-| Pull only | Holds only when pulled | Steel cable | Chain |
-| Push only | Holds only when pushed; teaches arches | Brick | Aged concrete |
+| Role | Behaviour | Green hills (real world) | Wasteland | Space | Toy room |
+|---|---|---|---|---|---|
+| Light | Cheap and light, weak | Timber | Scrap wood | Carbon fibre | Lolly sticks |
+| Strong | Strong when pushed and pulled, costly | Steel | Scrap steel | Alloy | Plastic beams |
+| Pull only | Holds only when pulled | Steel cable | Chain | Tether | Yarn |
+| Push only | Holds only when pushed; teaches arches | Brick | Aged concrete | Printed regolith | Toy blocks |
+
+The four worlds and their sets were picked on 2026-12-12. All sixteen can be seen side by
+side in the Materials scene (`style_test/materials.tscn`), grouped by world or by role.
+
+Space looks: carbon fibre is thin dark round tubes with pale alloy sleeves at the ends;
+alloy is white box girders with an orange stripe and a white plate deck with orange
+kerbs; tether is flat orange straps with grey buckles; printed regolith is grey blocks
+printed from moon dust, with print lines on their faces, built as an arch from printed
+abutments. Toy room looks: lolly sticks are overlapped and glued with no joint plates,
+with a deck of sticks laid across; plastic beams are one bright colour each, with a row
+of holes and white round hubs at the joints; yarn is a purple cord with a knot at each
+end; toy blocks are chunky painted blocks in random colours, built as an arch from block
+stacks, with a wooden ruler as the deck.
 
 A fifth "heavy" role (reinforced concrete: very strong, very heavy) was prototyped and
 dropped: its rule can't be seen at a glance and it overlaps steel and brick. A world may

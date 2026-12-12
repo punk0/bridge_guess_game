@@ -148,6 +148,8 @@ var _big_holder: Control
 var _overlay: ColorRect
 var _big_label: Label
 var _design_button: Button
+var _list: VBoxContainer
+var title_text := "Style test"
 
 
 ## Not shown. Reinforced concrete (a cast strut frame) was prototyped as a fifth
@@ -206,34 +208,26 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 6)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	var title := Label.new()
-	title.text = "Style test"
+	title.text = title_text
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", INK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	_design_button = Button.new()
 	_design_button.custom_minimum_size = Vector2(150, 40)
-	_design_button.pressed.connect(_toggle_design)
+	_design_button.pressed.connect(_on_header_button)
 	header.add_child(_design_button)
 	col.add_child(scroll)
 
-	for i in styles.size():
-		var strip := Control.new()
-		strip.custom_minimum_size = Vector2(0, STRIP_H)
-		list.add_child(strip)
-		var view := _make_view(styles[i], strip)
-		_views.append(view)
-		_frames.append(_add_frame(strip))
-		_add_tag(strip, "%s  %s" % [TAGS[i], styles[i].name])
-		strip.gui_input.connect(_on_strip_input.bind(i))
+	_fill_list()
 
 	# Large view, shown over the strips when one is tapped. Tap it to close.
 	_overlay = ColorRect.new()
@@ -252,6 +246,45 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_sync_sizes)
 	_refresh_labels()
 	_sync_sizes.call_deferred()
+
+
+## One strip per style. A style with a `section` key starts a new section,
+## with that heading (and `section_note` under it, if given).
+func _fill_list() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	_views.clear()
+	_frames.clear()
+	for i in styles.size():
+		if styles[i].has("section"):
+			var head := Label.new()
+			head.text = styles[i].section
+			head.add_theme_font_size_override("font_size", 19)
+			head.add_theme_color_override("font_color", INK)
+			_list.add_child(head)
+			if styles[i].has("section_note"):
+				var note := Label.new()
+				note.text = styles[i].section_note
+				note.add_theme_font_size_override("font_size", 14)
+				note.add_theme_color_override("font_color", Color("4E6268"))
+				_list.add_child(note)
+		var strip := Control.new()
+		strip.custom_minimum_size = Vector2(0, STRIP_H)
+		_list.add_child(strip)
+		var view := _make_view(styles[i], strip)
+		_views.append(view)
+		_frames.append(_add_frame(strip))
+		_add_tag(strip, _tag_text(i))
+		strip.gui_input.connect(_on_strip_input.bind(i))
+	_sync_sizes.call_deferred()
+
+
+func _tag_text(i: int) -> String:
+	return "%s  %s" % [TAGS[i], styles[i].name]
+
+
+func _on_header_button() -> void:
+	_toggle_design()
 
 
 func _make_view(style: Dictionary, parent: Control) -> Dictionary:
@@ -437,7 +470,7 @@ func _select(index: int) -> void:
 		c.queue_free()
 	_big = _make_view(styles[index], _big_holder)
 	_add_frame(_big_holder).add_theme_stylebox_override("panel", _frame_style(Color("1E9E5A")))
-	_big_label = _add_tag(_big_holder, "%s  %s" % [TAGS[index], styles[index].name])
+	_big_label = _add_tag(_big_holder, _tag_text(index))
 	_overlay.visible = true
 	_sync_sizes.call_deferred()
 

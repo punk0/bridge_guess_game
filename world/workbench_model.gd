@@ -99,8 +99,12 @@ func build(design_key: String, style: Dictionary) -> void:
 		"moon":
 			_build_moon_world(moon_colors)
 			_build_stars()
+			if design_key == "arch":
+				_moon_abutments()
 		"toyroom":
 			_build_toyroom()
+			if design_key == "arch":
+				_toy_abutments()
 		"lab":
 			_build_lab()
 		_:
@@ -974,6 +978,32 @@ func _build_toyroom() -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+
+
+## Toy block stacks for the arch to spring from, with the deck ends on top.
+func _toy_abutments() -> void:
+	var bright := ["E4572E", "F2B92E", "3E8ED0", "58B368", "9B5DE5", "F28482"]
+	var top := -0.07
+	var h := (top - BENCH_Y) / 2.0
+	var n := 3
+	for side in [-1.0, 1.0]:
+		for layer in 2:
+			for iz in 2:
+				_box(Vector3(0.3, h - 0.004, 0.3), Transform3D(Basis(), Vector3(side * 1.31, BENCH_Y + h * (layer + 0.5), -0.155 + iz * 0.31)), _shade(bright[n % bright.size()]))
+				n += 1
+
+
+## Printed regolith abutments on the moon for the arch to spring from, with
+## the deck ends on top. Print lines run round them.
+func _moon_abutments() -> void:
+	var top := -0.06
+	var bottom := -1.5
+	for side in [-1.0, 1.0]:
+		_box(Vector3(0.45, top - bottom, 0.6), Transform3D(Basis(), Vector3(side * 1.37, (top + bottom) / 2.0, 0)), "A8A69F")
+		var y := bottom + 0.06
+		while y < top - 0.02:
+			_box(Vector3(0.452, 0.006, 0.602), Transform3D(Basis(), Vector3(side * 1.37, y, 0)), "84827C", false, false)
+			y += 0.08
 
 
 ## A colour key a little lighter or darker than `hex`, one of five steps.

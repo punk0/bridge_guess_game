@@ -9,6 +9,16 @@
 ##   scrap_steel - grey box beams welded from offcuts, patched with rust
 ##   chain       - heavy chain links
 ##   old_concrete - aged concrete: stained, cracked and chipped, rusty rebar
+## Space:
+##   carbon      - thin dark carbon fibre tubes with pale alloy sleeves
+##   alloy       - white alloy box girders with an orange stripe
+##   tether      - flat orange straps with a buckle at each end
+##   regolith    - blocks printed from moon dust, with print lines
+## Toy room:
+##   lolly       - lolly sticks, overlapped and glued
+##   plastic     - bright plastic construction beams with holes, round hubs
+##   yarn        - purple yarn with a knot at each end
+##   blocks      - painted wooden toy blocks
 ## Timber and steel make two trusses, one each side of the road. Brick and
 ## concrete are built across the full width (arches, piers, frames).
 ## The deck is drawn to match the bridge: concrete on steel, planks on timber,
@@ -25,7 +35,17 @@ const PLATE_T := 0.006
 const WIDE := 0.44          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
-const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood"]
+const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic"]
+const PULLS := ["cable", "chain", "tether", "yarn"]
+const CARBON := "33373D"
+const CARBON_LUG := "AEB4BC"
+const ALLOY := "E4E7EB"
+const ALLOY_STRIPE := "E07B2E"
+const TETHER := "F2A21E"
+const REGOLITH := ["9E9C96", "A8A69F", "96948D"]
+const LOLLY := ["E6C792", "DDBB84", "EBCF9E"]
+const TOY := ["E4572E", "3E8ED0", "F2B92E", "58B368", "F28482", "9B5DE5"]
+const YARN := "9B5DE5"
 const SCRAP_GREY := ["6E7479", "7D8387", "62686C", "868B8E", "70777B", "5F7C86"]
 const RUST := ["7E4A30", "74432C", "865236", "6A3E2A"]
 const WEATHERED := ["7A5636", "8A6442", "6E4E30", "94704A", "735238"]
@@ -40,6 +60,7 @@ var deck := "steel"         # steel, timber, brick, concrete, scrap_steel, scrap
 var pull := "cable"         # what a plain "s" piece is made of
 var push := "brick"         # what a "brick" piece in a design is made of
 var rng := RandomNumberGenerator.new()
+var _toy_n := 0             # next colour for a plastic beam or toy block
 
 
 func _init(model, style: Dictionary) -> void:
@@ -96,6 +117,28 @@ func build(d: Dictionary) -> void:
 					_scrap_planks(length, mid + Vector3(0, 0, z), rot)
 			"old_concrete":
 				_old_concrete(length, mid, rot)
+			"carbon":
+				for z in [-HALF_W, HALF_W]:
+					_carbon(length, mid + Vector3(0, 0, z), rot)
+			"alloy":
+				for z in [-HALF_W, HALF_W]:
+					_alloy(length, mid + Vector3(0, 0, z), rot)
+			"lolly":
+				for z in [-HALF_W, HALF_W]:
+					_lolly(length, mid + Vector3(0, 0, z), rot)
+			"plastic":
+				var col: String = TOY[_toy_n % 4]
+				_toy_n += 1
+				for z in [-HALF_W, HALF_W]:
+					_plastic(length, mid + Vector3(0, 0, z), rot, col)
+			"tether":
+				_tether(a, b, mid, dir)
+			"yarn":
+				_yarn(a, b, mid, dir)
+			"regolith":
+				_regolith(length, mid, rot)
+			"blocks":
+				_blocks(length, mid, rot)
 			"brick":
 				_brick(length, mid, rot)
 			"concrete":
@@ -104,7 +147,7 @@ func build(d: Dictionary) -> void:
 				var b2 := b - dir * (0.06 if is_deck_joint.has(piece[1]) else 0.0)
 				_concrete(a2.distance_to(b2), (a2 + b2) / 2.0, rot)
 		var role: String = chord if kind == "d" else kind
-		if role != "" and role != "cable" and role != "chain":
+		if role != "" and not role in PULLS:
 			links[piece[0]].append([Vector2(dir.x, dir.y), role])
 			links[piece[1]].append([-Vector2(dir.x, dir.y), role])
 	for i in n.size():
@@ -181,6 +224,68 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 					var x := -length / 2.0 + (k + 0.5) * length / posts
 					var lean := Basis(Vector3.RIGHT, z * rng.randf_range(-0.05, 0.35))
 					_box(Vector3(0.012, 0.075, 0.012), Transform3D(rot * lean, mid + rot * Vector3(x, top + 0.06, 0) + edge), "6E4A36")
+			return ""
+		"carbon":
+			# Light grey deck panels on carbon chords.
+			_box(Vector3(length - 0.012, 0.014, 2.0 * HALF_W - 0.03), Transform3D(rot, mid + rot * Vector3(0, top - 0.007, 0)), "A7ACB4")
+			_box(Vector3(length - 0.012, 0.003, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top + 0.001, 0)), "8E939B", false)
+			for z in [-HALF_W, HALF_W]:
+				_carbon(length, mid + Vector3(0, -0.02, z), rot)
+			return "carbon"
+		"alloy":
+			# A white plate deck with orange kerbs, on alloy chords.
+			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.05), Transform3D(rot, mid), "CDD1D8")
+			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.12), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "7C828A", false)
+			for z in [-1.0, 1.0]:
+				_box(Vector3(length - 0.008, 0.02, 0.026), Transform3D(rot, mid + rot * Vector3(0, top + 0.008, 0) + Vector3(0, 0, z * (HALF_W - 0.045))), ALLOY_STRIPE)
+				_alloy(length, mid + Vector3(0, -0.012, z * HALF_W), rot)
+			return "alloy"
+		"regolith":
+			# A printed slab with low printed walls along each side.
+			_regolith(length, mid + rot * Vector3(0, top - 0.035, 0), rot, 0.07)
+			_box(Vector3(length, 0.004, WIDE - 0.1), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "BAB8B0", false)
+			for z in [-1.0, 1.0]:
+				var edge := Vector3(0, 0, z * (WIDE / 2.0 - 0.025))
+				_box(Vector3(length - 0.006, 0.04, 0.05), Transform3D(rot, mid + rot * Vector3(0, top + 0.02, 0) + edge), REGOLITH[1])
+				_box(Vector3(length - 0.01, 0.005, 0.052), Transform3D(rot, mid + rot * Vector3(0, top + 0.02, 0) + edge), "84827C", false)
+			return ""
+		"lolly":
+			# Lolly sticks laid across, on lolly stick chords.
+			var x := -length / 2.0 + 0.025
+			var k := 0
+			while x < length / 2.0:
+				var at := mid + rot * Vector3(x, top - 0.006, 0)
+				var col: String = LOLLY[k % LOLLY.size()]
+				_box(Vector3(0.044, 0.01, 2.0 * HALF_W), Transform3D(rot, at), col)
+				for z in [-1.0, 1.0]:
+					m._cyl(0.022, 0.01, Transform3D(rot, at + Vector3(0, 0, z * HALF_W)), col, 10)
+				x += 0.05
+				k += 1
+			for z in [-HALF_W, HALF_W]:
+				_lolly(length, mid + Vector3(0, -0.03, z), rot)
+			return "lolly"
+		"plastic":
+			# A pale plastic plate with a row of holes along each edge, on
+			# plastic beams.
+			_box(Vector3(length - 0.006, 0.016, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.008, 0)), "E8E4DA")
+			var holes := int(length / 0.07)
+			for k in holes:
+				for z in [-1.0, 1.0]:
+					m._cyl(0.012, 0.004, Transform3D(rot, mid + rot * Vector3(-length / 2.0 + (k + 0.5) * length / holes, top + 0.001, 0) + Vector3(0, 0, z * (HALF_W - 0.04))), "C9C4B8", 8)
+			for z in [-HALF_W, HALF_W]:
+				_plastic(length, mid + Vector3(0, -0.026, z), rot, "3E8ED0")
+			return "plastic"
+		"blocks":
+			# A wooden ruler laid across a row of toy blocks.
+			_blocks(length, mid + rot * Vector3(0, top - 0.045, 0), rot, 0.075)
+			_box(Vector3(length + 0.002, 0.01, WIDE - 0.06), Transform3D(rot, mid + rot * Vector3(0, top + 0.0, 0)), "F2D16B")
+			var tick := -length / 2.0 + 0.025
+			var t := 0
+			while tick < length / 2.0:
+				var tl := 0.07 if t % 2 == 0 else 0.04
+				_box(Vector3(0.005, 0.002, tl), Transform3D(rot, mid + rot * Vector3(tick, top + 0.005, 0) + Vector3(0, 0, WIDE / 2.0 - 0.03 - tl / 2.0)), "5A4A2A", false)
+				tick += 0.05
+				t += 1
 			return ""
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
@@ -293,6 +398,99 @@ func _old_concrete(length: float, mid: Vector3, rot: Basis, thick := CONCRETE_T)
 				_box(Vector3(0.07, 0.006, 0.006), Transform3D(rot * Basis(Vector3.BACK, 0.25), at + rot * Vector3(seg * 0.3, thick * 0.4, 0) + Vector3(0, 0, zc + dz)), "6E3A22", false)
 
 
+## Carbon fibre: a thin dark round tube with a pale alloy sleeve at each end.
+func _carbon(length: float, mid: Vector3, rot: Basis) -> void:
+	var along := rot * Basis(Vector3.BACK, -PI / 2.0)
+	m._cyl(0.017, length, Transform3D(along, mid), CARBON, 8)
+	for e in [-1.0, 1.0]:
+		m._cyl(0.023, 0.05, Transform3D(along, mid + rot * Vector3(e * (length / 2.0 - 0.045), 0, 0)), CARBON_LUG, 8)
+
+
+## An alloy girder: a white box beam with an orange stripe along each face.
+func _alloy(length: float, mid: Vector3, rot: Basis) -> void:
+	_box(Vector3(length, 0.05, 0.044), Transform3D(rot, mid), ALLOY)
+	for z in [-1.0, 1.0]:
+		_box(Vector3(length - 0.03, 0.012, 0.003), Transform3D(rot, mid + Vector3(0, 0, z * 0.0235)), ALLOY_STRIPE, false)
+
+
+## A tether: a flat orange strap, broad face to the camera, with a grey
+## buckle at each end.
+func _tether(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
+	var rot := Basis(Vector3.BACK, atan2(dir.y, dir.x))
+	var length := a.distance_to(b)
+	for z in [-HALF_W, HALF_W]:
+		_box(Vector3(length, 0.022, 0.005), Transform3D(rot, mid + Vector3(0, 0, z)), TETHER, false)
+		for end in [a, b]:
+			var inward: Vector3 = (mid - end).normalized() * 0.035
+			_box(Vector3(0.045, 0.032, 0.014), Transform3D(rot, end + inward + Vector3(0, 0, z)), "5A6068")
+
+
+## Printed regolith across the full width: grey blocks printed from moon dust,
+## with the print lines showing on their faces.
+func _regolith(length: float, mid: Vector3, rot: Basis, thick := BRICK_T) -> void:
+	var segs := maxi(1, roundi(length / 0.13))
+	var seg := length / segs
+	for k in segs:
+		var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0)
+		_box(Vector3(seg - 0.008, thick, WIDE), Transform3D(rot, at), REGOLITH[k % REGOLITH.size()])
+		for z in [-1.0, 1.0]:
+			for y in [-0.3, 0.0, 0.3]:
+				_box(Vector3(seg - 0.014, 0.005, 0.003), Transform3D(rot, at + rot * Vector3(0, y * thick, 0) + Vector3(0, 0, z * (WIDE / 2.0 + 0.001))), "7E7C76", false)
+
+
+## Lolly sticks: a member is two or three sticks overlapped end to end,
+## alternately in front and behind, each with round ends.
+func _lolly(length: float, mid: Vector3, rot: Basis) -> void:
+	var n := maxi(1, ceili(length / 0.26))
+	var step := length / n
+	for k in n:
+		var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * step, 0, 0) + Vector3(0, 0, 0.007 if k % 2 == 0 else -0.007)
+		_stick(step + 0.06, at, rot, LOLLY[k % LOLLY.size()])
+
+
+func _stick(l: float, at: Vector3, rot: Basis, col: String, w := 0.044, t := 0.012) -> void:
+	_box(Vector3(l - w, w, t), Transform3D(rot, at), col)
+	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
+	for e in [-1.0, 1.0]:
+		m._cyl(w / 2.0, t, Transform3D(across, at + rot * Vector3(e * (l - w) / 2.0, 0, 0)), col, 10)
+
+
+## A plastic construction beam: one bright colour, with a row of holes.
+func _plastic(length: float, mid: Vector3, rot: Basis, col: String) -> void:
+	_box(Vector3(length, 0.05, 0.03), Transform3D(rot, mid), col)
+	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
+	var holes := maxi(1, int(length / 0.08))
+	var dark := Color(col).darkened(0.35).to_html(false)
+	for k in holes:
+		var x := -length / 2.0 + (k + 0.5) * length / holes
+		m._cyl(0.012, 0.032, Transform3D(across, mid + rot * Vector3(x, 0, 0)), dark, 8)
+
+
+## Yarn: a soft purple cord with a knot at each end.
+func _yarn(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
+	var srot := Basis(Vector3.BACK, atan2(dir.y, dir.x) - PI / 2.0)
+	var length := a.distance_to(b)
+	for z in [-HALF_W, HALF_W]:
+		m._cyl(0.009, length, Transform3D(srot, mid + Vector3(0, 0, z)), YARN, 6)
+		for end in [a, b]:
+			var inward: Vector3 = (mid - end).normalized() * 0.03
+			m._ball(Vector3.ONE * 0.032, end + inward + Vector3(0, 0, z), "7E44BF")
+
+
+## Toy blocks across the full width: chunky painted wooden blocks, two across.
+func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1) -> void:
+	var segs := maxi(1, roundi(length / 0.14))
+	var seg := length / segs
+	var across := 2
+	var cw := WIDE / across
+	for k in segs:
+		for j in across:
+			var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0) + Vector3(0, 0, -WIDE / 2.0 + (j + 0.5) * cw)
+			# A random colour, never the same as the block before.
+			_toy_n = (_toy_n + rng.randi_range(1, TOY.size() - 1)) % TOY.size()
+			_box(Vector3(seg - 0.008, thick, cw - 0.008), Transform3D(rot, at), TOY[_toy_n])
+
+
 ## A cast concrete member across the full width, with faint board marks
 ## left by the formwork along its face.
 func _concrete(length: float, mid: Vector3, rot: Basis) -> void:
@@ -335,6 +533,8 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
+	if kinds.has("regolith"):
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "8E8C86")
 	if kinds.has("old_concrete"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "9A9488")
 	if kinds.has("brick"):
@@ -349,7 +549,8 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		_plates(c, dirs, on_deck, kind)
 		# Bracing across the bridge: a floor beam under the deck, or a strut
 		# along the top.
-		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30"}[kind]
+		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30",
+			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E"}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
 		else:
@@ -360,10 +561,17 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 ## Plates on both faces of each truss: gussets on steel, smaller black
 ## strap plates on timber. No bolts: they are too small to see in a strip.
 func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
-	var steel := kind in ["steel", "scrap_steel"]
+	if kind == "lolly":
+		return    # lolly sticks are just glued where they overlap
+	if kind == "plastic":
+		# A round white hub through each joint, on both trusses.
+		for zs in [-1.0, 1.0]:
+			m._cyl(0.038, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "F7F1E3", 12)
+		return
+	var steel := kind in ["steel", "scrap_steel", "alloy"]
 	var reach := 0.062 if steel else 0.045
 	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
-		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C"}[kind]
+		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C", "carbon": CARBON_LUG, "alloy": "B8BEC6"}[kind]
 	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:
@@ -377,7 +585,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	pts.append(Vector2(-0.04, flat))
 	pts.append(Vector2(0.04, flat))
 	var hull := Geometry2D.convex_hull(pts)
-	var thick := BEAM_W if kind == "steel" else 0.044
+	var thick := 0.036 if kind == "carbon" else (BEAM_W if kind == "steel" else 0.044)
 	for zs in [-1.0, 1.0]:
 		var face := thick / 2.0 + PLATE_T / 2.0
 		for f in [-1.0, 1.0]:
