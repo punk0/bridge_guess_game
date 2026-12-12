@@ -21,11 +21,8 @@ const FELL_CHANCE := [0.35, 0.2, 0.1]
 
 
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
-## under its own weight only counts as a 0: one that falls apart and still
-## scores would look wrong to the player.
+## under its own weight still scores every vehicle that gets across first.
 static func qualifies(lab: Dictionary, tier: int) -> bool:
-	if lab.fell and lab.stars > 0:
-		return false
 	if lab.margin < NEED_MARGIN[tier - 1] - 0.001:
 		return false
 	if lab.stars == 3 and lab.peak > HOLDER_PEAK[tier - 1]:

@@ -289,9 +289,8 @@ one 3, so there is always one best answer and near misses still score. The draw
 - When no design reaches a star count with the tier's margin, that star count uses the
   next tier's margin (the Barge channel, where barges leave few possible designs, plays a
   little tighter at tier 1 rather than losing loads).
-- A bridge that starts breaking under its own weight only ever fills the 0-star slot,
-  even if a vehicle gets across before it collapses: falling apart and still scoring
-  would look wrong.
+- A bridge that starts breaking under its own weight still scores every vehicle that
+  gets across before it collapses (decided 2026-12-12: the player gets what they see).
 - A bridge that falls on its own may appear in about a third of tier 1 rounds, a fifth
   of tier 2 and a tenth of tier 3.
 
