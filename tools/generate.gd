@@ -235,7 +235,11 @@ static func _finish(path: String, data: Dictionary) -> void:
 	var by_id := {}
 	for d in data.designs:
 		by_id[d.id] = d
-	var pool := {scenario = data.scenario, loads = data.loads, designs = []}
+	var bays := 0
+	for sc: Dictionary in Scenarios.HILLS:
+		if sc.name == data.scenario:
+			bays = sc.bays
+	var pool := {scenario = data.scenario, bays = bays, loads = data.loads, designs = []}
 	for id in data.pool:
 		pool.designs.append(by_id[id])
 	data.coverage = Draw.coverage(pool)

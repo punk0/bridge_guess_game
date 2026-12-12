@@ -291,6 +291,10 @@ one 3, so there is always one best answer and near misses still score. The draw
   little tighter at tier 1 rather than losing loads).
 - A bridge that starts breaking under its own weight still scores every vehicle that
   gets across before it collapses (decided 2026-12-12: the player gets what they see).
+- No two bridges of the same shape in one round (decided 2026-12-12): if they share
+  half their pieces or more (by where the pieces run, whatever the material), the
+  material alone gives the answer. This keeps a design apart from its material swaps,
+  its missing-piece variants and hybrids built on it.
 - A bridge that falls on its own may appear in about a third of tier 1 rounds, a fifth
   of tier 2 and a tenth of tier 3.
 

@@ -18,6 +18,10 @@ const HOLDER_PEAK := [0.9, 0.95, 0.98]
 ## Per tier: the share of rounds that may use a bridge that falls on its own
 ## (an obvious 0, so rarer as tiers rise).
 const FELL_CHANCE := [0.35, 0.2, 0.1]
+## Two designs sharing at least this share of their pieces (by where they run,
+## whatever the material) are the same shape: never in one round, or the
+## material alone gives the answer.
+const SAME_SHAPE := 0.5
 
 
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
@@ -69,13 +73,38 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 		var opts := options(designs, slot, tier)
 		if opts.any(func(o): return o.is_empty()):
 			continue
+		var shapes := {}
+		for d in designs:
+			shapes[d.id] = shape(d, int(pool.get("bays", 0)))
 		var best: Array = []
+		var best_score := -999
 		for attempt in 12:
-			var pick := []
-			for s in 4:
-				pick.append(_choose(opts[s], s, tier, z, rng, slot))
-			if _families(pick) >= (4 if tier == 1 else 3) or attempt == 11:
+			var pick: Array = [null, null, null, null]
+			var clashes := 0
+			var order := [0, 1, 2, 3]
+			for i in range(3, 0, -1):
+				var j := rng.randi_range(0, i)
+				var t = order[i]
+				order[i] = order[j]
+				order[j] = t
+			for s in order:
+				var apart := []
+				for d in opts[s]:
+					var ok := true
+					for q in pick:
+						if q != null and similarity(shapes[d.id], shapes[q.id]) >= SAME_SHAPE:
+							ok = false
+					if ok:
+						apart.append(d)
+				if apart.is_empty():
+					apart = opts[s]
+					clashes += 1
+				pick[s] = _choose(apart, s, tier, z, rng, slot)
+			var score := _families(pick) - 10 * clashes
+			if score > best_score:
+				best_score = score
 				best = pick
+			if clashes == 0 and _families(pick) >= (4 if tier == 1 else 3):
 				break
 		# Shuffle with our own generator, so a seed always gives the same round.
 		for i in range(best.size() - 1, 0, -1):
@@ -132,6 +161,34 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 		if x <= 0.0:
 			return usable[i]
 	return usable[-1]
+
+
+## A design's shape: the set of places its pieces run, whatever their material.
+## Deck joints (indices up to `bays`) are named by index, the rest by position.
+static func shape(d: Dictionary, bays: int) -> Dictionary:
+	var out := {}
+	for p in d.pieces:
+		var a := _point(d, int(p[0]), bays)
+		var b := _point(d, int(p[1]), bays)
+		out[a + "|" + b if a < b else b + "|" + a] = true
+	return out
+
+
+static func _point(d: Dictionary, i: int, bays: int) -> String:
+	if i <= bays:
+		return "d%d" % i
+	var j: Array = d.joints[i - bays - 1]
+	return "%.0f,%.0f" % [j[0], j[1]]
+
+
+## Shared pieces over all pieces of the two (1 when both are the same shape).
+static func similarity(a: Dictionary, b: Dictionary) -> float:
+	var shared := 0
+	for k in a:
+		if b.has(k):
+			shared += 1
+	var union := a.size() + b.size() - shared
+	return 1.0 if union == 0 else float(shared) / union
 
 
 static func _families(pick: Array) -> int:
