@@ -4,15 +4,11 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 122.0
-const TAGS := "ABCDEF"
+const STRIP_H := 132.0
+const TAGS := "ABCD"
 const INK := Color("14262B")
 
 var styles := [
-	{
-		name = "Workbench", bg = Color("8FB3AE"),
-		ambient = 0.55, sun = 0.8, shadows = true,
-	},
 	{
 		name = "Canyon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
 		fog_begin = 11.0, fog_end = 26.0,
@@ -20,9 +16,9 @@ var styles := [
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
 	{
-		name = "Canyon, plain", bg = Color("F7E3C0"), scene = "canyon_plain", vehicle = "pickup",
+		name = "Canyon, smooth water", bg = Color("F7E3C0"), scene = "canyon_smooth", vehicle = "pickup",
 		fog_begin = 11.0, fog_end = 26.0,
-		ambient = 0.55, ambient_color = Color("C9CCF4"), sun = 0.95,
+		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
 	{
@@ -37,13 +33,6 @@ var styles := [
 	{
 		name = "Toy room", bg = Color("F3D7B5"), scene = "toyroom", vehicle = "toycar",
 		ambient = 0.6, ambient_color = Color("FFF3E2"), sun = 0.75,
-		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
-		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],
-		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
-	},
-	{
-		name = "Toy room, faceted", bg = Color("F3D7B5"), scene = "toyroom_faceted", vehicle = "toycar",
-		ambient = 0.55, ambient_color = Color("E9DDF7"), sun = 0.9,
 		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
 		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],
 		piece_colors = {deck = Color("F1E3C6"), pin = Color("FFFFFF"), string = Color("9B5DE5")},
