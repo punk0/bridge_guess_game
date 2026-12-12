@@ -187,10 +187,10 @@ func build(d: Dictionary) -> void:
 				_plaster(length, mid, rot)
 			"balsa":
 				for z in [-HALF_W, HALF_W]:
-					_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, 0, z)), BALSA)
+					_box(Vector3(length, 0.034, 0.034), Transform3D(rot, mid + Vector3(0, 0, z)), BALSA)
 			"copper":
 				for z in [-HALF_W, HALF_W]:
-					m._cyl(0.017, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), COPPER, 8)
+					m._cyl(0.03, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), COPPER, 10)
 			"thread":
 				_cord(a, b, mid, dir, 0.006, THREAD, "9E2418", true)
 			"dry_stone":
@@ -373,13 +373,13 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			# A thin balsa sheet on balsa chords.
 			_box(Vector3(length - 0.006, 0.012, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.006, 0)), "E2CC92")
 			for z in [-HALF_W, HALF_W]:
-				_box(Vector3(length, 0.042, 0.042), Transform3D(rot, mid + Vector3(0, -0.03, z)), BALSA)
+				_box(Vector3(length, 0.034, 0.034), Transform3D(rot, mid + Vector3(0, -0.026, z)), BALSA)
 			return "balsa"
 		"copper":
 			# A grey card deck on copper pipe chords.
 			_box(Vector3(length - 0.006, 0.012, 2.0 * HALF_W - 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.006, 0)), "B9BDB8")
 			for z in [-HALF_W, HALF_W]:
-				m._cyl(0.017, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, -0.022, z)), COPPER, 8)
+				m._cyl(0.03, length, Transform3D(rot * Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, -0.03, z)), COPPER, 10)
 			return "copper"
 		"plaster":
 			# A cast plaster slab with low plaster kerbs.
@@ -893,7 +893,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	if kind == "copper":
 		# A darker soldered fitting where the pipes meet.
 		for zs in [-1.0, 1.0]:
-			m._cyl(0.03, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "8A4A2C", 10)
+			m._cyl(0.042, 0.075, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "8A4A2C", 12)
 		return
 	if kind == "box_steel":
 		# Welded: a node block in the girder colour, no plates.

@@ -92,7 +92,8 @@ can see and a bridge shape it suits:
 | Push only | Holds only when pushed; teaches arches | Plaster | Stone | Precast concrete | Brick | Dry stone | Aged concrete | Printed regolith | Toy blocks |
 
 Lab looks: balsa is pale square sticks with a steel pin through each joint and a balsa
-sheet deck; copper pipe has darker soldered fittings at the joints and a grey card deck
+sheet deck; copper pipe is about twice as thick as the balsa, so it reads as the
+stronger piece at a glance, with darker soldered fittings at the joints and a grey card deck
 (brass rod was tried first and dropped: it looked too much like balsa); red
 thread has a knot at each end; plaster is white cast blocks, which like the real thing are
 strong pushed and brittle pulled. The plaster arch springs from steel blocks on the
