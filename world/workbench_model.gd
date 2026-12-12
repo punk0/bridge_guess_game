@@ -59,9 +59,7 @@ func build(design_key: String, style: Dictionary) -> void:
 		"faceted":
 			_build_tile(faceted_colors, "canyon")
 		"canyon":
-			_build_canyon_world(faceted_colors, false)
-		"canyon_smooth":
-			_build_canyon_world(faceted_colors, true)
+			_build_canyon_world(faceted_colors)
 		"moon":
 			_build_moon_world(moon_colors)
 			_build_stars()
@@ -598,9 +596,9 @@ func _build_toyroom() -> void:
 	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, -0.3), Vector3(1.35, BENCH_Y + 0.1, 0.95)), "9B5DE5")
 
 
-## A full faceted landscape that runs past every edge of the view: two wide
-## banks, a river through the whole depth, scattered props and far mountains.
-func _build_canyon_world(fc: Dictionary, smooth: bool) -> void:
+## A full landscape that runs past every edge of the view: two wide faceted
+## banks, a smooth river through the whole depth, props and far mountains.
+func _build_canyon_world(fc: Dictionary) -> void:
 	_rng.seed = 11
 	_noise.seed = 3
 	_noise.frequency = 0.35
@@ -631,10 +629,7 @@ func _build_canyon_world(fc: Dictionary, smooth: bool) -> void:
 				var b: Vector3 = grid[ix + 1][iz]
 				var c: Vector3 = grid[ix + 1][iz + 1]
 				var d: Vector3 = grid[ix][iz + 1]
-				var mid := (a + c) / 2.0
 				var col: Color = fc.ground if (ix + iz) % 2 else fc.ground2
-				if not smooth and absf(mid.z) < 0.25:
-					col = fc.path
 				_tri(a, b, c, col, Vector3.UP)
 				_tri(a, c, d, col, Vector3.UP)
 		var inner := []
@@ -642,27 +637,15 @@ func _build_canyon_world(fc: Dictionary, smooth: bool) -> void:
 			inner.append(grid[0][iz])
 		_wall(inner, Vector3(-side, 0, 0), fc.cliff, fc.cliff)
 
-	# River: faceted like the land, or one smooth flat sheet.
-	if smooth:
-		# Use up the same random numbers as the faceted water, so the rest
-		# of the scenery lands in the same places in both versions.
-		for i in 7 * nz + 12 * (nz - 1):
-			_rng.randf()
-		var zmid := z0 + (nz - 1) * cell / 2.0
-		_box(Vector3(3.0, 0.02, (nz - 1) * cell), Transform3D(Basis(), Vector3(0, -0.46, zmid)), "45BFB6", false, false)
-		for side in [-1.0, 1.0]:
-			_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "F7E2B8", false, false)
-	else:
-		var wgrid := []
-		for ix in 7:
-			var row := []
-			for iz in nz:
-				row.append(Vector3(-1.5 + ix * 0.5, -0.45 + _rng.randf_range(-0.03, 0.03), z0 + iz * cell))
-			wgrid.append(row)
-		for ix in 6:
-			for iz in nz - 1:
-				_tri(wgrid[ix][iz], wgrid[ix + 1][iz], wgrid[ix + 1][iz + 1], fc.water, Vector3.UP, 0.09)
-				_tri(wgrid[ix][iz], wgrid[ix + 1][iz + 1], wgrid[ix][iz + 1], fc.water, Vector3.UP, 0.09)
+	# River and road: smooth flat sheets, in contrast with the faceted land.
+	# Skip the random numbers the old faceted water used, so the scenery
+	# stays where it was when this look was chosen.
+	for i in 7 * nz + 12 * (nz - 1):
+		_rng.randf()
+	var zmid := z0 + (nz - 1) * cell / 2.0
+	_box(Vector3(3.0, 0.02, (nz - 1) * cell), Transform3D(Basis(), Vector3(0, -0.46, zmid)), "45BFB6", false, false)
+	for side in [-1.0, 1.0]:
+		_box(Vector3(5.2, 0.008, 0.5), Transform3D(Basis(), Vector3(side * 4.1, DECK_T / 2.0 + 0.004, 0)), "F7E2B8", false, false)
 	# Rocks standing in the river, away from the bridge.
 	for t in [[-0.7, -2.2, 0.3], [0.6, -3.6, 0.4], [-0.2, -5.5, 0.5], [0.9, 1.5, 0.25], [-1.0, -1.3, 0.2]]:
 		var r: float = t[2]

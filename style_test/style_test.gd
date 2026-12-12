@@ -5,18 +5,12 @@ extends Control
 const Model := preload("res://world/workbench_model.gd")
 
 const STRIP_H := 132.0
-const TAGS := "ABCD"
+const TAGS := "ABC"
 const INK := Color("14262B")
 
 var styles := [
 	{
 		name = "Canyon", bg = Color("F7E3C0"), scene = "canyon", vehicle = "pickup",
-		fog_begin = 11.0, fog_end = 26.0,
-		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
-		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
-	},
-	{
-		name = "Canyon, smooth water", bg = Color("F7E3C0"), scene = "canyon_smooth", vehicle = "pickup",
 		fog_begin = 11.0, fog_end = 26.0,
 		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
 		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,

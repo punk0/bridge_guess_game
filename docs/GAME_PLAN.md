@@ -65,6 +65,22 @@ thin string, chunky block). Shape as well as colour, so it reads at small size a
 colour-blind players. A blueprint (white line on blue) look is reserved for non-gameplay
 screens: a one-page explainer at the start of each world, a "why it broke" view, credits.
 
+**Visual style (decided 2026-12-12 from the style test scene).** One style across all
+worlds:
+
+- Bridge pieces and vehicles are plain solid shapes with flat colours and soft shadows.
+- Natural ground (canyon banks, cliffs, moon surface, rocks, trees) is faceted: flat
+  triangles, each a slightly different shade.
+- Made or calm surfaces are smooth and flat: water, roads, floors, rugs, toy blocks.
+- Each scene is a full world that fills the view. No cut-out diorama tiles, because that
+  is the Poly Bridge look.
+- Tried and rejected: toon shading with outlines, a rounded "storybook" look, a desk lamp
+  lighting variant, and fully faceted water.
+
+Sets built so far in the style test: Canyon (outdoor, with a river), Moon (dry canyon,
+for the Space world) and Toy room. The Workbench set exists in code but is not shown in
+the style test at the moment.
+
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per
 world, and our own vehicles and UI.
