@@ -20,7 +20,9 @@ const HOLDER_PEAK := [0.9, 0.95, 0.98]
 const FELL_CHANCE := [0.35, 0.2, 0.1]
 ## Two designs sharing at least this share of their pieces (by where they run,
 ## whatever the material) are the same shape: never in one round, or the
-## material alone gives the answer.
+## material alone gives the answer. From tier 2, height is ignored too, so the
+## same pattern at another height (a taller truss, a higher arch) counts as the
+## same shape: telling those apart is too easy for a hard level.
 const SAME_SHAPE := 0.5
 
 
@@ -67,7 +69,9 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 	var designs: Array = pool.designs
 	var z := _looks_z(designs)
 	var candidates := slots(pool.loads, tier)
-	# Try loads in random order until one has all four star counts.
+	# Try loads in random order until one has all four star counts, without two
+	# bridges alike; failing that, the first load that has all four.
+	var fallback := {}
 	while not candidates.is_empty():
 		var slot: int = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
 		var opts := options(designs, slot, tier)
@@ -75,9 +79,10 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 			continue
 		var shapes := {}
 		for d in designs:
-			shapes[d.id] = shape(d, int(pool.get("bays", 0)))
+			shapes[d.id] = shape(d, int(pool.get("bays", 0)), tier >= 2)
 		var best: Array = []
 		var best_score := -999
+		var best_clashes := 0
 		for attempt in 12:
 			var pick: Array = [null, null, null, null]
 			var clashes := 0
@@ -103,6 +108,7 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 			var score := _families(pick) - 10 * clashes
 			if score > best_score:
 				best_score = score
+				best_clashes = clashes
 				best = pick
 			if clashes == 0 and _families(pick) >= (4 if tier == 1 else 3):
 				break
@@ -112,13 +118,17 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 			var t = best[i]
 			best[i] = best[j]
 			best[j] = t
-		return {
+		var round := {
 			load = pool.loads[slot],
 			slot = slot,
 			ids = best.map(func(d): return d.id),
 			stars = best.map(func(d): return int(d.labels[slot].stars)),
 		}
-	return {}
+		if best_clashes == 0:
+			return round
+		if fallback.is_empty():
+			fallback = round
+	return fallback
 
 
 ## Picks one design for a star count. Easy tiers favour designs that look as
@@ -164,20 +174,23 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 
 
 ## A design's shape: the set of places its pieces run, whatever their material.
-## Deck joints (indices up to `bays`) are named by index, the rest by position.
-static func shape(d: Dictionary, bays: int) -> Dictionary:
+## Deck joints (indices up to `bays`) are named by index, the rest by position;
+## with `pattern`, only by position along the span and above or below the road.
+static func shape(d: Dictionary, bays: int, pattern := false) -> Dictionary:
 	var out := {}
 	for p in d.pieces:
-		var a := _point(d, int(p[0]), bays)
-		var b := _point(d, int(p[1]), bays)
+		var a := _point(d, int(p[0]), bays, pattern)
+		var b := _point(d, int(p[1]), bays, pattern)
 		out[a + "|" + b if a < b else b + "|" + a] = true
 	return out
 
 
-static func _point(d: Dictionary, i: int, bays: int) -> String:
+static func _point(d: Dictionary, i: int, bays: int, pattern: bool) -> String:
 	if i <= bays:
 		return "d%d" % i
 	var j: Array = d.joints[i - bays - 1]
+	if pattern:
+		return "%.0f%s" % [j[0], "up" if j[1] < 0.0 else "down"]
 	return "%.0f,%.0f" % [j[0], j[1]]
 
 

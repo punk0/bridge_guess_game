@@ -295,6 +295,10 @@ one 3, so there is always one best answer and near misses still score. The draw
   half their pieces or more (by where the pieces run, whatever the material), the
   material alone gives the answer. This keeps a design apart from its material swaps,
   its missing-piece variants and hybrids built on it.
+  From tier 2 the same pattern at another height counts as the same shape too (a taller
+  Warren truss, a higher arch, taller cable-stay towers): joints are compared by their
+  position along the span and whether they are above or below the road. If a load can
+  only make a round with two alike, the draw tries another load.
 - A bridge that falls on its own may appear in about a third of tier 1 rounds, a fifth
   of tier 2 and a tenth of tier 3.
 
