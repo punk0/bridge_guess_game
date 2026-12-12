@@ -13,10 +13,16 @@ var design: Dictionary = {}
 var sim: RefCounted = null
 ## False: the card takes the height it is given and centres the drawing in it.
 var keep_aspect := true
+## The game's look: no design-tool markings (anchor rings, arrow, bay count),
+## and before the test the first vehicle waits on the left road.
+var play := false
+## Bank shown beyond each road end: SIDE, or in play mode as much as fills
+## the card's width.
+var _side := SIDE
 
 const TYPE_ROLES := ["road", "light", "light", "light", "strong", "pull", "push"]
 const VEHICLE_COLOURS := {pickup = Color("D9822B"), van = Color("4F86C6"), truck = Color("C94C3C"),
-	bus = Color("E2B33C"), car = Color("6A9F4E"), tractor = Color("3E8E3A"), tanker = Color("A9B4BC")}
+	bus = Color("E2B33C"), car = Color("7C6BC4"), tractor = Color("3E8E3A"), tanker = Color("A9B4BC")}
 const VEHICLE_HEIGHTS := {pickup = 9.0, van = 13.0, truck = 14.0, bus = 15.0, car = 8.0, tractor = 15.0,
 	tanker = 13.0}
 
@@ -67,11 +73,16 @@ func _bounds() -> Rect2:
 	for j in design.get("joints", []):
 		top = minf(top, j[1] - 12.0)
 	var bottom: float = maxf(data.left.bottom, data.right.bottom) + 8.0
-	return Rect2(-SIDE, top, length + 2.0 * SIDE, bottom - top)
+	return Rect2(-_side, top, length + 2.0 * _side, bottom - top)
 
 
 func _draw() -> void:
+	_side = SIDE
 	var b := _bounds()
+	if play and size.y > 0.0:
+		var want := size.x / size.y * b.size.y
+		_side = maxf(SIDE, (want - data.bays * 50.0) / 2.0)
+		b = _bounds()
 	var s := minf(size.x / b.size.x, size.y / b.size.y)
 	var off := Vector2((size.x - b.size.x * s) / 2.0, (size.y - b.size.y * s) / 2.0) - b.position * s
 	var P := func(x: float, y: float) -> Vector2: return off + Vector2(x, y) * s
@@ -82,8 +93,8 @@ func _draw() -> void:
 	draw_rect(Rect2(P.call(b.position.x, b.position.y), b.size * s), SKY)
 	# River bed and water between the banks.
 	var bottom: float = b.end.y
-	draw_rect(Rect2(P.call(-SIDE, data.water), Vector2(b.size.x, bottom - data.water) * s), WATER)
-	draw_rect(Rect2(P.call(-SIDE, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
+	draw_rect(Rect2(P.call(-_side, data.water), Vector2(b.size.x, bottom - data.water) * s), WATER)
+	draw_rect(Rect2(P.call(-_side, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
 
 	# The power line: two poles and a sagging wire.
 	if data.has("power_line"):
@@ -109,12 +120,12 @@ func _draw() -> void:
 		draw_colored_polygon(pts, ROCK)
 	if data.has("crag"):
 		var c: Dictionary = data.crag
-		var pts := PackedVector2Array([P.call(-SIDE, c.top), P.call(c.face + 8.0, c.top), P.call(c.face, c.top + 30.0),
-			P.call(c.face, -1.0), P.call(-SIDE, -1.0)])
+		var pts := PackedVector2Array([P.call(-_side, c.top), P.call(c.face + 8.0, c.top), P.call(c.face, c.top + 30.0),
+			P.call(c.face, -1.0), P.call(-_side, -1.0)])
 		draw_colored_polygon(pts, ROCK_DARK)
 		# Tunnel mouth.
 		draw_rect(Rect2(P.call(c.face - 30.0, -26.0), Vector2(30.0, 26.0) * s), Color("2E2A26"))
-		draw_rect(Rect2(P.call(-SIDE, -1.0), Vector2(SIDE + c.face, 1.0) * s), GRASS)
+		draw_rect(Rect2(P.call(-_side, -1.0), Vector2(_side + c.face, 1.0) * s), GRASS)
 
 	# Keep clear and soft ground.
 	for c in data.get("keep_clear", []):
@@ -125,8 +136,8 @@ func _draw() -> void:
 		draw_string(font, rr.position + Vector2(5, 14), c.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("A8651A"))
 
 	# The road: banks either side, the gap's deck line with its joints.
-	draw_line(P.call(-SIDE, 0), P.call(0, 0), ROAD, 4.0)
-	draw_line(P.call(length, rise), P.call(length + SIDE, rise), ROAD, 4.0)
+	draw_line(P.call(-_side, 0), P.call(0, 0), ROAD, 4.0)
+	draw_line(P.call(length, rise), P.call(length + _side, rise), ROAD, 4.0)
 	var a: Vector2 = P.call(0, 0)
 	var e: Vector2 = P.call(length, rise)
 	if sim != null:
@@ -139,8 +150,10 @@ func _draw() -> void:
 			draw_circle(q, 2.0, JOINT)
 	else:
 		_draw_design(P, a, e)
+	if play:
+		return
 	# Direction arrow over the left road.
-	var ar: Vector2 = P.call((data.crag.face + 4.0) if data.has("crag") else -SIDE + 12.0, -14.0)
+	var ar: Vector2 = P.call((data.crag.face + 4.0) if data.has("crag") else -_side + 12.0, -14.0)
 	draw_line(ar, ar + Vector2(24, 0), INK, 1.6)
 	draw_colored_polygon(PackedVector2Array([ar + Vector2(30, 0), ar + Vector2(23, -4), ar + Vector2(23, 4)]), INK)
 
@@ -193,11 +206,18 @@ func _draw_sim(P: Callable, s: float) -> void:
 	for i in pts.size():
 		draw_circle(pts[i], 2.2, INK)
 	if sim.vi < 0 or sim.veh.is_empty():
+		if play and sim.vi < 0 and not sim.convoy.is_empty():
+			# Waiting at the left road end.
+			var first: String = String(sim.convoy[0]).get_slice(" ", 0)
+			var v: Dictionary = sim.VEHICLES[first]
+			var front: float = -60.0 if not data.has("crag") else data.crag.face + v.wb + 4.0
+			_draw_vehicle(first, P.call(front - v.wb, -v.r), P.call(front, -v.r), v.r * s, s)
 		return
 	var key: String = String(sim.convoy[sim.vi]).get_slice(" ", 0)
-	var w0: Vector2 = P.call(sim.wx[0], sim.wy[0])
-	var w1: Vector2 = P.call(sim.wx[1], sim.wy[1])
-	var r: float = sim.veh.r * s
+	_draw_vehicle(key, P.call(sim.wx[0], sim.wy[0]), P.call(sim.wx[1], sim.wy[1]), sim.veh.r * s, s)
+
+
+func _draw_vehicle(key: String, w0: Vector2, w1: Vector2, r: float, s: float) -> void:
 	var u := (w1 - w0).normalized()
 	var up := Vector2(u.y, -u.x)
 	var h: float = VEHICLE_HEIGHTS.get(key, 12.0) * s
@@ -216,7 +236,7 @@ func _draw_sim(P: Callable, s: float) -> void:
 
 
 func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictionary, _length: float) -> void:
-	var far := x - SIDE if left else x + SIDE
+	var far := x - _side if left else x + _side
 	var bottom: float = bank.bottom
 	var pts: PackedVector2Array
 	if bank.kind == "earth":

@@ -458,7 +458,22 @@ JavaScript numbers, so a faithful port should match closely.
 3. **One 3D test scene.** A single Green hills bridge drawn in 3D from the simulation,
    with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
-4. **The game screen.** Four strips, selection, start, results, replay, as in section 6.
+4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
+   main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
+   load as three vehicle chips with the one crossing highlighted, four strips A to D, and
+   a footer with the question, a material key and "Start the test". Each play draws a
+   fresh round (`world/round_draw.gd`); the stars come from the live simulation. During
+   the test each strip has a stress gauge and its result appears as it finishes ("Carried
+   all three", "Broke under the van", "Fell on its own"). Results: the picked strip's
+   border and tag in the colour of its stars, the best bridge tagged, the bridges' names
+   revealed (hidden before, since a name like "one strong piece in light" gives the answer
+   away), "Watch again", "New bridges" (a fresh draw of the same level) and "Next level"
+   (the staircase). Tapping a strip after the test replays it alone. Strips are drawn
+   flat in 2D by `style_test/scenario_card.gd` (play mode) inside `game/bridge_strip.gd`;
+   the 3D view (milestone 3) replaces that drawing. Not done yet: the back button and a
+   map, saving progress (best stars are kept for the session only), sound, and the
+   simulation is stepped once per drawn frame (needs a fixed-step accumulator so a slow
+   phone does not slow the test down).
 5. **Design pipeline. Started 2026-12-12; first level done.**
    - `sim/families.gd`: Warren, Pratt and Howe trusses above and below (also stopping
      short), king and queen posts, arches (curved or shaped by their loads; on posts,
