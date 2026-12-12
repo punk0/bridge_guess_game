@@ -1,17 +1,18 @@
 extends RefCounted
 ## Bridge physics: a 2D mass-spring simulation of a bridge and the vehicles
-## crossing it. Ported line for line from docs/prototype_physics.js, and checked
-## against it run for run by tools/test_sim.gd.
+## crossing it. Ported line for line from docs/prototype_physics.js; with the
+## prototype's gap and settings it gives the same numbers, checked run for run
+## by tools/test_sim.gd.
 ##
 ## Deterministic: a fixed timestep and only + - * / and sqrt, all in 64-bit
 ## floats, so the same design gives the same result on every device. Keep it
 ## that way: no frame-rate dependent code, no trig, no random numbers.
 ##
-## Units are the prototype's: x right, y DOWN, one bay is 50 long.
-## Build the bridge with add_node / add_beam (or a design function), then call
-## start(vehicle), then step() until done.
+## Units: x right, y DOWN, one bay is 50 long.
+## Set the gap (set_gap, or the prototype's by default), build the bridge with
+## add_node / add_beam, call start(convoy), then step() until done.
 
-# ---- The gap. ----
+# ---- The prototype's gap. ----
 const LEFT := 60.0
 const RIGHT := 360.0
 const DECK_Y := 100.0
@@ -23,17 +24,43 @@ const DT := 1.0 / 600.0
 const SUB := 10           # steps per drawn frame
 const G := 300.0
 
-# ---- Materials, by beam type. ----
-enum { DECK, BEAM, CABLE }
-const EA := [900000.0, 900000.0, 600000.0]       # stiffness
-const DENS := [0.012, 0.007, 0.002]              # mass per unit length
-const LIMIT := [0.020, 0.020, 0.022]             # strain at which it snaps
+# ---- Materials, by piece type. ----
+# DECK, BEAM and CABLE are the prototype's. The game uses DECK for the road and
+# the four roles for everything else; a role behaves the same in every world.
+# Role values are a first guess, to be tuned against the labelled designs.
+enum { DECK, BEAM, CABLE, LIGHT, STRONG, PULL, PUSH }
+const TYPE_NAMES := ["deck", "beam", "cable", "light", "strong", "pull", "push"]
+const EA := [900000.0, 900000.0, 600000.0, 700000.0, 1100000.0, 600000.0, 1300000.0]   # stiffness
+const DENS := [0.012, 0.007, 0.002, 0.005, 0.010, 0.002, 0.022]                       # mass per length
+const LIMIT := [0.020, 0.020, 0.022, 0.016, 0.026, 0.022, 0.030]                      # strain at which it snaps
+# Pieces that only pull go slack when pushed; pieces that only push go slack
+# when pulled, and come apart once stretched past PART.
+const SLACK_PUSHED := [false, false, true, false, false, true, false]
+const SLACK_PULLED := [false, false, false, false, false, false, true]
+const PART := 0.25         # a crack opening is not a break; pieces part once clearly separated
 
 const VEHICLES := {
+	# The prototype's.
 	car = {name = "Car", mass = 13.0, wb = 24.0, r = 6.5, speed = 78.0},
 	van = {name = "Van", mass = 19.0, wb = 30.0, r = 7.0, speed = 72.0},
 	truck = {name = "Truck", mass = 28.0, wb = 40.0, r = 7.5, speed = 64.0},
+	# Green hills.
+	pickup = {name = "Pickup", mass = 15.0, wb = 26.0, r = 6.5, speed = 76.0},
+	bus = {name = "Bus", mass = 32.0, wb = 56.0, r = 7.5, speed = 60.0},
 }
+
+# ---- The gap: road ends, heights, water, river bed. ----
+var gap_left := LEFT
+var gap_right := RIGHT
+var gap_ly := DECK_Y          # road height on the left bank
+var gap_ry := DECK_Y          # road height on the right bank
+var node_floor := WATER_Y + 60.0
+var wheel_floor := WATER_Y + 30.0
+var spawn_back := 52.0        # vehicles start this far before the left road end
+var max_speed := 0.0          # game mode: caps joint speed so wreckage never flies off to infinity
+var gravity_ramp := 0.0       # game mode: seconds over which gravity comes on, so the
+                              # bridge settles into its loaded shape instead of being
+                              # hit by its whole weight in one step
 
 # ---- Joints (nodes). ----
 var nx := PackedFloat64Array()
@@ -54,9 +81,11 @@ var bbroken := PackedByteArray()
 var bstub := PackedByteArray()        # half of a snapped piece, never breaks again
 var bstress := PackedFloat64Array()   # strain / limit, last step
 
-# ---- Vehicle: two wheels joined by a stiff axle. ----
+# ---- The convoy: one vehicle on the bridge at a time, two wheels and a stiff axle. ----
+var convoy: Array = []
+var vi := -1                  # index of the vehicle crossing, -1 before the first
 var veh: Dictionary
-var vehicle_key := ""
+var v_start := 0.0            # when the current vehicle set off
 var wx := PackedFloat64Array([0, 0])
 var wy := PackedFloat64Array([0, 0])
 var wvx := PackedFloat64Array([0, 0])
@@ -68,12 +97,28 @@ var wfy := PackedFloat64Array([0, 0])
 # ---- State. ----
 var t := 0.0
 var done := false
-var result := ""            # "", "held" or "failed"
+var result := ""              # the current vehicle's: "", "held" or "failed"
+var results: Array = []       # one per vehicle that set off
 var breaks := 0
 var peak := 0.0
 var first_break_t := -1.0
+var on_span_t := -1.0         # when the first vehicle reached the bridge
 var settling := true
 var end_timer := 0.0
+var start_delay := 0.0
+
+
+## The gap, in scenario units: the road ends at x 0 and `length`, the right
+## road `rise` lower (negative: higher). Vehicles drive left to right.
+func set_gap(length: float, rise: float, water: float, bed: float) -> void:
+	gap_left = 0.0
+	gap_right = length
+	gap_ly = 0.0
+	gap_ry = rise
+	node_floor = bed
+	wheel_floor = minf(bed, water + 30.0)
+	max_speed = 3000.0
+	gravity_ramp = 0.6
 
 
 func add_node(x: float, y: float, fixed := false) -> int:
@@ -103,7 +148,7 @@ func chain(ids: Array, type := BEAM) -> void:
 		add_beam(ids[i], ids[i + 1], type)
 
 
-## The standard deck: 7 joints across the gap, the two ends fixed on the
+## The prototype's deck: 7 joints across the gap, the two ends fixed on the
 ## banks, joined by 6 deck pieces. Returns the joint ids.
 func add_deck() -> Array:
 	var deck := []
@@ -124,17 +169,22 @@ func _push_beam(a: int, b: int, length: float, type: int, stub: bool) -> void:
 	bstress.append(0.0)
 
 
-## Starts a test. With `settle`, the bridge first sags under its own weight
-## for 2400 steps with breaking off, as the prototype does.
-func start(vkey: String, settle := true) -> void:
-	veh = VEHICLES[vkey]
-	vehicle_key = vkey
+## Starts a test with a convoy (vehicle keys, in order). With `settle`, the
+## bridge first sags under its own weight for 2400 steps with breaking off, as
+## the prototype does; the game does not settle. `delay`: seconds before the
+## first vehicle sets off, so a bridge that falls on its own is seen to.
+func start(keys: Array, settle := true, delay := 0.0) -> void:
+	convoy = keys
 	t = 0.0
 	done = false
 	result = ""
+	results = []
 	breaks = 0
 	peak = 0.0
 	first_break_t = -1.0
+	on_span_t = -1.0
+	start_delay = delay
+	vi = -1
 	if settle:
 		settling = true
 		for i in 2400:
@@ -145,10 +195,20 @@ func start(vkey: String, settle := true) -> void:
 	settling = false
 	t = 0.0
 	peak = 0.0
-	var y: float = DECK_Y - veh.r
+	if delay <= 0.0:
+		_next_vehicle()
+
+
+## Puts the next vehicle of the convoy on the road behind the left bank.
+func _next_vehicle() -> void:
+	vi += 1
+	veh = VEHICLES[convoy[vi]]
+	v_start = t
+	result = ""
+	var y: float = gap_ly - veh.r
 	var half: float = veh.mass / 2.0
 	for k in 2:
-		wx[k] = 8.0 + (veh.wb if k == 1 else 0.0)
+		wx[k] = gap_left - spawn_back + (veh.wb if k == 1 else 0.0)
 		wy[k] = y
 		wvx[k] = veh.speed
 		wvy[k] = 0.0
@@ -166,10 +226,14 @@ func frame() -> void:
 
 
 func step() -> void:
+	var driving := not settling and vi >= 0
 	var damp := 4.0 if settling else 0.25
+	var g := G
+	if gravity_ramp > 0.0 and not settling and t < gravity_ramp:
+		g = G * (t / gravity_ramp)
 	for i in nx.size():
 		nfx[i] = -damp * nvx[i] * nm[i]
-		nfy[i] = nm[i] * G - damp * nvy[i] * nm[i]
+		nfy[i] = nm[i] * g - damp * nvy[i] * nm[i]
 	# Pieces push and pull on their joints. A snap adds two stubs, which are
 	# processed in this same pass, as in the prototype.
 	var i := 0
@@ -189,8 +253,14 @@ func step() -> void:
 		var uy := dy / length
 		var type := btype[i]
 		var strain := (length - bl[i]) / bl[i]
-		if type == CABLE and strain < 0.0:
+		if SLACK_PUSHED[type] and strain < 0.0:
 			bstress[i] = 0.0
+			i += 1
+			continue
+		if SLACK_PULLED[type] and strain > 0.0:
+			bstress[i] = 0.0
+			if strain > PART and not settling and not bstub[i]:
+				_snap(i)
 			i += 1
 			continue
 		var relv := (nvx[b] - nvx[a]) * ux + (nvy[b] - nvy[a]) * uy
@@ -207,21 +277,26 @@ func step() -> void:
 			if s > 1.0:
 				_snap(i)
 		i += 1
-	if not settling:
+	if driving:
 		_vehicle_forces()
 	for n in nx.size():
 		if nfixed[n]:
 			continue
 		nvx[n] += nfx[n] / nm[n] * DT
 		nvy[n] += nfy[n] / nm[n] * DT
+		if max_speed > 0.0:
+			nvx[n] = clampf(nvx[n], -max_speed, max_speed)
+			nvy[n] = clampf(nvy[n], -max_speed, max_speed)
 		nx[n] += nvx[n] * DT
 		ny[n] += nvy[n] * DT
-		if ny[n] > WATER_Y + 60.0:
-			ny[n] = WATER_Y + 60.0
+		if ny[n] > node_floor:
+			ny[n] = node_floor
 			nvy[n] = 0.0
 			nvx[n] *= 0.9
-	if not settling:
+	if driving:
 		_vehicle_move()
+	elif not settling and t + DT >= start_delay and convoy.size() > 0:
+		_next_vehicle()
 	t += DT
 
 
@@ -252,6 +327,15 @@ func _snap(i: int) -> void:
 	_push_beam(last, b, bl[i] / 2.0, btype[i], true)
 
 
+## The road height at x: the banks either side, a straight line between.
+func road_y(x: float) -> float:
+	if x <= gap_left:
+		return gap_ly
+	if x >= gap_right:
+		return gap_ry
+	return gap_ly + (gap_ry - gap_ly) * ((x - gap_left) / (gap_right - gap_left))
+
+
 func _vehicle_forces() -> void:
 	const KC := 26000.0
 	const CD := 60.0
@@ -273,9 +357,11 @@ func _vehicle_forces() -> void:
 	wfx[1] -= f * ux
 	wfy[1] -= f * uy
 	for k in 2:
-		# Banks.
-		if (wx[k] < LEFT or wx[k] > RIGHT) and wy[k] + r > DECK_Y and wy[k] < DECK_Y + r:
-			var pen := wy[k] + r - DECK_Y
+		# Banks: the road on either side of the gap.
+		var on_bank := wx[k] < gap_left or wx[k] > gap_right
+		var ground := gap_ly if wx[k] < gap_left else gap_ry
+		if on_bank and wy[k] + r > ground and wy[k] < ground + r:
+			var pen := wy[k] + r - ground
 			var nf := KC * pen - CD * wvy[k]
 			if nf < 0.0:
 				nf = 0.0
@@ -350,28 +436,49 @@ func _vehicle_move() -> void:
 		wvy[k] += wfy[k] / wm[k] * DT
 		wx[k] += wvx[k] * DT
 		wy[k] += wvy[k] * DT
-		if wy[k] > DECK_Y + r:
-			# Inside the gorge: cliff walls.
-			if wx[k] < LEFT + r:
-				wx[k] = LEFT + r
-				if wvx[k] < 0.0:
-					wvx[k] = 0.0
-			if wx[k] > RIGHT - r:
-				wx[k] = RIGHT - r
-				if wvx[k] > 0.0:
-					wvx[k] = 0.0
-		if wy[k] > WATER_Y + 30.0:
-			wy[k] = WATER_Y + 30.0
+		# Inside the gap: the bank walls.
+		if wy[k] > gap_ly + r and wx[k] < gap_left + r:
+			wx[k] = gap_left + r
+			if wvx[k] < 0.0:
+				wvx[k] = 0.0
+		if wy[k] > gap_ry + r and wx[k] > gap_right - r:
+			wx[k] = gap_right - r
+			if wvx[k] > 0.0:
+				wvx[k] = 0.0
+		if wy[k] > wheel_floor:
+			wy[k] = wheel_floor
 			wvy[k] = 0.0
 			wvx[k] *= 0.9
+	if on_span_t < 0.0 and wx[0] > gap_left:
+		on_span_t = t
 	if result == "":
-		if wx[0] > RIGHT + 14.0 and wy[0] < DECK_Y:
+		if wx[0] > gap_right + 14.0 and wy[0] < gap_ry:
 			result = "held"
-		elif wy[0] > DECK_Y + 45.0 or wy[1] > DECK_Y + 45.0:
+		elif wy[0] > road_y(wx[0]) + 45.0 or wy[1] > road_y(wx[1]) + 45.0:
 			result = "failed"
-		elif t > 13.0:
+		elif t - v_start > 13.0:
 			result = "failed"
+		if result != "":
+			results.append(result)
 	else:
 		end_timer += DT
 		if end_timer > (0.5 if result == "held" else 1.6):
-			done = true
+			if result == "held" and vi + 1 < convoy.size():
+				_next_vehicle()
+			else:
+				done = true
+
+
+## Vehicles that made it across before the first one failed: the stars.
+func survived() -> int:
+	var n := 0
+	for r in results:
+		if r != "held":
+			break
+		n += 1
+	return n
+
+
+## True if a piece broke before any vehicle reached the bridge.
+func fell_on_its_own() -> bool:
+	return first_break_t >= 0.0 and (on_span_t < 0.0 or first_break_t < on_span_t)

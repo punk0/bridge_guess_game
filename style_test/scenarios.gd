@@ -53,10 +53,13 @@ func _card(i: int, sc: Dictionary) -> Control:
 	var card := Card.new()
 	card.data = sc
 	col.add_child(card)
-	var names := []
-	for v: String in sc.vehicles:
-		names.append(v.capitalize())
-	col.add_child(_label("Convoy: " + ", ".join(names), 13, INK))
+	var lines := []
+	for r in sc.runs.size():
+		var names := []
+		for v: String in sc.runs[r]:
+			names.append(v.capitalize())
+		lines.append("Run %d: %s" % [r + 1, ", ".join(names)])
+	col.add_child(_label("\n".join(lines), 13, INK))
 	return panel
 
 

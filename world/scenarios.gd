@@ -10,11 +10,14 @@ extends RefCounted
 ## Banks: "rock" has a vertical face that pieces can be pinned to; "earth" is a
 ## soft slope that takes nothing but the road end. `bottom` is where the bank
 ## meets the river bed.
-## Anchors: places a piece may be pinned. kind is "bank" (the road end),
+## Anchors: places a piece may be pinned. Rock banks also have one a bay back
+## along the road, for towers and backstays. kind is "bank" (on the road),
 ## "face" (a cliff face below the road), "pier" (the top of a rock in the
 ## river) or "hook" (a rock face above the road).
 ## keep_clear: no piece may enter these rectangles. Earth banks take no pins.
-## vehicles: the convoy, in order.
+## runs: three convoys of rising difficulty, each crossing in order. The
+## scenario is played three times, once per run; later runs also draw
+## designs that are harder to tell apart.
 
 const BAY := 50.0
 
@@ -24,24 +27,24 @@ const HILLS := [
 		idea = "A short hop over a brook. Nearly anything holds, if it is joined up.",
 		bays = 4, rise = 0.0, water = 55.0,
 		left = {kind = "rock", bottom = 80.0}, right = {kind = "rock", bottom = 80.0},
-		anchors = [[0, 0, "bank"], [200, 0, "bank"], [0, 40, "face"], [200, 40, "face"]],
-		vehicles = ["pickup"],
+		anchors = [[-50, 0, "bank"], [250, 0, "bank"], [0, 0, "bank"], [200, 0, "bank"], [0, 40, "face"], [200, 40, "face"]],
+		runs = [["pickup"], ["pickup", "van"], ["van", "truck"]],
 	},
 	{
 		name = "Mill river",
 		idea = "The standard crossing: banks to pin to, and cliff faces below for struts or an arch.",
 		bays = 6, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
-		anchors = [[0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],
-		vehicles = ["pickup", "van"],
+		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],
+		runs = [["pickup", "van"], ["van", "truck"], ["truck", "bus"]],
 	},
 	{
 		name = "Wide river",
 		idea = "Twice the brook. A shallow bridge sags here: it needs depth, an arch or cables.",
 		bays = 8, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
-		anchors = [[0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
-		vehicles = ["pickup", "van", "truck"],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
+		runs = [["pickup", "van"], ["van", "truck"], ["pickup", "truck", "bus"]],
 	},
 	{
 		name = "Rock in the river",
@@ -49,36 +52,36 @@ const HILLS := [
 		bays = 8, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
 		piers = [{x = 200.0, top = 30.0, w = 46.0}],
-		anchors = [[0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 30, "pier"]],
-		vehicles = ["pickup", "van", "truck"],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 30, "pier"]],
+		runs = [["pickup", "van"], ["van", "truck"], ["van", "truck", "bus"]],
 	},
 	{
 		name = "Up the valley",
 		idea = "The road climbs one bay. The low end carries more of the load, and arches lean.",
 		bays = 6, rise = -50.0, water = 110.0,
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
-		anchors = [[0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
-		vehicles = ["pickup", "van"],
+		anchors = [[-50, 0, "bank"], [350, -50, "bank"], [0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
+		runs = [["pickup"], ["pickup", "van"], ["van", "truck"]],
 	},
 	{
 		name = "Barge channel",
 		idea = "Barges pass underneath: nothing may hang below the middle of the span.",
 		bays = 7, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
-		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, 58, "face"], [350, 58, "face"]],
+		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 58, "face"], [350, 58, "face"]],
 		keep_clear = [{rect = Rect2(75, 8, 200, 97), label = "Barges"}],
-		vehicles = ["pickup", "van"],
+		runs = [["pickup", "van"], ["van", "truck"], ["truck", "bus"]],
 	},
 	{
 		name = "Under the power line",
 		idea = "A power line runs low over the road: the bridge has to work from below.",
 		bays = 6, rise = 0.0, water = 130.0,
 		left = {kind = "rock", bottom = 165.0}, right = {kind = "rock", bottom = 165.0},
-		anchors = [[0, 0, "bank"], [300, 0, "bank"], [0, 55, "face"], [0, 105, "face"],
+		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 55, "face"], [0, 105, "face"],
 			[300, 55, "face"], [300, 105, "face"]],
 		keep_clear = [{rect = Rect2(-70, -95, 440, 67), label = "Power line"}],
 		power_line = -60.0,
-		vehicles = ["pickup", "van", "truck"],
+		runs = [["pickup", "van"], ["van", "truck"], ["pickup", "truck", "bus"]],
 	},
 	{
 		name = "Crag and meadow",
@@ -86,8 +89,8 @@ const HILLS := [
 		bays = 6, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "earth", bottom = 140.0},
 		crag = {face = -40.0, top = -150.0},
-		anchors = [[0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [-40, -70, "hook"], [-40, -120, "hook"]],
-		vehicles = ["pickup", "van", "truck"],
+		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [-40, -70, "hook"], [-40, -120, "hook"]],
+		runs = [["pickup"], ["pickup", "van"], ["van", "truck"]],
 	},
 	{
 		name = "Soft banks",
@@ -95,15 +98,15 @@ const HILLS := [
 		bays = 6, rise = 0.0, water = 90.0,
 		left = {kind = "earth", bottom = 120.0}, right = {kind = "earth", bottom = 120.0},
 		anchors = [[0, 0, "bank"], [300, 0, "bank"]],
-		vehicles = ["pickup", "van"],
+		runs = [["pickup"], ["pickup", "van"], ["van", "truck"]],
 	},
 	{
 		name = "Gorge",
 		idea = "A deep gorge: room for a tall arch, or long struts from far below. A full convoy crosses.",
 		bays = 7, rise = 0.0, water = 260.0,
 		left = {kind = "rock", bottom = 290.0}, right = {kind = "rock", bottom = 290.0},
-		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [0, 140, "face"], [0, 220, "face"],
+		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [0, 140, "face"], [0, 220, "face"],
 			[350, 60, "face"], [350, 140, "face"], [350, 220, "face"]],
-		vehicles = ["van", "truck", "bus"],
+		runs = [["pickup", "van"], ["van", "truck"], ["van", "truck", "bus"]],
 	},
 ]

@@ -260,6 +260,11 @@ channel, Under the power line, Crag and meadow, Soft banks, Gorge. A scenario ma
 reused in another world under a new skin (the rock in the river becomes a broken pylon in
 the wasteland), but sparingly: most of each world's scenarios are its own.
 
+**Three runs per scenario (decided 2026-12-12).** Each scenario is played three times,
+with a heavier convoy each run (for example pickup; pickup and van; van and truck), and
+later runs draw designs that are harder to tell apart. Green hills therefore has 30
+levels. Green hills vehicles: pickup, van, truck, bus.
+
 **Designs are generated per scenario**, not drawn by hand and not shared as one pool
 across a world, because they have to fit each gap's anchors. A generator combines
 families (trusses above or below, arches, cable stays, suspension, cantilevers, knee
@@ -382,9 +387,21 @@ JavaScript numbers, so a faithful port should match closely.
    `godot --headless --path . --script res://tools/test_sim.gd`. Found while porting: in
    archPosts and archBraced with the truck, joints fly off to infinity (NaN) after the
    collapse; the game needs a guard for that before it draws a run.
-2. **New rules in the simulation.** Settling off, gravity on at start, a start delay
-   before the first vehicle, convoys of up to three vehicles with damage carried over,
-   result recorded as vehicles survived plus failure time. Extend the headless test.
+2. **New rules in the simulation. Done 2026-12-12.** The gap comes from the scenario
+   (`set_gap`), designs are data built onto a scenario by `sim/design_builder.gd`, and the
+   four roles are piece types: light, strong, pull (slack when pushed) and push (slack
+   when pulled, parts once stretched 25%). No settling; gravity comes on over 0.6 s so a
+   bridge is not hit by its whole weight in one step; a 1 s start delay; convoys cross one
+   vehicle at a time with damage carried over; results are vehicles survived, first break
+   time and whether it fell on its own. Joint speed is capped in game mode so wreckage
+   cannot fly off to infinity. The prototype test still matches the JS exactly.
+   `tools/test_scenarios.gd` runs a first set of families (`sim/families.gd`) on every
+   scenario and run. Role values are a first guess. Findings: a truss with rope
+   diagonals falls on its own (right: half its diagonals are pushed); stone arches fall on
+   their own because a parabola is not the line their forces follow, and pieces that only
+   push fold off that line, as real masonry does. The generator must find stone arch
+   shapes from the loads, for example by hanging the arch as a chain in the simulation
+   and flipping it.
 3. **One 3D test scene.** A single Green hills bridge drawn in 3D from the simulation,
    with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
