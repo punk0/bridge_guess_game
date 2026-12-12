@@ -53,8 +53,12 @@ world is mostly a parameter table plus a visual style).
 | Workbench (lab) | Balsa sticks, string, pins | Triangles hold; string only pulls | Weighted test carts (for example 1 kg, 2 kg, 5 kg) | Cream sticks, red string, green cutting mat, steel blocks |
 | Toy room | Wooden blocks, plastic bricks, straws | Stacking and arches; blocks only push | Toy car, wind-up train | Thick bright pieces, warm floor |
 | Real world | Steel, concrete, cables | Heavier loads, longer spans | Van, truck, bus | Dusk scene, warm lit beams, strong shadows |
+| Space | To be decided | To be decided | To be decided | To be decided |
 
 Build the Workbench world first. The others come later.
+
+The Space world was added to the list on 2026-12-12. Only its name is decided so far:
+its pieces, rule, vehicles and look are open.
 
 Within a world, each material has one fixed colour and one fixed shape (thick stick,
 thin string, chunky block). Shape as well as colour, so it reads at small size and for
@@ -186,7 +190,8 @@ JavaScript numbers, so a faithful port should match closely.
 5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
    and a contact sheet. First pool for the Workbench world.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
-7. **Second and third worlds, explainer pages, export to Android and iOS.**
+7. **The other worlds (Toy room, Real world, Space), explainer pages, export to Android
+   and iOS.**
 
 ## 9. Still open (ask before deciding)
 
@@ -195,6 +200,7 @@ JavaScript numbers, so a faithful port should match closely.
 - Whether retries are limited (lives, or restarting the world after repeated failures).
 - Whether stress colouring on pieces is shown during the run (the prototype tints beams
   red as they near breaking).
+- The Space world: its pieces, the rule it teaches, its vehicles and its look.
 - Names: the game, the worlds, the vehicles.
 - A daily puzzle mode was discussed as a possible addition, not a decision.
 - Monetisation has not been discussed.

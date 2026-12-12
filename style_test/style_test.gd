@@ -22,10 +22,9 @@ var styles := [
 		ambient = 0.6, sun = 0.75, shadows = true, toon = true, outline = true,
 	},
 	{
-		name = "Faceted", bg = Color("A6D8D2"), scene = "faceted",
-		ambient = 0.55, ambient_color = Color("98A2EA"), sun = 1.05,
-		sun_color = Color("FFE7B4"), sun_dir = Vector3(-0.65, -0.8, -0.5), shadows = true,
-		fog_begin = 10.5, fog_end = 22.0,
+		name = "Diorama", bg = Color("F2E8D3"), scene = "faceted",
+		ambient = 0.55, ambient_color = Color("A9ACEC"), sun = 1.0,
+		sun_color = Color("FFEBC2"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
 	},
 ]
 
