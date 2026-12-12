@@ -17,6 +17,7 @@ const Levels := preload("res://world/levels.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
+const Icon := preload("res://game/vehicle_icon.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -25,7 +26,9 @@ const LINE := Color("D3DAD5")
 const GOOD := Color("2E7D4F")
 const MID := Color("C98A1B")
 const BAD := Color("B23A2E")
-const MATERIALS := [["light", "Timber"], ["strong", "Steel"], ["pull", "Cable"], ["push", "Stone"]]
+const GOLD := Color("E0A21B")
+## Once the picked bridge has finished, the others play this much faster.
+const FAST := 3
 
 ## How long the screen waits after the last bridge finishes before the results.
 const RESULT_PAUSE := 0.8
@@ -52,11 +55,10 @@ var _title: Label
 var _subtitle: Label
 var _total: Label
 var _chips: Array = []
+var _chip_stars: Array = []
 var _load_row: HBoxContainer
 var _strip_box: VBoxContainer
 var _prompt: Label
-var _hint: Label
-var _key: HBoxContainer
 var _start: Button
 var _again: Button
 var _new: Button
@@ -149,11 +151,15 @@ func replay(k: int) -> void:
 func _process(delta: float) -> void:
 	if state == "choose":
 		return
+	# Once the pick has finished, the rest of the test plays faster.
+	var fast: bool = state == "run" and not running[picked] and running.has(true)
+	_prompt.text = "Testing…  ▸▸ ×%d" % FAST if fast else ("Testing…" if state == "run" else _prompt.text)
 	for k in 4:
 		if not running[k]:
 			continue
 		var s = strips[k].sim
-		s.frame()
+		for f in (FAST if fast else 1):
+			s.frame()
 		strips[k].refresh()
 		if s.done:
 			running[k] = false
@@ -189,7 +195,6 @@ func _set_state(s: String) -> void:
 	state = s
 	_start.visible = s == "choose"
 	_start.disabled = picked < 0
-	_key.visible = s == "choose"
 	for st in strips:
 		st.gauge.visible = s != "choose"
 	_again.visible = s == "result"
@@ -197,11 +202,9 @@ func _set_state(s: String) -> void:
 	_next.visible = s == "result" and level_i + 1 < levels.size()
 	match s:
 		"choose":
-			_prompt.text = "Which bridge gets the most vehicles across?"
-			_hint.text = "One star for each vehicle your pick carries over. Tap a bridge to pick it."
+			_prompt.text = "Which bridge lasts longest?"
 		"run":
 			_prompt.text = "Testing…"
-			_hint.text = ""
 		"result":
 			_show_summary()
 	_update_chips()
@@ -237,13 +240,6 @@ func _show_summary() -> void:
 	var mine: int = stars[picked]
 	_prompt.text = "%s   You picked %s" % [_stars_text(mine), "ABCD"[picked]]
 	var best_k := stars.find(stars.max())
-	var parts := []
-	parts.append("%s got %d of %d across." % ["ABCD"[picked], mine, steps.size()])
-	if best_k != picked:
-		parts.append("%s did best: %s." % ["ABCD"[best_k], _reason(strips[best_k].sim, stars[best_k]).to_lower()])
-	else:
-		parts.append("That was the best bridge.")
-	_hint.text = " ".join(parts) + " Tap a bridge to watch it again."
 	for k in 4:
 		strips[k].name_label.text = designs[k].name
 		if k == picked:
@@ -353,22 +349,6 @@ func _build_ui() -> void:
 	_prompt = _label("", 17, INK)
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_prompt)
-	_hint = _label("", 13, SOFT)
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	foot.add_child(_hint)
-	_key = HBoxContainer.new()
-	_key.add_theme_constant_override("separation", 14)
-	foot.add_child(_key)
-	for m in MATERIALS:
-		var item := HBoxContainer.new()
-		item.add_theme_constant_override("separation", 5)
-		var sw := ColorRect.new()
-		sw.color = Card.ROLE_COLOURS[m[0]]
-		sw.custom_minimum_size = Vector2(16, Card.ROLE_WIDTHS[m[0]] + 1.0)
-		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		item.add_child(sw)
-		item.add_child(_label(m[1], 12, SOFT))
-		_key.add_child(item)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	foot.add_child(buttons)
@@ -394,26 +374,29 @@ func _build_load_row() -> void:
 	for c in _load_row.get_children():
 		c.queue_free()
 	_chips = []
+	_chip_stars = []
 	for i in steps.size():
 		if i > 0:
 			_load_row.add_child(_label("›", 16, SOFT))
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", _box(Color("F2F4F2"), 10, 4))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
+		row.add_theme_constant_override("separation", 6)
 		chip.add_child(row)
-		var key: String = String(steps[i]).get_slice(" ", 0)
-		var dot := ColorRect.new()
-		dot.color = Card.VEHICLE_COLOURS.get(key, INK)
-		dot.custom_minimum_size = Vector2(12, 12)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(dot)
-		var text := _vehicle(steps[i])
+		var icon := Icon.new()
+		icon.key = String(steps[i]).get_slice(" ", 0)
+		icon.custom_minimum_size = Vector2(46, 22)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		# Each vehicle the bridge carries over is worth a star.
+		var star := _label("☆", 22, SOFT)
+		row.add_child(star)
 		if String(steps[i]).ends_with(" stop"):
-			text += " · stops"
-		row.add_child(_label(text, 13, INK))
+			# Stops halfway across.
+			row.add_child(_label("stops", 11, SOFT))
 		_load_row.add_child(chip)
 		_chips.append(chip)
+		_chip_stars.append(star)
 
 
 ## Highlights the vehicle on the bridges now.
@@ -423,10 +406,16 @@ func _update_chips() -> void:
 		for st in strips:
 			if not st.sim.done:
 				now = maxi(now, st.sim.vi)
+	var results: Array = strips[picked].sim.results if picked >= 0 and state != "choose" else []
 	for i in _chips.size():
 		var on := i == now
 		_chips[i].add_theme_stylebox_override("panel",
 			_box(Color("FFF4D6") if on else Color("F2F4F2"), 10, 4, INK if on else Color.TRANSPARENT))
+		# The star fills when the picked bridge carries that vehicle over.
+		var held: bool = i < results.size() and results[i] == "held" and not results.slice(0, i).has("failed")
+		var lost: bool = results.has("failed") and not held
+		_chip_stars[i].text = "★" if held else "☆"
+		_chip_stars[i].add_theme_color_override("font_color", GOLD if held else (Color(SOFT, 0.45) if lost else SOFT))
 
 
 func _on_strip(k: int) -> void:

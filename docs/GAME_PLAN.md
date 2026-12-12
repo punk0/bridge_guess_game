@@ -460,8 +460,13 @@ JavaScript numbers, so a faithful port should match closely.
    for judging the look; expect several rounds of visual feedback with screenshots.
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
    main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
-   load as three vehicle chips with the one crossing highlighted, four strips A to D, and
-   a footer with the question, a material key and "Start the test". Each play draws a
+   load as three vehicle icons each with a star (decided 2026-12-12: no vehicle names; a
+   star fills when the picked bridge carries that vehicle over, and the vehicle crossing
+   is highlighted), four strips A to D, and a short footer: "Which bridge lasts longest?"
+   and "Start the test". Little explaining: players learn it in one try. The materials
+   are introduced on a world intro screen instead (not built yet). The test does not stop
+   when the pick breaks: seeing which bridge did best is how players learn, so once the
+   pick has finished the rest plays three times faster. Each play draws a
    fresh round (`world/round_draw.gd`); the stars come from the live simulation. During
    the test each strip has a stress gauge and its result appears as it finishes ("Carried
    all three", "Broke under the van", "Fell on its own"). Results: the picked strip's
