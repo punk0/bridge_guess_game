@@ -149,7 +149,7 @@ func _diner() -> void:
 	box(Vector3(0.16, 0.08, 0.12), base + Vector3(0.25, 0.54, -0.1), "B9BDC2")
 	cyl(0.025, 0.1, base + Vector3(-0.3, 0.55, -0.12), "8E9398", 8)
 	# Gas canopy and two pumps, by the road.
-	var cp := g(-2.85, -1.3)
+	var cp := g(-3.45, -1.4)
 	for px in [-0.32, 0.32]:
 		for pz in [-0.14, 0.14]:
 			cyl(0.016, 0.42, cp + Vector3(px, 0.21, pz), "F4F1E8", 8)
@@ -166,7 +166,7 @@ func _diner() -> void:
 	cyl(0.02, 0.85, sp + Vector3(0, 0.425, 0), "8E9398", 8)
 	box(Vector3(0.36, 0.16, 0.04), sp + Vector3(0, 0.86, 0), "F4F1E8")
 	box(Vector3(0.38, 0.03, 0.045), sp + Vector3(0, 0.95, 0), "C8402E")
-	label("GAS  EAT", sp + Vector3(0, 0.855, 0.022), Vector3.BACK, 52, Color("C8402E"))
+	label("GAS · EAT", sp + Vector3(0, 0.855, 0.022), Vector3.BACK, 36, Color("C8402E"))
 
 
 ## An old wooden water tower on four legs.
@@ -260,23 +260,49 @@ func _overlook() -> void:
 	label("VIEWPOINT", vs + Vector3(0, 0.4, 0.029), Vector3.BACK, 30, Color("F4F1E8"))
 
 
-## A natural sandstone arch on the plateau behind.
+## A natural sandstone arch on the plateau behind: one swept rock ring,
+## thick at the feet and thin at the top, in two bands of colour.
 func _arch(at: Vector3) -> void:
-	var base := g(at.x, at.z)
+	var base := g(at.x, at.z) - Vector3(0, 0.05, 0)
 	var span := 0.9
-	var rise := 0.75
-	var n := 9
-	var prev := Vector3.ZERO
+	var rise := 0.78
+	var n := 14
+	var sides := 6
+	var rings := []
 	for k in n + 1:
 		var t := float(k) / n
 		var a := PI * t
-		var p := base + Vector3(-cos(a) * span / 2.0, sin(a) * rise, 0)
-		if k > 0:
-			var thick := 0.13 + 0.07 * absf(cos(a))
-			beam(prev, p, thick, "C66A40" if k % 2 == 0 else "D57D47", 5)
-		prev = p
-	for side in [-1.0, 1.0]:
-		boulder(base + Vector3(side * span / 2.0, 0.05, 0), 0.4, "C4623A")
+		var c := base + Vector3(-cos(a) * span / 2.0, sin(a) * rise, 0)
+		var tangent := Vector3(sin(a) * span / 2.0, cos(a) * rise, 0).normalized()
+		var side := Vector3.BACK
+		var out := tangent.cross(side).normalized()
+		var r := 0.09 + 0.08 * pow(absf(cos(a)), 2.0)
+		var ring := []
+		for j in sides:
+			var ang := TAU * j / sides
+			var wob := 1.0 + 0.12 * noise.get_noise_2d(k * 3.1, j * 2.7)
+			ring.append(c + (out * cos(ang) * r + side * sin(ang) * r * 1.5) * wob)
+		rings.append([c, ring])
+	var sts := [SurfaceTool.new(), SurfaceTool.new()]
+	for st in sts:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in n:
+		var st: SurfaceTool = sts[(k / 2) % 2]
+		var c: Vector3 = (rings[k][0] + rings[k + 1][0]) / 2.0
+		for j in sides:
+			var a0: Vector3 = rings[k][1][j]
+			var a1: Vector3 = rings[k][1][(j + 1) % sides]
+			var b0: Vector3 = rings[k + 1][1][j]
+			var b1: Vector3 = rings[k + 1][1][(j + 1) % sides]
+			for tri in [[a0, b0, b1], [a0, b1, a1]]:
+				var nrm: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalized()
+				if nrm.dot((tri[0] + tri[1] + tri[2]) / 3.0 - c) < 0.0:
+					nrm = -nrm
+				_ptri(st, tri[0], tri[1], tri[2], nrm)
+	m._add(sts[0].commit(), Transform3D.IDENTITY, "D57D47", true)
+	m._add(sts[1].commit(), Transform3D.IDENTITY, "C66A40", true)
+	for sx in [-1.0, 1.0]:
+		boulder(base + Vector3(sx * span / 2.0, 0.06, 0), 0.42, "C4623A")
 
 
 ## Hoodoos: knobbly rock spires, soft layers worn thin between harder
@@ -418,7 +444,7 @@ func _near_bridge_canyon() -> void:
 	saguaro(g(2.6, 1.4), 1.1)
 	grass_tuft(g(-1.75, 0.7), 1.0)
 	grass_tuft(g(1.9, 1.3), 1.0)
-	dead_tree(g(-2.9, -1.8), 1.0)
+	dead_tree(g(-1.75, -2.35), 1.0)
 
 
 func _scatter_desert() -> void:

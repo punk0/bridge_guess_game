@@ -96,8 +96,10 @@ Bridge 3 has moved to smoother faces, so faceted ground also sets us apart from 
 
 Bridge materials: the Toy room, Lab and Moon worlds each get their own bridge materials.
 Real-world settings (Canyon, Green hills and the like) use real-world materials, drawn in
-a style that is not Poly Bridge's. Being explored on top of the faceted look: tilt-shift
-miniature and papercraft.
+a style that is not Poly Bridge's. Tilt-shift miniature was tried and
+dropped (it doesn't read in the narrow strip). Papercraft (paper grain, fold creases, light cut
+edges, on top of the faceted look) is still being explored; the canyon and green hills are shown both
+ways.
 
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per
