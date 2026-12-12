@@ -60,6 +60,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_tile(faceted_colors, "canyon")
 		"canyon":
 			_build_canyon_world(faceted_colors)
+		"canyon_plain":
+			_build_canyon_plain()
 		"moon":
 			_build_moon_world(moon_colors)
 			_build_stars()
@@ -824,3 +826,70 @@ func _build_moon_world(fc: Dictionary) -> void:
 	mi.material_override = mat
 	add_child(mi)
 	_st = null
+
+
+## The canyon built from plain boxes, cylinders and cones with flat colours,
+## in the same clean look as the Workbench.
+func _build_canyon_plain() -> void:
+	var top := DECK_T / 2.0
+	var flat := Basis()
+	var ground := "EBA862"
+	var ground2 := "E0954F"
+	var cliff := "CC7A4C"
+	var earth := "A85C3E"
+	for side in [-1.0, 1.0]:
+		_box(Vector3(7.0, 1.4, 26.0), Transform3D(flat, Vector3(side * 5.0, top - 0.76, -6.0)), cliff, false)
+		_box(Vector3(7.0, 0.06, 26.0), Transform3D(flat, Vector3(side * 5.0, top - 0.03, -6.0)), ground, false)
+		_box(Vector3(7.0, 0.006, 0.5), Transform3D(flat, Vector3(side * 5.0, top + 0.003, 0)), "F7E2B8", false, false)
+		# Rock layers showing in the canyon wall.
+		_box(Vector3(0.05, 0.1, 26.0), Transform3D(flat, Vector3(side * 1.49, -0.2, -6.0)), earth, false)
+		_box(Vector3(0.09, 0.16, 26.0), Transform3D(flat, Vector3(side * 1.48, -0.42, -6.0)), earth, false)
+	_box(Vector3(3.2, 0.1, 26.0), Transform3D(flat, Vector3(0, -0.5, -6.0)), "45BFB6", false, false)
+
+	# Flat-topped mesas, stacked in steps. Each is [x, z, width, depth, height, level].
+	var mesas := [
+		[-3.7, -2.1, 2.6, 1.9, 0.32, 0], [-4.0, -2.3, 1.5, 1.1, 0.3, 1],
+		[-2.7, -5.4, 2.0, 2.4, 0.5, 0], [-4.6, -6.2, 3.0, 3.2, 0.95, 0], [-4.8, -6.4, 1.8, 1.9, 0.45, 2],
+		[3.5, -1.7, 2.2, 1.5, 0.3, 0], [3.9, -1.9, 1.2, 0.8, 0.28, 1],
+		[2.9, -4.9, 2.2, 2.6, 0.6, 0], [4.7, -7.0, 3.0, 3.2, 1.05, 0], [4.9, -7.2, 1.7, 1.8, 0.5, 2],
+		[-3.2, -11.0, 4.5, 4.0, 1.5, 0], [3.4, -11.5, 4.5, 4.0, 1.7, 0],
+		[-3.3, 1.7, 1.5, 1.0, 0.2, 0], [3.1, 2.0, 1.6, 1.0, 0.24, 0],
+	]
+	var level_top := {}
+	for m in mesas:
+		var base_y: float = top if m[5] == 0 else level_top.get(m[5] - 1, top)
+		if m[5] == 2:
+			base_y = level_top.get(0, top)
+		var c := Vector3(m[0], base_y + m[4] / 2.0, m[1])
+		_box(Vector3(m[2], m[4], m[3]), Transform3D(flat, c), cliff if int(m[5]) % 2 == 0 else ground2)
+		_box(Vector3(m[2], 0.03, m[3]), Transform3D(flat, c + Vector3(0, m[4] / 2.0 + 0.015, 0)), ground)
+		level_top[m[5]] = base_y + m[4] + 0.03
+
+	# Blocky rocks: [x, z, size, turn, colour].
+	for r in [
+		[-1.95, -0.62, 0.2, 0.4, "7C3D60"], [-2.3, 0.7, 0.14, 1.0, "7C3D60"], [1.75, 0.62, 0.16, 0.2, "7C3D60"],
+		[2.2, -0.6, 0.22, 0.9, "7C3D60"], [-2.5, -1.0, 0.3, 0.3, "F6E6C4"], [2.6, 0.9, 0.2, 0.6, "F6E6C4"],
+		[-1.8, -3.4, 0.3, 0.7, "7C3D60"], [1.9, -3.0, 0.35, 0.2, "F6E6C4"],
+	]:
+		var sz: float = r[2]
+		_box(Vector3(sz, sz * 0.7, sz * 0.8), Transform3D(Basis(Vector3.UP, r[3]), Vector3(r[0], top + sz * 0.35, r[1])), r[4])
+	for r in [[-0.7, -2.2, 0.5, 0.5], [0.6, -3.8, 0.6, 1.1], [0.9, 1.4, 0.4, 0.3]]:
+		var sz: float = r[2]
+		_box(Vector3(sz, sz * 0.7, sz * 0.8), Transform3D(Basis(Vector3.UP, r[3]), Vector3(r[0], -0.45 + sz * 0.2, r[1])), cliff)
+
+	# Pines and crystal clusters: [x, z, size].
+	for t in [[-2.0, -1.2, 1.0], [-1.72, -0.75, 0.7], [1.95, -1.25, 1.0], [2.5, -0.9, 0.8], [-2.9, -3.6, 1.2], [2.0, -6.4, 1.3], [-1.9, -7.4, 1.3], [-2.6, 1.0, 0.6]]:
+		_plain_pine(Vector3(t[0], top, t[1]), t[2])
+	for t in [[1.72, -0.72, 1.0], [-2.35, -0.55, 0.8], [2.4, 1.2, 0.6], [-1.75, -2.4, 1.1]]:
+		for k in [[0.0, 0.0, 1.0], [0.11, 0.05, 0.65], [-0.07, 0.1, 0.8]]:
+			var s: float = t[2] * k[2]
+			var p := Vector3(t[0] + k[0] * t[2], top, t[1] + k[1] * t[2])
+			_cyl(0.06 * s, 0.3 * s, Transform3D(flat, p + Vector3(0, 0.15 * s, 0)), "8CE6CF", 6)
+			_cyl(0.06 * s, 0.12 * s, Transform3D(flat, p + Vector3(0, 0.36 * s, 0)), "8CE6CF", 6, 0.0)
+
+
+func _plain_pine(base: Vector3, s: float) -> void:
+	_cyl(0.04 * s, 0.2 * s, Transform3D(Basis(), base + Vector3(0, 0.1 * s, 0)), "6E3B35", 6)
+	for j in 3:
+		var y := (0.32 + 0.2 * j) * s
+		_cyl((0.26 - 0.06 * j) * s, 0.36 * s, Transform3D(Basis(), base + Vector3(0, y, 0)), "2F8279" if j % 2 == 0 else "266A6C", 8, 0.0)
