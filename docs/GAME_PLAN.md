@@ -109,9 +109,11 @@ Setting faceted apart from Poly Bridge (2026-12-12):
   look. The paint colour is set per scene (blue-grey in the canyon, red oxide in the hills).
 - Outdoor light: a lower warm sun with cool blue shadows, a sky that goes from a warm pale
   horizon (also the fog colour) to blue overhead, and a slight warm/cool colour grade.
-- Two edge treatments are being compared on the canyon: ink outlines (a full-screen pass
-  that draws dark lines where depth jumps; unlike the rejected toon look, the faceted
-  shading stays) and facet edges (a thin light line on each ground facet and box edge).
+- Plain faceted shading, no edge lines (decided 2026-12-12). Two edge treatments were
+  tried on the canyon and set aside: ink outlines (a full-screen pass drawing dark lines
+  where depth jumps) and facet edges (a thin light line on each facet). Both are kept in
+  code (`outline = true`, `facet_edges = true`). The bridge materials are what sets the
+  look apart from Poly Bridge.
 
 The art direction is low poly 3D. It must not look like a copy of Poly Bridge: the
 differences are the four-at-once layout, the pick-one interface, the block sets per

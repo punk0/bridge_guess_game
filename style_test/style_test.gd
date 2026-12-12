@@ -18,8 +18,6 @@ const OUTDOOR := {
 
 var styles := [
 	_outdoor({name = "Canyon", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88")}),
-	_outdoor({name = "Canyon, ink outlines", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88"), outline = true}),
-	_outdoor({name = "Canyon, facet edges", scene = "canyon", bg = Color("F2DEC6"), sky_top = Color("78A9DA"), steel = Color("3F6F88"), facet_edges = true}),
 	_outdoor({name = "Green hills", scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")}),
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
@@ -75,6 +73,10 @@ const SMOOTH_MOON := {
 			pin = Color("F08A2C"), string = Color("F2C230"),
 		},
 	}
+
+## Edge treatments tried on 2026-12-12 and not chosen (the plain faceted
+## look won). Add `outline = true` (ink lines where depth jumps) or
+## `facet_edges = true` (a light line on each facet) to an outdoor style to see them.
 
 ## Not shown. Papercraft (paper grain, fold creases, light cut edges) over the
 ## faceted look: set aside on 2026-12-12 when faceted was chosen. The model
