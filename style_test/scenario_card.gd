@@ -1,0 +1,172 @@
+extends Control
+## Draws one scenario as a side view: banks, river, rocks, the road line with
+## its joints, the anchors, and the areas where no piece may go.
+## Key: red ring = anchor; dark line = road; dots = deck joints;
+## orange box = keep clear; brown hatch = soft ground, no pins.
+
+var data: Dictionary
+
+const SKY := Color("EEF4F5")
+const GRASS := Color("7DB356")
+const ROCK := Color("A39A8A")
+const ROCK_DARK := Color("8C8374")
+const EARTH := Color("B79A6E")
+const WATER := Color("7FB2CF")
+const BED := Color("8E8676")
+const ROAD := Color("3A3F44")
+const JOINT := Color("FFFFFF")
+const ANCHOR := Color("D9483B")
+const CLEAR := Color("F0A33A")
+const SOFT := Color("7A5A36")
+const INK := Color("2B3036")
+
+const SIDE := 75.0      # bank shown beyond each road end
+
+
+func _ready() -> void:
+	resized.connect(_fit_height)
+
+
+## The drawing keeps the scenario's proportions: its height follows its width.
+func _fit_height() -> void:
+	var b := _bounds()
+	var h := roundf(size.x * b.size.y / b.size.x)
+	if absf(custom_minimum_size.y - h) > 0.5:
+		custom_minimum_size = Vector2(0, h)
+
+
+## The part of the world to show, in simulation units.
+func _bounds() -> Rect2:
+	var length: float = data.bays * 50.0
+	var top := minf(-70.0, data.rise - 70.0)
+	for c in data.get("keep_clear", []):
+		top = minf(top, c.rect.position.y - 10.0)
+	if data.has("crag"):
+		top = minf(top, data.crag.top - 10.0)
+	var bottom: float = maxf(data.left.bottom, data.right.bottom) + 8.0
+	return Rect2(-SIDE, top, length + 2.0 * SIDE, bottom - top)
+
+
+func _draw() -> void:
+	var b := _bounds()
+	var s := minf(size.x / b.size.x, size.y / b.size.y)
+	var off := Vector2((size.x - b.size.x * s) / 2.0, (size.y - b.size.y * s) / 2.0) - b.position * s
+	var P := func(x: float, y: float) -> Vector2: return off + Vector2(x, y) * s
+	var length: float = data.bays * 50.0
+	var rise: float = data.rise
+	var font := ThemeDB.fallback_font
+
+	draw_rect(Rect2(P.call(b.position.x, b.position.y), b.size * s), SKY)
+	# River bed and water between the banks.
+	var bottom: float = b.end.y
+	draw_rect(Rect2(P.call(-SIDE, data.water), Vector2(b.size.x, bottom - data.water) * s), WATER)
+	draw_rect(Rect2(P.call(-SIDE, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
+
+	# The power line: two poles and a sagging wire.
+	if data.has("power_line"):
+		var py: float = data.power_line
+		for px in [-55.0, length + 55.0]:
+			draw_line(P.call(px, -2.0), P.call(px, py - 12.0), Color("6B5440"), 3.0 * s)
+		var prev: Vector2 = P.call(-55.0, py - 10.0)
+		for k in range(1, 21):
+			var t := k / 20.0
+			var x := lerpf(-55.0, length + 55.0, t)
+			var sag := 14.0 * 4.0 * t * (1.0 - t)
+			var p: Vector2 = P.call(x, py - 10.0 + sag)
+			draw_line(prev, p, INK, 1.2)
+			prev = p
+
+	# Banks.
+	_bank(P, s, true, 0.0, 0.0, data.left, length)
+	_bank(P, s, false, length, rise, data.right, length)
+	for pier in data.get("piers", []):
+		var hw: float = pier.w / 2.0
+		var pts := PackedVector2Array([P.call(pier.x - hw * 0.8, pier.top), P.call(pier.x + hw * 0.8, pier.top),
+			P.call(pier.x + hw, bottom), P.call(pier.x - hw, bottom)])
+		draw_colored_polygon(pts, ROCK)
+	if data.has("crag"):
+		var c: Dictionary = data.crag
+		var pts := PackedVector2Array([P.call(-SIDE, c.top), P.call(c.face + 8.0, c.top), P.call(c.face, c.top + 30.0),
+			P.call(c.face, -1.0), P.call(-SIDE, -1.0)])
+		draw_colored_polygon(pts, ROCK_DARK)
+		# Tunnel mouth.
+		draw_rect(Rect2(P.call(c.face - 30.0, -26.0), Vector2(30.0, 26.0) * s), Color("2E2A26"))
+		draw_rect(Rect2(P.call(-SIDE, -1.0), Vector2(SIDE + c.face, 1.0) * s), GRASS)
+
+	# Keep clear and soft ground.
+	for c in data.get("keep_clear", []):
+		var r: Rect2 = c.rect
+		var rr := Rect2(P.call(r.position.x, r.position.y), r.size * s)
+		draw_rect(rr, Color(CLEAR, 0.22))
+		_dashed_rect(rr, CLEAR)
+		draw_string(font, rr.position + Vector2(5, 14), c.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("A8651A"))
+
+	# The road: banks either side, the gap's deck line with its joints.
+	draw_line(P.call(-SIDE, 0), P.call(0, 0), ROAD, 4.0)
+	draw_line(P.call(length, rise), P.call(length + SIDE, rise), ROAD, 4.0)
+	var a: Vector2 = P.call(0, 0)
+	var e: Vector2 = P.call(length, rise)
+	_dashed(a, e, Color(ROAD, 0.55), 2.0)
+	for k in data.bays + 1:
+		var q := a.lerp(e, float(k) / data.bays)
+		draw_circle(q, 3.2, Color(ROAD, 0.55))
+		draw_circle(q, 2.0, JOINT)
+	# Direction arrow over the left road.
+	var ar: Vector2 = P.call((data.crag.face + 4.0) if data.has("crag") else -SIDE + 12.0, -14.0)
+	draw_line(ar, ar + Vector2(24, 0), INK, 1.6)
+	draw_colored_polygon(PackedVector2Array([ar + Vector2(30, 0), ar + Vector2(23, -4), ar + Vector2(23, 4)]), INK)
+
+	for an in data.anchors:
+		var c: Vector2 = P.call(an[0], an[1])
+		draw_arc(c, 5.5, 0, TAU, 20, ANCHOR, 2.2, true)
+
+	# Span label under the water line.
+	var txt := "%d bays" % data.bays
+	if rise != 0.0:
+		txt += " · %s %d" % ["up" if rise < 0.0 else "down", absi(roundi(rise / 50.0))]
+	var lx := 6.0 if data.left.kind == "rock" else 54.0
+	draw_string(font, P.call(lx, data.water) + Vector2(0, 15), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("2C5A75"))
+
+
+func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictionary, _length: float) -> void:
+	var far := x - SIDE if left else x + SIDE
+	var bottom: float = bank.bottom
+	var pts: PackedVector2Array
+	if bank.kind == "earth":
+		# A soft slope reaching out under the road end.
+		var toe := x + (48.0 if left else -48.0)
+		pts = PackedVector2Array([P.call(far, y), P.call(x, y), P.call(toe, bottom), P.call(far, bottom)])
+		draw_colored_polygon(pts, EARTH)
+		_hatch(pts, Color(SOFT, 0.5))
+	else:
+		pts = PackedVector2Array([P.call(far, y), P.call(x, y), P.call(x, bottom), P.call(far, bottom)])
+		draw_colored_polygon(pts, ROCK)
+	var g1: Vector2 = P.call(far, y)
+	var g2: Vector2 = P.call(x, y)
+	draw_rect(Rect2(Vector2(minf(g1.x, g2.x), g1.y), Vector2(absf(g2.x - g1.x), 5.0 * s)), GRASS)
+
+
+func _dashed(a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	var n := maxi(1, int(a.distance_to(b) / 8.0))
+	for k in n:
+		if k % 2 == 0:
+			draw_line(a.lerp(b, float(k) / n), a.lerp(b, float(k + 1) / n), col, w)
+
+
+func _dashed_rect(r: Rect2, col: Color) -> void:
+	var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for k in 4:
+		_dashed(c[k], c[(k + 1) % 4], col, 1.5)
+
+
+## Diagonal hatching inside a polygon: soft ground.
+func _hatch(poly: PackedVector2Array, col: Color) -> void:
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		r = r.expand(p)
+	var o := -r.size.y
+	while o < r.size.x:
+		var line := PackedVector2Array([Vector2(r.position.x + o, r.end.y), Vector2(r.position.x + o + r.size.y, r.position.y)])
+		for seg in Geometry2D.intersect_polyline_with_polygon(line, poly):
+			draw_polyline(seg, col, 1.2)
+		o += 7.0

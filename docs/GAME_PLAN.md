@@ -59,7 +59,7 @@ world is mostly a parameter table plus a visual style).
 | Mountain jungle | Bamboo, hardwood logs, rope, dry stone | To be decided | Deep green gorges, waterfalls, mist, terraces, old stone ruins |
 | Urban | Aluminium, steel box girder, stay cable, precast concrete | Car, taxi, bus, lorry, tram (suggested) | Skyline, river or canal between embankment walls, road markings, street lamps, traffic |
 
-Build the Workbench world first. The others come later.
+Build the Green hills world first (decided 2026-12-12). The others come later.
 
 **Workbench and tutorial (decided 2026-12-12).** The Workbench stays as the first world:
 a model-testing lab. The tutorial is not a world: it uses the blueprint look (white line
@@ -248,6 +248,25 @@ differences are the four-at-once layout, the pick-one interface, the block sets 
 world, and our own vehicles and UI.
 
 ## 4. Content: how bridge designs are made
+
+**Scenarios (decided 2026-12-12).** A scenario is the gap a round is played on: span,
+bank heights, anchors (road ends, cliff faces, rocks in the river, hooks above), areas to
+keep clear, soft ground that takes no pins, and the convoy. They are data in
+`world/scenarios.gd`, in simulation units, and drawn for review by
+`style_test/scenarios.tscn`. Green hills is the first world to be built, with 10
+scenarios: Brook, Mill river, Wide river, Rock in the river, Up the valley, Barge
+channel, Under the power line, Crag and meadow, Soft banks, Gorge. A scenario may be
+reused in another world under a new skin (the rock in the river becomes a broken pylon in
+the wasteland), but sparingly: most of each world's scenarios are its own.
+
+**Designs are generated per scenario**, not drawn by hand and not shared as one pool
+across a world, because they have to fit each gap's anchors. A generator combines
+families (trusses above or below, arches, cable stays, suspension, cantilevers, knee
+braces, king and queen posts), their settings (depth, bays, height), deliberate flaws, and
+the choice of material for each piece (the same shape can hold in strong pieces and fail
+in light ones, or fail with rope where a strut is needed). The simulation labels them, a
+script keeps the clearly different ones, and the designer approves every design from a
+contact sheet before it ships.
 
 Designs are made once, offline, and shipped as data. Nothing is generated on the device.
 
