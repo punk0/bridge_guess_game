@@ -5,6 +5,12 @@ extends Control
 ## orange box = keep clear; brown hatch = soft ground, no pins.
 
 var data: Dictionary
+## Optional: a design to draw on the gap (see sim/design_builder.gd).
+var design: Dictionary = {}
+
+const ROLE_COLOURS := {light = Color("B07A45"), strong = Color("B5432F"), pull = Color("2E3338"),
+	push = Color("C2A878")}
+const ROLE_WIDTHS := {light = 3.0, strong = 4.5, pull = 1.5, push = 6.0}
 
 const SKY := Color("EEF4F5")
 const GRASS := Color("7DB356")
@@ -43,6 +49,8 @@ func _bounds() -> Rect2:
 		top = minf(top, c.rect.position.y - 10.0)
 	if data.has("crag"):
 		top = minf(top, data.crag.top - 10.0)
+	for j in design.get("joints", []):
+		top = minf(top, j[1] - 12.0)
 	var bottom: float = maxf(data.left.bottom, data.right.bottom) + 8.0
 	return Rect2(-SIDE, top, length + 2.0 * SIDE, bottom - top)
 
@@ -106,11 +114,14 @@ func _draw() -> void:
 	draw_line(P.call(length, rise), P.call(length + SIDE, rise), ROAD, 4.0)
 	var a: Vector2 = P.call(0, 0)
 	var e: Vector2 = P.call(length, rise)
-	_dashed(a, e, Color(ROAD, 0.55), 2.0)
-	for k in data.bays + 1:
-		var q := a.lerp(e, float(k) / data.bays)
-		draw_circle(q, 3.2, Color(ROAD, 0.55))
-		draw_circle(q, 2.0, JOINT)
+	if design.is_empty():
+		_dashed(a, e, Color(ROAD, 0.55), 2.0)
+		for k in data.bays + 1:
+			var q := a.lerp(e, float(k) / data.bays)
+			draw_circle(q, 3.2, Color(ROAD, 0.55))
+			draw_circle(q, 2.0, JOINT)
+	else:
+		_draw_design(P, a, e)
 	# Direction arrow over the left road.
 	var ar: Vector2 = P.call((data.crag.face + 4.0) if data.has("crag") else -SIDE + 12.0, -14.0)
 	draw_line(ar, ar + Vector2(24, 0), INK, 1.6)
@@ -126,6 +137,23 @@ func _draw() -> void:
 		txt += " · %s %d" % ["up" if rise < 0.0 else "down", absi(roundi(rise / 50.0))]
 	var lx := 6.0 if data.left.kind == "rock" else 54.0
 	draw_string(font, P.call(lx, data.water) + Vector2(0, 15), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("2C5A75"))
+
+
+## The design's pieces, coloured by role, with the road on top.
+func _draw_design(P: Callable, a: Vector2, e: Vector2) -> void:
+	var pts := []
+	for k in data.bays + 1:
+		pts.append(a.lerp(e, float(k) / data.bays))
+	for j in design.joints:
+		pts.append(P.call(j[0], j[1]))
+	# Stone under everything, then the rest, cables last.
+	for role in ["push", "light", "strong", "pull"]:
+		for p in design.pieces:
+			if p[2] == role:
+				draw_line(pts[p[0]], pts[p[1]], ROLE_COLOURS[role], ROLE_WIDTHS[role], true)
+	draw_line(a, e, ROAD, 4.0)
+	for q in pts:
+		draw_circle(q, 2.2, INK)
 
 
 func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictionary, _length: float) -> void:

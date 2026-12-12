@@ -1,102 +1,204 @@
 extends RefCounted
 ## Bridge families: each makes a design (see design_builder.gd) that fits a
-## scenario, from a few settings. The generator will call these with many
-## settings, flaws and material choices; for now they are a first set, used to
-## check the simulation on the scenarios.
+## scenario, from a few settings. The generator calls these with many settings,
+## material mixes and flaws; the simulation decides what holds.
+##
+## Every function returns {} when the family does not fit the scenario (for
+## example an arch where there are no cliff faces to spring from).
+## Roles: "light", "strong", "pull", "push".
 
 const Builder := preload("res://sim/design_builder.gd")
+const Sim := preload("res://sim/bridge_sim.gd")
 
 
 ## The road alone, no structure.
 static func deck_only(_sc: Dictionary) -> Dictionary:
-	return {family = "deck only", joints = [], pieces = []}
+	return _design("deck only", "The road alone", [], [])
 
 
-## A Warren truss above the road: a top chord at `height`, diagonals down to
-## every deck joint.
-static func truss_above(sc: Dictionary, height := 44.0, chord := "strong", diag := "strong") -> Dictionary:
+## A truss above the road (height > 0) or hung below it (height < 0).
+## pattern: "warren" (zigzag diagonals, top joints over the middle of each bay),
+## "pratt" (posts, diagonals sloping down to the middle: pulled under load),
+## "howe" (posts, diagonals sloping up to the middle: pushed under load).
+## from_bay / to_bay limit it to part of the span (a truss that stops short).
+static func truss(sc: Dictionary, height: float, pattern: String, chord: String, web: String,
+		from_bay := 0, to_bay := -1) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	if to_bay < 0:
+		to_bay = bays
+	var joints := []
+	var pieces := []
+	var first := bays + 1
+	if pattern == "warren":
+		for k in range(from_bay, to_bay):
+			var mid: Vector2 = (d[k] + d[k + 1]) / 2.0
+			joints.append([mid.x, mid.y - height])
+		for i in to_bay - from_bay:
+			var k := from_bay + i
+			var top := first + i
+			pieces.append([k, top, web])
+			pieces.append([top, k + 1, web])
+			if i > 0:
+				pieces.append([top - 1, top, chord])
+	else:
+		# Top joints over the inner deck joints; the end diagonals run from the
+		# first and last deck joints up to them.
+		var ids := {}
+		for k in range(from_bay + 1, to_bay):
+			joints.append([d[k].x, d[k].y - height])
+			ids[k] = first + joints.size() - 1
+		if ids.is_empty():
+			return {}
+		pieces.append([from_bay, ids[from_bay + 1], chord])
+		pieces.append([to_bay, ids[to_bay - 1], chord])
+		var mid := (from_bay + to_bay) / 2.0
+		for k in range(from_bay + 1, to_bay):
+			pieces.append([k, ids[k], web])            # post
+			if k + 1 < to_bay:
+				pieces.append([ids[k], ids[k + 1], chord])
+				# The diagonal in the panel from k to k + 1.
+				var toward_middle := k + 0.5 < mid
+				var down_in := (pattern == "pratt") == toward_middle
+				if down_in:
+					pieces.append([ids[k], k + 1, web])
+				else:
+					pieces.append([k, ids[k + 1], web])
+	var where := "above" if height > 0.0 else "below"
+	var name := "%s truss %s" % [pattern.capitalize(), where]
+	if from_bay > 0 or to_bay < bays:
+		name += ", stopping short"
+	return _design("truss " + where, name, joints, pieces)
+
+
+## King post (one peak over the middle) or queen post (a flat top over the
+## middle third), above the road.
+static func kingpost(sc: Dictionary, height: float, queen: bool, top: String, struts: String) -> Dictionary:
 	var d := Builder.deck(sc)
 	var bays: int = sc.bays
 	var joints := []
 	var pieces := []
 	var first := bays + 1
-	for k in bays:
-		var mid: Vector2 = (d[k] + d[k + 1]) / 2.0
-		joints.append([mid.x, mid.y - height])
-	for k in bays:
-		var top := first + k
-		pieces.append([k, top, diag])
-		pieces.append([top, k + 1, diag])
-		if k > 0:
-			pieces.append([top - 1, top, chord])
-	return {family = "truss above", joints = joints, pieces = pieces}
+	if not queen:
+		var m := bays / 2
+		joints.append([d[m].x, d[m].y - height])
+		pieces.append([0, first, top])
+		pieces.append([bays, first, top])
+		pieces.append([m, first, struts])
+		if bays >= 4:
+			pieces.append([m - 1, first, struts])
+			pieces.append([m + 1, first, struts])
+		return _design("king post", "King post", joints, pieces)
+	var a := maxi(1, bays / 3)
+	var b := bays - a
+	joints.append([d[a].x, d[a].y - height])
+	joints.append([d[b].x, d[b].y - height])
+	pieces.append([0, first, top])
+	pieces.append([first, first + 1, top])
+	pieces.append([first + 1, bays, top])
+	pieces.append([a, first, struts])
+	pieces.append([b, first + 1, struts])
+	pieces.append([a, first + 1, struts])
+	return _design("queen post", "Queen post", joints, pieces)
 
 
-## The same truss hung under the road.
-static func truss_below(sc: Dictionary, depth := 40.0, chord := "strong", diag := "strong") -> Dictionary:
-	var out := truss_above(sc, -depth, chord, diag)
-	out.family = "truss below"
-	return out
-
-
-## An arch under the road, springing from the deepest face anchors on each
-## side, with a post up to every deck joint. `braced` adds one diagonal per
-## panel; `solid` adds both, as a stone spandrel wall: pieces that only push
-## need that, since in each panel one diagonal is always being pushed.
-static func arch(sc: Dictionary, rib := "push", posts := "push", braced := false, brace := "light", solid := false) -> Dictionary:
+## An arch under the road, springing from the deepest cliff face anchors.
+## shape "parabola", or "loads": shaped by its own weight, the line a stone
+## arch must follow. web: "posts" (a post to every deck joint), "braced" (one
+## diagonal per panel as well), "solid" (both diagonals: a spandrel wall, which
+## pieces that only push need, since one diagonal is always being pushed).
+static func arch(sc: Dictionary, shape: String, rib: String, web: String, web_role: String,
+		crown_gap := 12.0) -> Dictionary:
 	var left := _deepest_face(sc, 0.0)
 	var right := _deepest_face(sc, sc.bays * 50.0)
 	if left == Vector2.INF or right == Vector2.INF:
 		return {}
 	var d := Builder.deck(sc)
 	var bays: int = sc.bays
+	var ys := _arch_heights(sc, left, right, shape, rib, web, web_role, crown_gap)
 	var joints := [[left.x, left.y], [right.x, right.y]]
 	var spring_l: int = bays + 1
 	var spring_r: int = bays + 2
-	var rib_ids := [spring_l]
-	var span := right.x - left.x
-	# A parabola from spring to spring, its crown 12 below the middle of the road.
-	var mid_base := (left.y + right.y) / 2.0
-	var lift: float = mid_base - ((d[0].y + d[bays].y) / 2.0 + 12.0)
 	for k in range(1, bays):
-		var x: float = d[k].x
-		var u := (x - left.x) / span
-		var base := left.y + (right.y - left.y) * u
-		var y: float = base - lift * 4.0 * u * (1.0 - u)
-		joints.append([x, maxf(y, d[k].y + 12.0)])
-		rib_ids.append(bays + 2 + k)
-	rib_ids.append(spring_r)
+		joints.append([d[k].x, ys[k]])
+	var rib_id := func(k: int) -> int:
+		if k <= 0:
+			return spring_l
+		if k >= bays:
+			return spring_r
+		return bays + 2 + k
 	var pieces := []
-	for i in rib_ids.size() - 1:
-		pieces.append([rib_ids[i], rib_ids[i + 1], rib])
+	for k in bays:
+		pieces.append([rib_id.call(k), rib_id.call(k + 1), rib])
 	for k in range(1, bays):
-		pieces.append([k, bays + 2 + k, posts])
-		if braced:
-			pieces.append([k - 1, bays + 2 + k, brace])
-	if braced:
-		pieces.append([bays, bays + 2 + bays - 1, brace])
-	if solid:
-		# Both diagonals in every panel, from the springs to the middle.
+		pieces.append([k, rib_id.call(k), web_role])
+	if web == "braced" or web == "solid":
 		for k in range(1, bays + 1):
-			var r_prev: int = spring_l if k == 1 else bays + 2 + k - 1
-			var r_here: int = spring_r if k == bays else bays + 2 + k
-			if not braced or k == bays:
-				pass
-			pieces.append([k - 1, r_here, brace])
-			pieces.append([k, r_prev, brace])
-	return {family = "arch", joints = joints, pieces = pieces}
+			# Diagonal from the deck joint nearer the bank down to the rib.
+			if k <= bays / 2:
+				pieces.append([k - 1, rib_id.call(k), web_role])
+			else:
+				pieces.append([k, rib_id.call(k - 1), web_role])
+			if web == "solid":
+				if k <= bays / 2:
+					pieces.append([k, rib_id.call(k - 1), web_role])
+				else:
+					pieces.append([k - 1, rib_id.call(k), web_role])
+	var name := "%s arch" % ("Load-shaped" if shape == "loads" else "Curved")
+	name += {posts = " on posts", braced = ", braced", solid = " with solid spandrels"}[web]
+	return _design("arch", name, joints, pieces)
 
 
-## Towers on the road ends with a backstay to the anchor a bay behind, and
-## cables fanning from the top to the deck joints on that half.
-static func cable_stay(sc: Dictionary, height := 70.0, tower := "strong", cable := "pull") -> Dictionary:
+## Knee braces: struts from the cliff faces up to the deck joints nearest each
+## bank. reach: how many deck joints each side props. sides: "both" or "left".
+## centre: a braced point under the middle, joined to the inner struts.
+static func struts(sc: Dictionary, reach: int, role: String, sides := "both", centre := false) -> Dictionary:
+	var left := _deepest_face(sc, 0.0)
+	var right := _deepest_face(sc, sc.bays * 50.0)
+	var bays: int = sc.bays
+	var joints := []
+	var pieces := []
+	var first := bays + 1
+	if left == Vector2.INF:
+		return {}
+	joints.append([left.x, left.y])
+	for k in range(1, reach + 1):
+		pieces.append([first, k, role])
+	if sides == "both":
+		if right == Vector2.INF:
+			return {}
+		joints.append([right.x, right.y])
+		for k in range(1, reach + 1):
+			pieces.append([first + 1, bays - k, role])
+	if centre and sides == "both":
+		var d := Builder.deck(sc)
+		var m := bays / 2
+		joints.append([d[m].x, d[m].y + 34.0])
+		var c := first + 2
+		pieces.append([reach, c, role])
+		pieces.append([bays - reach, c, role])
+		pieces.append([m, c, role])
+	var name := "Knee braces" if sides == "both" else "Knee braces on one bank"
+	if centre:
+		name += " with a braced middle"
+	return _design("knee braces", name, joints, pieces)
+
+
+## Towers on the road ends, tied back to the anchor a bay behind, with cables
+## fanning from the top. reach: deck joints each tower holds up. sides: "both"
+## or "left".
+static func cable_stay(sc: Dictionary, height: float, tower: String, cable: String, reach := -1,
+		sides := "both") -> Dictionary:
 	var d := Builder.deck(sc)
 	var bays: int = sc.bays
 	var length := bays * 50.0
+	if reach < 0:
+		reach = ceili(bays / 2.0)
 	var joints := []
 	var pieces := []
 	var next: int = bays + 1
-	for side in [0, 1]:
+	var built := 0
+	for side in ([0, 1] if sides == "both" else [0]):
 		var end: int = 0 if side == 0 else bays
 		var back := Vector2(-50.0, d[0].y) if side == 0 else Vector2(length + 50.0, d[bays].y)
 		if not Builder.is_anchor(sc, back.x, back.y):
@@ -105,28 +207,70 @@ static func cable_stay(sc: Dictionary, height := 70.0, tower := "strong", cable 
 		joints.append([top.x, top.y])
 		joints.append([back.x, back.y])
 		var t_id := next
-		var b_id := next + 1
 		next += 2
 		pieces.append([end, t_id, tower])
-		pieces.append([t_id, b_id, cable])
-		var reach := ceili(bays / 2.0)
+		pieces.append([t_id, t_id + 1, cable])
 		for k in range(1, reach + 1):
-			var j: int = k if side == 0 else bays - k
-			pieces.append([t_id, j, cable])
-	return {family = "cable stay", joints = joints, pieces = pieces}
+			pieces.append([t_id, k if side == 0 else bays - k, cable])
+		built += 1
+	if built == 0 or (sides == "both" and built < 2):
+		return {}
+	var name := "Cable stays" if sides == "both" else "Cable stays from one bank"
+	return _design("cable stay", name, joints, pieces)
 
 
-## A post from each pier anchor up to the deck joint above it, plus a truss.
-static func on_piers(sc: Dictionary, post := "strong", height := 30.0, role := "light") -> Dictionary:
-	var out := truss_above(sc, height, role, role)
-	out.family = "truss on pier"
+## A suspension bridge: towers on the road ends, a main cable sagging between
+## their tops, hangers down to every deck joint, backstays to the anchors.
+static func suspension(sc: Dictionary, height: float, sag: float, tower: String, cable: String) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var length := bays * 50.0
+	var backs := [Vector2(-50.0, d[0].y), Vector2(length + 50.0, d[bays].y)]
+	for b: Vector2 in backs:
+		if not Builder.is_anchor(sc, b.x, b.y):
+			return {}
+	var first := bays + 1
+	var joints := [[d[0].x, d[0].y - height], [d[bays].x, d[bays].y - height],
+		[backs[0].x, backs[0].y], [backs[1].x, backs[1].y]]
+	var tl := first
+	var tr := first + 1
+	var pieces := [[0, tl, tower], [bays, tr, tower], [tl, first + 2, cable], [tr, first + 3, cable]]
+	var prev := tl
+	for k in range(1, bays):
+		var u := float(k) / bays
+		var top_y: float = lerpf(d[0].y - height, d[bays].y - height, u) + sag * 4.0 * u * (1.0 - u)
+		joints.append([d[k].x, minf(top_y, d[k].y - 8.0)])
+		var id := first + joints.size() - 1
+		pieces.append([prev, id, cable])
+		pieces.append([id, k, cable])
+		prev = id
+	pieces.append([prev, tr, cable])
+	return _design("suspension", "Suspension", joints, pieces)
+
+
+## Adds a post from every pier anchor up to the deck joint above it.
+static func with_piers(sc: Dictionary, design: Dictionary, role: String) -> Dictionary:
+	if design.is_empty():
+		return design
+	var out := design.duplicate(true)
+	var added := false
 	for a in sc.anchors:
 		if a[2] != "pier":
 			continue
 		var k := roundi(a[0] / 50.0)
 		out.joints.append([a[0], a[1]])
-		out.pieces.append([k, sc.bays + out.joints.size(), post])
+		out.pieces.append([k, sc.bays + out.joints.size(), role])
+		added = true
+	if not added:
+		return {}
+	out.name += " on the rock"
 	return out
+
+
+# ---------------------------------------------------------------- helpers
+
+static func _design(family: String, name: String, joints: Array, pieces: Array) -> Dictionary:
+	return {family = family, name = name, joints = joints, pieces = pieces}
 
 
 static func _deepest_face(sc: Dictionary, x: float) -> Vector2:
@@ -135,3 +279,62 @@ static func _deepest_face(sc: Dictionary, x: float) -> Vector2:
 		if a[2] == "face" and absf(a[0] - x) < 0.5 and (best == Vector2.INF or a[1] > best.y):
 			best = Vector2(a[0], a[1])
 	return best
+
+
+## Rib heights under each inner deck joint. "loads": the shape a hanging chain
+## takes under the weight above each joint, turned upside down: the bending
+## moment of a simple beam under those loads, scaled to the arch's rise. The
+## weight depends on the shape (longer posts weigh more), so it is worked out a
+## few times over.
+static func _arch_heights(sc: Dictionary, left: Vector2, right: Vector2, shape: String, rib: String,
+		web: String, web_role: String, crown_gap: float) -> Array:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var span := right.x - left.x
+	var base := func(x: float) -> float: return left.y + (right.y - left.y) * ((x - left.x) / span)
+	var mid := bays / 2
+	var rise: float = base.call(d[mid].x) - (d[mid].y + crown_gap)
+	var ys := []
+	for k in bays + 1:
+		var u: float = (d[k].x - left.x) / span
+		ys.append(base.call(d[k].x) - rise * 4.0 * u * (1.0 - u))
+	ys[0] = left.y
+	ys[bays] = right.y
+	if shape != "loads":
+		for k in range(1, bays):
+			ys[k] = maxf(ys[k], d[k].y + crown_gap)
+		return ys
+	var rib_dens: float = Sim.DENS[Builder.ROLES[rib]]
+	var web_dens: float = Sim.DENS[Builder.ROLES[web_role]]
+	var deck_dens: float = Sim.DENS[Sim.DECK]
+	for pass_n in 6:
+		var loads := []
+		for k in bays + 1:
+			loads.append(0.0)
+		for k in range(1, bays):
+			var post: float = ys[k] - d[k].y
+			var p := 0.3 + deck_dens * 50.0 + web_dens * post
+			p += rib_dens * (Vector2(d[k].x, ys[k]).distance_to(Vector2(d[k - 1].x, ys[k - 1]))
+				+ Vector2(d[k].x, ys[k]).distance_to(Vector2(d[k + 1].x, ys[k + 1]))) / 2.0
+			if web != "posts":
+				var diag := Vector2(50.0, post).length()
+				p += web_dens * diag * (1.0 if web == "solid" else 0.5)
+			loads[k] = p
+		var total := 0.0
+		var moment_l := 0.0
+		for k in range(1, bays):
+			total += loads[k]
+			moment_l += loads[k] * (right.x - d[k].x)
+		var ra := moment_l / span
+		var m := []
+		var m_mid := 0.0
+		for k in bays + 1:
+			var mk: float = ra * (d[k].x - left.x)
+			for j in range(1, k):
+				mk -= loads[j] * (d[k].x - d[j].x)
+			m.append(mk)
+		m_mid = m[mid]
+		var h := m_mid / rise
+		for k in range(1, bays):
+			ys[k] = base.call(d[k].x) - m[k] / h
+	return ys

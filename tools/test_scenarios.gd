@@ -16,20 +16,20 @@ func _init() -> void:
 		print("\n== %s" % sc.name)
 		var designs := [
 			["deck only", F.deck_only(sc)],
-			["truss, light", F.truss_above(sc, 44.0, "light", "light")],
-			["truss, strong", F.truss_above(sc, 44.0, "strong", "strong")],
-			["truss, pull diagonals", F.truss_above(sc, 44.0, "strong", "pull")],
-			["truss below, strong", F.truss_below(sc, 40.0, "strong", "strong")],
-			["arch, push", F.arch(sc, "push", "push")],
-			["arch, push, braced", F.arch(sc, "push", "push", true)],
-			["arch, light", F.arch(sc, "light", "light")],
-			["arch, stone spandrel", F.arch(sc, "push", "push", false, "push", true)],
-			["arch, light spandrel", F.arch(sc, "light", "light", false, "light", true)],
-			["cable stay", F.cable_stay(sc)],
-			["cable stay, light towers", F.cable_stay(sc, 70.0, "light")],
+			["truss, light", F.truss(sc, 44.0, "warren", "light", "light")],
+			["truss, strong", F.truss(sc, 44.0, "warren", "strong", "strong")],
+			["pratt, pull diagonals", F.truss(sc, 44.0, "pratt", "strong", "pull")],
+			["truss below, strong", F.truss(sc, -40.0, "warren", "strong", "strong")],
+			["king post, light", F.kingpost(sc, 50.0, false, "light", "light")],
+			["arch, stone, posts", F.arch(sc, "loads", "push", "posts", "push")],
+			["arch, stone, solid", F.arch(sc, "loads", "push", "solid", "push")],
+			["arch, light, braced", F.arch(sc, "parabola", "light", "braced", "light")],
+			["knee braces, stone", F.struts(sc, 1, "push")],
+			["cable stay", F.cable_stay(sc, 70.0, "strong", "pull")],
+			["suspension", F.suspension(sc, 70.0, 40.0, "strong", "pull")],
 		]
 		if sc.anchors.any(func(a): return a[2] == "pier"):
-			designs.append(["truss on pier", F.on_piers(sc)])
+			designs.append(["truss on pier", F.with_piers(sc, F.truss(sc, 44.0, "warren", "light", "light"), "push")])
 		for entry in designs:
 			if entry[1].is_empty():
 				continue

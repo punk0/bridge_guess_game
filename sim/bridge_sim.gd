@@ -28,11 +28,12 @@ const G := 300.0
 # DECK, BEAM and CABLE are the prototype's. The game uses DECK for the road and
 # the four roles for everything else; a role behaves the same in every world.
 # Role values are a first guess, to be tuned against the labelled designs.
+# Stone (push) is stiff: flat arches squash under their own weight otherwise.
 enum { DECK, BEAM, CABLE, LIGHT, STRONG, PULL, PUSH }
 const TYPE_NAMES := ["deck", "beam", "cable", "light", "strong", "pull", "push"]
-const EA := [900000.0, 900000.0, 600000.0, 700000.0, 1100000.0, 600000.0, 1300000.0]   # stiffness
+const EA := [900000.0, 900000.0, 600000.0, 700000.0, 1100000.0, 600000.0, 4000000.0]   # stiffness
 const DENS := [0.012, 0.007, 0.002, 0.005, 0.010, 0.002, 0.022]                       # mass per length
-const LIMIT := [0.020, 0.020, 0.022, 0.016, 0.026, 0.022, 0.030]                      # strain at which it snaps
+const LIMIT := [0.020, 0.020, 0.022, 0.016, 0.026, 0.022, 0.010]                      # strain at which it snaps
 # Pieces that only pull go slack when pushed; pieces that only push go slack
 # when pulled, and come apart once stretched past PART.
 const SLACK_PUSHED := [false, false, true, false, false, true, false]
@@ -106,6 +107,9 @@ var on_span_t := -1.0         # when the first vehicle reached the bridge
 var settling := true
 var end_timer := 0.0
 var start_delay := 0.0
+var mass_scale := 1.0         # labelling: reruns with lighter and heavier vehicles
+var fail_t := -1.0            # when the first vehicle failed
+var first_break_piece := -1   # the first piece to break
 
 
 ## The gap, in scenario units: the road ends at x 0 and `length`, the right
@@ -182,6 +186,8 @@ func start(keys: Array, settle := true, delay := 0.0) -> void:
 	breaks = 0
 	peak = 0.0
 	first_break_t = -1.0
+	first_break_piece = -1
+	fail_t = -1.0
 	on_span_t = -1.0
 	start_delay = delay
 	vi = -1
@@ -206,7 +212,7 @@ func _next_vehicle() -> void:
 	v_start = t
 	result = ""
 	var y: float = gap_ly - veh.r
-	var half: float = veh.mass / 2.0
+	var half: float = veh.mass * mass_scale / 2.0
 	for k in 2:
 		wx[k] = gap_left - spawn_back + (veh.wb if k == 1 else 0.0)
 		wy[k] = y
@@ -308,6 +314,7 @@ func _snap(i: int) -> void:
 	breaks += 1
 	if first_break_t < 0.0:
 		first_break_t = t
+		first_break_piece = i
 	var mx := (nx[a] + nx[b]) / 2.0
 	var my := (ny[a] + ny[b]) / 2.0
 	var mvx := (nvx[a] + nvx[b]) / 2.0
@@ -460,6 +467,8 @@ func _vehicle_move() -> void:
 			result = "failed"
 		if result != "":
 			results.append(result)
+			if result == "failed" and fail_t < 0.0:
+				fail_t = t
 	else:
 		end_timer += DT
 		if end_timer > (0.5 if result == "held" else 1.6):

@@ -399,15 +399,35 @@ JavaScript numbers, so a faithful port should match closely.
    scenario and run. Role values are a first guess. Findings: a truss with rope
    diagonals falls on its own (right: half its diagonals are pushed); stone arches fall on
    their own because a parabola is not the line their forces follow, and pieces that only
-   push fold off that line, as real masonry does. The generator must find stone arch
-   shapes from the loads, for example by hanging the arch as a chain in the simulation
-   and flipping it.
+   push fold off that line, as real masonry does. Later fixed in part (milestone 5): arches
+   can be shaped by their loads, and stone is now stiff (EA 4 000 000, breaks at 1%
+   strain: the same crushing force as before). Before, a flat arch squashed a few percent
+   under its own weight and its crown dropped far enough to pull the posts apart. Flat
+   stone arches on the wide rivers still fall, as they would in real life.
 3. **One 3D test scene.** A single Green hills bridge drawn in 3D from the simulation,
    with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
 4. **The game screen.** Four strips, selection, start, results, replay, as in section 6.
-5. **Design pipeline.** Data format for designs, the headless labelling job, the filter,
-   and a contact sheet. First designs for the Green hills scenarios.
+5. **Design pipeline. Started 2026-12-12; first level done.**
+   - `sim/families.gd`: Warren, Pratt and Howe trusses above and below (also stopping
+     short), king and queen posts, arches (curved or shaped by their loads; on posts,
+     braced or with solid spandrels), knee braces (also on one bank only), cable stays
+     (also from one bank), suspension, and posts down to rocks in the river.
+   - `sim/generator.gd` makes every family with its settings and material mixes, adds
+     flaws (a piece left out), and drops anything that breaks the scenario's rules: joints
+     or pieces in the ground or under water, pieces in keep-clear areas, pieces too long,
+     loose joints, duplicates. It makes 240 to 750 candidates per scenario.
+   - `tools/generate.gd <scenario> <run>` labels every candidate on all three runs: stars,
+     fell on its own, failure time, first break time, peak, and the first piece to break.
+     Each run is repeated with vehicles 15% lighter and 15% heavier, and only results that
+     do not change count as clear-cut. It then picks a review set for that run: 12 that
+     hold (peak under 90%) and 12 that fail, alternating families and then material mixes.
+     Add `pick` to choose again from the saved labels without simulating. The Brook takes
+     about 8 minutes (591 candidates). Output: `designs/hills/<scenario>.json`.
+   - `style_test/review.tscn` is the contact sheet: each design drawn on its scenario,
+     coloured by material, with its result on all three runs and Approve / Reject buttons
+     saving to `designs/hills/<scenario>_review.json`.
+   - First set: Brook, run 1 (24 designs, 8 families), waiting for review.
 6. **Progression.** Levels, round drawing rules, stars, world unlock, saving progress.
 7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
    Workbench), explainer pages, export to Android and iOS.**
