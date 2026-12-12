@@ -4,8 +4,8 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 122.0
-const TAGS := "ABCDEF"
+const STRIP_H := 112.0
+const TAGS := "ABCDEFG"
 const INK := Color("14262B")
 
 var styles := [
@@ -37,6 +37,15 @@ var styles := [
 		name = "Moon", bg = Color("0B0D1A"), scene = "moon", vehicle = "rover",
 		ambient = 0.3, ambient_color = Color("93A4FF"), sun = 1.35,
 		sun_dir = Vector3(-0.6, -0.65, -0.45), shadows = true,
+		piece_colors = {
+			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
+			pin = Color("F08A2C"), string = Color("F2C230"),
+		},
+	},
+	{
+		name = "Moon, smooth", bg = Color("0B0D1A"), scene = "moon_smooth", vehicle = "rover",
+		ambient = 0.36, ambient_color = Color("93A4FF"), sun = 1.3,
+		sun_dir = Vector3(-0.66, -0.66, 0.3), shadows = true, shadow_blur = 0.6,
 		piece_colors = {
 			stick = Color("E6E9EE"), deck = Color("AEB6C2"),
 			pin = Color("F08A2C"), string = Color("F2C230"),

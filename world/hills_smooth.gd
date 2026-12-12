@@ -8,6 +8,8 @@ const WATER_Y := -0.45
 
 var m                         # the model we build into (workbench_model.gd)
 var noise := FastNoiseLite.new()
+var x_start := 0.55           # nearest column of ground to the centre line
+var z_start := -22.0          # furthest row of ground
 var rng := RandomNumberGenerator.new()
 
 const GRASS_A := Color("86C25A")
@@ -107,7 +109,7 @@ func _terrain() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var xs := []
-	var x := 0.55
+	var x := x_start
 	while x < 2.4:
 		xs.append(x)
 		x += 0.06
@@ -115,7 +117,7 @@ func _terrain() -> void:
 		xs.append(x)
 		x += 0.2
 	var zs := []
-	var z := -22.0
+	var z := z_start
 	while z <= 5.3:
 		zs.append(z)
 		z += 0.2
