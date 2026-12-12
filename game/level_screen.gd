@@ -31,6 +31,9 @@ const GOLD := Color("E0A21B")
 ## Once the picked bridge has finished, the others play this much faster.
 const FAST := 3
 
+## A bridge that is out of the test, once the next vehicle sets off.
+const OUT := preload("res://game/greyscale.gdshader")
+
 ## How long the screen waits after the last bridge finishes before the results.
 const RESULT_PAUSE := 0.8
 
@@ -48,6 +51,7 @@ var picked := -1
 var state := "choose"          # choose, run, result
 var _wait := 0.0
 var _pools := {}
+var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
 
@@ -73,6 +77,8 @@ func _ready() -> void:
 			opts[kv[0]] = kv[1]
 		elif a == "auto":
 			_auto = true
+	_grey = ShaderMaterial.new()
+	_grey.shader = OUT
 	if opts.seed != "":
 		rng.seed = int(opts.seed)
 	else:
@@ -136,6 +142,7 @@ func start_test() -> void:
 ## simulation is deterministic).
 func watch_again() -> void:
 	for k in 4:
+		strips[k].card.material = null
 		strips[k].set_sim(_new_sim(designs[k]))
 		strips[k].status.text = ""
 	running = [true, true, true, true]
@@ -170,6 +177,7 @@ func _process(delta: float) -> void:
 			strips[k].status.text = _live_text(s)
 			strips[k].status.add_theme_color_override("font_color", SOFT)
 	if state == "run":
+		_grey_out()
 		_update_chips()
 		if not running.has(true):
 			_wait += delta
@@ -195,8 +203,23 @@ func _finish() -> void:
 		_quit_after = 2.5
 
 
+## Collapsed bridges go grey when the next vehicle sets off on the others, so
+## the eye goes to the bridges still in the test.
+func _grey_out() -> void:
+	var now := -1
+	for st in strips:
+		if not st.sim.done:
+			now = maxi(now, st.sim.vi)
+	for st in strips:
+		var out: bool = st.sim.done and st.sim.survived() < now
+		st.card.material = _grey if out else null
+
+
 func _set_state(s: String) -> void:
 	state = s
+	if s != "run":
+		for st in strips:
+			st.card.material = null
 	_start.visible = s == "choose"
 	_start.disabled = picked < 0
 	# During the test only the pick shows how loaded it is: the others' gauges and

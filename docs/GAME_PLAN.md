@@ -470,7 +470,9 @@ JavaScript numbers, so a faithful port should match closely.
    and "Play", which continues at the next level. The back button returns to it.
    **Give little away (decided 2026-12-12):** during the test only the picked bridge
    shows its stress gauge and reddens under load; the others' would tell which bridge
-   holds best before the end. Every bridge shows them once the results are in. The test does not stop
+   holds best before the end. Every bridge shows them once the results are in. When the
+   next vehicle sets off, bridges that have already failed turn grey, so the eye goes
+   to the ones still in the test (decided 2026-12-12); colour returns in the results. The test does not stop
    when the pick breaks: seeing which bridge did best is how players learn, so once the
    pick has finished the rest plays three times faster. Each play draws a
    fresh round (`world/round_draw.gd`); the stars come from the live simulation. During
