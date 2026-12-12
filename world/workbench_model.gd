@@ -3,6 +3,7 @@ extends Node3D
 ## For now the model is static (style test). Later the pieces will be
 ## repositioned every frame from the 2D simulation state.
 
+const HillsSmooth := preload("res://world/hills_smooth.gd")
 const U := 0.01            # one simulation unit, in 3D units
 const HALF_W := 0.2        # distance from the centre line to each truss
 const BENCH_Y := -0.5      # height of the cutting mat
@@ -63,6 +64,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			_build_canyon_world(faceted_colors)
 		"hills":
 			_build_hills_world(hills_colors)
+		"hills_smooth":
+			HillsSmooth.new(self).build()
 		"moon":
 			_build_moon_world(moon_colors)
 			_build_stars()

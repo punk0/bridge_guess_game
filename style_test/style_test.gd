@@ -4,8 +4,8 @@ extends Control
 
 const Model := preload("res://world/workbench_model.gd")
 
-const STRIP_H := 132.0
-const TAGS := "ABCDE"
+const STRIP_H := 122.0
+const TAGS := "ABCDEF"
 const INK := Color("14262B")
 
 var styles := [
@@ -20,6 +20,12 @@ var styles := [
 		fog_begin = 11.0, fog_end = 28.0,
 		ambient = 0.55, ambient_color = Color("B4C4F0"), sun = 1.0,
 		sun_color = Color("FFF1D6"), sun_dir = Vector3(-0.45, -0.8, -0.55), shadows = true,
+	},
+	{
+		name = "Green hills, smooth", bg = Color("CFE6F2"), scene = "hills_smooth", vehicle = "pickup",
+		fog_begin = 12.0, fog_end = 32.0,
+		ambient = 0.55, ambient_color = Color("BCD0F2"), sun = 1.05,
+		sun_color = Color("FFF1D6"), sun_dir = Vector3(0.6, -0.78, -0.4), shadows = true, shadow_blur = 2.0,
 	},
 	{
 		name = "Lab", bg = Color("E3E8E4"), scene = "lab", vehicle = "cart",
@@ -182,6 +188,7 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 		sun.shadow_enabled = style.shadows
 		sun.directional_shadow_max_distance = 16.0
 		sun.shadow_bias = 0.03
+		sun.shadow_blur = style.get("shadow_blur", 1.0)
 		vp.add_child(sun)
 	if style.has("lamp"):
 		var lamp := SpotLight3D.new()
