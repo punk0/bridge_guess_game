@@ -9,8 +9,9 @@ const INK := Color("14262B")
 
 var styles := [
 	{
-		name = "Flat", bg = Color("8FB3AE"),
-		ambient = 0.72, sun = 0.55, shadows = false,
+		name = "Storybook", bg = Color("A9D592"), scene = "meadow",
+		ambient = 0.5, ambient_color = Color("CFE4FF"), sun = 0.95,
+		sun_color = Color("FFEBC8"), sun_dir = Vector3(0.8, -0.75, -0.55), shadows = true,
 	},
 	{
 		name = "Soft shadows", bg = Color("8FB3AE"),
@@ -119,8 +120,9 @@ func _make_view(style: Dictionary, parent: Control) -> Dictionary:
 
 	if style.sun > 0.0:
 		var sun := DirectionalLight3D.new()
-		sun.transform = Transform3D(Basis.looking_at(Vector3(0.55, -1.0, -0.6)), Vector3.ZERO)
+		sun.transform = Transform3D(Basis.looking_at(style.get("sun_dir", Vector3(0.55, -1.0, -0.6))), Vector3.ZERO)
 		sun.light_energy = style.sun
+		sun.light_color = style.get("sun_color", Color.WHITE)
 		sun.shadow_enabled = style.shadows
 		sun.directional_shadow_max_distance = 16.0
 		sun.shadow_bias = 0.03
