@@ -25,7 +25,8 @@ var styles := [
 		},
 	},
 	{
-		name = "Toy room", bg = Color("F3D7B5"), scene = "toyroom", vehicle = "toycar",
+		name = "Toy room", bg = Color("BFD8DC"), scene = "toyroom", vehicle = "toycar",
+		fog_begin = 13.0, fog_end = 42.0,
 		ambient = 0.6, ambient_color = Color("FFF3E2"), sun = 0.75,
 		sun_color = Color("FFF0D6"), shadows = true, stick = 0.075,
 		stick_palette = ["E4572E", "3E8ED0", "F2B92E", "58B368"],

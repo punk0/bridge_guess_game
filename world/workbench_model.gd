@@ -563,16 +563,73 @@ func _build_stars() -> void:
 
 ## Toy room: wooden floor, a rug, and the bridge resting on stacks of blocks.
 func _build_toyroom() -> void:
+	_rng.seed = 21
 	var flat := Basis()
 	var bright := ["E4572E", "F2B92E", "3E8ED0", "58B368", "9B5DE5", "F28482"]
-	_box(Vector3(9.0, 0.04, 3.0), Transform3D(flat, Vector3(0, BENCH_Y - 0.02, 0)), "D8A565", false)
-	var z := -1.2
-	while z <= 1.3:
-		_box(Vector3(9.0, 0.002, 0.012), Transform3D(flat, Vector3(0, BENCH_Y + 0.001, z)), "BE8C50", false, false)
-		z += 0.3
-	_box(Vector3(9.0, 0.14, 0.04), Transform3D(flat, Vector3(0, BENCH_Y + 0.07, -1.48)), "FBF6EA", false)
+	var wall := "BFD8DC"
+	var white := "FBF6EA"
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# Floor: smooth flat planks, each one a slightly different shade.
+	var row_w := 0.3
+	var z := -9.0
+	while z < 6.0:
+		var x := -10.0 - _rng.randf_range(0.0, 1.5)
+		while x < 10.0:
+			var x1 := x + _rng.randf_range(1.3, 2.6)
+			var k := 1.0 + _rng.randf_range(-0.07, 0.05)
+			var base := Color("D8A565")
+			var col := Color(base.r * k, base.g * k, base.b * k)
+			var p0 := Vector3(x, BENCH_Y, z)
+			var p1 := Vector3(x1, BENCH_Y, z)
+			var p2 := Vector3(x1, BENCH_Y, z + row_w)
+			var p3 := Vector3(x, BENCH_Y, z + row_w)
+			_tri(p0, p1, p2, col, Vector3.UP, 0.0)
+			_tri(p0, p2, p3, col, Vector3.UP, 0.0)
+			_box(Vector3(0.012, 0.002, row_w), Transform3D(flat, Vector3(x1, BENCH_Y + 0.001, z + row_w / 2.0)), "BE8C50", false, false)
+			x = x1
+		_box(Vector3(20.0, 0.002, 0.012), Transform3D(flat, Vector3(0, BENCH_Y + 0.001, z)), "BE8C50", false, false)
+		z += row_w
+
+	# Back wall with a skirting board, a window and furniture against it.
+	_box(Vector3(20.0, 7.0, 0.1), Transform3D(flat, Vector3(0, BENCH_Y + 3.5, -9.05)), wall, false)
+	_box(Vector3(20.0, 0.22, 0.05), Transform3D(flat, Vector3(0, BENCH_Y + 0.11, -8.98)), white, false)
+	_box(Vector3(2.6, 2.2, 0.06), Transform3D(flat, Vector3(0.6, BENCH_Y + 3.0, -8.98)), white, false)
+	for wx in [-0.6, 0.6]:
+		_box(Vector3(1.08, 1.96, 0.02), Transform3D(flat, Vector3(0.6 + wx, BENCH_Y + 3.0, -8.94)), "E6F4F8", false, false)
+	# Bookshelf.
+	var bx := -3.6
+	_box(Vector3(2.2, 2.4, 0.5), Transform3D(flat, Vector3(bx, BENCH_Y + 1.2, -8.7)), white)
+	for shelf in 3:
+		var sy := BENCH_Y + 0.25 + shelf * 0.75
+		_box(Vector3(2.0, 0.6, 0.06), Transform3D(flat, Vector3(bx, sy + 0.3, -8.44)), "D9CDB6", false, false)
+		var ox := bx - 0.92
+		var n := 0
+		while ox < bx + 0.8:
+			var w := _rng.randf_range(0.09, 0.16)
+			var h := _rng.randf_range(0.38, 0.55)
+			if _rng.randf() < 0.85:
+				_box(Vector3(w, h, 0.1), Transform3D(flat, Vector3(ox + w / 2.0, sy + h / 2.0, -8.4)), bright[(n + shelf * 2) % bright.size()], false, false)
+			ox += w + 0.012
+			n += 1
+	# Toy box with a lid.
+	_box(Vector3(1.7, 0.7, 0.9), Transform3D(flat, Vector3(4.3, BENCH_Y + 0.35, -8.2)), "3E8ED0")
+	_box(Vector3(1.8, 0.1, 1.0), Transform3D(flat, Vector3(4.3, BENCH_Y + 0.75, -8.2)), "F2B92E")
+	# Bed on the far left: frame, mattress and legs.
+	_box(Vector3(2.4, 0.3, 4.0), Transform3D(flat, Vector3(-7.6, BENCH_Y + 0.55, -6.6)), white)
+	_box(Vector3(2.3, 0.22, 3.9), Transform3D(flat, Vector3(-7.6, BENCH_Y + 0.8, -6.6)), "8ED3DD")
+	for lz in [-8.4, -4.8]:
+		_box(Vector3(0.14, 0.4, 0.14), Transform3D(flat, Vector3(-6.55, BENCH_Y + 0.2, lz)), white)
+
+	# Rug: the "river" the bridge crosses.
 	_box(Vector3(2.7, 0.012, 1.5), Transform3D(flat, Vector3(0, BENCH_Y + 0.006, 0.05)), "5BB8C9", false)
 	_box(Vector3(2.4, 0.014, 1.2), Transform3D(flat, Vector3(0, BENCH_Y + 0.007, 0.05)), "8ED3DD", false)
+	# A second, round rug further back.
+	_cyl(1.5, 0.012, Transform3D(flat, Vector3(2.6, BENCH_Y + 0.006, -4.4)), "F6C9B8", 28)
+	_cyl(1.25, 0.014, Transform3D(flat, Vector3(2.6, BENCH_Y + 0.007, -4.4)), "FBE3D6", 28)
+
+	# Block stacks under each end of the bridge.
 	var h := (DECK_T / 2.0 - BENCH_Y) / 2.0
 	var n := 0
 	for side in [-1.0, 1.0]:
@@ -580,20 +637,99 @@ func _build_toyroom() -> void:
 			for ix in 2:
 				for iz in 2:
 					var c := Vector3(side * (1.655 + ix * 0.31), BENCH_Y + h * (layer + 0.5), -0.155 + iz * 0.31)
-					_box(Vector3(0.3, h - 0.004, 0.3), Transform3D(flat, c), bright[(n * 5 + layer) % bright.size()])
+					_box(Vector3(0.3, h - 0.004, 0.3), Transform3D(flat, c), _shade(bright[(n * 5 + layer) % bright.size()]))
 					n += 1
-	# Toys lying around behind the bridge.
-	_ball(Vector3.ONE * 0.36, Vector3(-0.75, BENCH_Y + 0.18, -1.0), "E4572E")
-	_ball(Vector3(0.365, 0.09, 0.365), Vector3(-0.75, BENCH_Y + 0.18, -1.0), "FBF6EA")
-	var ring_y := BENCH_Y
-	var k := 0
-	for r in [0.17, 0.14, 0.11, 0.08]:
-		_cyl(r, 0.07, Transform3D(flat, Vector3(0.75, ring_y + 0.035, -1.05)), bright[k + 1], 14)
-		ring_y += 0.07
-		k += 1
-	_cyl(0.03, 0.08, Transform3D(flat, Vector3(0.75, ring_y + 0.04, -1.05)), "F2B92E", 10)
-	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, BENCH_Y + 0.1, -0.95)), "58B368")
-	_box(Vector3.ONE * 0.2, Transform3D(Basis(Vector3.UP, -0.3), Vector3(1.35, BENCH_Y + 0.1, 0.95)), "9B5DE5")
+	# Loose blocks and towers: [x, z, size, turn, layers].
+	for t in [[-2.55, 0.85, 0.2, 0.5, 1], [2.3, 1.0, 0.2, -0.3, 1], [-3.2, -1.9, 0.26, 0.2, 3], [-2.8, -2.3, 0.26, 0.9, 1],
+			[1.2, -2.6, 0.24, 0.4, 2], [-1.0, -5.2, 0.3, 0.1, 4], [-0.6, -5.5, 0.3, 0.7, 2], [5.2, -2.2, 0.26, 0.3, 2], [-4.8, 0.2, 0.24, 1.1, 1]]:
+		var sz: float = t[2]
+		for layer in int(t[4]):
+			var turn: float = t[3] + layer * 0.35
+			_box(Vector3.ONE * sz, Transform3D(Basis(Vector3.UP, turn), Vector3(t[0], BENCH_Y + sz * (layer + 0.5), t[1])), _shade(bright[(n + layer) % bright.size()]))
+		n += 1
+	# Stacking rings.
+	for ring in [[-1.9, -2.9, 1.0], [3.9, -0.9, 0.8]]:
+		var ring_y := BENCH_Y
+		var k := 0
+		for r in [0.17, 0.14, 0.11, 0.08]:
+			var rr: float = r * ring[2]
+			var rh: float = 0.07 * ring[2]
+			_cyl(rr, rh, Transform3D(flat, Vector3(ring[0], ring_y + rh / 2.0, ring[1])), bright[k + 1], 14)
+			ring_y += rh
+			k += 1
+		_cyl(0.03 * ring[2], 0.08 * ring[2], Transform3D(flat, Vector3(ring[0], ring_y + 0.04 * ring[2], ring[1])), "F2B92E", 10)
+
+	# Soft, lumpy things are faceted, the way rocks are outdoors.
+	# Beanbags and cushions: [x, z, radius, height, colour].
+	for t in [[-2.75, -1.25, 0.42, 0.42, "9B5DE5"], [2.0, -4.7, 0.75, 0.7, "F28482"], [-5.2, -3.4, 0.7, 0.62, "58B368"],
+			[2.55, -1.2, 0.3, 0.15, "F2B92E"], [-1.3, 1.15, 0.24, 0.12, "F28482"], [0.6, -1.5, 0.26, 0.13, "58B368"],
+			[4.4, -5.2, 0.34, 0.16, "3E8ED0"], [-2.2, -6.6, 0.34, 0.16, "E4572E"]]:
+		_blob(Vector3(t[0], BENCH_Y, t[1]), t[2], t[3], 7, Color(t[4]), t[2] * 0.09)
+	# Balls.
+	for t in [[1.55, 1.05, 0.15, "E4572E"], [-0.75, -1.3, 0.2, "3E8ED0"], [0.9, -3.6, 0.28, "F2B92E"], [-4.0, -1.0, 0.18, "F28482"]]:
+		_blob(Vector3(t[0], BENCH_Y, t[1]), t[2], t[2] * 2.0, 7, Color(t[3]), 0.006)
+	# Teddy bears: [x, z, size, colour].
+	for t in [[-0.3, -2.5, 1.1, "B5794A"], [-3.5, -4.0, 1.5, "D9A066"]]:
+		_teddy(Vector3(t[0], BENCH_Y, t[1]), t[2], Color(t[3]))
+	# A crumpled blanket on the floor.
+	var bl := []
+	for ix in 8:
+		var row := []
+		for iz in 7:
+			var edge := ix == 0 or iz == 0 or ix == 7 or iz == 6
+			var lift := 0.012 if edge else _rng.randf_range(0.04, 0.2)
+			var v := Vector3(-0.2 + ix * 0.3, BENCH_Y + lift, -7.6 + iz * 0.28)
+			v += Vector3(_rng.randf_range(-0.09, 0.09), 0, _rng.randf_range(-0.09, 0.09))
+			row.append(v)
+		bl.append(row)
+	for ix in 7:
+		for iz in 6:
+			_tri(bl[ix][iz], bl[ix + 1][iz], bl[ix + 1][iz + 1], Color("9B5DE5"), Vector3.UP, 0.08)
+			_tri(bl[ix][iz], bl[ix + 1][iz + 1], bl[ix][iz + 1], Color("9B5DE5"), Vector3.UP, 0.08)
+	# Pillow and rumpled duvet on the bed.
+	_blob(Vector3(-7.6, BENCH_Y + 0.9, -7.9), 0.6, 0.3, 6, Color(white), 0.05)
+	_blob(Vector3(-7.5, BENCH_Y + 0.86, -6.0), 1.25, 0.34, 8, Color("F2B92E"), 0.1)
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	add_child(mi)
+	_st = null
+
+
+## A colour key a little lighter or darker than `hex`, one of five steps.
+func _shade(hex: String) -> String:
+	var k := 0.92 + 0.04 * _rng.randi_range(0, 4)
+	var c := Color(hex)
+	return "#" + Color(minf(c.r * k, 1.0), minf(c.g * k, 1.0), minf(c.b * k, 1.0)).to_html(false)
+
+
+## A faceted rounded lump sitting on `base`.
+func _blob(base: Vector3, r: float, h: float, sides: int, col: Color, jitter: float) -> void:
+	var prof := []
+	for k in 5:
+		var a := PI * k / 4.0
+		prof.append(Vector2(sin(a) * r, (1.0 - cos(a)) * h / 2.0))
+	_lathe(base, prof, sides, col, jitter)
+
+
+## A sitting stuffed bear made of faceted lumps.
+func _teddy(base: Vector3, s: float, col: Color) -> void:
+	var j := 0.008 * s
+	_blob(base, 0.15 * s, 0.3 * s, 6, col, j)
+	_blob(base + Vector3(0, 0.25 * s, 0), 0.115 * s, 0.2 * s, 6, col, j)
+	var pale := col.lightened(0.35)
+	_blob(base + Vector3(0, 0.29 * s, 0.085 * s), 0.05 * s, 0.07 * s, 5, pale, 0.0)
+	for side in [-1.0, 1.0]:
+		_blob(base + Vector3(side * 0.085 * s, 0.4 * s, 0), 0.045 * s, 0.08 * s, 5, col, 0.0)
+		_blob(base + Vector3(side * 0.17 * s, 0.13 * s, 0.03 * s), 0.055 * s, 0.14 * s, 5, col, j)
+		_blob(base + Vector3(side * 0.1 * s, 0, 0.16 * s), 0.065 * s, 0.11 * s, 5, col, j)
+		_blob(base + Vector3(side * 0.1 * s, 0.03 * s, 0.215 * s), 0.035 * s, 0.05 * s, 5, pale, 0.0)
 
 
 ## A full landscape that runs past every edge of the view: two wide faceted
