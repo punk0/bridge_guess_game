@@ -111,7 +111,7 @@ var _replays: Label
 
 
 func _ready() -> void:
-	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = ""}
+	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
@@ -123,6 +123,7 @@ func _ready() -> void:
 		elif a == "2d":
 			_3d = false
 	_steps_arg = opts.steps
+	_ids_arg = opts.ids
 	if opts.load != "":
 		Draw.force_load = int(opts.load)
 	if opts.seed != "":
@@ -204,6 +205,10 @@ func _enter() -> void:
 ## Four bridges for the level: a fresh draw, or for a replay one without the
 ## bridges just shown. Saved with the run, so they stay the same if the pools
 ## change: {load, steps, stars (the advance test's), designs}.
+## For testing: the `ids` argument, four design ids to deal instead of a draw.
+var _ids_arg := ""
+
+
 func _deal(tier: int) -> Dictionary:
 	var pool := _pool(sc)
 	var round := {}
@@ -211,6 +216,10 @@ func _deal(tier: int) -> Dictionary:
 		round = Draw.draw_replay(pool, tier, rng, run.before)
 	if round.is_empty():
 		round = Draw.draw(pool, tier, rng)
+	if _ids_arg != "":
+		# For testing: chosen designs (four ids from the pool).
+		round = round.duplicate()
+		round.ids = Array(_ids_arg.split(",", false))
 	var by_id := {}
 	for d in pool.designs:
 		by_id[d.id] = d
