@@ -223,6 +223,8 @@ func _build_ground() -> void:
 		_hills.water_y = -data.water * U
 		_hills.bed_y = -bed * U
 		_hills.flush = true
+		_hills.close_valley = true
+		_hills.x_start = 0.0     # the hill runs right across the river
 		_hills.build()
 		_merge_static()
 		_ground_built = true

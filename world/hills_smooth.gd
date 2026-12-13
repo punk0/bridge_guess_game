@@ -75,7 +75,28 @@ func across(xs: float, z: float) -> float:
 
 
 ## Height of the ground at (xs, z); xs keeps its sign so the two banks differ.
+## With close_valley a hill rises across the far end of the valley.
 func h(xs: float, z: float) -> float:
+	return maxf(_h_open(xs, z), _closing(xs, z))
+
+
+## The hill across the far end of the valley (see close_valley), or -INF.
+func _closing(xs: float, z: float) -> float:
+	if not close_valley:
+		return -INF
+	var c := smoothstep(-7.0, -12.0, z)
+	if c <= 0.0:
+		return -INF
+	var n := noise.get_noise_2d(xs * 0.35 + 30.0, z * 0.35)
+	return TOP + c * c * (4.2 + 1.0 * n)
+
+
+## The 3D cards look straight up the river: without the hill at the far end
+## the valley opened onto the hazy sky, a bright gap with hard hill edges.
+var close_valley := false
+
+
+func _h_open(xs: float, z: float) -> float:
 	var x := across(xs, z)
 	if x < half:
 		# A soft grassy bank sloping down from the edge to below the water.
@@ -121,9 +142,13 @@ func _colour(xs: float, z: float) -> Color:
 		g = g.lerp(WHEAT, smoothstep(0.18, 0.26, f) * back)
 		g = g.lerp(DARK_FIELD, smoothstep(-0.2, -0.28, f) * back)
 	var a := across(xs, z) - half + 1.5
-	if a < 1.4:
+	# The closing hill is grass where it stands above the river's banks.
+	var hill := 0.0
+	if close_valley:
+		hill = maxf(smoothstep(-0.7, 0.05, _closing(xs, z) - _h_open(xs, z)), smoothstep(-5.5, -7.5, z))
+	if a < 1.4 and hill < 1.0:
 		var bank := PEBBLE.lerp(EARTH, smoothstep(1.06, 1.12, a))
-		g = bank.lerp(g, smoothstep(1.12, 1.22, a))
+		g = bank.lerp(g, maxf(smoothstep(1.12, 1.22, a), hill))
 	return g
 
 

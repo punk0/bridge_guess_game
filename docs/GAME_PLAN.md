@@ -617,6 +617,13 @@ JavaScript numbers, so a faithful port should match closely.
      the next comes in. Brook re-labelled v11 (pool the same 40 designs). Other
      scenarios still on older labels.
    - Picked card's border thicker again (FRAME_OUT + 6).
+   - The opening camera move plays on every level start, restarts included.
+   - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
+     grassy hill rises across the river from 7 to 12 units back, the ground running
+     right across, and the far banks fade from earth to grass. Before, the valley opened
+     onto the hazy sky: a bright gap with the hill's hard edge beside it. The world
+     picture elsewhere is unchanged. The plain block ground of the other places still
+     runs the river into the haze.
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a
