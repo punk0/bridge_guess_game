@@ -10,6 +10,10 @@ extends Node
 ##   hide_class:<Class>  hide every CanvasItem of that class
 ##   noclip        turn off clip_children everywhere
 ##   always        every SubViewport drawn every frame (no drawing on demand)
+##   scale:<k>     the 3D cards drawn at k times their resolution
+##   msaa:<n>      the 3D cards' antialiasing: 0, 2 or 4 samples
+##   noshadow      the sun casts no shadows in the 3D cards
+##   norefl        the water reflections are no longer redrawn
 ## Write it on the phone with
 ##   adb shell "run-as com.bridgeguess.game sh -c 'echo hide:level_view > files/perf_flags.txt'"
 
@@ -57,11 +61,44 @@ func _process(_delta: float) -> void:
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		extra, (" [" + _flags.strip_edges().replace("\n", ", ") + "]") if _flags.strip_edges() != "" else ""])
+	print("perf   where: %s" % _where())
 	_n = 0
 	_dt = 0.0
 	_worst = 0.0
 	_drawn = drawn
 	_apply_flags()
+
+
+## Where the last frame went: script, the renderer's frame setup, and each
+## viewport's last drawing (CPU and GPU; 3D cards and reflections summed).
+func _where() -> String:
+	var cards_cpu := 0.0
+	var cards_gpu := 0.0
+	var refl_cpu := 0.0
+	var refl_gpu := 0.0
+	var n := 0
+	for vp: SubViewport in get_tree().root.find_children("*", "SubViewport", true, false):
+		var rid := vp.get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(rid, true)
+		var cpu := RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		var gpu := RenderingServer.viewport_get_measured_render_time_gpu(rid)
+		# The reflections belong to a model (its _refl_vp).
+		var owner_model := vp.get_parent()
+		if owner_model == null or owner_model.get("_refl_vp") != vp:
+			cards_cpu += cpu
+			cards_gpu += gpu
+			n += 1
+		else:
+			refl_cpu += cpu
+			refl_gpu += gpu
+	var root_rid := get_tree().root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(root_rid, true)
+	var scene := get_tree().current_scene
+	var script_ms: float = scene.get("perf_all_usec") / 1000.0 if scene and scene.get("perf_all_usec") != null else -1.0
+	return "screen script %.1f ms, render setup %.1f; cards (%d) cpu %.1f gpu %.1f; reflections cpu %.1f gpu %.1f; screen cpu %.1f gpu %.1f" % [
+		script_ms, RenderingServer.get_frame_setup_time_cpu(),
+		n, cards_cpu, cards_gpu, refl_cpu, refl_gpu,
+		RenderingServer.viewport_get_measured_render_time_cpu(root_rid), RenderingServer.viewport_get_measured_render_time_gpu(root_rid)]
 
 
 func _apply_flags() -> void:
@@ -79,6 +116,25 @@ func _apply_flags() -> void:
 			hide_scripts.append(line.trim_prefix("hide:"))
 		elif line == "always":
 			always = true
+		elif line.begins_with("scale:"):
+			var View := load("res://world/level_view.gd")
+			View.quality.scale = float(line.trim_prefix("scale:"))
+			for v in scene.find_children("*", "", true, false):
+				if v.get_script() == View:
+					v._fit()
+		elif line.begins_with("msaa:"):
+			var m: int = {"0": Viewport.MSAA_DISABLED, "2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X}[line.trim_prefix("msaa:")]
+			for v in scene.find_children("*", "SubViewport", true, false):
+				if v.get_parent() == null or v.get_parent().get("_refl_vp") != v:
+					(v as SubViewport).msaa_3d = m
+		elif line == "noshadow":
+			for l in scene.find_children("*", "DirectionalLight3D", true, false):
+				(l as DirectionalLight3D).shadow_enabled = false
+		elif line == "norefl":
+			for v in scene.find_children("*", "SubViewport", true, false):
+				if v.get_parent() != null and v.get_parent().get("_refl_vp") == v:
+					v.get_parent().set("_refl_vp", null)
+					(v as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
 		elif line == "noclip":
 			noclip = true
 		elif line.begins_with("hide_class:"):

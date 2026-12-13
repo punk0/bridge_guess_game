@@ -1234,6 +1234,8 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(w)
 		return
+	_refl_count = _refl_phase
+	_refl_phase += 1
 	_refl_vp = SubViewport.new()
 	_refl_vp.msaa_3d = _style.get("refl_msaa", Viewport.MSAA_2X)
 	# On demand (refl_every, see request_reflection), or every frame.
@@ -1263,8 +1265,12 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 
 
 ## For a view drawn on demand: the reflection is drawn again with every
-## `refl_every`th frame of the view (it is faint; it can lag a little).
+## `refl_every`th frame of the view (it is faint; it can lag a little). Each
+## new model starts at another point of that cycle, so cards drawn together
+## (the level's four) take turns: one reflection a frame, not four every
+## fourth frame (7 ms on a phone).
 var _refl_count := 0
+static var _refl_phase := 0
 
 
 func request_reflection() -> void:
