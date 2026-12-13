@@ -641,17 +641,22 @@ func _show_summary() -> void:
 	col.add_theme_constant_override("separation", 1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_result_row.add_child(col)
+	# The same pill as the run's stars in the header: box, text and star sizes.
 	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 20, 14, 3))
+	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 5))
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(pill)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 5)
 	pill.add_child(row)
-	var word := UI.label("Result", 15, Color.WHITE, true)
+	var word := UI.label("Result", 18, Color.WHITE, true)
 	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(word)
-	row.add_child(_star_row(mine, 26, Color(1, 1, 1, 0.35)))
+	var marks := HBoxContainer.new()
+	marks.add_theme_constant_override("separation", 2)
+	row.add_child(marks)
+	for i in steps.size():
+		marks.add_child(UI.star(18) if i < mine else UI.star_mark(20, false, Color(1, 1, 1, 0.45)))
 	if run.replayed and run.stage == "result":
 		# A second go: the level keeps the better of the two.
 		var keeps := HBoxContainer.new()
