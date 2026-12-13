@@ -591,6 +591,14 @@ JavaScript numbers, so a faithful port should match closely.
    is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
    from 1.16 to 0.10 ms a frame. Building it:
        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
+   Level screen, more room for the bridges (2026-12-13): the 3D view fills each card;
+   the letter, gauge and name or result sit on a white chip over its top left, the tag
+   ("Your pick", "Best") on the top right. The header is the world, the level and the
+   run's stars only; the next target and the retries left show after the test on the
+   footer's line. After the test the footer holds the result (stars) beside Next level,
+   and the picked card holds Try again (blue, a circular arrow) beside Watch again
+   (green, play).
+
    Phones use the Compatibility renderer (OpenGL ES 3; project setting
    rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)
    Vulkan was below Godot's minimum: grey cards flickered (every other frame without

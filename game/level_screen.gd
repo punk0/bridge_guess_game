@@ -107,7 +107,8 @@ const MINI_W := 330.0
 var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
-var _replay: Button
+var _result_box: PanelContainer
+var _info_row: HBoxContainer
 var _next: Button
 var _need: Label
 var _replays: Label
@@ -495,10 +496,13 @@ func _set_state(s: String) -> void:
 	for k in 4:
 		strips[k].watch_button.visible = s == "result" and k == picked
 	var offer := Run.replay_offer(run) if s == "result" else ""
-	_replay.visible = offer != ""
-	_replay.disabled = offer == "ad" and not Ads.available()
-	# "Try again": four new bridges for the level; the better result counts.
-	_replay.text = "Try again · free" if offer == "free" else ("Try again · watch ad" if Ads.available() else "No ad available")
+	# "Try again", on the pick's card: four new bridges for the level; the
+	# better result counts.
+	for k in 4:
+		var tb: Button = strips[k].try_button
+		tb.visible = s == "result" and k == picked and offer != ""
+		tb.disabled = offer == "ad" and not Ads.available()
+		tb.set_words("Try again · free" if offer == "free" else ("Try again · watch ad" if Ads.available() else "No ad available"))
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
@@ -507,7 +511,8 @@ func _set_state(s: String) -> void:
 	# the test, the tests' chips with their stars in the buttons' place.
 	_mini_row.visible = s == "choose"
 	_prompt.visible = s == "run"
-	_result_row.visible = s == "result"
+	_result_box.visible = s == "result"
+	_info_row.visible = s == "result"
 	_load_row.visible = s == "run"
 	_start.text = "Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge")
 	match s:
@@ -562,11 +567,24 @@ func _show_summary() -> void:
 	var mine: int = strips[picked].sim.survived()
 	for c in _result_row.get_children():
 		c.queue_free()
-	_result_row.add_child(UI.label("Result", 17, INK, true))
-	_result_row.add_child(_star_row(mine, 24))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", -2)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_result_row.add_child(col)
+	var main := HBoxContainer.new()
+	main.add_theme_constant_override("separation", 8)
+	main.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(main)
+	main.add_child(UI.label("Result", 17, INK, true))
+	main.add_child(_star_row(mine, 22))
 	if run.replayed and run.stage == "result":
-		_result_row.add_child(UI.label("·  Level keeps", 14, SOFT))
-		_result_row.add_child(_star_row(int(run.stars), 18))
+		# A second go: the level keeps the better of the two.
+		var keeps := HBoxContainer.new()
+		keeps.add_theme_constant_override("separation", 5)
+		keeps.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_child(keeps)
+		keeps.add_child(UI.label("Level keeps", 12, SOFT))
+		keeps.add_child(_star_row(int(run.stars), 14))
 	# The best, once all four are done.
 	var best_k := stars.find(stars.max()) if stars.size() == 4 else -1
 	for k in 4:
@@ -690,6 +708,7 @@ func _build_ui() -> void:
 		var st := Strip.new()
 		st.tapped.connect(_on_strip.bind(k))
 		st.watch_button.pressed.connect(watch_again)
+		st.try_button.pressed.connect(_on_replay)
 		_strip_box.add_child(st)
 		if _bp:
 			st.use_blueprint()
@@ -718,11 +737,17 @@ func _build_ui() -> void:
 	_mini_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_mini_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.add_child(_mini_row)
-	_result_row = HBoxContainer.new()
-	_result_row.add_theme_constant_override("separation", 10)
-	_result_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_result_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.add_child(_result_row)
+	# After the test: the next target and the retries left.
+	_info_row = HBoxContainer.new()
+	_info_row.add_theme_constant_override("separation", 6)
+	_info_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_info_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.add_child(_info_row)
+	_need = _label("", 14, SOFT)
+	_info_row.add_child(_need)
+	_info_row.add_child(_label("·", 14, SOFT))
+	_replays = _label("", 14, SOFT)
+	_info_row.add_child(_replays)
 	var slot := Control.new()
 	slot.custom_minimum_size = Vector2(0, 58)
 	foot.add_child(slot)
@@ -739,10 +764,16 @@ func _build_ui() -> void:
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
 	buttons.add_child(_start)
-	_replay = _chunky("Try again", false)
-	_replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_replay.pressed.connect(_on_replay)
-	buttons.add_child(_replay)
+	# The result, where a second button would be: the pick's stars.
+	_result_box = PanelContainer.new()
+	_result_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_result_box.custom_minimum_size = Vector2(0, 58)
+	_result_box.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 14, 10, 4))
+	buttons.add_child(_result_box)
+	_result_row = HBoxContainer.new()
+	_result_row.add_theme_constant_override("separation", 8)
+	_result_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_result_box.add_child(_result_row)
 	_next = _chunky("Next level", true)
 	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next.pressed.connect(_advance)
@@ -751,7 +782,8 @@ func _build_ui() -> void:
 
 ## The header, on blueprint paper as the world screen is: back, the world's
 ## name over the level's number, the run's stars in a
-## dark pill, and below them the next target and the replays left.
+## dark pill. (The next target and the retries left show after the test, on
+## the footer's line.)
 func _build_header() -> Control:
 	var band := PanelContainer.new()
 	band.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -795,13 +827,6 @@ func _build_header() -> Control:
 	_total = UI.label("", 18, Color.WHITE, true)
 	row.add_child(_total)
 	head.add_child(pill)
-	var info := HBoxContainer.new()
-	col.add_child(info)
-	_need = UI.label("", 13, UI.PAPER_SOFT)
-	_need.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(_need)
-	_replays = UI.label("", 13, UI.PAPER_SOFT)
-	info.add_child(_replays)
 	return band
 
 

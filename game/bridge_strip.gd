@@ -31,14 +31,15 @@ var blueprint := false
 var line := LINE
 
 
-## The card's one line above the bridge never changes height, so the four
-## cards keep theirs.
-const LINE_H := 31.0
+## The chips over the bridge's top edge: their row's height.
+const LINE_H := 26.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
 var _stage: Control
-## Watch again, on the picked card after the test.
-var watch_button: Button
+## On the picked card after the test: watch it again, and try the level again
+## (its text set by the level screen: free, an ad, or none left).
+var watch_button: Pill
+var try_button: Pill
 ## Its result is on the line (the gauge no longer shows).
 var has_result := false
 
@@ -55,38 +56,58 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
-	# The line: letter, the stress gauge while the test runs, then the result;
-	# the tag ("Your pick", "Best") at the end.
+	# The bridge fills the card. Over its top edge: a chip with the letter, the
+	# stress gauge while the test runs and the name or the result; the tag
+	# ("Your pick", "Best") on the right.
+	_stage = Control.new()
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 10)
-	pad.add_theme_constant_override("margin_right", 6)
-	pad.add_theme_constant_override("margin_top", 5)
-	pad.custom_minimum_size = Vector2(0, LINE_H)
+	for side in ["left", "right", "top"]:
+		pad.add_theme_constant_override("margin_" + side, 6)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(pad)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	pad.offset_bottom = LINE_H + 6.0
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(top)
+	var chip := PanelContainer.new()
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var chip_box := StyleBoxFlat.new()
+	chip_box.bg_color = Color(1, 1, 1, 0.93)
+	chip_box.set_corner_radius_all(int(LINE_H / 2.0))
+	chip_box.content_margin_left = 3
+	chip_box.content_margin_right = 11
+	chip_box.content_margin_top = 2
+	chip_box.content_margin_bottom = 2
+	chip_box.shadow_color = Color(0, 0, 0, 0.18)
+	chip_box.shadow_size = 3
+	chip_box.shadow_offset = Vector2(0, 1)
+	chip_box.anti_aliasing = true
+	chip.add_theme_stylebox_override("panel", chip_box)
+	top.add_child(chip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(gap)
 	_letter = LetterBadge.new()
 	_letter.custom_minimum_size = Vector2(21, 21)
 	_letter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_letter)
+	row.add_child(_letter)
 	gauge = Gauge.new()
 	gauge.custom_minimum_size = Vector2(90, 8)
 	gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(gauge)
+	row.add_child(gauge)
 	status = _label("", 13, SOFT)
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	status.clip_text = true
-	top.add_child(status)
+	row.add_child(status)
 	tag = _label("", 14, Color.WHITE)
 	tag.add_theme_font_override("font", UI._bold())
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -101,28 +122,32 @@ func _init() -> void:
 	tag.visible = false
 	top.add_child(tag)
 
-	# The bridge, filling the rest of the card; its name on it after the test.
-	_stage = Control.new()
-	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_stage)
 	card = Card.new()
 	card.keep_aspect = false
 	card.play = true
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(card)
+	_stage.add_child(pad)
 
-	# Watch the test again: a round button on the bridge's corner.
-	watch_button = WatchAgain.new()
-	var pill: Vector2 = watch_button.pill_size()
-	watch_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	watch_button.offset_right = -8
-	watch_button.offset_bottom = -6
-	watch_button.offset_left = -8 - pill.x
-	watch_button.offset_top = -6 - pill.y
+	# After the test, on the pick: try again and watch again, bottom right.
+	var acts := HBoxContainer.new()
+	acts.add_theme_constant_override("separation", 8)
+	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	acts.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	acts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	acts.offset_right = -8
+	acts.offset_bottom = -6
+	acts.offset_left = -8
+	acts.offset_top = -6
+	_stage.add_child(acts)
+	try_button = Pill.new("retry", "Try again", Color("2F5FA8"))
+	try_button.visible = false
+	acts.add_child(try_button)
+	watch_button = Pill.new("play", "Watch again", Color("2E7D4F"))
 	watch_button.visible = false
-	_stage.add_child(watch_button)
+	acts.add_child(watch_button)
 
 	# The frame, drawn over the bridge.
 	_frame = Panel.new()
@@ -262,19 +287,34 @@ class LetterBadge extends Control:
 			letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
 
 
-## Watch the test again: a white pill with a play mark and the words, so it
-## reads as watching, not as trying again.
-class WatchAgain extends Button:
-	const INK := Color("2E7D4F")
-	func _init() -> void:
+## A white pill on the bridge: a round mark and the words. "play" (watch the
+## test again) and "retry" (try the level again) differ in mark and colour, so
+## watching never reads as trying again.
+class Pill extends Button:
+	var kind := "play"
+	var words := ""
+	var ink := Color("2E7D4F")
+	const PX := 15
+
+	func _init(k := "play", w := "", colour := Color("2E7D4F")) -> void:
+		kind = k
+		ink = colour
 		flat = true
 		focus_mode = Control.FOCUS_NONE
 		button_down.connect(queue_redraw)
 		button_up.connect(queue_redraw)
-	func pill_size() -> Vector2:
+		set_words(w)
+
+	## The words; the pill sizes to them.
+	func set_words(w: String) -> void:
+		words = w
 		var font: Font = UI._bold()
-		return Vector2(font.get_string_size("Watch again", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 52, 38)
+		custom_minimum_size = Vector2(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x + 52, 38)
+		modulate.a = 0.5 if disabled else 1.0
+		queue_redraw()
+
 	func _draw() -> void:
+		modulate.a = 0.5 if disabled else 1.0
 		var down := is_pressed()
 		var o := Vector2(0, 2) if down else Vector2.ZERO
 		var box := StyleBoxFlat.new()
@@ -287,12 +327,18 @@ class WatchAgain extends Button:
 			box.shadow_offset = Vector2(0, 2)
 		draw_style_box(box, Rect2(o, size - Vector2(0, 2)))
 		var h := size.y - 2.0
-		# The play mark in a green circle.
 		var c := o + Vector2(h / 2.0 + 2.0, h / 2.0)
-		draw_circle(c, h / 2.0 - 5.0, INK, true, -1.0, true)
-		var s := (h / 2.0 - 5.0) * 0.5
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color.WHITE)
+		var r := h / 2.0 - 5.0
+		draw_circle(c, r, ink, true, -1.0, true)
+		if kind == "play":
+			var s := r * 0.5
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color.WHITE)
+		else:
+			# A circular arrow.
+			var ar := r * 0.5
+			draw_arc(c, ar, deg_to_rad(-60.0), deg_to_rad(220.0), 20, Color.WHITE, 2.2, true)
+			var tip := c + Vector2(cos(deg_to_rad(-60.0)), sin(deg_to_rad(-60.0))) * ar
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(-4.2, -1.6), tip + Vector2(2.4, -3.4), tip + Vector2(1.4, 3.2)]), Color.WHITE)
 		var font: Font = UI._bold()
-		var px := 15
-		draw_string(font, o + Vector2(h + 4.0, h / 2.0 + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
-			"Watch again", HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
+		draw_string(font, o + Vector2(h + 4.0, h / 2.0 + (font.get_ascent(PX) - font.get_descent(PX)) / 2.0),
+			words, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, ink)
