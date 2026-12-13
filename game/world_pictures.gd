@@ -52,6 +52,23 @@ static func _relight(s: Dictionary, key: String) -> void:
 		s.ambient_color = Color("C9D6EE")
 
 
+## Candidate pictures for a world, as [{name, style}], for tools/thumb_lab.gd.
+static func candidates(key: String) -> Array:
+	var out := [{name = "current", style = style(key, 7.6)}]
+	if key == "hills":
+		for c in [
+			["gap", 7.0, 2.0, 9.0, Vector3(0, 0.3, -1.0), 40.0, true],
+			["farm", 6.2, 38.0, 13.0, Vector3(-3.5, 0.55, -3.7), 31.0, false],
+			["sheep", 3.6, 55.0, 12.0, Vector3(4.0, 0.6, -3.7), 34.0, false],
+		]:
+			var st := style(key, c[1])
+			st.merge({no_bridge = true, yaw = c[2], pitch = c[3], target = c[4], fov = c[5]}, true)
+			if not c[6]:
+				st.vehicle = ""
+			out.append({name = c[0], style = st})
+	return out
+
+
 ## The cached picture `name`, or null.
 static func cached(name: String) -> ImageTexture:
 	return cache[name].tex if cache.has(name) else null

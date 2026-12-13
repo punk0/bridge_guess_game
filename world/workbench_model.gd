@@ -115,8 +115,12 @@ func build(design_key: String, style: Dictionary) -> void:
 	var scenery := {}
 	for c in get_children():
 		scenery[c] = true
-	_build_bridge(design(design_key))
-	_build_vehicle(_style.get("vehicle", "cart"), Vector3(-1.8, DECK_T / 2.0, 0.0))
+	# A picture of the place before anything is built: `no_bridge` leaves the
+	# gap open; `vehicle_x` moves the vehicle along the road ("" for none).
+	if not _style.get("no_bridge", false):
+		_build_bridge(design(design_key))
+	if _style.get("vehicle", "cart") != "":
+		_build_vehicle(_style.get("vehicle", "cart"), Vector3(_style.get("vehicle_x", -1.8), DECK_T / 2.0, 0.0))
 	if _style.get("dusk", false):
 		_build_dusk_lights()
 	if _style.get("paper", false):

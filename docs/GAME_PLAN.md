@@ -490,6 +490,11 @@ JavaScript numbers, so a faithful port should match closely.
    The Workbench picture was dark because its cutting mat and steel blocks are dark
    and fill much of it: for the menu pictures they are lighter (mat 3C9480, blocks
    8798A8), with a little more fill light and softer shadows.
+   **Other tile pictures (tried 2026-12-13, not chosen yet).** Three Green hills
+   pictures without a bridge: the open gap with the pickup waiting, the farmhouse, and
+   the sheep field (`world_pictures.gd`, `candidates`; `tools/thumb_lab.gd` draws a
+   sheet of them, and `thumb=<name>` puts one on the world select tile). The scene
+   view takes `yaw`, `target`, `fov`, `no_bridge` and `vehicle_x` for this.
    The glossy game button did not match the rest of the screen: it is now the "flat"
    look for now (one flat green, the green of a passed stop, with a soft shadow like
    the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a

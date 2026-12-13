@@ -181,12 +181,12 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 	# Fixed three-quarter camera: in front, above, a little to the right.
 	var cam := Camera3D.new()
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.fov = 31.0
+	cam.fov = style.get("fov", 31.0)
 	cam.near = 1.0
 	cam.far = 40.0
-	var yaw := deg_to_rad(14.0)
+	var yaw := deg_to_rad(style.get("yaw", 14.0))
 	var pitch := deg_to_rad(style.get("pitch", 18.0))
-	var target := Vector3(0, 0.17, 0)
+	var target: Vector3 = style.get("target", Vector3(0, 0.17, 0))
 	var dist: float = style.get("distance", 8.2)
 	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
