@@ -387,7 +387,8 @@ void BridgeCore::step() {
 			i += 1;
 			continue;
 		}
-		if (SLACK_PULLED[type] && strain > 0.0) {
+		// A snapped piece's halves are solid: they hold their length both ways.
+		if (SLACK_PULLED[type] && strain > 0.0 && !bstub[i]) {
 			bstress[i] = 0.0;
 			if (strain > PART && !settling && !bstub[i]) {
 				_snap((int)i);

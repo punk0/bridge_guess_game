@@ -36,7 +36,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 6: tyres and axles near critically damped (capped on the deck for the light
 ##    joints), and the bank contact's damping sign corrected (it fed bounces).
 ## 7: joints on a 1/1024 grid, so the saved design is exactly the one labelled.
-const LABEL_VERSION := 7
+## 8: a snapped push piece's halves hold their length when pulled (they used to
+##    go slack and stretch, their loose ends falling free).
+const LABEL_VERSION := 8
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

@@ -591,6 +591,18 @@ JavaScript numbers, so a faithful port should match closely.
    is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
    from 1.16 to 0.10 ms a frame. Building it:
        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
+   Stretching posts fixed, labels v8 (2026-12-13): a snapped push piece's two halves
+   kept the push rule (slack when pulled) and can never break, so a half hanging from
+   the deck carried no pull, its loose end fell free and the half was drawn stretched
+   (up to 21x) down to it. Now a half holds its length both ways (sim/bridge_sim.gd and
+   native/src/bridge_core.cpp, one line each). Brook re-labelled (v8): 1,623 of 13,661
+   labels changed (295 in stars, nearly all down), the pool kept the same 40 designs,
+   and one pool design changed stars: "Curved arch with solid spandrels, one piece
+   missing" now 0 everywhere. check_labels 0 different, test_native 0 failed, test_sim
+   0 failed. THE OTHER NINE SCENARIOS STILL HOLD v7 LABELS made before this fix; their
+   arch-on-posts designs and any other design with push pieces can now play out
+   differently from their labels (the user: physics for level 1 only, for now).
+
    Level screen, more room for the bridges (2026-12-13): the 3D view fills each card;
    the letter, gauge and name or result sit on a white chip over its top left, the tag
    ("Your pick", "Best") on the top right. The header is the world, the level and the

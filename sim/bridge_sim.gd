@@ -445,7 +445,9 @@ func step() -> void:
 			bstress[i] = 0.0
 			i += 1
 			continue
-		if SLACK_PULLED[type] and strain > 0.0:
+		# A snapped piece's halves are solid pieces: they hold their length
+		# both ways, so a half hangs from its joint instead of stretching.
+		if SLACK_PULLED[type] and strain > 0.0 and not bstub[i]:
 			bstress[i] = 0.0
 			if strain > PART and not settling and not bstub[i]:
 				_snap(i)
