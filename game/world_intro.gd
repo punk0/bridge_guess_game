@@ -22,7 +22,6 @@ const Progress := preload("res://game/progress.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const UI := preload("res://game/ui_kit.gd")
-const Levels := preload("res://world/levels.gd")
 
 const HERO_H := 168.0
 const HERO_DISTANCE := 7.6
@@ -366,47 +365,12 @@ func _metro_run(w: Dictionary) -> Control:
 	metro.targets = w.checkpoints
 	metro.stars = _played_stars()
 	metro.font = tech_font()
-	metro.custom_minimum_size = Vector2(0, 122)
+	metro.custom_minimum_size = Vector2(0, 180)
 	col.add_child(metro)
 	var rule := UI.label("Reach each ★ target to go on. Each one you pass gives a free replay.", 13, UI.PAPER_SOFT)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(rule)
-	if not run.is_empty():
-		var gap := Control.new()
-		gap.custom_minimum_size = Vector2(0, 2)
-		col.add_child(gap)
-		col.add_child(_stretch_table(w))
 	return col
-
-
-## With a run open: the ten levels of the stretch being played, one per row:
-## the level's circle as on the line, its number, the crossing and how hard
-## (Mill river 2: the second time), and the stars it earned; the next level
-## is marked. The header says how many more stars the stretch's target needs.
-func _stretch_table(w: Dictionary) -> Control:
-	var played := _played_stars()
-	var k := mini(played.size() / 10, 2)
-	var levels := Levels.hills()
-	var got := 0
-	for i in mini(played.size(), 10 * (k + 1)):
-		got += played[i]
-	var goal: int = w.checkpoints[k] if k < 2 else Worlds.STARS_PER_WORLD
-	var note: String
-	if k == 2:
-		note = "UP TO ★%d" % goal
-	elif got >= goal:
-		note = "★%d REACHED" % goal
-	else:
-		note = "★%d MORE FOR ★%d" % [goal - got, goal]
-	var t := LevelTable.new()
-	t.font = tech_font()
-	t.title = "LEVELS %d–%d" % [10 * k + 1, 10 * k + 10]
-	t.note = note
-	for i in range(10 * k, 10 * k + 10):
-		t.rows.append({n = i + 1, name = Levels.text(levels[i]).to_upper() if i < levels.size() else "",
-			stars = played[i] if i < played.size() else -1, next = i == played.size()})
-	t.custom_minimum_size = Vector2(0, 26 + 10 * 18 + 2)
-	return t
 
 
 ## The open run in this world, or {}.
@@ -945,11 +909,14 @@ class TitleBlock extends Control:
 		draw_string(font, Vector2(12, 44), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SOFT)
 
 
-## The run as a metro line on the sheet. Played stations fill gold by their
-## stars and the line behind them turns green; the next station has a green
-## ring; stations ahead are small white rings on a thin line. The two
-## interchanges (after levels 10 and 20) show the stars needed and turn green
-## once passed; the line ends at a terminus bar after level 30.
+## The run as a metro line on the sheet, in three rows of ten that wind down.
+## Every stop has its level number above it; under a played stop are the
+## stars it earned (three small stars, gold for each earned), and the stop is
+## tinted to match; the line behind played stops is green. The next stop has a
+## green ring and NEXT under it; stops ahead are small white rings. The two
+## interchanges (after levels 10 and 20) show the stars needed there and,
+## under that, how many are still missing, or the stars reached once passed.
+## The line ends at a terminus bar and the trophy after level 30.
 class Metro extends Control:
 	var targets: Array = [16, 34]
 	var stars: Array = []
@@ -958,41 +925,41 @@ class Metro extends Control:
 	const SOFT := Color("C5D7EE")
 	const PAPER := Color("1F5799")
 	const GOOD := Color("2E9E5B")
+	const GOOD_TEXT := Color("8BE3A9")
 	const BAD := Color("D64535")
 	const GOLD := Color("FFB81C")
 	const GOLD_EDGE := Color("C97A00")
 	const FILLS := [Color("AEB8C2"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
-	const ROW := 40.0
-	const R := 20.0
+	const ROW := 64.0
+	const R := 32.0
+	const TOP := 24.0
 
-	## The line's points, and for each level the index of its point.
+	## The line's points, for each level the index of its point, and the
+	## index of the middle of each turn (where the interchanges are).
 	func _path() -> Dictionary:
-		var xl := 30.0
-		var xr := size.x - 30.0
+		var xl := R + 12.0
+		var xr := size.x - R - 12.0
 		var pitch := (xr - xl - 12.0) / 9.0
-		var ys := [16.0, 16.0 + ROW, 16.0 + 2.0 * ROW]
 		var pts := PackedVector2Array()
 		var at: Array = []
 		var turn: Array = []
 		for row in 3:
-			var y: float = ys[row]
+			var y := TOP + ROW * row
 			for i in 10:
 				var k := i if row % 2 == 0 else 9 - i
 				pts.append(Vector2(xl + 6.0 + k * pitch, y))
 				at.append(pts.size() - 1)
 			if row < 2:
-				# A half turn down to the next row, round the right end after
-				# row 1 and the left end after row 2.
+				# A half turn down to the next row: round the right end after
+				# the first row, round the left end after the second.
 				var right := row == 0
 				var cx := xr if right else xl
-				var cy := y + R
 				var mid := -1
-				for s in range(1, 16):
-					var a := -PI / 2.0 + PI * float(s) / 16.0
-					var p := Vector2(cx + cos(a) * R * (1.0 if right else -1.0), cy + sin(a) * R)
-					if s == 8:
+				for st in range(1, 24):
+					var a := -PI / 2.0 + PI * float(st) / 24.0
+					if st == 12:
 						mid = pts.size()
-					pts.append(p)
+					pts.append(Vector2(cx + cos(a) * R * (1.0 if right else -1.0), y + R + sin(a) * R))
 				turn.append(mid)
 		return {pts = pts, at = at, turn = turn}
 
@@ -1004,53 +971,79 @@ class Metro extends Control:
 		# The whole line thin, then the played part thick and green.
 		draw_polyline(pts, Color(1, 1, 1, 0.55), 2.0, true)
 		if played > 0:
-			var end: int = at[mini(played, 30) - 1]
-			if played < 30:
-				end = at[played]
+			var end: int = at[mini(played, 29)]
 			draw_polyline(pts.slice(0, end + 1), GOOD, 5.0, true)
-		# Terminus bar after level 30.
+		# Terminus bar and trophy after level 30.
 		var last: Vector2 = pts[at[29]]
-		draw_line(last, last + Vector2(14, 0), Color(1, 1, 1, 0.55), 2.0)
-		draw_line(last + Vector2(14, -8), last + Vector2(14, 8), LINE, 4.0)
-		_trophy(last + Vector2(14, -20))
-		# Stations.
+		draw_line(last, last + Vector2(16, 0), Color(1, 1, 1, 0.55), 2.0)
+		draw_line(last + Vector2(16, -9), last + Vector2(16, 9), LINE, 4.0)
+		_trophy(last + Vector2(32, -2))
+		# Stops: number above; stars (or NEXT) below.
 		for i in 30:
 			var c: Vector2 = pts[at[i]]
+			var num := str(i + 1)
+			var nw := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			var ink := Color.WHITE if i <= played else SOFT
+			draw_string(font, Vector2(c.x - nw / 2.0, c.y - 11), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
 			if i < played:
 				var s: int = stars[i]
-				draw_circle(c, 5.5, FILLS[s], true, -1.0, true)
-				draw_circle(c, 5.5, GOLD_EDGE if s == 3 else Color.WHITE, false, 1.5, true)
+				draw_circle(c, 6.0, FILLS[s], true, -1.0, true)
+				draw_circle(c, 6.0, GOLD_EDGE if s == 3 else Color.WHITE, false, 1.5, true)
+				for k in 3:
+					_star(c + Vector2(-8.5 + 8.5 * k, 15), 3.9, k < s)
 			elif i == played:
-				draw_circle(c, 7.0, Color.WHITE, true, -1.0, true)
-				draw_circle(c, 7.0, GOOD, false, 3.0, true)
+				draw_circle(c, 7.5, Color.WHITE, true, -1.0, true)
+				draw_circle(c, 7.5, GOOD, false, 3.0, true)
+				var t := "NEXT"
+				var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+				draw_string(font, Vector2(c.x - tw / 2.0, c.y + 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, GOOD_TEXT)
 			else:
-				draw_circle(c, 3.6, PAPER, true, -1.0, true)
-				draw_circle(c, 3.6, LINE, false, 1.5, true)
-		# The first and last level numbers.
-		for i in [0, 29]:
-			var c: Vector2 = pts[at[i]]
-			var t := str(i + 1)
-			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-			draw_string(font, Vector2(c.x - tw / 2.0, c.y + 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SOFT)
-		# Interchanges: the stars needed by then.
+				draw_circle(c, 4.0, PAPER, true, -1.0, true)
+				draw_circle(c, 4.0, LINE, false, 1.5, true)
+		# Interchanges: the stars needed by then, and how it stands.
 		for k in 2:
 			var c: Vector2 = pts[path.turn[k]]
 			var got := 0
 			for i in mini(played, 10 * (k + 1)):
 				got += stars[i]
 			var done := played >= 10 * (k + 1)
+			var current := played >= 10 * k and not done
 			var fill := PAPER
 			if done:
 				fill = GOOD if got >= targets[k] else BAD
-			draw_circle(c, 10.0, fill, true, -1.0, true)
-			draw_circle(c, 10.0, Color.WHITE, false, 3.0, true)
-			_star(c, 5.5, Color.WHITE if done else GOLD)
-			var t := str(targets[k])
-			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			var tx := c.x - 16.0 - tw if k == 0 else c.x + 16.0
-			draw_string(font, Vector2(tx, c.y + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+			draw_circle(c, 11.0, fill, true, -1.0, true)
+			draw_circle(c, 11.0, Color.WHITE, false, 3.0, true)
+			_star_solid(c, 6.0, Color.WHITE if done else GOLD)
+			var t := "★" + str(targets[k])
+			var sub := ""
+			var sub_col := SOFT
+			if done:
+				sub = ("✓ " if got >= targets[k] else "✗ ") + str(got)
+				sub_col = GOOD_TEXT if got >= targets[k] else Color("FF9A8F")
+			elif current:
+				sub = "%d MORE" % maxi(0, targets[k] - got) if got < targets[k] else "REACHED"
+				sub_col = Color.WHITE
+			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			var right_side := k == 1
+			var tx := c.x + 17.0 if right_side else c.x - 17.0 - tw
+			var sx := c.x + 17.0 if right_side else c.x - 17.0 - sw
+			draw_string(font, Vector2(tx, c.y - 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+			draw_string(font, Vector2(sx, c.y + 10), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, sub_col)
 
-	func _star(c: Vector2, r: float, col: Color) -> void:
+	func _star(c: Vector2, r: float, on: bool) -> void:
+		var pts := PackedVector2Array()
+		for k in 10:
+			var a := -PI / 2.0 + PI * float(k) / 5.0
+			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.47))
+		if on:
+			draw_colored_polygon(pts, GOLD)
+		else:
+			var loop := pts.duplicate()
+			loop.append(pts[0])
+			draw_polyline(loop, Color(1, 1, 1, 0.4), 1.0, true)
+
+	func _star_solid(c: Vector2, r: float, col: Color) -> void:
 		var pts := PackedVector2Array()
 		for k in 10:
 			var a := -PI / 2.0 + PI * float(k) / 5.0
@@ -1064,76 +1057,3 @@ class Metro extends Control:
 		draw_arc(c + Vector2(6, -3), 3.0, -PI * 0.5, PI * 0.5, 8, GOLD, 2.0, true)
 		draw_line(c + Vector2(0, 4), c + Vector2(0, 7), GOLD_EDGE, 2.5)
 		draw_line(c + Vector2(-4, 8), c + Vector2(4, 8), GOLD_EDGE, 3.0)
-
-
-## The stretch being played, as a table on the sheet: a header with the
-## stretch and what its target still needs, then a row per level.
-class LevelTable extends Control:
-	var font: Font
-	var title := ""
-	var note := ""
-	var rows: Array = []
-	const LINE := Color(1, 1, 1, 0.9)
-	const SOFT := Color("C5D7EE")
-	const PAPER := Color("1F5799")
-	const GOOD := Color("2E9E5B")
-	const GOLD := Color("FFB81C")
-	const GOLD_EDGE := Color("C97A00")
-	const FILLS := [Color("AEB8C2"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
-	const HEAD := 26.0
-	const ROW_H := 18.0
-	func _draw() -> void:
-		var r := Rect2(Vector2(0.5, 0.5), size - Vector2.ONE)
-		draw_rect(r, Color(1, 1, 1, 0.4), false, 1.0)
-		draw_string(font, Vector2(10, 18), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-		var nw := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(font, Vector2(size.x - 10 - nw, 18), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-		draw_line(Vector2(0, HEAD), Vector2(size.x, HEAD), Color(1, 1, 1, 0.6), 1.0)
-		for i in rows.size():
-			var row: Dictionary = rows[i]
-			var y := HEAD + ROW_H * i
-			var mid := y + ROW_H / 2.0
-			if row.next:
-				draw_rect(Rect2(1, y + 1, size.x - 2, ROW_H - 1), Color(1, 1, 1, 0.12))
-			if i > 0:
-				draw_line(Vector2(8, y), Vector2(size.x - 8, y), Color(1, 1, 1, 0.15), 1.0)
-			# The level's circle, as on the line.
-			var c := Vector2(16, mid)
-			if row.stars >= 0:
-				draw_circle(c, 5.0, FILLS[row.stars], true, -1.0, true)
-				draw_circle(c, 5.0, GOLD_EDGE if row.stars == 3 else Color.WHITE, false, 1.5, true)
-			elif row.next:
-				draw_circle(c, 5.5, Color.WHITE, true, -1.0, true)
-				draw_circle(c, 5.5, GOOD, false, 2.5, true)
-			else:
-				draw_circle(c, 3.6, PAPER, true, -1.0, true)
-				draw_circle(c, 3.6, LINE, false, 1.5, true)
-			var ink := Color.WHITE if row.stars >= 0 or row.next else SOFT
-			draw_string(font, Vector2(30, mid + 4), str(row.n), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
-			draw_string(font, Vector2(56, mid + 4), row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
-			# Its stars, or "NEXT".
-			if row.next:
-				var t := "NEXT"
-				var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-				var pill := Rect2(size.x - 14 - tw - 12, mid - 7, tw + 12, 14)
-				var sb := StyleBoxFlat.new()
-				sb.bg_color = GOOD
-				sb.set_corner_radius_all(8)
-				draw_style_box(sb, pill)
-				draw_string(font, Vector2(pill.position.x + 6, mid + 4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-			elif row.stars >= 0:
-				for s in 3:
-					_star(Vector2(size.x - 52 + s * 16, mid), 6.0, s < row.stars)
-
-	func _star(c: Vector2, r: float, on: bool) -> void:
-		var pts := PackedVector2Array()
-		for k in 10:
-			var a := -PI / 2.0 + PI * float(k) / 5.0
-			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.47))
-		var loop := pts.duplicate()
-		loop.append(pts[0])
-		if on:
-			draw_colored_polygon(pts, GOLD)
-			draw_polyline(loop, GOLD_EDGE, 1.0, true)
-		else:
-			draw_polyline(loop, Color(1, 1, 1, 0.45), 1.0, true)
