@@ -20,6 +20,7 @@ const GOOD := Color("2E7D4F")
 var card: Control
 var gauge: Control
 var status: Label
+var _stars: HBoxContainer
 var tag: Label
 var sim: RefCounted
 var _box: StyleBoxFlat
@@ -109,6 +110,11 @@ func _init() -> void:
 	gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gauge)
+	_stars = HBoxContainer.new()
+	_stars.add_theme_constant_override("separation", 1)
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stars.visible = false
+	row.add_child(_stars)
 	status = _label("", 13, SOFT)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(status)
@@ -210,6 +216,7 @@ func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCou
 	show_name("")
 	has_result = false
 	status.text = ""
+	show_stars(0, 0)
 	tag.visible = false
 	gauge.now = 0.0
 	gauge.peak = 0.0
@@ -288,6 +295,19 @@ func _label(text: String, px: int, colour: Color) -> Label:
 
 ## The option's letter: bold white in a round badge, dark, or the frame's
 ## colour when picked.
+
+## The result's stars before the status: n of `of` filled (0 of 0: none).
+## Drawn, not typed (see UI.star_mark).
+func show_stars(n: int, of: int, full := Color("FFB81C"), empty := Color("7A8580")) -> void:
+	while _stars.get_child_count() < of:
+		_stars.add_child(UI.star_mark(13, false, empty))
+	for i in _stars.get_child_count():
+		var m = _stars.get_child(i)
+		m.visible = i < of
+		m.full = i < n
+		m.colour = full if i < n else empty
+	_stars.visible = of > 0
+
 
 func _fit_chip() -> void:
 	var alone := not status.visible and not gauge.visible

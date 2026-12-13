@@ -110,6 +110,48 @@ class Star extends Control:
 		draw_circle(c + Vector2(-r * 0.16, -r * 0.2), r * 0.15, Color(1, 1, 1, 0.45), true, -1.0, true)
 
 
+## A star as text would be a font fallback search each time a label is made
+## (the game's font has no star: 8 ms a label on a desktop, far more on a
+## phone). This draws it: `full` filled, else an outline, in `colour`.
+static func star_mark(px: int, full: bool, colour: Color) -> StarMark:
+	var s := StarMark.new()
+	s.custom_minimum_size = Vector2(px, px)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.full = full
+	s.colour = colour
+	return s
+
+
+class StarMark extends Control:
+	var full := true:
+		set(v):
+			if v != full:
+				full = v
+				queue_redraw()
+	var colour := Color("FFB81C"):
+		set(v):
+			if v != colour:
+				colour = v
+				queue_redraw()
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		# The proportions of the font's star: a little below centre.
+		var c := size / 2.0 + Vector2(0, size.y * 0.02)
+		var r := minf(size.x, size.y) * 0.46
+		var pts := PackedVector2Array()
+		for k in 10:
+			var a := -PI / 2.0 + PI * float(k) / 5.0
+			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.42))
+		pts.append(pts[0])
+		if full:
+			draw_colored_polygon(pts, colour)
+			draw_polyline(pts, colour, maxf(1.0, r * 0.12), true)
+		else:
+			# Thin and light, like the font's outline star.
+			draw_polyline(pts, Color(colour, colour.a * 0.75), maxf(0.75, r * 0.075), true)
+
+
 ## A big green button, or a flat white text button when `primary` is false
 ## (for use on blueprint paper).
 static func button(text: String, primary := true) -> Button:

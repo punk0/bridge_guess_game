@@ -45,7 +45,7 @@ func build() -> void:
 	noise.frequency = 0.25
 	_terrain()
 	if not no_water:
-		m._water(Vector3(2.0 * half + 1.8, 0.02, 27.4), Vector3(0, water_y - 0.01, -8.4), Color("4FAFCB"))
+		m.callv("_water", water_args())
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -58,6 +58,11 @@ func build() -> void:
 	_scatter()
 	_foreground()
 	_shore()
+
+
+## The water's size, place and colour, for the model's _water.
+func water_args() -> Array:
+	return [Vector3(2.0 * half + 1.8, 0.02, 27.4), Vector3(0, water_y - 0.01, -8.4), Color("4FAFCB")]
 
 
 # ---------------------------------------------------------------- ground

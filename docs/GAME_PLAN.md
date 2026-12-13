@@ -634,6 +634,22 @@ JavaScript numbers, so a faithful port should match closely.
      only drawn when something changes (0 frames a second instead of 60). The water
      reflection's camera is now set only when it moves (setting it every frame counted
      as a change). The debug frame log shows frames drawn and any stall over 50 ms.
+   - Stalls on the phone (real clock; the engine's frame time is smoothed and hid
+     them) were not shader compiles: they came back on every launch and every level.
+     Fixed at the source:
+     - Opening a level built the same valley four times (~1 s each on the desktop,
+       ~4 s on the Sony). The cards now share one build, and Brook's valley is baked
+       into world/baked/brook_valley.scn (2.4 MB) by tools/bake_valleys.gd: opening
+       is 0.64 s on the desktop (was 4.7 s). Raise LevelView.VALLEY_VERSION and bake
+       again after any change to the valley's look; an out-of-date bake is ignored
+       (built instead, with a note in the debug log).
+     - Star glyphs (★ ☆) are not in the game's font: each new label searched the
+       fallback fonts (8.6 ms on the desktop). Every star on the level screen is now
+       drawn (UI.star_mark). The result went from 53 ms to under 1 ms.
+     - Snapped halves are no longer joined during a test (up to 4.6 ms each on the
+       desktop): a few extra draws, briefly.
+     Sony after: no stall over 61 ms in tests, results or restarts. Still slow: the
+     world select screen's start (one 1.1 s frame) and world_intro's star glyphs.
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a

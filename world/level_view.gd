@@ -230,8 +230,19 @@ func _build_ground() -> void:
 		_hills.bend = bend_test if not is_nan(bend_test) else 0.2
 		_hills.far_z_step = 0.2
 		_hills.far_step = 0.22
-		_hills.build()
-		_merge_static()
+		# The four cards show the same place: the first builds it, the others
+		# (and later deals of it) share its joined meshes.
+		var key := valley_key(data, _hills.bend)
+		if not _ground_cache.has(key):
+			var baked := load_baked(data, key)
+			if not baked.is_empty():
+				_ground_cache[key] = baked
+		if _ground_cache.has(key):
+			_ground_from_cache(_ground_cache[key])
+		else:
+			_hills.build()
+			_merge_static()
+			_ground_cache[key] = _ground_to_cache()
 		_ground_built = true
 		return
 	var rng := RandomNumberGenerator.new()
@@ -332,6 +343,86 @@ func _merge_static() -> void:
 	_make_merged(groups, _model)
 
 
+## What a baked valley must match to be used: the scenario, the bend, the
+## joining settings and VALLEY_VERSION. Raise VALLEY_VERSION whenever the
+## valley's look changes (world/hills_*.gd, the settings above), and bake
+## again: godot --path . --script res://tools/bake_valleys.gd
+const VALLEY_VERSION := 1
+const BAKED := "res://world/baked/%s_valley.scn"
+
+
+static func valley_key(sc: Dictionary, bend: float) -> String:
+	return "%s|%s|%s|%s|v%d" % [sc.name, bend, merge_static, merge_cell, VALLEY_VERSION]
+
+
+static func baked_path(sc: Dictionary) -> String:
+	return BAKED % String(sc.name).to_lower().replace(" ", "_")
+
+
+## A valley baked by tools/bake_valleys.gd, in the cache's form; {} if there
+## is none or it was baked for other settings.
+static func load_baked(sc: Dictionary, key: String) -> Dictionary:
+	var path := baked_path(sc)
+	if not ResourceLoader.exists(path):
+		return {}
+	var root: Node = (load(path) as PackedScene).instantiate()
+	if root.get_meta("key", "") != key:
+		if OS.is_debug_build():
+			print("level_view: %s was baked for %s, not %s: building instead" % [path, root.get_meta("key", ""), key])
+		root.free()
+		return {}
+	var joined := []
+	var others := []
+	for c in root.get_children():
+		if c is MeshInstance3D and c.has_meta("joined"):
+			joined.append([c.mesh, c.material_override, c.transform, c.cast_shadow, c.layers])
+		else:
+			var copy: Node = c.duplicate()
+			copy.owner = null
+			others.append(copy)
+	var water: Array = root.get_meta("water")
+	root.free()
+	return {joined = joined, others = others, water = water}
+
+
+## Built valleys, by scenario and settings: the joined meshes (shared), the
+## other scenery as nodes to copy, and the water (each card has its own, for its
+## reflection).
+static var _ground_cache := {}
+
+
+func _ground_to_cache() -> Dictionary:
+	var joined := []
+	var others := []
+	var water_vp = _model.get("_refl_vp")
+	for c in _model.get_children():
+		if c == _bridge or c == water_vp:
+			continue
+		if c is MeshInstance3D and c.has_meta("joined"):
+			joined.append([c.mesh, c.material_override, c.transform, c.cast_shadow, c.layers])
+		elif c is MeshInstance3D and c.material_override is ShaderMaterial \
+				and (c.material_override as ShaderMaterial).get_shader_parameter("refl") != null:
+			continue
+		else:
+			others.append(c.duplicate())
+	return {joined = joined, others = others, water = _hills.water_args()}
+
+
+func _ground_from_cache(cached: Dictionary) -> void:
+	for j in cached.joined:
+		var mi := MeshInstance3D.new()
+		mi.mesh = j[0]
+		mi.material_override = j[1]
+		mi.transform = j[2]
+		mi.cast_shadow = j[3]
+		mi.layers = j[4]
+		mi.set_meta("joined", true)
+		_model.add_child(mi)
+	for n: Node in cached.others:
+		_model.add_child(n.duplicate())
+	_model.callv("_water", cached.water)
+
+
 ## A bridge part (a piece or a joint, moved and stretched as one): its plain
 ## meshes joined into one per look, in the part's own space.
 func _merge_part(part: Node3D) -> void:
@@ -401,6 +492,7 @@ func _make_merged(groups: Dictionary, into: Node3D) -> void:
 		out.material_override = mat
 		out.cast_shadow = g.shadow
 		out.layers = g.layers
+		out.set_meta("joined", true)
 		into.add_child(out)
 
 
@@ -682,9 +774,15 @@ func _capture(build: Callable) -> Node3D:
 	for c in added:
 		_model.remove_child(c)
 		node.add_child(c)
-	if merge_static:
+	if merge_static and not _in_test:
 		_merge_part(node)
 	return node
+
+
+## Set while the halves of snapped pieces are built during a test: they are
+## not joined, which on a phone cost a frame or more a snap; they are few, and
+## soon fall out of view.
+var _in_test := false
 
 
 ## Piece i, lying along x from the origin. Returns the deck's chord material
@@ -732,8 +830,10 @@ func sync() -> void:
 	if sim == null or _bridge == null:
 		return
 	# Halves of snapped pieces, added since the last frame.
+	_in_test = true
 	while _pieces.size() < sim.ba.size():
 		_build_piece(_pieces.size())
+	_in_test = false
 	for i in sim.ba.size():
 		var node: Node3D = _pieces[i]
 		if sim.bbroken[i]:

@@ -108,6 +108,8 @@ var _result_box: PanelContainer
 var _info_row: HBoxContainer
 var _next: Button
 var _need: Label
+var _need_star: Control
+var _need_rest: Label
 var _replays: Label
 
 
@@ -612,8 +614,8 @@ func _show_result(k: int) -> void:
 	var s = strips[k].sim
 	var n: int = s.survived()
 	# Stars only on the pick: on the others they slow the reading of the result.
-	var text := ("%s  %s" % [_stars_text(n), _reason(s, n)]) if k == picked else _reason(s, n)
-	strips[k].status.text = text
+	strips[k].show_stars(n, steps.size() if k == picked else 0, GOLD, SOFT)
+	strips[k].status.text = _reason(s, n)
 	strips[k].status.visible = true
 	# The line shows the result now, instead of the gauge.
 	strips[k].has_result = true
@@ -691,8 +693,7 @@ func _star_row(n: int, px: int, empty := SOFT) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 1)
 	for i in steps.size():
-		var st := _label("★" if i < n else "☆", px, GOLD if i < n else empty)
-		row.add_child(st)
+		row.add_child(UI.star_mark(px, i < n, GOLD if i < n else empty))
 	return row
 
 
@@ -707,10 +708,6 @@ func _test_text() -> String:
 	return "Test %d / %d" % [clampi(now + 1, 1, steps.size()), steps.size()]
 
 
-func _stars_text(n: int) -> String:
-	return "★".repeat(n) + "☆".repeat(steps.size() - n)
-
-
 func _colour(n: int) -> Color:
 	return GOOD if n == steps.size() else (BAD if n == 0 else MID)
 
@@ -723,8 +720,11 @@ static func _vehicle(entry: String) -> String:
 func _update_run_info() -> void:
 	_total.text = "%d" % Run.score(run)
 	var t := Run.target(run)
-	_need.text = "Last stretch: no more targets" if t.is_empty() \
-		else "Need ★ %d by level %d" % [t.stars, t.level]
+	_need.text = "Last stretch: no more targets" if t.is_empty() else "Need"
+	_need_star.visible = not t.is_empty()
+	_need_rest.visible = not t.is_empty()
+	if not t.is_empty():
+		_need_rest.text = "%d by level %d" % [t.stars, t.level]
 	_replays.text = "Retries: %d free · %d ad" % [int(run.free), Run.ads_left(run)]
 
 
@@ -818,6 +818,10 @@ func _build_ui() -> void:
 	line.add_child(_info_row)
 	_need = _label("", 14, SOFT)
 	_info_row.add_child(_need)
+	_need_star = UI.star_mark(13, true, SOFT)
+	_info_row.add_child(_need_star)
+	_need_rest = _label("", 14, SOFT)
+	_info_row.add_child(_need_rest)
 	_info_row.add_child(_label("·", 14, SOFT))
 	_replays = _label("", 14, SOFT)
 	_info_row.add_child(_replays)
@@ -935,8 +939,7 @@ func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
 			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(stop)
-		var star := _label("☆", 19, SOFT)
-		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var star := UI.star_mark(15, false, SOFT)
 		row.add_child(star)
 		into.add_child(chip)
 		_chips.append(chip)
@@ -1013,8 +1016,8 @@ func _update_chips() -> void:
 			continue
 		_chips[i].set_meta("look", look)
 		_chips[i].add_theme_stylebox_override("panel", _chip_box(on))
-		_chip_stars[i].text = "★" if held else "☆"
-		_chip_stars[i].add_theme_color_override("font_color", GOLD if held else (Color(SOFT, 0.45) if lost else SOFT))
+		_chip_stars[i].full = held
+		_chip_stars[i].colour = GOLD if held else (Color(SOFT, 0.45) if lost else SOFT)
 
 
 ## A test's chip: plain, or outlined and lit while its vehicle is on the bridges.

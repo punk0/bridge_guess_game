@@ -20,6 +20,7 @@ var _n := 0
 var _dt := 0.0
 var _worst := 0.0
 var _drawn := 0
+var _last := 0
 var _flags := ""
 
 
@@ -29,7 +30,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	# The real time since the last frame: the engine's delta is smoothed, which
+	# hides a single long frame.
+	var now := Time.get_ticks_usec()
+	var delta := (now - _last) / 1000000.0 if _last > 0 else 0.0
+	_last = now
 	# A stall: what the screen was doing, to find first-time costs (shaders
 	# compiled on first use). Not while resting, where frames are long anyway.
 	if delta > 0.05 and not OS.low_processor_usage_mode:
