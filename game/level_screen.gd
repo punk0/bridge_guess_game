@@ -280,6 +280,11 @@ func _process(delta: float) -> void:
 	perf_all_usec = Time.get_ticks_usec() - t_all
 
 
+## For game/perf_log.gd's timing line.
+func perf_text(_frames: int) -> String:
+	return " (%s, sim %.2f ms)" % [state, perf_sim_usec / 1000.0]
+
+
 func _process_inner(delta: float) -> void:
 	if state == "choose":
 		return
@@ -450,7 +455,8 @@ func _grey_out(delta := 0.0) -> void:
 	for st in strips:
 		var out: bool = st.sim.done and st.sim.survived() < steps.size()
 		if not out:
-			st.card.material = null
+			if st.card.material != null:
+				st.card.material = null
 			continue
 		var m := st.card.material as ShaderMaterial
 		if m == null:
@@ -458,10 +464,12 @@ func _grey_out(delta := 0.0) -> void:
 			m.shader = OUT
 			m.set_shader_parameter("amount", 0.0)
 			st.card.material = m
-		var a: float = m.get_shader_parameter("amount")
+		var was: float = m.get_shader_parameter("amount")
 		# Fades in (delta 0: at once, as when coming back to a result).
-		a = 1.0 if delta <= 0.0 else minf(1.0, a + delta / GREY_FADE)
-		m.set_shader_parameter("amount", a)
+		var a := 1.0 if delta <= 0.0 else minf(1.0, was + delta / GREY_FADE)
+		# Only on change: a material change costs the renderer an update.
+		if a != was:
+			m.set_shader_parameter("amount", a)
 
 
 func _set_state(s: String) -> void:
