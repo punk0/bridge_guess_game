@@ -510,10 +510,15 @@ JavaScript numbers, so a faithful port should match closely.
    green, rusty, black octagonal wheels, three thin axles. So the tanker is built by
    `tools/make_vehicles.gd` from the kit's flatbed carrying a flattened steel drum in the
    kit's greys (assets/vehicles/built/tanker.tscn). The rusty download is kept for the
-   wasteland world (assets/vehicles/truck_tank, credit required: assets/CREDITS.md). The bus
-   is still the placeholder delivery-flat: Quaternius's CC0 Public Transport pack (bus,
-   school bus) is on Google Drive, which refused downloads ("quota exceeded") on
-   2026-12-13. Quaternius's CC0 Cars pack (7 cars) is there too. `tools/model_lineup.gd`
+   wasteland world (assets/vehicles/truck_tank, credit required: assets/CREDITS.md). The bus is
+   Quaternius's school bus body (CC0) in the kit's palette on the van's wheels
+   (assets/vehicles/built/bus.tscn); its axles sit closer than the source's so the
+   game's wheelbase scaling makes it the biggest vehicle. Fitting includes detail: the
+   kit's vehicles are 2000 to 2600 triangles (body 500 to 900); the bus is 2406, the
+   tanker 2676 (`tools/poly_count.gd`). Quaternius's Cars pack (7 cars) is in
+   assets/vehicles/quaternius_cars for other worlds, but as shipped it is sleeker and
+   heavier (2950 to 3300 triangles) than the kit: it needs the same treatment first.
+   `tools/model_lineup.gd`
    renders models side by side at the same width for checking a new one against the kit.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
