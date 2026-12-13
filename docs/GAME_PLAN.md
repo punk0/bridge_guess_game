@@ -629,6 +629,11 @@ JavaScript numbers, so a faithful port should match closely.
      through the far hill and out of sight behind the right bank. The far ground grid is
      finer for the cards (0.2 x 0.22) so the turned banks stay smooth: +8k triangles a
      card. Level 1 first: the other places wait until this one is right (2026-12-13).
+   - Idle screens rest: while nothing moves on the level screen (choosing once the
+     camera has settled, a result with every bridge done) it is in low-power mode and
+     only drawn when something changes (0 frames a second instead of 60). The water
+     reflection's camera is now set only when it moves (setting it every frame counted
+     as a change). The debug frame log shows frames drawn and any stall over 50 ms.
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a

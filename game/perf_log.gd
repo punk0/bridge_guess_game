@@ -19,6 +19,7 @@ var _on := false
 var _n := 0
 var _dt := 0.0
 var _worst := 0.0
+var _drawn := 0
 var _flags := ""
 
 
@@ -29,6 +30,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# A stall: what the screen was doing, to find first-time costs (shaders
+	# compiled on first use). Not while resting, where frames are long anyway.
+	if delta > 0.05 and not OS.low_processor_usage_mode:
+		var sc := get_tree().current_scene
+		print("perf stall %.0f ms at %.2f s (%s)" % [delta * 1000.0, Time.get_ticks_msec() / 1000.0,
+			sc.perf_text(0).strip_edges() if sc and sc.has_method("perf_text") else (sc.name if sc else "-")])
 	_n += 1
 	_dt += delta
 	_worst = maxf(_worst, delta)
@@ -38,14 +45,16 @@ func _process(delta: float) -> void:
 	var extra := ""
 	if scene and scene.has_method("perf_text"):
 		extra = scene.perf_text(_n)
-	print("perf %s: %.0f fps, frame %.1f ms (worst %.1f), %d draws %dk triangles%s%s" % [
-		scene.name if scene else "-", _n / _dt, _dt / _n * 1000.0, _worst * 1000.0,
+	var drawn := Engine.get_frames_drawn()
+	print("perf %s: %.0f fps (%.0f drawn), frame %.1f ms (worst %.1f), %d draws %dk triangles%s%s" % [
+		scene.name if scene else "-", _n / _dt, (drawn - _drawn) / _dt, _dt / _n * 1000.0, _worst * 1000.0,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 		extra, (" [" + _flags.strip_edges().replace("\n", ", ") + "]") if _flags.strip_edges() != "" else ""])
 	_n = 0
 	_dt = 0.0
 	_worst = 0.0
+	_drawn = drawn
 	_apply_flags()
 
 

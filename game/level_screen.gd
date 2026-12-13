@@ -306,12 +306,46 @@ func rerun(k: int) -> void:
 func _process(delta: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_process_inner(delta)
+	_rest(not _busy())
 	perf_all_usec = Time.get_ticks_usec() - t_all
+
+
+## While nothing moves (choosing after the camera has settled, a result with
+## every bridge done) the screen is only redrawn when something changes, as
+## a tap or a button's animation: the phone stays cooler and the battery lasts.
+## Off while anything moves, as the low-power mode's short sleep each frame
+## would cost frames there.
+func _rest(on: bool) -> void:
+	if on != _resting:
+		_resting = on
+		OS.low_processor_usage_mode = on
+		# Between checks for input: a frame's time, so a tap still answers
+		# at once.
+		OS.low_processor_usage_mode_sleep_usec = 16000
+
+
+var _resting := false
+
+
+func _busy() -> bool:
+	if state == "run" or running.has(true):
+		return true
+	for st in strips:
+		if st.card is View3D and st.card.is_processing():
+			return true
+		var m := st.card.material as ShaderMaterial
+		if m != null and float(m.get_shader_parameter("amount")) < 1.0:
+			return true
+	return false
+
+
+func _exit_tree() -> void:
+	_rest(false)
 
 
 ## For game/perf_log.gd's timing line.
 func perf_text(_frames: int) -> String:
-	return " (%s, sim %.2f ms)" % [state, perf_sim_usec / 1000.0]
+	return " (%s%s, sim %.2f ms)" % [state, ", resting" if OS.low_processor_usage_mode else "", perf_sim_usec / 1000.0]
 
 
 func _process_inner(delta: float) -> void:

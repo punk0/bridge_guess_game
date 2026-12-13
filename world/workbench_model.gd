@@ -1283,7 +1283,11 @@ func _process(_delta: float) -> void:
 	var cam := vp.get_camera_3d()
 	if cam == null:
 		return
-	_refl_vp.world_3d = vp.find_world_3d()
+	# Only what changed: every setting is a change for the renderer, which
+	# would otherwise redraw a still screen in low-power mode.
+	var w := vp.find_world_3d()
+	if _refl_vp.world_3d != w:
+		_refl_vp.world_3d = w
 	# The reflection is faint: it may be drawn smaller than the view (refl_scale).
 	var want := Vector2i(vp.get_visible_rect().size * float(_style.get("refl_scale", 1.0)))
 	if want.x > 0 and want.y > 0 and _refl_vp.size != want:
@@ -1295,13 +1299,19 @@ func _process(_delta: float) -> void:
 	var bx := t.basis.x
 	var by := t.basis.y
 	var bz := t.basis.z
-	_refl_cam.global_transform = Transform3D(
+	var mirror := Transform3D(
 		Basis(Vector3(bx.x, -bx.y, bx.z), Vector3(-by.x, by.y, -by.z), Vector3(bz.x, -bz.y, bz.z)),
 		Vector3(o.x, 2.0 * _water_y - o.y, o.z))
-	_refl_cam.fov = cam.fov
-	_refl_cam.keep_aspect = cam.keep_aspect
-	_refl_cam.near = cam.near
-	_refl_cam.far = cam.far
+	if not _refl_cam.global_transform.is_equal_approx(mirror):
+		_refl_cam.global_transform = mirror
+	if _refl_cam.fov != cam.fov:
+		_refl_cam.fov = cam.fov
+	if _refl_cam.keep_aspect != cam.keep_aspect:
+		_refl_cam.keep_aspect = cam.keep_aspect
+	if _refl_cam.near != cam.near:
+		_refl_cam.near = cam.near
+	if _refl_cam.far != cam.far:
+		_refl_cam.far = cam.far
 
 
 ## Evening extras: street lamps along the road and the pickup's lights on.
