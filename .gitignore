@@ -5,3 +5,5 @@
 # The C++ physics build (native/CMakeLists.txt).
 native/build/
 native/build.log
+native/build-*/
+native/build-*.log

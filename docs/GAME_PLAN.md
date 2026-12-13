@@ -591,7 +591,13 @@ JavaScript numbers, so a faithful port should match closely.
    is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
    from 1.16 to 0.10 ms a frame. Building it:
        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
-   The Android library (arm64) needs the Android NDK: not set up yet.
+   Android (arm64, Android 7.0 / API 24 up), with the NDK in ~/Android/Sdk/ndk:
+       cmake -S native -B native/build-android-template_release -G Ninja \
+         -DCMAKE_TOOLCHAIN_FILE=<ndk>/build/cmake/android.toolchain.cmake \
+         -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+         -DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release
+   (and the same with template_debug). Both arm64 libraries were checked to contain no
+   fused multiply-add instructions.
 
    Labels v6 (Brook): vehicles damped on the road and the deck (TYRE_ZETA), the bank
    contact damping sign fixed. Found while checking them: a saved design's joints are
