@@ -597,7 +597,11 @@ JavaScript numbers, so a faithful port should match closely.
    run's stars only; the next target and the retries left show after the test on the
    footer's line. After the test the footer holds the result (stars) beside Next level,
    and the picked card holds Try again (blue, a circular arrow) beside Watch again
-   (green, play).
+   (green, play). The footer's line keeps the tests' chips (vehicles and a star each)
+   while choosing and during the test, the current one outlined; the button stays,
+   off, reading "Test 2 / 3". Once the pick is done the result and Next come up while
+   the others go on at normal speed (no more speed-up). The result has no box: a small
+   "YOUR RESULT" caption over big stars.
 
    Phones use the Compatibility renderer (OpenGL ES 3; project setting
    rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)

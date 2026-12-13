@@ -42,8 +42,6 @@ var BAD := Color("B23A2E")
 var GOLD := Color("E0A21B")
 ## The picked bridge's frame: the world screen's bright button green.
 const PICK := Color("2E9E5B")
-## Once the picked bridge has finished, the others play this much faster.
-const FAST := 3
 
 ## A bridge that is out of the test, once the next vehicle sets off.
 const OUT := preload("res://game/greyscale.gdshader")
@@ -94,15 +92,13 @@ var _subtitle: Label
 var _total: Label
 var _chips: Array = []
 var _chip_stars: Array = []
-var _load_row: HBoxContainer
 ## The tests in brief, over the start button while choosing.
 var _mini_row: HBoxContainer
 ## For checking screens (arg `steps=car,van,truck+truck`): the tests shown.
 var _steps_arg := ""
 ## After the test: "Result" and the pick's stars.
 var _result_row: HBoxContainer
-const FOOT_LINE_H := 26.0
-const BAR_W := 360.0
+const FOOT_LINE_H := 30.0
 const MINI_W := 330.0
 var _strip_box: VBoxContainer
 var _prompt: Label
@@ -184,8 +180,7 @@ func _enter() -> void:
 	_title.text = String(Worlds.LIST[int(run.world)].name).to_upper()
 	# Levels have numbers, not names: scenario names are for the data files only.
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
-	_build_load_row(_load_row, _icon_height(BAR_W), true)
-	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0), false)
+	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0))
 	for k in 4:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 	running = [false, false, false, false]
@@ -289,10 +284,10 @@ func perf_text(_frames: int) -> String:
 func _process_inner(delta: float) -> void:
 	if state == "choose":
 		return
-	# Once the pick has finished, the rest of the test plays faster.
-	var fast: bool = not running[picked] and running.has(true)
 	if state == "run":
-		_prompt.text = _test_text() + ("   ▸▸ ×%d" % FAST if fast else "")
+		var t := _test_text()
+		if _start.text != t:
+			_start.text = t
 	perf_sim_usec = 0
 	perf_refresh_usec = 0
 	for k in 4:
@@ -300,8 +295,7 @@ func _process_inner(delta: float) -> void:
 			continue
 		var s = strips[k].sim
 		var ts := Time.get_ticks_usec()
-		for f in (FAST if fast else 1):
-			s.frame()
+		s.frame()
 		var tr := Time.get_ticks_usec()
 		perf_sim_usec += tr - ts
 		strips[k].refresh()
@@ -317,10 +311,11 @@ func _process_inner(delta: float) -> void:
 	_release_passes()
 	_grey_out(delta)
 	perf_grey_usec = Time.get_ticks_usec() - tg
-	if state == "run":
+	if state == "run" or running.has(true):
 		var tc := Time.get_ticks_usec()
 		_update_chips()
 		perf_chips_usec = Time.get_ticks_usec() - tc
+	if state == "run":
 		# The result as soon as the pick is done: the others finish behind it,
 		# and the player may go on before they do.
 		if not running[picked]:
@@ -483,8 +478,6 @@ func _set_state(s: String) -> void:
 			st.card.material = null
 	else:
 		_grey_out(1.0 / 60.0)
-	_start.visible = s == "choose"
-	_start.disabled = picked < 0
 	# During the test only the pick shows how loaded it is: the others' gauges and
 	# reddening would tell which bridge holds best before the end.
 	for k in 4:
@@ -507,21 +500,22 @@ func _set_state(s: String) -> void:
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
 		else ("Finish run" if done >= levels.size() else "Next level")
-	# The footer: in the choosing, the tests in brief over the start button; in
-	# the test, the tests' chips with their stars in the buttons' place.
-	_mini_row.visible = s == "choose"
-	_prompt.visible = s == "run"
+	# The footer: the tests (chips, their stars filling as the pick carries
+	# them) over the button, which during the test is off and names the test;
+	# after it, the next target and retries over the result and Next.
+	_mini_row.visible = s != "result"
+	_prompt.visible = false
 	_result_box.visible = s == "result"
 	_info_row.visible = s == "result"
-	_load_row.visible = s == "run"
-	_start.text = "Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge")
+	_start.visible = s != "result"
+	_start.disabled = s == "run" or picked < 0
+	_start.text = _test_text() if s == "run" else ("Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge"))
 	match s:
 		"choose":
 			# The bridges' names, until the test begins.
 			for k in 4:
 				strips[k].show_name(type_name(designs[k].name))
 		"run":
-			_prompt.text = _test_text()
 			for k in 4:
 				if not strips[k].has_result:
 					strips[k].status.text = ""
@@ -568,23 +562,21 @@ func _show_summary() -> void:
 	for c in _result_row.get_children():
 		c.queue_free()
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -2)
+	col.add_theme_constant_override("separation", -4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_result_row.add_child(col)
-	var main := HBoxContainer.new()
-	main.add_theme_constant_override("separation", 8)
-	main.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(main)
-	main.add_child(UI.label("Result", 17, INK, true))
-	main.add_child(_star_row(mine, 22))
+	var caption := HBoxContainer.new()
+	caption.add_theme_constant_override("separation", 5)
+	caption.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(caption)
+	caption.add_child(UI.label("YOUR RESULT", 12, SOFT, true))
 	if run.replayed and run.stage == "result":
 		# A second go: the level keeps the better of the two.
-		var keeps := HBoxContainer.new()
-		keeps.add_theme_constant_override("separation", 5)
-		keeps.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(keeps)
-		keeps.add_child(UI.label("Level keeps", 12, SOFT))
-		keeps.add_child(_star_row(int(run.stars), 14))
+		caption.add_child(UI.label("·  LEVEL KEEPS", 12, SOFT, true))
+		caption.add_child(_star_row(int(run.stars), 12))
+	var big := _star_row(mine, 34)
+	big.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(big)
 	# The best, once all four are done.
 	var best_k := stars.find(stars.max()) if stars.size() == 4 else -1
 	for k in 4:
@@ -631,7 +623,7 @@ func _test_text() -> String:
 			now = maxi(now, st.sim.vi)
 	if now < 0 and strips.all(func(st): return st.sim.done):
 		now = steps.size() - 1
-	return "Test %d of %d" % [clampi(now + 1, 1, steps.size()), steps.size()]
+	return "Test %d / %d" % [clampi(now + 1, 1, steps.size()), steps.size()]
 
 
 func _stars_text(n: int) -> String:
@@ -751,11 +743,6 @@ func _build_ui() -> void:
 	var slot := Control.new()
 	slot.custom_minimum_size = Vector2(0, 58)
 	foot.add_child(slot)
-	_load_row = HBoxContainer.new()
-	_load_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_load_row.add_theme_constant_override("separation", 6)
-	_load_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	slot.add_child(_load_row)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	buttons.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -768,7 +755,8 @@ func _build_ui() -> void:
 	_result_box = PanelContainer.new()
 	_result_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_result_box.custom_minimum_size = Vector2(0, 58)
-	_result_box.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 14, 10, 4))
+	# No box: a caption over big stars reads as a score, not a button.
+	_result_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	buttons.add_child(_result_box)
 	_result_row = HBoxContainer.new()
 	_result_row.add_theme_constant_override("separation", 8)
@@ -830,17 +818,16 @@ func _build_header() -> Control:
 	return band
 
 
-func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
+func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 	for c in into.get_children():
 		c.queue_free()
-	if full:
-		_chips = []
-		_chip_stars = []
+	_chips = []
+	_chip_stars = []
 	for i in steps.size():
 		if i > 0:
 			into.add_child(_label("›", 16, SOFT))
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _box(_chip_fill(false) if full else Color.TRANSPARENT, 10, 4 if full else 2))
+		chip.add_theme_stylebox_override("panel", _chip_box(false))
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
@@ -867,14 +854,12 @@ func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
 			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
 			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(stop)
-		var star := _label("☆", 22, SOFT)
+		var star := _label("☆", 19, SOFT)
 		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if full:
-			row.add_child(star)
+		row.add_child(star)
 		into.add_child(chip)
-		if full:
-			_chips.append(chip)
-			_chip_stars.append(star)
+		_chips.append(chip)
+		_chip_stars.append(star)
 
 
 ## A vehicle's icon (assets/vehicles/icons, from tools/make_vehicle_icons.gd)
@@ -946,10 +931,17 @@ func _update_chips() -> void:
 		if _chips[i].get_meta("look", []) == look:
 			continue
 		_chips[i].set_meta("look", look)
-		_chips[i].add_theme_stylebox_override("panel",
-			_box(_chip_fill(on), 10, 4, INK if on else Color.TRANSPARENT))
+		_chips[i].add_theme_stylebox_override("panel", _chip_box(on))
 		_chip_stars[i].text = "★" if held else "☆"
 		_chip_stars[i].add_theme_color_override("font_color", GOLD if held else (Color(SOFT, 0.45) if lost else SOFT))
+
+
+## A test's chip: plain, or outlined and lit while its vehicle is on the bridges.
+func _chip_box(on: bool) -> StyleBoxFlat:
+	var b := _box(_chip_fill(true) if on else Color.TRANSPARENT, 10, 1, INK if on else Color.TRANSPARENT)
+	b.content_margin_left = 6
+	b.content_margin_right = 6
+	return b
 
 
 ## A vehicle chip's fill: highlighted while that vehicle is on the bridges.
