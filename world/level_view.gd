@@ -546,7 +546,14 @@ var _vehicles: Array = []
 
 
 func _build_vehicle(key: String) -> Dictionary:
-	var v: Dictionary = sim.VEHICLES[key]
+	var out := make_vehicle(key)
+	_bridge.add_child(out.node)
+	return out
+
+
+## The same, for any caller (the vehicle icons): the node is not added anywhere.
+static func make_vehicle(key: String) -> Dictionary:
+	var v: Dictionary = (load("res://sim/bridge_sim.gd") as GDScript).VEHICLES[key]
 	var model: String = MODELS.get(key, "sedan")
 	var root: Node3D = (load(model if model.begins_with("res://") else KIT % model) as PackedScene).instantiate()
 	var wheels := []
@@ -574,5 +581,4 @@ func _build_vehicle(key: String) -> Dictionary:
 	root.transform = Transform3D(turn * Basis.from_scale(Vector3(k, k, k * long)), turn * Vector3(0, 0, -mid_z * k * long))
 	var node := Node3D.new()
 	node.add_child(root)
-	_bridge.add_child(node)
 	return {key = key, node = node, wheels = wheels, wheel_r = r_model * k}

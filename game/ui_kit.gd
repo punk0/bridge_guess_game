@@ -173,6 +173,11 @@ class Chunky extends Button:
 		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		focus_mode = Control.FOCUS_NONE
+		# Its own drawing shows the words: the Button's text (if set, it takes
+		# the place of `caption`) is kept invisible.
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
+				"font_disabled_color", "font_hover_pressed_color"]:
+			add_theme_color_override(c, Color(0, 0, 0, 0))
 		button_down.connect(queue_redraw)
 		button_up.connect(queue_redraw)
 	func _box(col: Color, r: int) -> StyleBoxFlat:
@@ -193,6 +198,12 @@ class Chunky extends Button:
 		var base := Vector2((size.x - tw) / 2.0, rect.get_center().y + (font.get_ascent(size_px) - font.get_descent(size_px)) / 2.0)
 		draw_string(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 	func _draw() -> void:
+		if text != "":
+			caption = text
+		# Faded while it cannot be pressed (setting `disabled` redraws it).
+		var alpha := 0.45 if disabled else 1.0
+		if modulate.a != alpha:
+			modulate.a = alpha
 		var down := is_pressed() or get_draw_mode() == DRAW_PRESSED
 		var calm_px := mini(px, 20)
 		if look == "soft" or look == "paper":

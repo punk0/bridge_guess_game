@@ -10,6 +10,7 @@ signal tapped
 const Card := preload("res://style_test/scenario_card.gd")
 const Gauge := preload("res://game/stress_gauge.gd")
 const View3D := preload("res://world/level_view.gd")
+const UI := preload("res://game/ui_kit.gd")
 
 const INK := Color("1E2328")
 const SOFT := Color("5A636B")
@@ -57,12 +58,15 @@ func _init() -> void:
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.clip_text = true
 	top.add_child(name_label)
-	tag = _label("", 12, Color.WHITE)
+	tag = _label("", 14, Color.WHITE)
+	tag.add_theme_font_override("font", UI._bold())
 	var tag_box := StyleBoxFlat.new()
 	tag_box.bg_color = GOOD
-	tag_box.set_corner_radius_all(8)
-	tag_box.content_margin_left = 8
-	tag_box.content_margin_right = 8
+	tag_box.set_corner_radius_all(9)
+	tag_box.content_margin_left = 10
+	tag_box.content_margin_right = 10
+	tag_box.content_margin_top = 1
+	tag_box.content_margin_bottom = 1
 	tag.add_theme_stylebox_override("normal", tag_box)
 	tag.visible = false
 	top.add_child(tag)
@@ -141,6 +145,15 @@ func set_sim(run: RefCounted) -> void:
 func set_border(colour: Color, width: int) -> void:
 	_box.border_color = colour
 	_box.set_border_width_all(width)
+	_box.shadow_size = 0
+
+
+## The picked bridge: a thick frame in `colour` with a soft glow of it around.
+func highlight(colour: Color) -> void:
+	_box.border_color = colour
+	_box.set_border_width_all(4)
+	_box.shadow_color = Color(colour, 0.45)
+	_box.shadow_size = 7
 
 
 func show_tag(text: String, colour: Color) -> void:

@@ -527,6 +527,17 @@ JavaScript numbers, so a faithful port should match closely.
    heavier (2950 to 3300 triangles) than the kit: it needs the same treatment first.
    `tools/model_lineup.gd`
    renders models side by side at the same width for checking a new one against the kit.
+   **Level screen look (2026-12-13):** the header is a band of blueprint paper like the
+   world screen: back, the level number in a white stop ringed in green (as on the run
+   map), the world's name in bold capitals over "LEVEL n OF 30", the run's stars in a
+   dark pill, then the next target and replays. The tests bar shows each test's number,
+   its vehicle (both for a pair) as rendered from the 3D models
+   (`tools/make_vehicle_icons.gd` -> assets/vehicles/icons, one scale for all, so sizes
+   compare), a STOP badge when it stops, and its star. The picked bridge gets a thick
+   bright-green frame with a glow and a bigger "Your pick" tag; the other three dim while
+   choosing. Buttons are the world screen's: the flat green one to go on, the white
+   "paper" one beside it (ui_kit Chunky now takes Button text and fades when disabled).
+   3D is the level screen's default; arg `2d` brings back the flat drawing.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

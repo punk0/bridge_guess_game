@@ -15,7 +15,7 @@ extends Control
 ##   seed=S    fixed draw
 ##   pick=K    pick bridge K (1-4)              auto     start the test at once
 ##   then=replay|next   what to do once the result is shown
-##   3d        the bridges in 3D (world/level_view.gd), a first version
+##   2d        the bridges as flat drawings instead of in 3D
 ##   bp        the blueprint look being tried (white line on blue paper, as the
 ##             menus); not final
 ## Under --write-movie it quits a moment after the results.
@@ -27,7 +27,6 @@ const Levels := preload("res://world/levels.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
-const Icon := preload("res://game/vehicle_icon.gd")
 const Progress := preload("res://game/progress.gd")
 const Run := preload("res://game/run.gd")
 const Worlds := preload("res://game/worlds.gd")
@@ -41,6 +40,8 @@ var GOOD := Color("2E7D4F")
 var MID := Color("C98A1B")
 var BAD := Color("B23A2E")
 var GOLD := Color("E0A21B")
+## The picked bridge's frame: the world screen's bright button green.
+const PICK := Color("2E9E5B")
 ## Once the picked bridge has finished, the others play this much faster.
 const FAST := 3
 
@@ -75,11 +76,11 @@ var _auto := false
 var _quit_after := -1.0
 ## The blueprint look (arg `bp`).
 var _bp := false
-## The bridges in 3D (arg `3d`).
-var _3d := false
+var _3d := true          # the 3D view; arg `2d` brings back the flat drawing
 var _then := ""
 
 var _title: Label
+var _badge: Control
 var _subtitle: Label
 var _total: Label
 var _chips: Array = []
@@ -105,8 +106,8 @@ func _ready() -> void:
 			_auto = true
 		elif a == "bp":
 			_bp = true
-		elif a == "3d":
-			_3d = true
+		elif a == "2d":
+			_3d = false
 	_grey = ShaderMaterial.new()
 	_grey.shader = OUT
 	if opts.seed != "":
@@ -159,9 +160,11 @@ func _enter() -> void:
 	steps = run.round.steps
 	designs = run.round.designs
 
-	_title.text = Worlds.LIST[int(run.world)].name
+	_title.text = String(Worlds.LIST[int(run.world)].name).to_upper()
 	# Levels have numbers, not names: scenario names are for the data files only.
-	_subtitle.text = "Level %d of %d" % [level_i + 1, levels.size()]
+	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
+	_badge.number = level_i + 1
+	_badge.queue_redraw()
 	_build_load_row()
 	for k in 4:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
@@ -206,9 +209,14 @@ func pick(k: int) -> void:
 		return
 	picked = k
 	for j in 4:
-		strips[j].set_border(GOOD if j == k else LINE, 3 if j == k else (1 if _bp else 2))
+		if j == k:
+			strips[j].highlight(PICK)
+		else:
+			strips[j].set_border(LINE, 1 if _bp else 2)
+		# The others step back while choosing.
+		strips[j].modulate = Color.WHITE if j == k else Color(1, 1, 1, 0.62)
 		strips[j].tag.visible = false
-	strips[k].show_tag("Your pick", GOOD)
+	strips[k].show_tag("Your pick", PICK)
 	_start.disabled = false
 
 
@@ -396,6 +404,9 @@ func _grey_out() -> void:
 
 func _set_state(s: String) -> void:
 	state = s
+	if s != "choose":
+		for st in strips:
+			st.modulate = Color.WHITE
 	if s != "run":
 		for st in strips:
 			st.card.material = null
@@ -411,7 +422,7 @@ func _set_state(s: String) -> void:
 	var offer := Run.replay_offer(run) if s == "result" else ""
 	_replay.visible = offer != ""
 	_replay.disabled = offer == "ad" and not Ads.available()
-	_replay.text = "Replay · free" if offer == "free" else ("Replay · watch ad" if Ads.available() else "No ad available")
+	_replay.text = "Replay (free)" if offer == "free" else ("Replay (ad)" if Ads.available() else "No ad")
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
@@ -465,7 +476,7 @@ func _show_summary() -> void:
 	for k in 4:
 		strips[k].name_label.text = designs[k].name
 		if k == picked:
-			strips[k].set_border(_colour(mine), 3)
+			strips[k].highlight(_colour(mine))
 			strips[k].show_tag("Your pick", _colour(mine))
 		elif k == best_k:
 			strips[k].set_border(LINE, 1 if _bp else 2)
@@ -489,7 +500,7 @@ static func _vehicle(entry: String) -> String:
 
 ## The run's stars, the next target and the replays left.
 func _update_run_info() -> void:
-	_total.text = ("%d" if _bp else "★ %d") % Run.score(run)
+	_total.text = "%d" % Run.score(run)
 	var t := Run.target(run)
 	_need.text = "Last stretch: no more targets" if t.is_empty() \
 		else "Need ★ %d by level %d" % [t.stars, t.level]
@@ -525,56 +536,20 @@ func _build_ui() -> void:
 		bg = flat
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var outer := VBoxContainer.new()
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("separation", 0)
+	add_child(outer)
+	outer.add_child(_build_header())
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	margin.add_theme_constant_override("margin_top", 8)
-	add_child(margin)
+	outer.add_child(margin)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 8)
 	margin.add_child(page)
-
-	# Header: back, world and level, star total.
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	page.add_child(head)
-	var back := _button("‹", false)
-	back.custom_minimum_size = Vector2(40, 40)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_intro.tscn"))
-	head.add_child(back)
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", -2)
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(titles)
-	_title = _label("", 19, INK)
-	titles.add_child(_title)
-	_subtitle = _label("", 13, SOFT)
-	titles.add_child(_subtitle)
-	_total = _label("", 18, INK)
-	if _bp:
-		# The run's stars in a dark pill, as on the menus.
-		var pill := PanelContainer.new()
-		pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 4))
-		pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
-		pill.add_child(row)
-		row.add_child(UI.star(18))
-		_total.add_theme_font_override("font", UI._bold())
-		row.add_child(_total)
-		head.add_child(pill)
-	else:
-		head.add_child(_total)
-
-	# The run: the next target and the replays left.
-	var info := HBoxContainer.new()
-	page.add_child(info)
-	_need = _label("", 13, SOFT)
-	_need.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(_need)
-	_replays = _label("", 13, SOFT)
-	info.add_child(_replays)
 
 	# The test load.
 	var load_panel := PanelContainer.new()
@@ -611,22 +586,99 @@ func _build_ui() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	foot.add_child(buttons)
-	_start = _button("Start the test", true)
+	_start = _chunky("Start the test", true)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
 	buttons.add_child(_start)
-	_again = _button("Watch again", false)
+	_again = _chunky("Watch again", false)
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_again.pressed.connect(watch_again)
 	buttons.add_child(_again)
-	_replay = _button("Replay", false)
+	_replay = _chunky("Replay", false)
 	_replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_replay.pressed.connect(_on_replay)
 	buttons.add_child(_replay)
-	_next = _button("Next level", true)
+	_next = _chunky("Next level", true)
 	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next.pressed.connect(_advance)
 	buttons.add_child(_next)
+
+
+## The header, on blueprint paper as the world screen is: back, the level's
+## number in a stop like the run map's, the world's name, the run's stars in a
+## dark pill, and below them the next target and the replays left.
+func _build_header() -> Control:
+	var band := PanelContainer.new()
+	band.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	band.clip_contents = true
+	var paper := Blueprint.new()
+	paper.drawings = false
+	band.add_child(paper)
+	var pad := MarginContainer.new()
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 10)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	band.add_child(pad)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	pad.add_child(col)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	col.add_child(head)
+	var back := UI.button("‹", false)
+	back.custom_minimum_size = Vector2(28, 44)
+	back.add_theme_font_size_override("font_size", 30)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_intro.tscn"))
+	head.add_child(back)
+	_badge = LevelBadge.new()
+	_badge.custom_minimum_size = Vector2(48, 48)
+	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_badge)
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", -3)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(titles)
+	_title = UI.label("", 24, UI.PAPER_INK, true)
+	titles.add_child(_title)
+	_subtitle = UI.label("", 12, UI.PAPER_SOFT, true)
+	titles.add_child(_subtitle)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 5))
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	pill.add_child(row)
+	row.add_child(UI.star(18))
+	_total = UI.label("", 18, Color.WHITE, true)
+	row.add_child(_total)
+	head.add_child(pill)
+	var info := HBoxContainer.new()
+	col.add_child(info)
+	_need = UI.label("", 13, UI.PAPER_SOFT)
+	_need.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(_need)
+	_replays = UI.label("", 13, UI.PAPER_SOFT)
+	info.add_child(_replays)
+	return band
+
+
+## The level number in a white stop ringed in green, as on the run map.
+class LevelBadge extends Control:
+	var number := 1
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0
+		draw_circle(c + Vector2(0, 2), r, Color(0, 0, 0, 0.18), true, -1.0, true)
+		draw_circle(c, r, Color("43C463"), true, -1.0, true)
+		draw_circle(c, r - 4.0, Color.WHITE, true, -1.0, true)
+		var font: Font = UI._bold()
+		var text := str(number)
+		var px := 24 if number < 10 else 20
+		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(font, Vector2(c.x - tw / 2.0, c.y + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
+			text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UI.INK)
 
 
 func _build_load_row() -> void:
@@ -640,20 +692,55 @@ func _build_load_row() -> void:
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", _box(_chip_fill(false), 10, 4))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 4)
 		chip.add_child(row)
-		# Tests by number, not vehicle: each one passed is worth a star.
-		var name := _label("Test %d" % (i + 1), 15, INK)
-		name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(name)
+		# The test's number, its vehicle (or both of a pair) as in the 3D view,
+		# and its star, which fills when the picked bridge carries it over.
+		var num := UI.label(str(i + 1), 13, SOFT, true)
+		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(num)
+		var cars := HBoxContainer.new()
+		cars.add_theme_constant_override("separation", -2)
+		row.add_child(cars)
+		var entry := String(steps[i])
+		for key in entry.get_slice(" ", 0).split("+"):
+			cars.add_child(_vehicle_icon(key))
 		var star := _label("☆", 22, SOFT)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(star)
-		if String(steps[i]).ends_with(" stop"):
+		if entry.ends_with(" stop"):
 			# Stops halfway across.
-			row.add_child(_label("stops", 11, SOFT))
+			var stop := UI.label("STOP", 9, Color.WHITE, true)
+			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
+			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(stop)
 		_load_row.add_child(chip)
 		_chips.append(chip)
 		_chip_stars.append(star)
+
+
+## A vehicle's icon (assets/vehicles/icons, from tools/make_vehicle_icons.gd)
+## trimmed to its own width; all icons share one height, so sizes compare.
+const ICON_H := 30.0
+static var _icons := {}
+
+
+func _vehicle_icon(key: String) -> TextureRect:
+	if not _icons.has(key):
+		var tex: Texture2D = load("res://assets/vehicles/icons/%s.png" % key)
+		var used := tex.get_image().get_used_rect()
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		at.region = Rect2(used.position.x, 0, used.size.x, tex.get_height())
+		_icons[key] = at
+	var t: AtlasTexture = _icons[key]
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(ICON_H * t.get_width() / t.get_height(), ICON_H)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 ## Highlights the vehicle on the bridges now.
@@ -702,29 +789,14 @@ func _box(colour: Color, radius: int, pad: int, border := Color.TRANSPARENT) -> 
 	return b
 
 
-func _button(text: String, primary: bool) -> Button:
-	var b := Button.new()
+## The world screen's buttons: the green one for going on, the white "paper"
+## one beside it.
+func _chunky(text: String, primary: bool) -> Button:
+	var b: Button = UI.chunky("", "green", "flat" if primary else "paper")
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 46)
-	b.add_theme_font_size_override("font_size", 15)
-	var fill := GOOD if primary else (Color(1, 1, 1, 0.16) if _bp else Color("D5DBD7"))
-	var ink := Color.WHITE if primary else INK
-	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = fill
-		if st == "pressed":
-			box.bg_color = fill.darkened(0.12)
-		elif st == "hover":
-			box.bg_color = fill.lightened(0.06)
-		elif st == "disabled":
-			box.bg_color = Color(fill, 0.4)
-		elif st == "focus":
-			box.draw_center = false
-		box.set_corner_radius_all(12)
-		b.add_theme_stylebox_override(st, box)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, ink)
-	b.add_theme_color_override("font_disabled_color", Color(ink, 0.7))
+	b.px = 18 if primary else 15
+	b.custom_minimum_size = Vector2(0, 58)
+	b.clip_contents = false
 	return b
 
 
