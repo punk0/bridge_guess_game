@@ -145,6 +145,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	for d: Dictionary in raw:
 		if d.is_empty():
 			continue
+		_snap_joints(d)
 		var why := check(sc, d)
 		if why != "":
 			dropped[why] = dropped.get(why, 0) + 1
@@ -231,6 +232,20 @@ static func _in_ground(sc: Dictionary, p: Vector2, margin: float) -> bool:
 		if p.x < sc.crag.face - margin and p.y > sc.crag.top + margin and p.y < 0.0:
 			return true
 	return false
+
+
+## Joints on a 1/1024 grid: such a number has at most 10 decimals, so the saved
+## JSON (14 decimals) holds it exactly and the game runs the very design that
+## was labelled. Unsnapped, a joint was rounded on saving (by up to 1e-14),
+## which moved a few failure times.
+const GRID := 1024.0
+
+
+static func _snap_joints(d: Dictionary) -> void:
+	for j in d.joints:
+		# + 0.0: no -0.0, which JSON saves as 0.
+		j[0] = roundf(j[0] * GRID) / GRID + 0.0
+		j[1] = roundf(j[1] * GRID) / GRID + 0.0
 
 
 static func _key(d: Dictionary) -> String:

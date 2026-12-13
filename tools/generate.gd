@@ -35,7 +35,8 @@ const MARGINS := [0.03, 0.08, 0.15]
 ##    runs were 0 where the car crosses).
 ## 6: tyres and axles near critically damped (capped on the deck for the light
 ##    joints), and the bank contact's damping sign corrected (it fed bounces).
-const LABEL_VERSION := 6
+## 7: joints on a 1/1024 grid, so the saved design is exactly the one labelled.
+const LABEL_VERSION := 7
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

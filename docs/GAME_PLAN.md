@@ -597,7 +597,11 @@ JavaScript numbers, so a faithful port should match closely.
    contact damping sign fixed. Found while checking them: a saved design's joints are
    rounded when written to JSON (15 significant digits), so the game runs a design up to
    1e-14 off the one labelled; in Brook that moved 8 of 13661 failure times by 0.01 s,
-   no stars.
+   no stars. Fixed in labels v7: joints snap to a 1/1024 grid (at most 0.0005 off),
+   which JSON saves exactly (all 5556 candidates of the ten scenarios checked); ids are
+   unchanged in Brook (two change elsewhere, neither reviewed). Brook v7: check_labels
+   0 different of 13661; 2 runs changed stars against v6; same pool. Re-labelling Brook
+   on the C++ physics takes 51 s (was 52 min).
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.
