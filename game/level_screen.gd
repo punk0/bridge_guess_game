@@ -74,6 +74,8 @@ var _releases := {}
 var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
+## The pick's result is in the run (it is recorded once, as soon as it is known).
+var _recorded := false
 ## The blueprint look (arg `bp`).
 var _bp := false
 var _3d := true          # the 3D view; arg `2d` brings back the flat drawing
@@ -183,12 +185,14 @@ func _enter() -> void:
 	running = [false, false, false, false]
 	stars = []
 	_releases = {}
+	_recorded = false
 	picked = -1
 	if run.stage == "choose":
 		_set_state("choose")
 	else:
 		# The pick was made before the app closed: straight to its result.
 		picked = int(run.pick)
+		_recorded = true
 		_fast_forward()
 		if run.stage == "picked":
 			_record()
@@ -269,7 +273,7 @@ func _process(delta: float) -> void:
 	if state == "choose":
 		return
 	# Once the pick has finished, the rest of the test plays faster.
-	var fast: bool = state == "run" and not running[picked] and running.has(true)
+	var fast: bool = not running[picked] and running.has(true)
 	if state == "run":
 		_prompt.text = _test_text() + ("   ▸▸ ×%d" % FAST if fast else "")
 	for k in 4:
@@ -289,10 +293,14 @@ func _process(delta: float) -> void:
 	if state == "run":
 		_grey_out()
 		_update_chips()
-		if not running.has(true):
+		# The result as soon as the pick is done: the others finish behind it,
+		# and the player may go on before they do.
+		if not running[picked]:
 			_wait += delta
 			if _wait > RESULT_PAUSE:
 				_finish()
+	elif stars.is_empty() and not running.has(true):
+		_all_finished()
 	elif _quit_after >= 0.0:
 		_quit_after -= delta
 		if _quit_after < 0.0:
@@ -300,13 +308,20 @@ func _process(delta: float) -> void:
 
 
 func _finish() -> void:
-	var first := stars.is_empty()
-	if first:
-		for k in 4:
-			stars.append(strips[k].sim.survived())
+	if not _recorded:
+		_recorded = true
 		_record()
 	_set_state("result")
+	if stars.is_empty() and not running.has(true):
+		_all_finished()
 	_do_then()
+
+
+## All four done (the first time): their stars, and which was best.
+func _all_finished() -> void:
+	for k in 4:
+		stars.append(strips[k].sim.survived())
+	_show_summary()
 	if Engine.get_write_movie_path() != "":
 		_quit_after = 2.5
 
@@ -392,7 +407,7 @@ func _take_replay(kind: String) -> void:
 ## across waits until every other bridge is done with that vehicle. Replays
 ## start each vehicle at the time it started in the test.
 func _release_passes() -> void:
-	if stars.is_empty() and state == "run":
+	if stars.is_empty() and state != "choose":
 		for st in strips:
 			if not st.sim.done and not st.sim.waiting:
 				return
@@ -501,7 +516,7 @@ func _reason(s, n: int) -> String:
 
 
 func _show_summary() -> void:
-	var mine: int = stars[picked]
+	var mine: int = strips[picked].sim.survived()
 	for c in _result_row.get_children():
 		c.queue_free()
 	_result_row.add_child(UI.label("Result", 17, INK, true))
@@ -509,7 +524,8 @@ func _show_summary() -> void:
 	if run.replayed and run.stage == "result":
 		_result_row.add_child(UI.label("·  Level keeps", 14, SOFT))
 		_result_row.add_child(_star_row(int(run.stars), 18))
-	var best_k := stars.find(stars.max())
+	# The best, once all four are done.
+	var best_k := stars.find(stars.max()) if stars.size() == 4 else -1
 	for k in 4:
 		if k == picked:
 			strips[k].highlight(_colour(mine))
@@ -774,8 +790,12 @@ func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
 		cars.add_theme_constant_override("separation", -roundi(icon_h * PAIR_OVERLAP))
 		row.add_child(cars)
 		var entry := String(steps[i])
-		for key in entry.get_slice(" ", 0).split("+"):
-			cars.add_child(_vehicle_icon(key, icon_h))
+		var keys := entry.get_slice(" ", 0).split("+")
+		for j in keys.size():
+			var icon := _vehicle_icon(keys[j], icon_h)
+			# The left one drawn over the one on its right.
+			icon.z_index = keys.size() - j
+			cars.add_child(icon)
 		if entry.ends_with(" stop"):
 			# Stops halfway across.
 			var stop := UI.label("STOP", 9, Color.WHITE, true)

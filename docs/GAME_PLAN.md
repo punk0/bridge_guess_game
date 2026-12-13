@@ -554,7 +554,10 @@ JavaScript numbers, so a faithful port should match closely.
    above, one piece missing"); stars show only on the pick's card, the others just say
    how they ended; the footer says "Test n of 3" (centred) during the test and
    "Result" with gold stars after; in a chip STOP comes before the star, and a pair's
-   icons overlap by 0.65 of their height.
+   icons overlap by 0.65 of their height, the left one on top.
+   The result and buttons come as soon as the pick is done (0.8 s after); the other
+   bridges finish behind it at speed, and the player may go on before they do. "Best"
+   is tagged once all four are done.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.
