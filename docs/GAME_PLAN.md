@@ -332,6 +332,12 @@ the choice of material for each piece (the same shape can hold in strong pieces 
 in light ones, or fail with rope where a strut is needed). The simulation labels them, a
 script builds each scenario's pool from the clearly different ones.
 
+**To do (asked 2026-12-13): a few more bridge designs per pool, made as the same design
+with different materials** (its pieces in another material, for example timber where
+it was steel, rope where it was a cable). They join the pool like any other design and
+are labelled by the simulation. Being material swaps, the rule above keeps two of the
+same shape out of one round, so they meet the player in different rounds.
+
 Designs are made once, offline, and shipped as data. Nothing is generated on the device.
 
 1. **AI proposes designs** as data: a list of joints and a list of pieces, using only the

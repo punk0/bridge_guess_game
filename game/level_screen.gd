@@ -195,6 +195,10 @@ func _enter() -> void:
 		if strips[k].card is View3D:
 			strips[k].card.frame_top = top if top < INF else NAN
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
+		# The opening camera move every time the level starts, also when the
+		# ground was kept from the last deal (a restart).
+		if strips[k].card is View3D:
+			strips[k].card.start_intro()
 	running = [false, false, false, false]
 	stars = []
 	_releases = {}
