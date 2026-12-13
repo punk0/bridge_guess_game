@@ -4,6 +4,12 @@ extends RefCounted
 ## prototype's gap and settings it gives the same numbers, checked run for run
 ## by tools/test_sim.gd.
 ##
+## The stepping also exists in C++ (native/src/bridge_core.cpp, the class
+## BridgeCore): when that library is loaded, start() hands the built bridge to
+## it and step() / frame() / run() run there, copying the state back here
+## afterwards. The two give the same numbers bit for bit (tools/test_native.gd);
+## any change to the physics goes into both.
+##
 ## Deterministic: a fixed timestep and only + - * / and sqrt, all in 64-bit
 ## floats, so the same design gives the same result on every device. Keep it
 ## that way: no frame-rate dependent code, no trig, no random numbers.
@@ -64,6 +70,14 @@ const VEHICLES := {
 const STOP_TIME := 2.0
 const FOLLOW := 34.0          # a pair: gap between the first's rear wheel and the second's front wheel, past their radii
 const FAIL_PAUSE := 1.6       # seconds after a vehicle fails before the run ends
+const KC := 26000.0           # tyre contact stiffness
+const CD := 60.0              # the prototype's tyre damping
+const KG := 6000.0            # rock corner contact
+const CG := 15.0
+
+## Use the C++ physics when it is loaded (tools can turn it off to compare).
+static var use_native := ClassDB.class_exists(&"BridgeCore")
+var _core: RefCounted = null
 
 # ---- The gap: road ends, heights, water, river bed. ----
 var gap_left := LEFT
@@ -296,6 +310,12 @@ func _push_beam(a: int, b: int, length: float, type: int, stub: bool) -> void:
 ## first vehicle sets off, so a bridge that falls on its own is seen to.
 func start(keys: Array, settle := true, delay := 0.0) -> void:
 	convoy = keys
+	if use_native:
+		_core = ClassDB.instantiate(&"BridgeCore")
+		_core.setup(_native_params(settle))
+		_core.start(settle, delay)
+		_pull()
+		return
 	t = 0.0
 	done = false
 	result = ""
@@ -367,13 +387,33 @@ func _next_vehicle() -> void:
 
 
 func frame() -> void:
+	if _core:
+		_core.frame()
+		_pull()
+		return
 	for i in SUB:
 		if done:
 			break
 		step()
 
 
+## Steps until the run is done, at most max_steps.
+func run(max_steps: int) -> void:
+	if _core:
+		_core.run(max_steps)
+		_pull()
+		return
+	var guard := 0
+	while not done and guard < max_steps:
+		step()
+		guard += 1
+
+
 func step() -> void:
+	if _core:
+		_core.step_n(1)
+		_pull()
+		return
 	var driving := not settling and vi >= 0
 	var damp := 4.0 if settling else 0.25
 	var g := G
@@ -466,8 +506,6 @@ func step() -> void:
 ## Pieces rest on the corners of rocks: a corner closer to a piece than
 ## CORNER_R pushes it away, shared between its two joints as a wheel's push is.
 func _corner_forces() -> void:
-	const KG := 6000.0
-	const CG := 15.0
 	for c in range(0, corners.size(), 2):
 		var cx := corners[c]
 		var cy := corners[c + 1]
@@ -545,6 +583,10 @@ func _snap(i: int) -> void:
 ## The road height at x: the banks either side, a straight line between.
 ## Starts the next vehicle on a bridge waiting for it (see `sync`).
 func release() -> void:
+	if _core:
+		_core.release()
+		_pull()
+		return
 	if waiting:
 		_next_vehicle()
 
@@ -581,8 +623,6 @@ func road_y(x: float) -> float:
 
 
 func _vehicle_forces() -> void:
-	const KC := 26000.0
-	const CD := 60.0
 	var speed: float = g_speed
 	if stops and stop_t > -2.0:
 		var mid := 0.0
@@ -790,3 +830,76 @@ func survived() -> int:
 ## True if a piece broke before any vehicle reached the bridge.
 func fell_on_its_own() -> bool:
 	return first_break_t >= 0.0 and (on_span_t < 0.0 or first_break_t < on_span_t)
+
+
+# ---- The C++ physics (BridgeCore). ----
+
+## Everything the stepping needs: the constants, the gap, the built bridge.
+func _native_params(settle: bool) -> Dictionary:
+	var p := {
+		DT = DT, G = G, SUB = SUB, PART = PART, STOP_TIME = STOP_TIME, FOLLOW = FOLLOW,
+		FAIL_PAUSE = FAIL_PAUSE, CORNER_R = CORNER_R, KC = KC, CD = CD, KG = KG, CG = CG,
+		TYRE_ZETA = TYRE_ZETA, TYRE_CAP = TYRE_CAP, DECK = DECK,
+		EA = PackedFloat64Array(EA), DENS = PackedFloat64Array(DENS),
+		LIMIT = PackedFloat64Array(LIMIT), SLACK_PUSHED = SLACK_PUSHED, SLACK_PULLED = SLACK_PULLED,
+		vehicles = VEHICLES, convoy = convoy, settling = settle or settling,
+	}
+	for key in ["gap_left", "gap_right", "gap_ly", "gap_ry", "node_floor", "wheel_floor",
+			"spawn_back", "max_speed", "gravity_ramp", "mass_scale", "prototype", "sync",
+			"wait_longest", "g0", "gx", "gy", "gnx", "gny", "gbox", "gwheel_y", "corners",
+			"nx", "ny", "nvx", "nvy", "nm", "nfx", "nfy", "nfixed",
+			"ba", "bb", "btype", "bl", "bstress", "bk", "bbroken", "bstub",
+			"wx", "wy", "wvx", "wvy", "wm", "wfx", "wfy", "wr", "nw"]:
+		p[key] = get(key)
+	return p
+
+
+## Copies the state back from BridgeCore.
+func _pull() -> void:
+	var st: Dictionary = _core.get_state()
+	nx = st.nx
+	ny = st.ny
+	nvx = st.nvx
+	nvy = st.nvy
+	nm = st.nm
+	nfixed = st.nfixed
+	ba = st.ba
+	bb = st.bb
+	btype = st.btype
+	bl = st.bl
+	bstress = st.bstress
+	bk = st.bk
+	bbroken = st.bbroken
+	bstub = st.bstub
+	wx = st.wx
+	wy = st.wy
+	wvx = st.wvx
+	wvy = st.wvy
+	wm = st.wm
+	wr = st.wr
+	nw = st.nw
+	g_speed = st.g_speed
+	g_extra = st.g_extra
+	v_start = st.v_start
+	stops = st.stops
+	stop_t = st.stop_t
+	t = st.t
+	done = st.done
+	result = st.result
+	results = st.results
+	breaks = st.breaks
+	peak = st.peak
+	first_break_t = st.first_break_t
+	first_break_piece = st.first_break_piece
+	on_span_t = st.on_span_t
+	settling = st.settling
+	end_timer = st.end_timer
+	fail_t = st.fail_t
+	stuck_t = st.stuck_t
+	waiting = st.waiting
+	if st.vi != vi:
+		vi = st.vi
+		if vi >= 0:
+			group_keys = Array(String(convoy[vi]).get_slice(" ", 0).split("+"))
+			group = group_keys.map(func(k): return VEHICLES[k])
+			veh = group[0]

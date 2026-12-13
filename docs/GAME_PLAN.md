@@ -578,6 +578,26 @@ JavaScript numbers, so a faithful port should match closely.
    units; shadow map 2048, soft filter low; at most 2 pixels a point on dense screens.
    `LevelView.quality` holds these. Choosing: 9.8 -> 3.2 ms a frame; test: GPU 4.5 ->
    3.3 ms. Physics is 1-2.5 ms a frame on the desktop: next, C++.
+
+   The physics in C++ (2026-12-13): native/ builds a GDExtension (BridgeCore, godot-cpp
+   4.8 as a submodule, CMake) with the stepping of sim/bridge_sim.gd, operation for
+   operation, built with -ffp-contract=off (no fused multiply-add, which ARM compilers
+   use by default) so results stay bit for bit the same on every device.
+   bridge_sim.gd still builds the bridge and is the reference; with the library loaded
+   start() hands the bridge over and the state comes back after each frame. Without a
+   library for the platform it runs the GDScript as before. tools/test_native.gd runs
+   designs both ways and compares every joint, wheel and result after every frame
+   (all scenarios, the labelling options, the prototype's settled designs). A test run
+   is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
+   from 1.16 to 0.10 ms a frame. Building it:
+       cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
+   The Android library (arm64) needs the Android NDK: not set up yet.
+
+   Labels v6 (Brook): vehicles damped on the road and the deck (TYRE_ZETA), the bank
+   contact damping sign fixed. Found while checking them: a saved design's joints are
+   rounded when written to JSON (15 significant digits), so the game runs a design up to
+   1e-14 off the one labelled; in Brook that moved 8 of 13661 failure times by 0.01 s,
+   no stars.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

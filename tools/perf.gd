@@ -19,6 +19,9 @@ func _init() -> void:
 	# Drawing options: q.scale=0.6 q.msaa=0 q.refl_scale=0.5 q.refl_msaa=0
 	# q.shadows=0 q.atlas=2048 q.soft=0
 	var View := load("res://world/level_view.gd")
+	# native=0: the GDScript physics instead of the C++.
+	if "native=0" in OS.get_cmdline_user_args():
+		(load("res://sim/bridge_sim.gd") as GDScript).set("use_native", false)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("q."):
 			var key := a.get_slice("=", 0).trim_prefix("q.")

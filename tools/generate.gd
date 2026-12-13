@@ -173,10 +173,7 @@ static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, long
 	s.mass_scale = scale
 	s.wait_longest = longest
 	s.start(steps, false, START_DELAY)
-	var guard := 0
-	while not s.done and guard < 90000:
-		s.step()
-		guard += 1
+	s.run(90000)
 	var why := ""
 	if s.first_break_piece >= 0:
 		var i: int = s.first_break_piece

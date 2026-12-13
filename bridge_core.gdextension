@@ -1,0 +1,11 @@
+; The bridge physics in C++ (native/). Without a library for the platform the
+; game uses the GDScript physics (sim/bridge_sim.gd), which gives the same results.
+[configuration]
+
+entry_symbol = "bridge_core_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+
+linux.debug.x86_64 = "res://bin/libbridge_core.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://bin/libbridge_core.linux.template_debug.x86_64.so"

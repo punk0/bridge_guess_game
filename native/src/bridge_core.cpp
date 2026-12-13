@@ -1,0 +1,812 @@
+// See bridge_core.h. Each function is the one of the same name in
+// sim/bridge_sim.gd, line for line; keep them that way.
+#include "bridge_core.h"
+
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
+
+#include <cmath>
+
+using namespace godot;
+
+// Godot's minf / clampf, exactly (std::min picks the other operand on a tie).
+static inline double min_d(double a, double b) { return a < b ? a : b; }
+static inline double clamp_d(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+template <typename T, typename P>
+static std::vector<T> to_vec(const P &p) {
+	std::vector<T> v(p.size());
+	for (int64_t i = 0; i < p.size(); i++) {
+		v[i] = (T)p[i];
+	}
+	return v;
+}
+
+static std::vector<double> to_f(const Variant &a) { return to_vec<double>(PackedFloat64Array(a)); }
+static std::vector<int> to_i(const Variant &a) { return to_vec<int>(PackedInt32Array(a)); }
+static std::vector<uint8_t> to_b(const Variant &a) {
+	// Arrays of bools or a PackedByteArray.
+	Array arr = a;
+	std::vector<uint8_t> v(arr.size());
+	for (int64_t i = 0; i < arr.size(); i++) {
+		v[i] = bool(arr[i]) ? 1 : 0;
+	}
+	return v;
+}
+
+static PackedFloat64Array pf(const std::vector<double> &v) {
+	PackedFloat64Array p;
+	p.resize(v.size());
+	if (!v.empty()) {
+		memcpy(p.ptrw(), v.data(), v.size() * sizeof(double));
+	}
+	return p;
+}
+static PackedInt32Array pi(const std::vector<int> &v) {
+	PackedInt32Array p;
+	p.resize(v.size());
+	for (size_t i = 0; i < v.size(); i++) {
+		p.set(i, v[i]);
+	}
+	return p;
+}
+static PackedByteArray pb(const std::vector<uint8_t> &v) {
+	PackedByteArray p;
+	p.resize(v.size());
+	if (!v.empty()) {
+		memcpy(p.ptrw(), v.data(), v.size());
+	}
+	return p;
+}
+
+void BridgeCore::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("setup", "params"), &BridgeCore::setup);
+	ClassDB::bind_method(D_METHOD("start", "settle", "delay"), &BridgeCore::start);
+	ClassDB::bind_method(D_METHOD("step_n", "n"), &BridgeCore::step_n);
+	ClassDB::bind_method(D_METHOD("frame"), &BridgeCore::frame);
+	ClassDB::bind_method(D_METHOD("run", "max_steps"), &BridgeCore::run);
+	ClassDB::bind_method(D_METHOD("release"), &BridgeCore::release);
+	ClassDB::bind_method(D_METHOD("get_state"), &BridgeCore::get_state);
+}
+
+void BridgeCore::setup(const Dictionary &p) {
+	DT = p["DT"];
+	G = p["G"];
+	SUB = p["SUB"];
+	PART = p["PART"];
+	STOP_TIME = p["STOP_TIME"];
+	FOLLOW = p["FOLLOW"];
+	FAIL_PAUSE = p["FAIL_PAUSE"];
+	CORNER_R = p["CORNER_R"];
+	KC = p["KC"];
+	CD = p["CD"];
+	KG = p["KG"];
+	CG = p["CG"];
+	TYRE_ZETA = p["TYRE_ZETA"];
+	TYRE_CAP = p["TYRE_CAP"];
+	DECK = p["DECK"];
+	EA = to_f(p["EA"]);
+	DENS = to_f(p["DENS"]);
+	LIMIT = to_f(p["LIMIT"]);
+	SLACK_PUSHED = to_b(p["SLACK_PUSHED"]);
+	SLACK_PULLED = to_b(p["SLACK_PULLED"]);
+
+	gap_left = p["gap_left"];
+	gap_right = p["gap_right"];
+	gap_ly = p["gap_ly"];
+	gap_ry = p["gap_ry"];
+	node_floor = p["node_floor"];
+	wheel_floor = p["wheel_floor"];
+	spawn_back = p["spawn_back"];
+	max_speed = p["max_speed"];
+	gravity_ramp = p["gravity_ramp"];
+	mass_scale = p["mass_scale"];
+	prototype = p["prototype"];
+	sync = p["sync"];
+	wait_longest = p["wait_longest"];
+	settling = p["settling"];
+
+	g0 = to_i(p["g0"]);
+	gx = to_f(p["gx"]);
+	gy = to_f(p["gy"]);
+	gnx = to_f(p["gnx"]);
+	gny = to_f(p["gny"]);
+	gbox = to_f(p["gbox"]);
+	gwheel_y = to_f(p["gwheel_y"]);
+	corners = to_f(p["corners"]);
+
+	nx = to_f(p["nx"]);
+	ny = to_f(p["ny"]);
+	nvx = to_f(p["nvx"]);
+	nvy = to_f(p["nvy"]);
+	nm = to_f(p["nm"]);
+	nfx = to_f(p["nfx"]);
+	nfy = to_f(p["nfy"]);
+	nfixed = to_b(p["nfixed"]);
+
+	ba = to_i(p["ba"]);
+	bb = to_i(p["bb"]);
+	btype = to_i(p["btype"]);
+	bl = to_f(p["bl"]);
+	bstress = to_f(p["bstress"]);
+	bk = to_f(p["bk"]);
+	bbroken = to_b(p["bbroken"]);
+	bstub = to_b(p["bstub"]);
+
+	// The wheels as they stand before the first vehicle (two, at rest).
+	wx = to_f(p["wx"]);
+	wy = to_f(p["wy"]);
+	wvx = to_f(p["wvx"]);
+	wvy = to_f(p["wvy"]);
+	wm = to_f(p["wm"]);
+	wfx = to_f(p["wfx"]);
+	wfy = to_f(p["wfy"]);
+	wr = to_f(p["wr"]);
+	nw = p["nw"];
+
+	// The convoy: "car", "car stop", "car+van", "car+van stop".
+	Dictionary vehicles = p["vehicles"];
+	Array keys = p["convoy"];
+	convoy.clear();
+	for (int64_t i = 0; i < keys.size(); i++) {
+		PackedStringArray parts = String(keys[i]).split(" ");
+		ConvoyStep cs;
+		cs.stops = parts.size() > 1 && parts[1] == "stop";
+		PackedStringArray names = parts[0].split("+");
+		for (int64_t j = 0; j < names.size(); j++) {
+			Dictionary v = vehicles[names[j]];
+			cs.vehicles.push_back({ double(v["mass"]), double(v["wb"]), double(v["r"]), double(v["speed"]) });
+		}
+		convoy.push_back(cs);
+	}
+}
+
+Dictionary BridgeCore::get_state() const {
+	Dictionary d;
+	d["nx"] = pf(nx);
+	d["ny"] = pf(ny);
+	d["nvx"] = pf(nvx);
+	d["nvy"] = pf(nvy);
+	d["nm"] = pf(nm);
+	d["nfixed"] = pb(nfixed);
+	d["ba"] = pi(ba);
+	d["bb"] = pi(bb);
+	d["btype"] = pi(btype);
+	d["bl"] = pf(bl);
+	d["bstress"] = pf(bstress);
+	d["bk"] = pf(bk);
+	d["bbroken"] = pb(bbroken);
+	d["bstub"] = pb(bstub);
+	d["wx"] = pf(wx);
+	d["wy"] = pf(wy);
+	d["wvx"] = pf(wvx);
+	d["wvy"] = pf(wvy);
+	d["wm"] = pf(wm);
+	d["wr"] = pf(wr);
+	d["vi"] = vi;
+	d["nw"] = nw;
+	d["g_speed"] = g_speed;
+	d["g_extra"] = g_extra;
+	d["v_start"] = v_start;
+	d["stops"] = stops;
+	d["stop_t"] = stop_t;
+	d["t"] = t;
+	d["done"] = done;
+	static const char *names[] = { "", "held", "failed" };
+	d["result"] = String(names[result]);
+	Array res;
+	for (uint8_t r : results) {
+		res.push_back(String(names[r]));
+	}
+	d["results"] = res;
+	d["breaks"] = breaks;
+	d["peak"] = peak;
+	d["first_break_t"] = first_break_t;
+	d["first_break_piece"] = first_break_piece;
+	d["on_span_t"] = on_span_t;
+	d["settling"] = settling;
+	d["end_timer"] = end_timer;
+	d["fail_t"] = fail_t;
+	d["stuck_t"] = stuck_t;
+	d["waiting"] = waiting;
+	return d;
+}
+
+double BridgeCore::_contact(int s, double x, double y, double r) {
+	int b = s * 4;
+	if (x < gbox[b] - r || y < gbox[b + 1] - r || x > gbox[b + 2] + r || y > gbox[b + 3] + r) {
+		return 0.0;
+	}
+	double best = -1e9;
+	for (int i = g0[s]; i < g0[s + 1]; i++) {
+		double d = (x - gx[i]) * gnx[i] + (y - gy[i]) * gny[i];
+		if (d >= r) {
+			return 0.0;
+		}
+		if (d > best) {
+			best = d;
+			_cnx = gnx[i];
+			_cny = gny[i];
+		}
+	}
+	return r - best;
+}
+
+void BridgeCore::_push_beam(int a, int b, double length, int type, bool stub) {
+	ba.push_back(a);
+	bb.push_back(b);
+	bl.push_back(length);
+	btype.push_back(type);
+	bbroken.push_back(0);
+	bstub.push_back(stub ? 1 : 0);
+	bstress.push_back(0.0);
+	bk.push_back(EA[type]);
+}
+
+void BridgeCore::start(bool settle, double delay) {
+	t = 0.0;
+	done = false;
+	result = 0;
+	results.clear();
+	breaks = 0;
+	peak = 0.0;
+	first_break_t = -1.0;
+	first_break_piece = -1;
+	fail_t = -1.0;
+	on_span_t = -1.0;
+	start_delay = delay;
+	vi = -1;
+	if (settle) {
+		settling = true;
+		for (int i = 0; i < 2400; i++) {
+			step();
+		}
+		for (size_t i = 0; i < nx.size(); i++) {
+			nvx[i] = 0.0;
+			nvy[i] = 0.0;
+		}
+	}
+	settling = false;
+	t = 0.0;
+	peak = 0.0;
+	if (delay <= 0.0) {
+		_next_vehicle();
+	}
+}
+
+void BridgeCore::_next_vehicle() {
+	vi += 1;
+	const ConvoyStep &cs = convoy[vi];
+	group = cs.vehicles;
+	nw = 2 * (int)group.size();
+	wx.resize(nw);
+	wy.resize(nw);
+	wvx.resize(nw);
+	wvy.resize(nw);
+	wm.resize(nw);
+	wfx.resize(nw);
+	wfy.resize(nw);
+	wr.resize(nw);
+	// Array.min(): the first of the smallest.
+	g_speed = group[0].speed;
+	for (size_t j = 1; j < group.size(); j++) {
+		if (group[j].speed < g_speed) {
+			g_speed = group[j].speed;
+		}
+	}
+	stops = cs.stops;
+	stop_t = -1.0;
+	v_start = t;
+	result = 0;
+	stuck_t = 0.0;
+	waiting = false;
+	double rear = gap_left - spawn_back;
+	g_extra = 0.0;
+	for (size_t j = 0; j < group.size(); j++) {
+		const Vehicle &v = group[j];
+		if (j > 0) {
+			double gap = group[j - 1].r + FOLLOW + v.r + v.wb;
+			rear -= gap;
+			g_extra += gap;
+		}
+		double half = v.mass * mass_scale / 2.0;
+		for (int k = 2 * (int)j; k <= 2 * (int)j + 1; k++) {
+			wx[k] = rear + (k == 2 * (int)j + 1 ? v.wb : 0.0);
+			wy[k] = gap_ly - v.r;
+			wvx[k] = g_speed;
+			wvy[k] = 0.0;
+			wm[k] = half;
+			wfx[k] = 0.0;
+			wfy[k] = 0.0;
+			wr[k] = v.r;
+		}
+	}
+	end_timer = 0.0;
+}
+
+void BridgeCore::step_n(int n) {
+	for (int i = 0; i < n; i++) {
+		step();
+	}
+}
+
+void BridgeCore::frame() {
+	for (int i = 0; i < SUB; i++) {
+		if (done) {
+			break;
+		}
+		step();
+	}
+}
+
+void BridgeCore::run(int max_steps) {
+	int guard = 0;
+	while (!done && guard < max_steps) {
+		step();
+		guard += 1;
+	}
+}
+
+void BridgeCore::step() {
+	bool driving = !settling && vi >= 0;
+	double damp = settling ? 4.0 : 0.25;
+	double g = G;
+	if (gravity_ramp > 0.0 && !settling && t < gravity_ramp) {
+		g = G * (t / gravity_ramp);
+	}
+	const size_t nn = nx.size();
+	for (size_t i = 0; i < nn; i++) {
+		nfx[i] = -damp * nvx[i] * nm[i];
+		nfy[i] = nm[i] * g - damp * nvy[i] * nm[i];
+	}
+	// A snap adds two stubs, processed in this same pass.
+	size_t i = 0;
+	while (i < ba.size()) {
+		if (bbroken[i]) {
+			i += 1;
+			continue;
+		}
+		int a = ba[i];
+		int b = bb[i];
+		double dx = nx[b] - nx[a];
+		double dy = ny[b] - ny[a];
+		double length = std::sqrt(dx * dx + dy * dy);
+		if (length < 1e-6) {
+			i += 1;
+			continue;
+		}
+		double ux = dx / length;
+		double uy = dy / length;
+		int type = btype[i];
+		double strain = (length - bl[i]) / bl[i];
+		if (SLACK_PUSHED[type] && strain < 0.0) {
+			bstress[i] = 0.0;
+			i += 1;
+			continue;
+		}
+		if (SLACK_PULLED[type] && strain > 0.0) {
+			bstress[i] = 0.0;
+			if (strain > PART && !settling && !bstub[i]) {
+				_snap((int)i);
+			}
+			i += 1;
+			continue;
+		}
+		double relv = (nvx[b] - nvx[a]) * ux + (nvy[b] - nvy[a]) * uy;
+		double f = bk[i] * strain + 26.0 * relv;
+		nfx[a] += f * ux;
+		nfy[a] += f * uy;
+		nfx[b] -= f * ux;
+		nfy[b] -= f * uy;
+		double s = (strain < 0.0 ? -strain : strain) / LIMIT[type];
+		bstress[i] = s;
+		if (!settling && !bstub[i]) {
+			if (s > peak) {
+				peak = s;
+			}
+			if (s > 1.0) {
+				_snap((int)i);
+			}
+		}
+		i += 1;
+	}
+	if (driving) {
+		_vehicle_forces();
+	}
+	if (!corners.empty()) {
+		_corner_forces();
+	}
+	const size_t ns = gwheel_y.size();
+	for (size_t n = 0; n < nx.size(); n++) {
+		if (nfixed[n]) {
+			continue;
+		}
+		nvx[n] += nfx[n] / nm[n] * DT;
+		nvy[n] += nfy[n] / nm[n] * DT;
+		if (max_speed > 0.0) {
+			nvx[n] = clamp_d(nvx[n], -max_speed, max_speed);
+			nvy[n] = clamp_d(nvy[n], -max_speed, max_speed);
+		}
+		nx[n] += nvx[n] * DT;
+		ny[n] += nvy[n] * DT;
+		if (ny[n] > node_floor) {
+			ny[n] = node_floor;
+			nvy[n] = 0.0;
+			nvx[n] *= 0.9;
+		}
+		for (size_t s = 0; s < ns; s++) {
+			double depth = _contact((int)s, nx[n], ny[n], 0.0);
+			if (depth > 0.0) {
+				nx[n] += _cnx * depth;
+				ny[n] += _cny * depth;
+				double vn = nvx[n] * _cnx + nvy[n] * _cny;
+				if (vn < 0.0) {
+					nvx[n] -= vn * _cnx;
+					nvy[n] -= vn * _cny;
+				}
+				nvx[n] *= 0.9;
+				nvy[n] *= 0.9;
+			}
+		}
+	}
+	if (driving) {
+		_vehicle_move();
+	} else if (!settling && t + DT >= start_delay && !convoy.empty()) {
+		_next_vehicle();
+	}
+	t += DT;
+}
+
+void BridgeCore::_corner_forces() {
+	for (size_t c = 0; c + 1 < corners.size(); c += 2) {
+		double cx = corners[c];
+		double cy = corners[c + 1];
+		for (size_t i = 0; i < ba.size(); i++) {
+			if (bbroken[i]) {
+				continue;
+			}
+			int a = ba[i];
+			int b = bb[i];
+			if ((nx[a] < cx - CORNER_R && nx[b] < cx - CORNER_R) || (nx[a] > cx + CORNER_R && nx[b] > cx + CORNER_R)) {
+				continue;
+			}
+			if ((ny[a] < cy - CORNER_R && ny[b] < cy - CORNER_R) || (ny[a] > cy + CORNER_R && ny[b] > cy + CORNER_R)) {
+				continue;
+			}
+			double ex = nx[b] - nx[a];
+			double ey = ny[b] - ny[a];
+			double el2 = ex * ex + ey * ey;
+			if (el2 < 1e-6) {
+				continue;
+			}
+			double tt = ((cx - nx[a]) * ex + (cy - ny[a]) * ey) / el2;
+			if (tt <= 0.0 || tt >= 1.0) {
+				continue;
+			}
+			double px = nx[a] + ex * tt;
+			double py = ny[a] + ey * tt;
+			double rx = px - cx;
+			double ry = py - cy;
+			double d = std::sqrt(rx * rx + ry * ry);
+			if (d >= CORNER_R || d < 1e-6) {
+				continue;
+			}
+			double ux = rx / d;
+			double uy = ry / d;
+			double vn = (nvx[a] + (nvx[b] - nvx[a]) * tt) * ux + (nvy[a] + (nvy[b] - nvy[a]) * tt) * uy;
+			double f = KG * (CORNER_R - d) - CG * vn;
+			if (f <= 0.0) {
+				continue;
+			}
+			nfx[a] += f * ux * (1.0 - tt);
+			nfy[a] += f * uy * (1.0 - tt);
+			nfx[b] += f * ux * tt;
+			nfy[b] += f * uy * tt;
+		}
+	}
+}
+
+void BridgeCore::_snap(int i) {
+	int a = ba[i];
+	int b = bb[i];
+	bbroken[i] = 1;
+	breaks += 1;
+	if (first_break_t < 0.0) {
+		first_break_t = t;
+		first_break_piece = i;
+	}
+	double mx = (nx[a] + nx[b]) / 2.0;
+	double my = (ny[a] + ny[b]) / 2.0;
+	double mvx = (nvx[a] + nvx[b]) / 2.0;
+	double mvy = (nvy[a] + nvy[b]) / 2.0;
+	double hm = DENS[btype[i]] * bl[i] / 4.0 + 0.2;
+	for (int k = 0; k < 2; k++) {
+		nx.push_back(mx);
+		ny.push_back(my);
+		nvx.push_back(mvx);
+		nvy.push_back(mvy);
+		nm.push_back(hm);
+		nfx.push_back(0.0);
+		nfy.push_back(0.0);
+		nfixed.push_back(0);
+	}
+	int last = (int)nx.size() - 1;
+	double half = bl[i] / 2.0;
+	int type = btype[i];
+	_push_beam(a, last - 1, half, type, true);
+	_push_beam(last, b, half, type, true);
+	if (max_speed > 0.0) {
+		double k_max = 0.8 * hm * (bl[i] / 2.0) / (DT * DT);
+		size_t n = bk.size();
+		bk[n - 1] = min_d(bk[n - 1], k_max);
+		bk[n - 2] = min_d(bk[n - 2], k_max);
+	}
+}
+
+void BridgeCore::release() {
+	if (waiting) {
+		_next_vehicle();
+	}
+}
+
+double BridgeCore::_time_limit() const {
+	double limit = stops ? 13.0 + STOP_TIME : 13.0;
+	return limit + g_extra / g_speed;
+}
+
+bool BridgeCore::_stuck() {
+	bool low = true;
+	double moving = 0.0;
+	for (int k = 0; k < nw; k++) {
+		low = low && wy[k] > road_y(wx[k]) + 20.0;
+		moving += std::fabs(wvx[k]);
+		moving += std::fabs(wvy[k]);
+	}
+	bool slow = moving < 12.0 * nw / 2;
+	bool parked = stops && stop_t >= 0.0;
+	if (low && slow && !parked) {
+		stuck_t += DT;
+	} else {
+		stuck_t = 0.0;
+	}
+	return stuck_t > 1.0;
+}
+
+double BridgeCore::road_y(double x) const {
+	if (x <= gap_left) {
+		return gap_ly;
+	}
+	if (x >= gap_right) {
+		return gap_ry;
+	}
+	return gap_ly + (gap_ry - gap_ly) * ((x - gap_left) / (gap_right - gap_left));
+}
+
+void BridgeCore::_vehicle_forces() {
+	double speed = g_speed;
+	if (stops && stop_t > -2.0) {
+		double mid = 0.0;
+		for (int k = 0; k < nw; k++) {
+			mid += wx[k];
+		}
+		if (stop_t < 0.0 && mid / nw >= (gap_left + gap_right) / 2.0) {
+			stop_t = t;
+		}
+		if (stop_t >= 0.0) {
+			speed = 0.0;
+			if (t - stop_t > STOP_TIME) {
+				stop_t = -2.0;
+			}
+		}
+	}
+	for (int k = 0; k < nw; k++) {
+		wfx[k] = 0.0;
+		wfy[k] = wm[k] * G;
+	}
+	bool dead = !prototype && result == 2;
+	for (size_t j = 0; j < group.size(); j++) {
+		double wb = group[j].wb;
+		int k0 = 2 * (int)j;
+		double axle_d = 40.0;
+		if (dead) {
+			axle_d = 400.0;
+		} else if (!prototype) {
+			axle_d = TYRE_ZETA * 2.0 * std::sqrt(90000.0 / wb * wm[k0] / 2.0);
+		}
+		int k1 = 2 * (int)j + 1;
+		double dx = wx[k1] - wx[k0];
+		double dy = wy[k1] - wy[k0];
+		double length = std::sqrt(dx * dx + dy * dy);
+		double ux = dx / length;
+		double uy = dy / length;
+		double f = 90000.0 * (length - wb) / wb * 10.0 / 10.0 + axle_d * ((wvx[k1] - wvx[k0]) * ux + (wvy[k1] - wvy[k0]) * uy);
+		wfx[k0] += f * ux;
+		wfy[k0] += f * uy;
+		wfx[k1] -= f * ux;
+		wfy[k1] -= f * uy;
+	}
+	for (int k = 0; k < nw; k++) {
+		double r = wr[k];
+		double cd = CD;
+		if (dead) {
+			cd = 1.8 * std::sqrt(KC * wm[k]);
+		} else if (!prototype) {
+			cd = TYRE_ZETA * 2.0 * std::sqrt(KC * wm[k]);
+		}
+		bool on_bank = wx[k] < gap_left || wx[k] > gap_right;
+		double ground = wx[k] < gap_left ? gap_ly : gap_ry;
+		if (on_bank && wy[k] + r > ground && wy[k] < ground + r) {
+			double pen = wy[k] + r - ground;
+			double nf = prototype ? KC * pen - cd * wvy[k] : KC * pen + cd * wvy[k];
+			if (nf < 0.0) {
+				nf = 0.0;
+			}
+			wfy[k] -= nf;
+			double df = 40.0 * wm[k] * (speed - wvx[k]);
+			double cap = 0.9 * nf;
+			if (df > cap) {
+				df = cap;
+			}
+			if (df < -cap) {
+				df = -cap;
+			}
+			wfx[k] += df;
+		}
+		for (size_t i = 0; i < ba.size(); i++) {
+			if (bbroken[i] || btype[i] != DECK) {
+				continue;
+			}
+			int a = ba[i];
+			int b = bb[i];
+			double ex = nx[b] - nx[a];
+			double ey = ny[b] - ny[a];
+			double el2 = ex * ex + ey * ey;
+			if (el2 < 1e-6) {
+				continue;
+			}
+			double tt = ((wx[k] - nx[a]) * ex + (wy[k] - ny[a]) * ey) / el2;
+			if (tt < 0.0) {
+				tt = 0.0;
+			}
+			if (tt > 1.0) {
+				tt = 1.0;
+			}
+			double px = nx[a] + ex * tt;
+			double py = ny[a] + ey * tt;
+			double rx = wx[k] - px;
+			double ry = wy[k] - py;
+			double d = std::sqrt(rx * rx + ry * ry);
+			if (d >= r || d < 1e-6) {
+				continue;
+			}
+			double nnx = rx / d;
+			double nny = ry / d;
+			double svx = nvx[a] + (nvx[b] - nvx[a]) * tt;
+			double svy = nvy[a] + (nvy[b] - nvy[a]) * tt;
+			double vn = (wvx[k] - svx) * nnx + (wvy[k] - svy) * nny;
+			double cdd = cd;
+			if (!prototype) {
+				double jm = nm[a] * (1.0 - tt) + nm[b] * tt;
+				double mu = wm[k] * jm / (wm[k] + jm);
+				cdd = min_d(cd, TYRE_CAP * mu / DT);
+			}
+			double big_n = KC * (r - d) - cdd * vn;
+			if (big_n < 0.0) {
+				big_n = 0.0;
+			}
+			double el = std::sqrt(el2);
+			double tx = ex / el;
+			double ty = ey / el;
+			if (tx < 0.0) {
+				tx = -tx;
+				ty = -ty;
+			}
+			double vt = (wvx[k] - svx) * tx + (wvy[k] - svy) * ty;
+			double big_f = 40.0 * wm[k] * (speed - vt);
+			double c2 = 0.9 * big_n;
+			if (big_f > c2) {
+				big_f = c2;
+			}
+			if (big_f < -c2) {
+				big_f = -c2;
+			}
+			if (nny > 0.0) {
+				big_f = 0.0;
+			}
+			double fx = big_n * nnx + big_f * tx;
+			double fy = big_n * nny + big_f * ty;
+			wfx[k] += fx;
+			wfy[k] += fy;
+			nfx[a] -= fx * (1.0 - tt);
+			nfy[a] -= fy * (1.0 - tt);
+			nfx[b] -= fx * tt;
+			nfy[b] -= fy * tt;
+		}
+	}
+}
+
+void BridgeCore::_vehicle_move() {
+	const size_t ns = gwheel_y.size();
+	for (int k = 0; k < nw; k++) {
+		double r = wr[k];
+		wvx[k] += wfx[k] / wm[k] * DT;
+		wvy[k] += wfy[k] / wm[k] * DT;
+		wx[k] += wvx[k] * DT;
+		wy[k] += wvy[k] * DT;
+		if (wy[k] > gap_ly + r && wx[k] < gap_left + r) {
+			wx[k] = gap_left + r;
+			if (wvx[k] < 0.0) {
+				wvx[k] = 0.0;
+			}
+		}
+		if (wy[k] > gap_ry + r && wx[k] > gap_right - r) {
+			wx[k] = gap_right - r;
+			if (wvx[k] > 0.0) {
+				wvx[k] = 0.0;
+			}
+		}
+		if (wy[k] > wheel_floor) {
+			wy[k] = wheel_floor;
+			wvy[k] = 0.0;
+			wvx[k] *= 0.9;
+		}
+		for (size_t s = 0; s < ns; s++) {
+			if (wy[k] <= gwheel_y[s]) {
+				continue;
+			}
+			double depth = _contact((int)s, wx[k], wy[k], r);
+			if (depth > 0.0) {
+				wx[k] += _cnx * depth;
+				wy[k] += _cny * depth;
+				double vn = wvx[k] * _cnx + wvy[k] * _cny;
+				if (vn < 0.0) {
+					wvx[k] -= vn * _cnx;
+					wvy[k] -= vn * _cny;
+				}
+				wvx[k] *= 0.9;
+				wvy[k] *= 0.9;
+			}
+		}
+	}
+	if (on_span_t < 0.0 && wx[0] > gap_left) {
+		on_span_t = t;
+	}
+	int last = nw - 2;
+	bool fallen = false;
+	for (int k = 0; k < nw; k++) {
+		fallen = fallen || wy[k] > road_y(wx[k]) + 45.0;
+	}
+	if (result == 0) {
+		if (wx[last] > gap_right + 14.0 && wy[last] < gap_ry) {
+			result = 1;
+		} else if (fallen) {
+			result = 2;
+		} else if (t - v_start > _time_limit()) {
+			result = 2;
+		} else if (max_speed > 0.0 && _stuck()) {
+			result = 2;
+		}
+		if (result != 0) {
+			results.push_back((uint8_t)result);
+			if (result == 2 && fail_t < 0.0) {
+				fail_t = t;
+			}
+		}
+	} else {
+		end_timer += DT;
+		if (end_timer > (result == 1 ? 0.5 : FAIL_PAUSE)) {
+			if (result == 1 && vi + 1 < (int)convoy.size()) {
+				if (sync) {
+					waiting = true;
+				} else if (!wait_longest || t - v_start >= _time_limit() + FAIL_PAUSE) {
+					_next_vehicle();
+				}
+			} else {
+				done = true;
+			}
+		}
+	}
+}

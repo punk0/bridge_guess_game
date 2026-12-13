@@ -5,10 +5,13 @@ extends SceneTree
 ## Exits with code 0 if every run matches, 1 otherwise.
 
 const Designs := preload("res://sim/prototype_designs.gd")
+const Sim := preload("res://sim/bridge_sim.gd")
 const REL_TOL := 1e-9
 
 
 func _init() -> void:
+	# The GDScript physics; tools/test_native.gd checks the C++ against it.
+	Sim.use_native = false
 	var ref: Array = JSON.parse_string(FileAccess.get_file_as_string("res://sim/reference.json"))
 	var failures := 0
 	var worst := 0.0
