@@ -499,7 +499,11 @@ JavaScript numbers, so a faithful port should match closely.
    levels 10 and 20, and a terminus with a trophy at 30. Chosen as the intro
    (the earlier layout with three run cards stays behind the `cards` arg). The title
    block holds only the name and subtitle; the best run stays in the top corner pill
-   (the world number and level count were redundant).
+   (the world number and level count were redundant). With a run open, a table under the line
+   lists the ten levels of the stretch being played: each level's circle as on the line
+   (which also explains the circle colours), its number, the crossing and its tier
+   ("Up the valley 2"), its stars or a NEXT tag; the header says what the stretch's
+   target still needs ("★6 more for ★34", "★16 reached", or "Up to ★90" in the last).
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,
