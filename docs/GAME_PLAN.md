@@ -569,6 +569,15 @@ JavaScript numbers, so a faithful port should match closely.
    near critically damped; `calm_landing`, off only in tools/test_sim.gd). It changes
    nothing before the failure: Brook every 8th design (1,710 runs) gives identical
    labels with old and new code.
+   Drawing cost (2026-12-13, tools/perf.gd): a test frame was 23 ms on the desktop, 14 of
+   them re-shaping labels whose colour/style was set every frame (now only on change).
+   The 3D cards: each drew its scene three times a frame (view, 4-cascade shadow map,
+   full-size water reflection). Now: drawn only when something in them changed (all
+   four stop while choosing after the camera move, and a settled bridge stops); the
+   reflection at half size, no anti-aliasing, every 4th draw; one shadow cascade over 12
+   units; shadow map 2048, soft filter low; at most 2 pixels a point on dense screens.
+   `LevelView.quality` holds these. Choosing: 9.8 -> 3.2 ms a frame; test: GPU 4.5 ->
+   3.3 ms. Physics is 1-2.5 ms a frame on the desktop: next, C++.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

@@ -1218,9 +1218,27 @@ void fragment() {
 
 func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 	_water_y = pos.y + size.y / 2.0
+	if float(_style.get("refl_scale", 1.0)) <= 0.0:
+		# No reflection pass: the plain water colour.
+		var plain := PlaneMesh.new()
+		plain.size = Vector2(size.x, size.z)
+		var flat := StandardMaterial3D.new()
+		flat.albedo_color = col
+		flat.roughness = 1.0
+		flat.metallic_specular = 0.0
+		var w := MeshInstance3D.new()
+		w.mesh = plain
+		w.material_override = flat
+		w.position = Vector3(pos.x, _water_y, pos.z)
+		w.layers = 2
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(w)
+		return
 	_refl_vp = SubViewport.new()
-	_refl_vp.msaa_3d = Viewport.MSAA_2X
-	_refl_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_refl_vp.msaa_3d = _style.get("refl_msaa", Viewport.MSAA_2X)
+	# On demand (refl_every, see request_reflection), or every frame.
+	_refl_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if _style.has("refl_every") \
+		else SubViewport.UPDATE_ALWAYS
 	add_child(_refl_vp)
 	_refl_cam = Camera3D.new()
 	_refl_cam.cull_mask = 1
@@ -1244,6 +1262,20 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 	add_child(mi)
 
 
+## For a view drawn on demand: the reflection is drawn again with every
+## `refl_every`th frame of the view (it is faint; it can lag a little).
+var _refl_count := 0
+
+
+func request_reflection() -> void:
+	if _refl_vp == null:
+		return
+	var every := int(_style.get("refl_every", 1))
+	if _refl_count % every == 0:
+		_refl_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_refl_count += 1
+
+
 func _process(_delta: float) -> void:
 	if _refl_vp == null:
 		return
@@ -1252,7 +1284,8 @@ func _process(_delta: float) -> void:
 	if cam == null:
 		return
 	_refl_vp.world_3d = vp.find_world_3d()
-	var want := Vector2i(vp.get_visible_rect().size)
+	# The reflection is faint: it may be drawn smaller than the view (refl_scale).
+	var want := Vector2i(vp.get_visible_rect().size * float(_style.get("refl_scale", 1.0)))
 	if want.x > 0 and want.y > 0 and _refl_vp.size != want:
 		_refl_vp.size = want
 	# Flip the camera through the water plane. Its up axis is negated to keep

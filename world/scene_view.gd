@@ -216,7 +216,10 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 		sun.light_energy = style.sun
 		sun.light_color = style.get("sun_color", Color.WHITE)
 		sun.shadow_enabled = style.shadows
-		sun.directional_shadow_max_distance = 16.0
+		sun.directional_shadow_max_distance = style.get("shadow_distance", 16.0)
+		# One cascade is enough for a small fixed view; four draw the shadow
+		# casters four times.
+		sun.directional_shadow_mode = style.get("shadow_mode", DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS)
 		sun.shadow_bias = 0.03
 		sun.shadow_blur = style.get("shadow_blur", 1.0)
 		sun.shadow_opacity = style.get("shadow_opacity", 1.0)

@@ -48,6 +48,13 @@ var keep_aspect := false
 var play := true
 var tint := true
 
+## What the bridge cards spend on drawing (tools/perf.gd sets these to compare):
+## scale of the screen's pixels, anti-aliasing, the water reflection's size and
+## anti-aliasing, and the sun's shadows.
+static var quality := {scale = 1.0, max_scale = 2.0, msaa = Viewport.MSAA_4X, refl_scale = 0.5,
+	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 4, shadows = true, on_demand = true,
+	shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL, shadow_distance = 12.0}
+
 var _view: Dictionary
 var _model: Node3D
 var _rb: RealBridge
@@ -65,8 +72,16 @@ func _init() -> void:
 	clip_contents = true
 	var style := SceneView.hills({scene = "none", no_bridge = true, vehicle = "", design = "truss",
 		sun_dir = Vector3(-0.5, -0.85, -0.45), sun = 1.4, ambient = 0.6, shadow_opacity = 0.8,
-		ambient_color = Color("C9D6EE"), fog_begin = 14.0, fog_end = 34.0})
+		ambient_color = Color("C9D6EE"), fog_begin = 14.0, fog_end = 34.0,
+		refl_scale = quality.refl_scale, refl_msaa = quality.refl_msaa, shadows = quality.shadows,
+		refl_every = quality.refl_every if quality.on_demand else 1,
+		shadow_mode = quality.shadow_mode, shadow_distance = quality.shadow_distance})
 	_view = SceneView.make(style, self)
+	(_view.vp as SubViewport).msaa_3d = quality.msaa
+	if quality.on_demand:
+		# Drawn only when something in it changed (see _redraw): a bridge that
+		# has settled, or all four while choosing, cost nothing.
+		(_view.vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 	_model = _view.model
 	(_view.rect as TextureRect).use_parent_material = true
 	# Edge to edge: the card's frame is drawn over it.
@@ -74,10 +89,22 @@ func _init() -> void:
 	resized.connect(_fit)
 
 
+## Draw the view once more (it is drawn only on demand).
+func _redraw() -> void:
+	if not quality.on_demand:
+		return
+	(_view.vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _model.has_method("request_reflection"):
+		_model.request_reflection()
+
+
 func _fit() -> void:
+	_redraw()
 	if size.x < 2.0 or size.y < 2.0:
 		return
 	var k := get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 1.0
+	# On dense phone screens (up to 3x) no more than max_scale pixels a point.
+	k = minf(k, float(quality.max_scale)) * float(quality.scale)
 	(_view.vp as SubViewport).size = Vector2i(roundi(size.x * k), roundi(size.y * k))
 	_aim()
 
@@ -152,6 +179,7 @@ func _process(delta: float) -> void:
 
 ## The camera part way (0 to 1) from the opening view to the strip's view.
 func _place_camera(u: float) -> void:
+	_redraw()
 	if _shot.is_empty():
 		return
 	var cam := (_view.vp as SubViewport).get_camera_3d()
@@ -353,6 +381,7 @@ func _scenery(rng: RandomNumberGenerator) -> void:
 # ------------------------------------------------------------------ bridge
 
 func _build_bridge() -> void:
+	_redraw()
 	if data.is_empty() or sim == null:
 		return
 	if not _ground_built:
@@ -458,6 +487,7 @@ func _angle(i: int) -> float:
 
 ## Places everything where the simulation has it now.
 func sync() -> void:
+	_redraw()
 	if sim == null or _bridge == null:
 		return
 	# Halves of snapped pieces, added since the last frame.

@@ -16,6 +16,23 @@ var _segn := 0
 func _init() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	# Drawing options: q.scale=0.6 q.msaa=0 q.refl_scale=0.5 q.refl_msaa=0
+	# q.shadows=0 q.atlas=2048 q.soft=0
+	var View := load("res://world/level_view.gd")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("q."):
+			var key := a.get_slice("=", 0).trim_prefix("q.")
+			var val := a.get_slice("=", 1)
+			if key == "atlas":
+				RenderingServer.directional_shadow_atlas_set_size(int(val), true)
+			elif key == "soft":
+				RenderingServer.directional_soft_shadow_filter_set_quality(int(val))
+			elif key in ["scale", "refl_scale", "shadow_distance"]:
+				View.quality[key] = float(val)
+			elif key == "shadows":
+				View.quality[key] = val == "1"
+			else:
+				View.quality[key] = int(val)
 	screen = load("res://game/level_screen.tscn").instantiate()
 	root.add_child(screen)
 	if "gpu" in OS.get_cmdline_user_args():
@@ -54,6 +71,9 @@ func _tick() -> void:
 		_measure_gpu()
 	var fast: bool = screen.state != "choose" and screen.picked >= 0 and not screen.running[screen.picked] and screen.running.has(true)
 	rows.append([screen.state, fast, screen.perf_sim_usec, frame, _gpu, _cpu, screen.perf_refresh_usec, screen.perf_all_usec, screen.perf_grey_usec, screen.perf_chips_usec])
+	if screen.state == "choose" and rows.size() >= 400:
+		_report()
+		quit()
 	if screen.state == "result" and not screen.running.has(true) or rows.size() > 20000:
 		_report()
 		quit()
@@ -107,7 +127,8 @@ func _report() -> void:
 		var r := rows.filter(func(x):
 			return (phase == "choose" and x[0] == "choose") or (phase == "test" and x[0] != "choose" and not x[1] and x[2] > 0) \
 				or (phase == "fast" and x[1]))
-		r = r.slice(5)
+		# Choosing: after the opening camera move (about 3 s).
+		r = r.slice(200 if phase == "choose" else 5)
 		if r.is_empty():
 			continue
 		var n := float(r.size())
