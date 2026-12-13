@@ -496,9 +496,11 @@ JavaScript numbers, so a faithful port should match closely.
    8798A8), with a little more fill light and softer shadows.
    **A different kind of bridge on each tile (2026-12-13)**, so the pictures do not
    hint that one kind is the strongest: Green hills steel truss, Industrial brick
-   arches, Toy room yarn cable-stayed, Mountain jungle rope suspension, Workbench
-   plaster arch, Urban cable-stayed, Wasteland chain cable-stayed, Space truss. None
-   is a design from the levels.
+   arches, Toy room plastic-beam (Meccano-like) camelback truss, Mountain jungle rope
+   suspension, Workbench plaster arch, Urban cable-stayed, Wasteland chain
+   cable-stayed, Space carbon fibre truss (seen from higher up, so the dark tubes are
+   against lit ground, not the black sky). None is a design from the levels. The
+   camelback is a new picture design, `bow` in `workbench_model.gd`.
    **Tile pictures without a bridge (tried 2026-12-13, not chosen).** For Green hills:
    the open gap with the pickup waiting, the farmhouse, the sheep field. The bridge
    picture stays. The scene view keeps the options made for them (`yaw`, `target`,

@@ -20,9 +20,10 @@ static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 ## not one from the levels, so it gives nothing away. Each world shows a
 ## different kind of bridge, and no kind is shown much more than the others,
 ## so the pictures do not hint that one kind is the strongest:
-##   Green hills truss, Industrial arches, Toy room cable-stayed, Mountain
-##   jungle rope suspension, Workbench arch, Urban cable-stayed, Wasteland
-##   cable-stayed, Space truss (the 2D ones are drawn in world_art.gd).
+##   Green hills steel truss, Industrial arches, Toy room plastic-beam
+##   camelback truss, Mountain jungle rope suspension, Workbench arch, Urban
+##   cable-stayed, Wasteland cable-stayed, Space carbon fibre truss (the 2D
+##   ones are drawn in world_art.gd).
 static func style(key: String, distance: float) -> Dictionary:
 	var s := {}
 	match key:
@@ -34,9 +35,15 @@ static func style(key: String, distance: float) -> Dictionary:
 			s = SceneView.TOY.duplicate()
 			for k in ["stick", "stick_palette", "piece_colors"]:
 				s.erase(k)
-			s.merge({bridge = "real", member = "plastic", deck = "plastic", pull = "yarn", design = "string"}, true)
+			s.merge({bridge = "real", member = "plastic", deck = "plastic", design = "bow"}, true)
 		"wasteland": s = SceneView.wasteland({member = "scrap_steel", pull = "chain", design = "string"})
-		"space": s = SceneView.MOON.duplicate()
+		"space":
+			s = SceneView.MOON.duplicate()
+			s.erase("piece_colors")
+			s.merge({bridge = "real", member = "carbon", deck = "carbon", design = "truss"}, true)
+			# Carbon fibre is nearly black: seen from higher up, the bridge is
+			# against lit ground instead of the black sky, with more fill light.
+			s.merge({pitch = 30.0, ambient = 0.6, sun_dir = Vector3(-0.3, -0.8, -0.5)}, true)
 	if not s.is_empty():
 		s.distance = distance
 	if key in RELIT and not "oldlight" in OS.get_cmdline_user_args():

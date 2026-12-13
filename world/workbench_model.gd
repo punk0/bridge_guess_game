@@ -43,6 +43,19 @@ static func design(key: String) -> Dictionary:
 				b.append([7 + i, i + 1, "w"])
 				if i > 0:
 					b.append([6 + i, 7 + i, "w"])
+		"bow":
+			# A camelback truss: the top chord rises in a bow from each end,
+			# with a post under every joint and diagonals leaning to the middle.
+			var tops := [36, 54, 60, 54, 36]
+			for k in 5:
+				n.append(Vector2(50 + k * 50, tops[k]))
+				b.append([1 + k, 7 + k, "w"])
+			b.append([0, 7, "w"])
+			b.append([11, 6, "w"])
+			for k in 4:
+				b.append([7 + k, 8 + k, "w"])
+			for pair in [[7, 2], [8, 3], [10, 3], [11, 4]]:
+				b.append([pair[0], pair[1], "w"])
 		"string":
 			n.append(Vector2(0, 70))
 			n.append(Vector2(300, 70))
