@@ -660,8 +660,15 @@ JavaScript numbers, so a faithful port should match closely.
        across 33 designs, and 548 are marked `wait_changes`. The pools kept 146 of 160
        designs; every load still makes a round at every tier, and 6000 test draws gave no
        empty rounds and no two alike bridges.
-     - Not yet re-tested: Barge channel, Under the power line, Soft banks, Crag and meadow,
-       Gorge (still version 1 labels; re-test before release, about 2 hours).
+     - Re-tested 2026-12-13: the other five (Barge channel, Under the power line, Crag
+       and meadow, Soft banks, Gorge), 8 to 15 minutes each on 15 cores. Of 23 052
+       results, 61 changed stars (60 lost one, 1 gained one) across 17 designs, and 236
+       are marked `wait_changes`. The pools kept 137 of 150 designs, 30 in each; every
+       load still makes a round at every tier, and 6000 test draws over all ten pools
+       gave no empty rounds and no two alike bridges. All ten scenarios are now on
+       version 2 labels. As before the re-test, three tier 1 loads have only one design
+       for one of the star counts (Barge channel: car, van, tanker; Gorge: car, van,
+       truck and car, van, tanker), so those rounds always show that bridge.
    - `style_test/review.tscn` reviews the pool: each design with its stars under every load.
      `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
      seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that
