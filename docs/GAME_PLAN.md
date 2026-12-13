@@ -73,8 +73,12 @@ world is mostly a parameter table plus a visual style).
 **Green hills is world 1 (decided 2026-12-12)**: the setting players know best. It is
 built first and is the most polished world; the others come later.
 
+**World order (decided 2026-12-13):** Green hills, Industrial, Toy room, Mountain
+jungle, Workbench, Urban, Wasteland, Space (`game/worlds.gd`). The stars needed to
+unlock a world and its checkpoint targets go with its position, not with the world.
+
 **Workbench and tutorial (decided 2026-12-12).** The Workbench stays as a world: a
-model-testing lab, after Green hills. The tutorial is not a world: it uses the blueprint look (white line
+model-testing lab (fifth in the order below). The tutorial is not a world: it uses the blueprint look (white line
 on blue), introducing each role's rule once, with no stars. A classroom challenge
 (spaghetti, skewers, string) was considered and not chosen.
 
@@ -490,11 +494,10 @@ JavaScript numbers, so a faithful port should match closely.
    The Workbench picture was dark because its cutting mat and steel blocks are dark
    and fill much of it: for the menu pictures they are lighter (mat 3C9480, blocks
    8798A8), with a little more fill light and softer shadows.
-   **Other tile pictures (tried 2026-12-13, not chosen yet).** Three Green hills
-   pictures without a bridge: the open gap with the pickup waiting, the farmhouse, and
-   the sheep field (`world_pictures.gd`, `candidates`; `tools/thumb_lab.gd` draws a
-   sheet of them, and `thumb=<name>` puts one on the world select tile). The scene
-   view takes `yaw`, `target`, `fov`, `no_bridge` and `vehicle_x` for this.
+   **Tile pictures without a bridge (tried 2026-12-13, not chosen).** For Green hills:
+   the open gap with the pickup waiting, the farmhouse, the sheep field. The bridge
+   picture stays. The scene view keeps the options made for them (`yaw`, `target`,
+   `fov`, `no_bridge`, `vehicle_x`).
    The glossy game button did not match the rest of the screen: it is now the "flat"
    look for now (one flat green, the green of a passed stop, with a soft shadow like
    the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a
@@ -558,9 +561,7 @@ JavaScript numbers, so a faithful port should match closely.
    world's 3D set (`world/scene_view.gd`, shared with the style test), rendered once at
    the tile's pixel size, one at a time, then cached for the session, so no 3D runs while
    the screen is open. Worlds without a 3D set yet (Urban, Industrial, Mountain jungle)
-   use flat 2D drawings (`game/world_art.gd`). The world order after Workbench is a
-   placeholder, to be decided later (`game/worlds.gd`); Toy room and Workbench must not
-   be next to each other (decided 2026-12-13). Until the run rules of `rules.md` are built
+   use flat 2D drawings (`game/world_art.gd`). The world order is in section 3. Until the run rules of `rules.md` are built
    (milestone 6), a world's best run is the sum of its best result per level, and the
    open run is the next level in Green hills; other worlds say "coming soon".
    **Give little away (decided 2026-12-12):** during the test only the picked bridge

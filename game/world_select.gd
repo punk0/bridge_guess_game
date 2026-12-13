@@ -320,13 +320,6 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) -> void:
 	var w: Dictionary = Worlds.LIST[i]
 	var style := Pictures.style(w.key, DISTANCE)
-	# For comparing candidate pictures: thumb=<name> (world_pictures.gd,
-	# candidates) on the Green hills tile.
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("thumb=") and w.key == "hills":
-			for c in Pictures.candidates(w.key):
-				if c.name == arg.substr(6):
-					style = c.style
 	var mat: ShaderMaterial = fx if fx != null else (Art.pop_material() if open else Art.dark_material())
 	if open and fx == null and w.key in Pictures.RELIT:
 		mat = null
