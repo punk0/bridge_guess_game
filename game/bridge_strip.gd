@@ -119,6 +119,8 @@ func use_blueprint() -> void:
 
 func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCounted) -> void:
 	_letter.text = letter
+	if card is View3D:
+		card.intro_delay = 0.15 * "ABCD".find(letter)
 	card.data = scenario
 	card.design = design
 	set_sim(run)

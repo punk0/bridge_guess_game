@@ -489,9 +489,14 @@ JavaScript numbers, so a faithful port should match closely.
    "Broke in test 2", "Passed all three tests".
    **Vehicles from the Car Kit (2026-12-13):** `world/level_view.gd` uses Kenney Car Kit
    models: car sedan, pickup truck (Kenney's pickup), van van, tractor tractor, truck
-   delivery (box truck), tanker garbage-truck, bus firetruck. Each is scaled so its rear
-   wheels are the simulation's wheel size; its wheels are moved to the simulation's
-   wheelbase so they sit on the two wheel points, and they turn as it drives.
+   truck-flat, tanker and bus the green delivery van (fire and garbage trucks are for
+   Urban). Each is scaled so its axles are the simulation's wheelbase apart, standing on
+   the road under the simulation's wheel centres; one wider than the road between the
+   trusses (0.42) keeps that width and is lengthened instead (the bus). Wheels turn as it
+   drives. `tools/vehicle_sheet.gd` shows each on level 1's bridge (with --write-movie).
+   **Opening camera move (2026-12-13):** at level start each strip's camera swings down
+   from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
+   apart.
    **Re-test paused (2026-12-13):** at the user's request, no more labelling until the
    physics is settled. Brook is at labels version 3 (no star changed); the other nine
    scenarios are still version 2, from before terrain collision. Work is on level 1.

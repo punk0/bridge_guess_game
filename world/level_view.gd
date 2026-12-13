@@ -105,10 +105,58 @@ func _aim() -> void:
 	var need := maxf(width, height * size.x / size.y)
 	var dist := need / 2.0 / tan(deg_to_rad(fov) / 2.0)
 	var target := _p(length / 2.0, (top + bottom) / 2.0)
-	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.fov = fov
 	cam.near = 0.5
 	cam.far = 60.0
+	_shot = {target = target, yaw = yaw, pitch = pitch, dist = dist}
+	_place_camera(_intro_ease() if _intro_on else 1.0)
+
+
+## Level start: each strip's camera swings down from high over the valley, as
+## in the world picture, to its side view of the gap. `intro_delay` staggers
+## the four strips.
+const INTRO_TIME := 2.4
+var intro_delay := 0.0
+var _intro_on := false
+var _intro_t := 0.0            # seconds into the move (negative: still waiting)
+var _shot := {}
+
+
+func start_intro() -> void:
+	_intro_t = -intro_delay
+	_intro_on = true
+	set_process(true)
+	_place_camera(0.0)
+
+
+func _intro_ease() -> float:
+	var u := clampf(_intro_t / INTRO_TIME, 0.0, 1.0)
+	return u * u * u * (u * (6.0 * u - 15.0) + 10.0)
+
+
+func _process(delta: float) -> void:
+	if not _intro_on or _shot.is_empty():
+		set_process(false)
+		return
+	if _intro_t > INTRO_TIME:
+		_intro_on = false
+		_place_camera(1.0)
+		set_process(false)
+		return
+	_intro_t += delta
+	_place_camera(_intro_ease())
+
+
+## The camera part way (0 to 1) from the opening view to the strip's view.
+func _place_camera(u: float) -> void:
+	if _shot.is_empty():
+		return
+	var cam := (_view.vp as SubViewport).get_camera_3d()
+	var yaw: float = lerpf(deg_to_rad(34.0), _shot.yaw, u)
+	var pitch: float = lerpf(deg_to_rad(30.0), _shot.pitch, u)
+	var dist: float = _shot.dist * lerpf(1.55, 1.0, u)
+	var target: Vector3 = _shot.target + Vector3(0, lerpf(-0.25, 0.0, u), lerpf(-1.2, 0.0, u))
+	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 
 
@@ -306,6 +354,7 @@ func _build_bridge() -> void:
 		return
 	if not _ground_built:
 		_build_ground()
+		start_intro()
 		_aim()
 	if _bridge:
 		_bridge.queue_free()
@@ -458,9 +507,12 @@ func _sync_vehicle() -> void:
 	if _vehicle == null:
 		return
 	var d := w1 - w0
-	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 + Vector3(0, ROAD_TOP, 0))
+	# On the ground under the simulation's wheel centres.
+	var up := Vector3(-d.y, d.x, 0).normalized()
+	var r: float = sim.VEHICLES[_vehicle_key].r * U
+	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 - up * r + Vector3(0, ROAD_TOP, 0))
 	# Wheels roll with the distance driven.
-	var spin: float = sim.wx[0] / sim.veh.r if sim.vi >= 0 and not sim.veh.is_empty() else 0.0
+	var spin: float = sim.wx[0] * U / _wheel_r if sim.vi >= 0 and _wheel_r > 0.0 else 0.0
 	for w in _wheels:
 		w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
 
@@ -468,16 +520,19 @@ func _sync_vehicle() -> void:
 ## The models (assets/vehicles/kenney_car_kit, CC0) for the simulation's
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
-const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "delivery",
-	tanker = "garbage-truck", bus = "firetruck"}
+const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
+	tanker = "delivery", bus = "delivery"}
+## Widest a vehicle may be: about the road between the bridge's two trusses.
+const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
 
 
-## A vehicle model, scaled so its wheels are the simulation's wheel size and
-## turned to drive along +x. Its wheels are moved to the simulation's
-## wheelbase (the body keeps its length), so they sit exactly on the two wheel
-## points; `_wheels` keeps them for turning.
+## A vehicle model, turned to drive along +x and scaled so its axles are the
+## simulation's wheelbase apart: its wheels sit on the two wheel points. A
+## vehicle that would then be wider than the road keeps the road's width and
+## is lengthened instead. `_wheels` keeps the wheels for turning.
 var _wheels: Array = []        # [node, rest basis]
+var _wheel_r := 0.0            # the rear wheels' radius as built
 
 
 func _build_vehicle(key: String) -> Node3D:
@@ -492,19 +547,21 @@ func _build_vehicle(key: String) -> Node3D:
 			front.append(c)
 		elif n.begins_with("wheel-back-"):
 			back.append(c)
-	# Model units: the rear wheels' radius is their centre height.
-	var r_model: float = back[0].position.y if not back.is_empty() else 0.3
-	var k: float = v.r * U / r_model
+	# Model units: wheels stand on y 0; the rear wheels' radius is their
+	# centre height; the body is 1.5 wide.
+	var r_model: float = back[0].position.y
+	var wb_model: float = front[0].position.z - back[0].position.z
 	var mid_z: float = (front[0].position.z + back[0].position.z) / 2.0
-	var half_wb: float = v.wb * U / k / 2.0
-	for c in front:
-		c.position.z = mid_z + half_wb
-	for c in back:
-		c.position.z = mid_z - half_wb
+	var k: float = v.wb * U / wb_model
+	var long := 1.0
+	if k * 1.5 > MAX_WIDTH:
+		long = k / (MAX_WIDTH / 1.5)
+		k = MAX_WIDTH / 1.5
 	for c in front + back:
 		_wheels.append([c, c.basis])
+	_wheel_r = r_model * k
 	var turn := Basis(Vector3.UP, PI / 2.0)
-	root.transform = Transform3D(turn.scaled(Vector3(k, k, k)), turn * (Vector3(0, -r_model, -mid_z) * k))
+	root.transform = Transform3D(turn * Basis.from_scale(Vector3(k, k, k * long)), turn * Vector3(0, 0, -mid_z * k * long))
 	var node := Node3D.new()
 	node.add_child(root)
 	_bridge.add_child(node)
