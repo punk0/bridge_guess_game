@@ -509,7 +509,8 @@ JavaScript numbers, so a faithful port should match closely.
    detail). The downloaded CC-BY "Truck Tank" (KolosStudios, Poly Pizza) did not: army
    green, rusty, black octagonal wheels, three thin axles. So the tanker is built by
    `tools/make_vehicles.gd` from the kit's flatbed carrying a flattened steel drum in the
-   kit's greys (assets/vehicles/built/tanker.tscn); nothing of the download ships. The bus
+   kit's greys (assets/vehicles/built/tanker.tscn). The rusty download is kept for the
+   wasteland world (assets/vehicles/truck_tank, credit required: assets/CREDITS.md). The bus
    is still the placeholder delivery-flat: Quaternius's CC0 Public Transport pack (bus,
    school bus) is on Google Drive, which refused downloads ("quota exceeded") on
    2026-12-13. Quaternius's CC0 Cars pack (7 cars) is there too. `tools/model_lineup.gd`
