@@ -654,7 +654,7 @@ JavaScript numbers, so a faithful port should match closely.
      triangles or script (about 2 ms). Measured (fps with all four bridges up, 45
      before): no shadows 60, half resolution 57-60, no antialiasing 50, reflections
      frozen 50, 2x antialiasing 46, ground casting no shadow 45. Shadow map 2048 ->
-     1024 (picture nearly the same): 48-49. 512 loses the deck's shadow on the arch;
+     1024 (picture nearly the same; set size.mobile too, Android reads that): 51-52. 512 loses the deck's shadow on the arch;
      a shorter shadow distance cuts off the shadow under the bridge. FXAA and the
      soft shadow filter quality do nothing in the Compatibility renderer. Godot
      can't antialias some objects only. Rejected: cards not picked drawn at 30 fps.
