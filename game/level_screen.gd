@@ -256,6 +256,7 @@ func watch_again() -> void:
 		strips[k].card.material = null
 		strips[k].set_sim(_new_sim(designs[k]))
 		strips[k].status.text = ""
+		strips[k].status.visible = false
 		strips[k].has_result = false
 	running = [true, true, true, true]
 	_wait = 0.0
@@ -266,6 +267,7 @@ func watch_again() -> void:
 func rerun(k: int) -> void:
 	strips[k].set_sim(_new_sim(designs[k]))
 	strips[k].status.text = ""
+	strips[k].status.visible = false
 	strips[k].has_result = false
 	running[k] = true
 
@@ -522,6 +524,7 @@ func _set_state(s: String) -> void:
 			for k in 4:
 				if not strips[k].has_result:
 					strips[k].status.text = ""
+					strips[k].status.visible = false
 		"result":
 			_show_summary()
 	_update_chips()
@@ -530,9 +533,8 @@ func _set_state(s: String) -> void:
 # --- Text -------------------------------------------------------------------
 
 func _live_text(s) -> String:
-	if s.vi < 0:
-		return "Gravity on…"
-	# While the bridge is in play the gauge says enough; the footer shows the test.
+	# While the bridge is in play (settling under gravity included) the chip holds
+	# only the letter; the footer shows the test.
 	return ""
 
 
