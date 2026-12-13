@@ -17,13 +17,24 @@ static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 
 ## The 3D style for a world's picture, with the camera `distance`, or {} if
 ## the world has no 3D set yet. The bridge is the style test's own design,
-## not one from the levels, so it gives nothing away.
+## not one from the levels, so it gives nothing away. Each world shows a
+## different kind of bridge, and no kind is shown much more than the others,
+## so the pictures do not hint that one kind is the strongest:
+##   Green hills truss, Industrial arches, Toy room cable-stayed, Mountain
+##   jungle rope suspension, Workbench arch, Urban cable-stayed, Wasteland
+##   cable-stayed, Space truss (the 2D ones are drawn in world_art.gd).
 static func style(key: String, distance: float) -> Dictionary:
 	var s := {}
 	match key:
 		"hills": s = SceneView.hills({design = "truss"})
-		"lab": s = SceneView.LAB.duplicate()
-		"toy": s = SceneView.TOY.duplicate()
+		"lab":
+			s = SceneView.LAB.duplicate()
+			s.merge({bridge = "real", push = "plaster", deck = "plaster", design = "arch"}, true)
+		"toy":
+			s = SceneView.TOY.duplicate()
+			for k in ["stick", "stick_palette", "piece_colors"]:
+				s.erase(k)
+			s.merge({bridge = "real", member = "plastic", deck = "plastic", pull = "yarn", design = "string"}, true)
 		"wasteland": s = SceneView.wasteland({member = "scrap_steel", pull = "chain", design = "string"})
 		"space": s = SceneView.MOON.duplicate()
 	if not s.is_empty():

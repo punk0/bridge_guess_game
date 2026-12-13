@@ -494,6 +494,11 @@ JavaScript numbers, so a faithful port should match closely.
    The Workbench picture was dark because its cutting mat and steel blocks are dark
    and fill much of it: for the menu pictures they are lighter (mat 3C9480, blocks
    8798A8), with a little more fill light and softer shadows.
+   **A different kind of bridge on each tile (2026-12-13)**, so the pictures do not
+   hint that one kind is the strongest: Green hills steel truss, Industrial brick
+   arches, Toy room yarn cable-stayed, Mountain jungle rope suspension, Workbench
+   plaster arch, Urban cable-stayed, Wasteland chain cable-stayed, Space truss. None
+   is a design from the levels.
    **Tile pictures without a bridge (tried 2026-12-13, not chosen).** For Green hills:
    the open gap with the pickup waiting, the farmhouse, the sheep field. The bridge
    picture stays. The scene view keeps the options made for them (`yaw`, `target`,
