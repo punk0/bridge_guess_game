@@ -20,6 +20,11 @@ var play := false
 ## bridges the player did not pick until the results: it would give away which
 ## bridge holds best.
 var tint := true
+## Drawn as a blueprint (white line on blue paper, the paper showing through):
+## ground in section with white hatching, water as a pale band, the road a
+## white line; bridge pieces keep their material colours, with a white casing
+## so the dark ones read on the blue. A look being tried for the level screen.
+var blueprint := false
 ## Bank shown beyond each road end: SIDE, or in play mode as much as fills
 ## the card's width.
 var _side := SIDE
@@ -94,24 +99,35 @@ func _draw() -> void:
 	var rise: float = data.rise
 	var font := ThemeDB.fallback_font
 
-	draw_rect(Rect2(P.call(b.position.x, b.position.y), b.size * s), SKY)
-	# River bed and water between the banks.
 	var bottom: float = b.end.y
-	draw_rect(Rect2(P.call(-_side, data.water), Vector2(b.size.x, bottom - data.water) * s), WATER)
-	draw_rect(Rect2(P.call(-_side, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
+	if blueprint:
+		# Water: a pale band with a surface line and a few ripples.
+		var wy: Vector2 = P.call(-_side, data.water)
+		draw_rect(Rect2(wy, Vector2(b.size.x, bottom - data.water) * s), Color(0.55, 0.85, 1.0, 0.28))
+		draw_line(wy, P.call(b.end.x, data.water), Color(0.8, 0.95, 1.0, 0.9), 1.4)
+		for k in 6:
+			var rx: float = lerpf(-_side + 20.0, b.end.x - 30.0, k / 5.0) + (k % 2) * 14.0
+			var ry: float = data.water + 6.0 + (k % 3) * 4.0
+			if ry < bottom - 2.0:
+				draw_line(P.call(rx, ry), P.call(rx + 12.0, ry), Color(0.8, 0.95, 1.0, 0.55), 1.0)
+	else:
+		draw_rect(Rect2(P.call(b.position.x, b.position.y), b.size * s), SKY)
+		# River bed and water between the banks.
+		draw_rect(Rect2(P.call(-_side, data.water), Vector2(b.size.x, bottom - data.water) * s), WATER)
+		draw_rect(Rect2(P.call(-_side, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
 
 	# The power line: two poles and a sagging wire.
 	if data.has("power_line"):
 		var py: float = data.power_line
 		for px in [-55.0, length + 55.0]:
-			draw_line(P.call(px, -2.0), P.call(px, py - 12.0), Color("6B5440"), 3.0 * s)
+			draw_line(P.call(px, -2.0), P.call(px, py - 12.0), Color.WHITE if blueprint else Color("6B5440"), 3.0 * s)
 		var prev: Vector2 = P.call(-55.0, py - 10.0)
 		for k in range(1, 21):
 			var t := k / 20.0
 			var x := lerpf(-55.0, length + 55.0, t)
 			var sag := 14.0 * 4.0 * t * (1.0 - t)
 			var p: Vector2 = P.call(x, py - 10.0 + sag)
-			draw_line(prev, p, INK, 1.2)
+			draw_line(prev, p, Color(1, 1, 1, 0.8) if blueprint else INK, 1.2)
 			prev = p
 
 	# Banks.
@@ -121,15 +137,16 @@ func _draw() -> void:
 		var hw: float = pier.w / 2.0
 		var pts := PackedVector2Array([P.call(pier.x - hw * 0.8, pier.top), P.call(pier.x + hw * 0.8, pier.top),
 			P.call(pier.x + hw, bottom), P.call(pier.x - hw, bottom)])
-		draw_colored_polygon(pts, ROCK)
+		_ground(pts, ROCK, false)
 	if data.has("crag"):
 		var c: Dictionary = data.crag
 		var pts := PackedVector2Array([P.call(-_side, c.top), P.call(c.face + 8.0, c.top), P.call(c.face, c.top + 30.0),
 			P.call(c.face, -1.0), P.call(-_side, -1.0)])
-		draw_colored_polygon(pts, ROCK_DARK)
+		_ground(pts, ROCK_DARK, false)
 		# Tunnel mouth.
-		draw_rect(Rect2(P.call(c.face - 30.0, -26.0), Vector2(30.0, 26.0) * s), Color("2E2A26"))
-		draw_rect(Rect2(P.call(-_side, -1.0), Vector2(_side + c.face, 1.0) * s), GRASS)
+		draw_rect(Rect2(P.call(c.face - 30.0, -26.0), Vector2(30.0, 26.0) * s), Color("173F70") if blueprint else Color("2E2A26"))
+		if not blueprint:
+			draw_rect(Rect2(P.call(-_side, -1.0), Vector2(_side + c.face, 1.0) * s), GRASS)
 
 	# Keep clear and soft ground.
 	for c in data.get("keep_clear", []):
@@ -137,11 +154,13 @@ func _draw() -> void:
 		var rr := Rect2(P.call(r.position.x, r.position.y), r.size * s)
 		draw_rect(rr, Color(CLEAR, 0.22))
 		_dashed_rect(rr, CLEAR)
-		draw_string(font, rr.position + Vector2(5, 14), c.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("A8651A"))
+		draw_string(font, rr.position + Vector2(5, 14), c.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
+			Color("FFC27A") if blueprint else Color("A8651A"))
 
 	# The road: banks either side, the gap's deck line with its joints.
-	draw_line(P.call(-_side, 0), P.call(0, 0), ROAD, 4.0)
-	draw_line(P.call(length, rise), P.call(length + _side, rise), ROAD, 4.0)
+	var road := Color.WHITE if blueprint else ROAD
+	draw_line(P.call(-_side, 0), P.call(0, 0), road, 3.0 if blueprint else 4.0)
+	draw_line(P.call(length, rise), P.call(length + _side, rise), road, 3.0 if blueprint else 4.0)
 	var a: Vector2 = P.call(0, 0)
 	var e: Vector2 = P.call(length, rise)
 	if sim != null:
@@ -202,13 +221,20 @@ func _draw_sim(P: Callable, s: float) -> void:
 			var role: String = TYPE_ROLES[sim.btype[i]]
 			if role != layer:
 				continue
-			var colour: Color = ROAD if role == "road" else ROLE_COLOURS[role]
+			var colour: Color = (Color.WHITE if blueprint else ROAD) if role == "road" else ROLE_COLOURS[role]
 			var load := clampf((sim.bstress[i] - 0.4) / 0.6, 0.0, 1.0) if tint else 0.0
 			colour = colour.lerp(Color("FF2A1A"), load * 0.85)
-			var w: float = 4.0 if role == "road" else ROLE_WIDTHS[role]
+			var w: float = (3.0 if blueprint else 4.0) if role == "road" else ROLE_WIDTHS[role]
+			if blueprint and role != "road":
+				# A white casing, so dark pieces read on the blue.
+				draw_line(pts[sim.ba[i]], pts[sim.bb[i]], Color.WHITE, w + 2.4, true)
 			draw_line(pts[sim.ba[i]], pts[sim.bb[i]], colour, w, true)
 	for i in pts.size():
-		draw_circle(pts[i], 2.2, INK)
+		if blueprint:
+			draw_circle(pts[i], 2.4, Color.WHITE)
+			draw_circle(pts[i], 1.2, Color("1F5799"))
+		else:
+			draw_circle(pts[i], 2.2, INK)
 	if sim.vi < 0 or sim.veh.is_empty():
 		if play and sim.vi < 0 and not sim.convoy.is_empty():
 			# Waiting at the left road end.
@@ -247,14 +273,30 @@ func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictiona
 		# A soft slope reaching out under the road end.
 		var toe := x + (48.0 if left else -48.0)
 		pts = PackedVector2Array([P.call(far, y), P.call(x, y), P.call(toe, bottom), P.call(far, bottom)])
-		draw_colored_polygon(pts, EARTH)
-		_hatch(pts, Color(SOFT, 0.5))
+		if blueprint:
+			_ground(pts, EARTH, true)
+		else:
+			draw_colored_polygon(pts, EARTH)
+			_hatch(pts, Color(SOFT, 0.5))
 	else:
 		pts = PackedVector2Array([P.call(far, y), P.call(x, y), P.call(x, bottom), P.call(far, bottom)])
-		draw_colored_polygon(pts, ROCK)
+		_ground(pts, ROCK, false)
+	if blueprint:
+		return
 	var g1: Vector2 = P.call(far, y)
 	var g2: Vector2 = P.call(x, y)
 	draw_rect(Rect2(Vector2(minf(g1.x, g2.x), g1.y), Vector2(absf(g2.x - g1.x), 5.0 * s)), GRASS)
+
+
+## Ground in section. Flat colour normally; on a blueprint a darker blue
+## with a white outline and hatching (closer for soft earth).
+func _ground(pts: PackedVector2Array, col: Color, soft: bool) -> void:
+	if not blueprint:
+		draw_colored_polygon(pts, col)
+		return
+	draw_colored_polygon(pts, Color("173F70", 0.55))
+	_hatch(pts, Color(1, 1, 1, 0.35 if soft else 0.22), 5.0 if soft else 9.0)
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1, 1, 1, 0.85), 1.3, true)
 
 
 func _dashed(a: Vector2, b: Vector2, col: Color, w: float) -> void:
@@ -271,7 +313,7 @@ func _dashed_rect(r: Rect2, col: Color) -> void:
 
 
 ## Diagonal hatching inside a polygon: soft ground.
-func _hatch(poly: PackedVector2Array, col: Color) -> void:
+func _hatch(poly: PackedVector2Array, col: Color, gap := 7.0) -> void:
 	var r := Rect2(poly[0], Vector2.ZERO)
 	for p in poly:
 		r = r.expand(p)
@@ -280,4 +322,4 @@ func _hatch(poly: PackedVector2Array, col: Color) -> void:
 		var line := PackedVector2Array([Vector2(r.position.x + o, r.end.y), Vector2(r.position.x + o + r.size.y, r.position.y)])
 		for seg in Geometry2D.intersect_polyline_with_polygon(line, poly):
 			draw_polyline(seg, col, 1.2)
-		o += 7.0
+		o += gap

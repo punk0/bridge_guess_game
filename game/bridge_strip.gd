@@ -23,6 +23,11 @@ var tag: Label
 var sim: RefCounted
 var _box: StyleBoxFlat
 var _letter: Label
+## The blueprint look (level screen arg `bp`): a thin white frame on the
+## paper instead of a white card.
+var blueprint := false
+## The frame's colour when not picked.
+var line := LINE
 
 
 func _init() -> void:
@@ -82,6 +87,20 @@ func _init() -> void:
 	row.add_child(status)
 
 
+func use_blueprint() -> void:
+	blueprint = true
+	line = Color(1, 1, 1, 0.45)
+	_box.bg_color = Color(1, 1, 1, 0.05)
+	_box.set_corner_radius_all(6)
+	_letter.add_theme_color_override("font_color", Color.WHITE)
+	name_label.add_theme_color_override("font_color", Color("C5D7EE"))
+	status.add_theme_color_override("font_color", Color("C5D7EE"))
+	card.blueprint = true
+	gauge.back = Color(1, 1, 1, 0.18)
+	gauge.tick = Color.WHITE
+	set_border(line, 1)
+
+
 func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCounted) -> void:
 	_letter.text = letter
 	card.data = scenario
@@ -92,7 +111,7 @@ func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCou
 	tag.visible = false
 	gauge.now = 0.0
 	gauge.peak = 0.0
-	set_border(LINE, 2)
+	set_border(line, 1 if blueprint else 2)
 
 
 func set_sim(run: RefCounted) -> void:

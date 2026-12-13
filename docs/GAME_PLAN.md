@@ -709,6 +709,12 @@ JavaScript numbers, so a faithful port should match closely.
      time: the tier's own test, then exact shape only, then only the four designs
      themselves. Over 1800 test replays: 57% needed no loosening, 39% exact shape, 3%
      the four only; a round could always be dealt. Bigger pools would remove the need.
+   - **Level screen in the blueprint look (tried 2026-12-13, not final):** arg `bp`. The
+     blueprint paper of the menus; each bridge in a thin white frame; the ground drawn
+     in section (white outline and hatching, closer for soft earth), water a pale blue
+     band, the road a white line; bridge pieces keep their material colours with a
+     white casing; the run's stars in the dark pill of the menus. The default look is
+     unchanged.
    - **Ads** (`game/ads.gd`): no ad network yet. A debug build grants the reward at
      once; a release build shows "No ad available".
    - `tools/test_rules.gd` checks the rules of `rules.md` section 10 that need no screen

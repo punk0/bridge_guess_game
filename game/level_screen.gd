@@ -15,6 +15,8 @@ extends Control
 ##   seed=S    fixed draw
 ##   pick=K    pick bridge K (1-4)              auto     start the test at once
 ##   then=replay|next   what to do once the result is shown
+##   bp        the blueprint look being tried (white line on blue paper, as the
+##             menus); not final
 ## Under --write-movie it quits a moment after the results.
 
 const Scenarios := preload("res://world/scenarios.gd")
@@ -30,19 +32,21 @@ const Run := preload("res://game/run.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Ads := preload("res://game/ads.gd")
 
-const BG := Color("E3E8E4")
-const INK := Color("1E2328")
-const SOFT := Color("5A636B")
-const LINE := Color("D3DAD5")
-const GOOD := Color("2E7D4F")
-const MID := Color("C98A1B")
-const BAD := Color("B23A2E")
-const GOLD := Color("E0A21B")
+var BG := Color("E3E8E4")
+var INK := Color("1E2328")
+var SOFT := Color("5A636B")
+var LINE := Color("D3DAD5")
+var GOOD := Color("2E7D4F")
+var MID := Color("C98A1B")
+var BAD := Color("B23A2E")
+var GOLD := Color("E0A21B")
 ## Once the picked bridge has finished, the others play this much faster.
 const FAST := 3
 
 ## A bridge that is out of the test, once the next vehicle sets off.
 const OUT := preload("res://game/greyscale.gdshader")
+const Blueprint := preload("res://game/blueprint_bg.gd")
+const UI := preload("res://game/ui_kit.gd")
 
 ## How long the screen waits after the last bridge finishes before the results.
 const RESULT_PAUSE := 0.8
@@ -68,6 +72,8 @@ var _releases := {}
 var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
+## The blueprint look (arg `bp`).
+var _bp := false
 var _then := ""
 
 var _title: Label
@@ -94,6 +100,8 @@ func _ready() -> void:
 			opts[kv[0]] = kv[1]
 		elif a == "auto":
 			_auto = true
+		elif a == "bp":
+			_bp = true
 	_grey = ShaderMaterial.new()
 	_grey.shader = OUT
 	if opts.seed != "":
@@ -112,6 +120,15 @@ func _ready() -> void:
 	if run.stage in ["checkpoint", "ended"]:
 		_to_report.call_deferred()
 		return
+	if _bp:
+		# Colours for white line on blue: lighter result colours, white ink.
+		INK = Color.WHITE
+		SOFT = Color("C5D7EE")
+		LINE = Color(1, 1, 1, 0.45)
+		GOOD = Color("2E9E5B")
+		MID = Color("FFC54D")
+		BAD = Color("FF7B6B")
+		GOLD = Color("FFB81C")
 	_build_ui()
 	_enter()
 	if opts.pick != "" and state == "choose":
@@ -183,7 +200,7 @@ func pick(k: int) -> void:
 		return
 	picked = k
 	for j in 4:
-		strips[j].set_border(GOOD if j == k else LINE, 3 if j == k else 2)
+		strips[j].set_border(GOOD if j == k else LINE, 3 if j == k else (1 if _bp else 2))
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", GOOD)
 	_start.disabled = false
@@ -419,7 +436,8 @@ func _show_result(k: int) -> void:
 	var n: int = s.survived()
 	var text := "%s  %s" % [_stars_text(n), _reason(s, n)]
 	strips[k].status.text = text
-	strips[k].status.add_theme_color_override("font_color", _colour(n))
+	# On the blue, the green text of a full result is lighter than the green frames.
+	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
 
 
 func _reason(s, n: int) -> String:
@@ -444,10 +462,10 @@ func _show_summary() -> void:
 			strips[k].set_border(_colour(mine), 3)
 			strips[k].show_tag("Your pick", _colour(mine))
 		elif k == best_k:
-			strips[k].set_border(LINE, 2)
+			strips[k].set_border(LINE, 1 if _bp else 2)
 			strips[k].show_tag("Best", GOOD)
 		else:
-			strips[k].set_border(LINE, 2)
+			strips[k].set_border(LINE, 1 if _bp else 2)
 			strips[k].tag.visible = false
 
 
@@ -465,7 +483,7 @@ static func _vehicle(entry: String) -> String:
 
 ## The run's stars, the next target and the replays left.
 func _update_run_info() -> void:
-	_total.text = "★ %d" % Run.score(run)
+	_total.text = ("%d" if _bp else "★ %d") % Run.score(run)
 	var t := Run.target(run)
 	_need.text = "Last stretch: no more targets" if t.is_empty() \
 		else "Need ★ %d by level %d" % [t.stars, t.level]
@@ -490,8 +508,15 @@ func _pool(scenario: Dictionary) -> Dictionary:
 
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
-	bg.color = BG
+	var bg: Control
+	if _bp:
+		var paper := Blueprint.new()
+		paper.drawings = false
+		bg = paper
+	else:
+		var flat := ColorRect.new()
+		flat.color = BG
+		bg = flat
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin := MarginContainer.new()
@@ -521,7 +546,20 @@ func _build_ui() -> void:
 	_subtitle = _label("", 13, SOFT)
 	titles.add_child(_subtitle)
 	_total = _label("", 18, INK)
-	head.add_child(_total)
+	if _bp:
+		# The run's stars in a dark pill, as on the menus.
+		var pill := PanelContainer.new()
+		pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 4))
+		pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		pill.add_child(row)
+		row.add_child(UI.star(18))
+		_total.add_theme_font_override("font", UI._bold())
+		row.add_child(_total)
+		head.add_child(pill)
+	else:
+		head.add_child(_total)
 
 	# The run: the next target and the replays left.
 	var info := HBoxContainer.new()
@@ -534,7 +572,8 @@ func _build_ui() -> void:
 
 	# The test load.
 	var load_panel := PanelContainer.new()
-	load_panel.add_theme_stylebox_override("panel", _box(Color.WHITE, 12, 6))
+	load_panel.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.08) if _bp else Color.WHITE, 6 if _bp else 12, 6,
+		Color(1, 1, 1, 0.45) if _bp else Color.TRANSPARENT))
 	page.add_child(load_panel)
 	_load_row = HBoxContainer.new()
 	_load_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -550,6 +589,8 @@ func _build_ui() -> void:
 		var st := Strip.new()
 		st.tapped.connect(_on_strip.bind(k))
 		_strip_box.add_child(st)
+		if _bp:
+			st.use_blueprint()
 		strips.append(st)
 
 	# Footer.
@@ -589,7 +630,7 @@ func _build_load_row() -> void:
 		if i > 0:
 			_load_row.add_child(_label("›", 16, SOFT))
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _box(Color("F2F4F2"), 10, 4))
+		chip.add_theme_stylebox_override("panel", _box(_chip_fill(false), 10, 4))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		chip.add_child(row)
@@ -620,12 +661,19 @@ func _update_chips() -> void:
 	for i in _chips.size():
 		var on := i == now
 		_chips[i].add_theme_stylebox_override("panel",
-			_box(Color("FFF4D6") if on else Color("F2F4F2"), 10, 4, INK if on else Color.TRANSPARENT))
+			_box(_chip_fill(on), 10, 4, INK if on else Color.TRANSPARENT))
 		# The star fills when the picked bridge carries that vehicle over.
 		var held: bool = i < results.size() and results[i] == "held" and not results.slice(0, i).has("failed")
 		var lost: bool = results.has("failed") and not held
 		_chip_stars[i].text = "★" if held else "☆"
 		_chip_stars[i].add_theme_color_override("font_color", GOLD if held else (Color(SOFT, 0.45) if lost else SOFT))
+
+
+## A vehicle chip's fill: highlighted while that vehicle is on the bridges.
+func _chip_fill(on: bool) -> Color:
+	if _bp:
+		return Color(1, 1, 1, 0.22) if on else Color(1, 1, 1, 0.1)
+	return Color("FFF4D6") if on else Color("F2F4F2")
 
 
 func _on_strip(k: int) -> void:
@@ -653,7 +701,7 @@ func _button(text: String, primary: bool) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 46)
 	b.add_theme_font_size_override("font_size", 15)
-	var fill := GOOD if primary else Color("D5DBD7")
+	var fill := GOOD if primary else (Color(1, 1, 1, 0.16) if _bp else Color("D5DBD7"))
 	var ink := Color.WHITE if primary else INK
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var box := StyleBoxFlat.new()

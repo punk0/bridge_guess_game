@@ -4,16 +4,18 @@ extends Control
 
 var now := 0.0
 var peak := 0.0
+var back := Color("E6EAE7")
+var tick := Color("1E2328")
 
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	draw_rect(Rect2(0, 0, w, h), Color("E6EAE7"))
+	draw_rect(Rect2(0, 0, w, h), back)
 	var f := clampf(now, 0.0, 1.0)
 	var colour := Color("4CA36B").lerp(Color("E0A030"), clampf((f - 0.5) / 0.3, 0.0, 1.0))
 	colour = colour.lerp(Color("D23A2A"), clampf((f - 0.8) / 0.2, 0.0, 1.0))
 	draw_rect(Rect2(0, 0, w * f, h), colour)
 	if peak > 0.0:
 		var px := w * clampf(peak, 0.0, 1.0)
-		draw_line(Vector2(px, -2), Vector2(px, h + 2), Color("1E2328"), 2.0)
+		draw_line(Vector2(px, -2), Vector2(px, h + 2), tick, 2.0)
