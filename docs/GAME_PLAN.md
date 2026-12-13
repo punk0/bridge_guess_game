@@ -504,7 +504,10 @@ JavaScript numbers, so a faithful port should match closely.
    under it (three small stars, gold for each earned) and is tinted to match; the next
    stop has NEXT under it; each interchange shows its target and, under it, how many
    stars are still missing ("6 more") or the stars reached once passed ("✓ 21").
-   (A separate table of the stretch was tried and dropped for this.)
+   (A separate table of the stretch was tried and dropped for this.) The stars sit in
+   a column under each stop; the checkpoint numbers have no star (the stop has one) and
+   sit outside the turns, by the screen edge. Before a run starts the line is the
+   compact one (rows close together, only levels 1 and 30 numbered).
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,

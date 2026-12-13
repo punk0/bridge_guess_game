@@ -365,7 +365,10 @@ func _metro_run(w: Dictionary) -> Control:
 	metro.targets = w.checkpoints
 	metro.stars = _played_stars()
 	metro.font = tech_font()
-	metro.custom_minimum_size = Vector2(0, 180)
+	# Before a run starts there is nothing to show at each stop: the short
+	# line, numbered only at its ends.
+	metro.compact = run.is_empty()
+	metro.custom_minimum_size = Vector2(0, 122 if metro.compact else 192)
 	col.add_child(metro)
 	var rule := UI.label("Reach each ★ target to go on. Each one you pass gives a free replay.", 13, UI.PAPER_SOFT)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -911,13 +914,16 @@ class TitleBlock extends Control:
 
 ## The run as a metro line on the sheet, in three rows of ten that wind down.
 ## Every stop has its level number above it; under a played stop are the
-## stars it earned (three small stars, gold for each earned), and the stop is
-## tinted to match; the line behind played stops is green. The next stop has a
+## stars it earned (three small stars in a column, gold for each earned), and
+## the stop is tinted to match; the line behind played stops is green. The next stop has a
 ## green ring and NEXT under it; stops ahead are small white rings. The two
 ## interchanges (after levels 10 and 20) show the stars needed there and,
 ## under that, how many are still missing, or the stars reached once passed.
 ## The line ends at a terminus bar and the trophy after level 30.
+## `compact` (no run yet): rows closer together, only the first and last stop
+## numbered, and the interchanges show only their targets.
 class Metro extends Control:
+	var compact := false
 	var targets: Array = [16, 34]
 	var stars: Array = []
 	var font: Font
@@ -930,15 +936,18 @@ class Metro extends Control:
 	const GOLD := Color("FFB81C")
 	const GOLD_EDGE := Color("C97A00")
 	const FILLS := [Color("AEB8C2"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
-	const ROW := 64.0
-	const R := 32.0
-	const TOP := 24.0
+	var ROW := 64.0
+	var R := 32.0
+	var TOP := 24.0
 
 	## The line's points, for each level the index of its point, and the
 	## index of the middle of each turn (where the interchanges are).
 	func _path() -> Dictionary:
-		var xl := R + 12.0
-		var xr := size.x - R - 12.0
+		# Room outside each turn for the checkpoint's label (not when compact,
+		# where it sits inside the turn).
+		var side := 12.0 if compact else 50.0
+		var xl := R + side
+		var xr := size.x - R - side
 		var pitch := (xr - xl - 12.0) / 9.0
 		var pts := PackedVector2Array()
 		var at: Array = []
@@ -964,6 +973,10 @@ class Metro extends Control:
 		return {pts = pts, at = at, turn = turn}
 
 	func _draw() -> void:
+		if compact:
+			ROW = 40.0
+			R = 20.0
+			TOP = 16.0
 		var path := _path()
 		var pts: PackedVector2Array = path.pts
 		var at: Array = path.at
@@ -984,16 +997,21 @@ class Metro extends Control:
 			var num := str(i + 1)
 			var nw := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 			var ink := Color.WHITE if i <= played else SOFT
-			draw_string(font, Vector2(c.x - nw / 2.0, c.y - 11), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
+			if not compact:
+				draw_string(font, Vector2(c.x - nw / 2.0, c.y - 11), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
+			elif i == 0 or i == 29:
+				draw_string(font, Vector2(c.x - nw / 2.0, c.y + 17), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SOFT)
 			if i < played:
 				var s: int = stars[i]
 				draw_circle(c, 6.0, FILLS[s], true, -1.0, true)
 				draw_circle(c, 6.0, GOLD_EDGE if s == 3 else Color.WHITE, false, 1.5, true)
 				for k in 3:
-					_star(c + Vector2(-8.5 + 8.5 * k, 15), 3.9, k < s)
+					_star(c + Vector2(0, 14 + 8.5 * k), 3.9, k < s)
 			elif i == played:
 				draw_circle(c, 7.5, Color.WHITE, true, -1.0, true)
 				draw_circle(c, 7.5, GOOD, false, 3.0, true)
+				if compact:
+					continue
 				var t := "NEXT"
 				var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 				draw_string(font, Vector2(c.x - tw / 2.0, c.y + 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, GOOD_TEXT)
@@ -1014,7 +1032,7 @@ class Metro extends Control:
 			draw_circle(c, 11.0, fill, true, -1.0, true)
 			draw_circle(c, 11.0, Color.WHITE, false, 3.0, true)
 			_star_solid(c, 6.0, Color.WHITE if done else GOLD)
-			var t := "★" + str(targets[k])
+			var t := str(targets[k])
 			var sub := ""
 			var sub_col := SOFT
 			if done:
@@ -1023,13 +1041,17 @@ class Metro extends Control:
 			elif current:
 				sub = "%d MORE" % maxi(0, targets[k] - got) if got < targets[k] else "REACHED"
 				sub_col = Color.WHITE
+			if compact:
+				sub = ""
 			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-			var right_side := k == 1
-			var tx := c.x + 17.0 if right_side else c.x - 17.0 - tw
-			var sx := c.x + 17.0 if right_side else c.x - 17.0 - sw
-			draw_string(font, Vector2(tx, c.y - 2), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-			draw_string(font, Vector2(sx, c.y + 10), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, sub_col)
+			var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+			# Compact: inside the turn. Otherwise outside it, by the edge.
+			var right_side := (k == 1) == compact
+			var tx := c.x + 16.0 if right_side else c.x - 16.0 - tw
+			var sx := c.x + 16.0 if right_side else c.x - 16.0 - sw
+			var ty := c.y + 5.0 if compact else c.y - 1.0
+			draw_string(font, Vector2(tx, ty), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+			draw_string(font, Vector2(sx, c.y + 11), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, sub_col)
 
 	func _star(c: Vector2, r: float, on: bool) -> void:
 		var pts := PackedVector2Array()
