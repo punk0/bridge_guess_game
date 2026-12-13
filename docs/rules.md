@@ -188,8 +188,8 @@ starting a new one goes straight to the new run.) It shows:
 - for a failed checkpoint, the target that was missed.
 
 From the summary the player can restart (a new run) or go to the world select screen.
-The button that starts a new run in the same world is called **Restart**, and it always
-asks for confirmation first.
+The button that starts a new run in the same world is called **Restart**. While a run
+is open it asks for confirmation first; once the run is over it does not.
 
 ## 8. Not decided yet
 

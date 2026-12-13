@@ -698,7 +698,7 @@ JavaScript numbers, so a faithful port should match closely.
      and the next target (Continue), or for a finished run how far it was from 90, its
      longest 3-star streak and the best run (Restart, Worlds). World select sends the
      player to it while a score is waiting to be seen. The intro also has Restart (called New
-     run at first), always with a confirmation. There is no Quit run (removed 2026-12-13): a run can always be
+     run at first), with a confirmation while the run is open; none once it is over. There is no Quit run (removed 2026-12-13): a run can always be
      resumed until it reaches level 30, misses a target, or a new run is started. `report=pass|fail|complete|...` shows a
      made-up run's score. A replay's load may differ from the first attempt's
      (decided 2026-12-13).

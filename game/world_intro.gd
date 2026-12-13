@@ -611,10 +611,9 @@ func _footer() -> Control:
 	var other := _other_run()
 	var go: Button
 	if _report == "ended":
+		# The run is over, so nothing is lost: no confirmation.
 		go = UI.chunky("Restart", _btn_colour)
-		go.name = "Second"
-		go.pressed.connect(_ask.bind("Restart %s?" % Worlds.LIST[Progress.world].name,
-			"A new run starts at level 1 with new bridges.", "Restart", _new_run))
+		go.pressed.connect(_new_run)
 		box.add_child(go)
 		var worlds := UI.button("Worlds", false)
 		worlds.pressed.connect(_to_worlds)
