@@ -482,7 +482,11 @@ JavaScript numbers, so a faithful port should match closely.
    message names it). A perfect world adds "Perfect". To make the screen livelier
    (2026-12-13): stars are drawn bright gold icons with a darker edge, star counts and
    open world names are bold, open tiles cast a soft shadow, and open pictures get a
-   little more colour and contrast. Pictures are stills of each
+   little more colour and contrast. The page is blueprint paper (2026-12-13,
+   `game/blueprint_bg.gd`, reusable for the other non-gameplay screens): deep blue with a
+   fine and a coarse grid and faint white bridge drawings with dimension lines and a
+   title block, kept clear of the header; white text on the page, white tiles for open
+   worlds, blue-grey tiles for locked ones. `bg=plain` shows the earlier grey page. Pictures are stills of each
    world's 3D set (`world/scene_view.gd`, shared with the style test), rendered once at
    the tile's pixel size, one at a time, then cached for the session, so no 3D runs while
    the screen is open. Worlds without a 3D set yet (Urban, Industrial, Mountain jungle)

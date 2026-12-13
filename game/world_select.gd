@@ -11,13 +11,15 @@ extends Control
 ##
 ## Args (for screenshots and tests): demo=71,41,0 sets the best runs,
 ## run=2,14,27 sets an open run (world number, level, stars), seen=1 says
-## how many worlds were open last time (to play the unlock).
+## how many worlds were open last time (to play the unlock), bg=plain uses the
+## plain background instead of the blueprint.
 
 const SceneView := preload("res://world/scene_view.gd")
 const Art := preload("res://game/world_art.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
 const Levels := preload("res://world/levels.gd")
+const Blueprint := preload("res://game/blueprint_bg.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -46,6 +48,12 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _tiles: Array = []
+var _blueprint := true
+## Colours that depend on the background: text on the page, locked tiles.
+var _page_ink := INK
+var _page_soft := SOFT
+var _locked_tile := LOCKED_TILE
+var _bar_back := Color("C9D1CC")
 var _fresh: Array = []        # worlds opened since last time, to animate
 var _unlock_fx := {}          # world index -> {mat, lock}
 
@@ -59,8 +67,16 @@ func _ready() -> void:
 	if _seen_open >= 0 and n_open > _seen_open:
 		_fresh = range(_seen_open, n_open)
 	_seen_open = n_open
-	var bg := ColorRect.new()
-	bg.color = BG
+	var bg: Control
+	if _blueprint:
+		bg = Blueprint.new()
+		_page_ink = Color.WHITE
+		_page_soft = Color("C5D7EE")
+		_locked_tile = Color("B9CBE0")
+		_bar_back = Color(1, 1, 1, 0.22)
+	else:
+		bg = ColorRect.new()
+		bg.color = BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_studio = Control.new()
@@ -107,6 +123,8 @@ func _read_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("demo="):
 			Progress.demo_best = Array(a.substr(5).split(",")).map(func(t): return int(t))
+		elif a == "bg=plain":
+			_blueprint = false
 		elif a.begins_with("seen="):
 			_seen_open = int(a.substr(5))
 		elif a.begins_with("run="):
@@ -132,8 +150,8 @@ func _header() -> VBoxContainer:
 	titles.add_theme_constant_override("separation", -2)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(titles)
-	titles.add_child(_label("Worlds", 30, INK))
-	titles.add_child(_label("Your best run in each world", 14, SOFT))
+	titles.add_child(_label("Worlds", 30, _page_ink, _blueprint))
+	titles.add_child(_label("Your best run in each world", 14, _page_soft))
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", _box(INK, 18, 14, 6))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -152,11 +170,12 @@ func _header() -> VBoxContainer:
 		line.add_theme_constant_override("separation", 10)
 		var need := HBoxContainer.new()
 		need.add_theme_constant_override("separation", 4)
-		need.add_child(_label("%d more" % (w.unlock - Progress.grand_total()), 13, INK, true))
+		need.add_child(_label("%d more" % (w.unlock - Progress.grand_total()), 13, _page_ink, true))
 		need.add_child(_star(13))
-		need.add_child(_label("to open world %d" % (nx + 1), 13, SOFT))
+		need.add_child(_label("to open world %d" % (nx + 1), 13, _page_soft))
 		line.add_child(need)
 		var bar := Bar.new()
+		bar.back_col = _bar_back
 		bar.value = float(Progress.grand_total() - prev) / float(w.unlock - prev)
 		bar.custom_minimum_size = Vector2(0, 8)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -215,7 +234,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var best := Progress.world_best(i)
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := _box(Color.WHITE if open else LOCKED_TILE, 14, 6, 6)
+	var sb := _box(Color.WHITE if open else _locked_tile, 14, 6, 6)
 	if open:
 		sb.shadow_color = Color(0.1, 0.18, 0.14, 0.16)
 		sb.shadow_size = 7
@@ -519,10 +538,11 @@ func _label(text: String, px: int, col: Color, bold := false) -> Label:
 ## A thin progress bar with rounded ends.
 class Bar extends Control:
 	var value := 0.0
+	var back_col := Color("C9D1CC")
 	func _draw() -> void:
 		var r := int(size.y / 2.0)
 		var back := StyleBoxFlat.new()
-		back.bg_color = Color("C9D1CC")
+		back.bg_color = back_col
 		back.set_corner_radius_all(r)
 		draw_style_box(back, Rect2(Vector2.ZERO, size))
 		var w := maxf(size.y, size.x * clampf(value, 0.0, 1.0))
