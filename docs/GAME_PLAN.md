@@ -487,6 +487,8 @@ JavaScript numbers, so a faithful port should match closely.
    **Tests by number (2026-12-13):** the level screen names tests, not vehicles: the
    load row shows Test 1, Test 2, Test 3 with a star each, and the strips say "Test 2",
    "Broke in test 2", "Passed all three tests".
+   **No level names (2026-12-13):** the header says "Level 1 of 30" only. Scenario names
+   stay in `world/scenarios.gd` for the data files and tools; players never see them.
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
    then the main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
    load as three vehicle icons each with a star (decided 2026-12-12: no vehicle names; a

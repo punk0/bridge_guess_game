@@ -160,7 +160,8 @@ func _enter() -> void:
 	designs = run.round.designs
 
 	_title.text = Worlds.LIST[int(run.world)].name
-	_subtitle.text = "Level %d of %d · %s" % [level_i + 1, levels.size(), sc.name]
+	# Levels have numbers, not names: scenario names are for the data files only.
+	_subtitle.text = "Level %d of %d" % [level_i + 1, levels.size()]
 	_build_load_row()
 	for k in 4:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))

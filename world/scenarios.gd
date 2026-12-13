@@ -22,6 +22,9 @@ extends RefCounted
 ## draw; all of them when left out. Each scenario is three levels (tiers 1 to
 ## 3); every play draws a load and four designs from the scenario's pool.
 
+## Names are for the data files and tools (designs/hills/<name>.json); players
+## only see level numbers.
+
 const BAY := 50.0
 
 const HILLS := [
