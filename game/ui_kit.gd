@@ -145,7 +145,7 @@ static func _bold() -> FontVariation:
 ## thin darker edge, plain text, as in Duolingo), "paper" (white, like the
 ## cards on the page, green text) and "flat" (one flat colour with a soft
 ## shadow, like the cards).
-static var default_look := "soft"
+static var default_look := "flat"
 
 
 static func chunky(text: String, colour := "green", look := "") -> Chunky:

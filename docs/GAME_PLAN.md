@@ -485,9 +485,10 @@ JavaScript numbers, so a faithful port should match closely.
    Every test your bridge passes is a star."; the picture's sun is high and from the
    front right with a cool fill light and softer shadows, so the slopes facing the
    camera are lit, and the extra colour boost is gone (it made the grass neon).
-   The glossy game button did not match the rest of the screen: it is now the "soft"
-   look (a flat green face on a thin darker edge that it presses into, plain white
-   text). `UI.chunky` keeps "game", "paper" (white) and "flat" for comparison.
+   The glossy game button did not match the rest of the screen: it is now the "flat"
+   look for now (one flat green, the green of a passed stop, with a soft shadow like
+   the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a
+   thin darker edge) and "paper" (white) for comparison.
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,
