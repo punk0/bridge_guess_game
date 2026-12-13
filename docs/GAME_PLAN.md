@@ -538,13 +538,17 @@ JavaScript numbers, so a faithful port should match closely.
    choosing. Buttons are the world screen's: the flat green one to go on, the white
    "paper" one beside it (ui_kit Chunky now takes Button text and fades when disabled).
    3D is the level screen's default; arg `2d` brings back the flat drawing.
-   **Bridge cards (2026-12-13):** a card never changes height. It has one line above
-   the bridge: the letter in a round badge (green when picked), the stress gauge while
-   the test runs, then the result in its place; the tag at the end. The 3D view fills
-   the rest of the card edge to edge, closer in (the gap plus 40 either side), and the
-   bridge's name sits on the view after the test. Vehicle icons have a thin dark
-   outline so white ones show on the chips; they shrink if a load would not fit across
-   (truck + truck). Level screen arg `load=N` forces a load, for checking screens.
+   **Bridge cards (2026-12-13):** nothing on the level screen changes height between
+   choosing, the test and the result, so the cards keep theirs. Each card has one line
+   above the bridge: the letter in a round badge (green when picked), then the bridge's
+   name while choosing, the stress gauge while the test runs, and the result after;
+   the tag at the end. The 3D view fills the rest of the card edge to edge, closer in
+   (the gap plus 40 either side). The footer is a line over a 58-px slot: while
+   choosing, the tests in brief over the start button ("Pick a bridge" until one is
+   picked); during the test, "Testing…" over the tests' chips with their stars; after
+   it, the result over the buttons. Vehicle icons have a thin dark outline so white
+   ones show; they shrink if a load would not fit (truck + truck fits at full size).
+   Check args: `load=N` forces a load, `steps=car,van,truck+truck` the tests shown.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

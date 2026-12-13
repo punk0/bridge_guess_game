@@ -20,7 +20,6 @@ const GOOD := Color("2E7D4F")
 var card: Control
 var gauge: Control
 var status: Label
-var name_label: Label
 var tag: Label
 var sim: RefCounted
 var _box: StyleBoxFlat
@@ -34,11 +33,10 @@ var line := LINE
 
 ## The card's one line above the bridge never changes height, so the four
 ## cards keep theirs.
-const LINE_H := 26.0
+const LINE_H := 31.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
 var _stage: Control
-var _name_pill: PanelContainer
 ## Its result is on the line (the gauge no longer shows).
 var has_result := false
 
@@ -64,6 +62,7 @@ func _init() -> void:
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 10)
 	pad.add_theme_constant_override("margin_right", 6)
+	pad.add_theme_constant_override("margin_top", 5)
 	pad.custom_minimum_size = Vector2(0, LINE_H)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pad)
@@ -111,16 +110,6 @@ func _init() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(card)
-	_name_pill = PanelContainer.new()
-	_name_pill.add_theme_stylebox_override("panel", UI.box(Color(0.08, 0.1, 0.12, 0.62), 7, 7, 1))
-	_name_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name_pill.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_name_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_name_pill.position = Vector2(8, -6)
-	_name_pill.visible = false
-	_stage.add_child(_name_pill)
-	name_label = _label("", 12, Color.WHITE)
-	_name_pill.add_child(name_label)
 
 	# The frame, drawn over the bridge.
 	_frame = Panel.new()
@@ -134,18 +123,12 @@ func _init() -> void:
 	set_border(LINE, 2)
 
 
-## The bridge's name, shown on the bridge (after the test, when it no longer
-## gives the answer away).
+## The bridge's name on the line, before the test.
 func show_name(text: String) -> void:
-	name_label.text = text
-	_name_pill.visible = text != ""
-	if text != "":
-		# Keep it inside the stage's bottom-left corner.
-		_name_pill.reset_size()
-		_name_pill.position = Vector2(8, _stage.size.y - _name_pill.get_combined_minimum_size().y - 6)
+	status.text = text
+	status.add_theme_color_override("font_color", line if blueprint else SOFT)
 
 
-## The bridge in 3D (world/level_view.gd) instead of the flat drawing.
 func use_3d() -> void:
 	var view := View3D.new()
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,7 +145,6 @@ func use_blueprint() -> void:
 	line = Color(1, 1, 1, 0.45)
 	_box.bg_color = Color(1, 1, 1, 0.05)
 	_box.set_corner_radius_all(6)
-	name_label.add_theme_color_override("font_color", Color("C5D7EE"))
 	status.add_theme_color_override("font_color", Color("C5D7EE"))
 	card.blueprint = true
 	gauge.back = Color(1, 1, 1, 0.18)

@@ -86,6 +86,13 @@ var _total: Label
 var _chips: Array = []
 var _chip_stars: Array = []
 var _load_row: HBoxContainer
+## The tests in brief, over the start button while choosing.
+var _mini_row: HBoxContainer
+## For checking screens (arg `steps=car,van,truck+truck`): the tests shown.
+var _steps_arg := ""
+const FOOT_LINE_H := 26.0
+const BAR_W := 360.0
+const MINI_W := 330.0
 var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
@@ -97,7 +104,7 @@ var _replays: Label
 
 
 func _ready() -> void:
-	var opts := {level = "", seed = "", pick = "", then = "", load = ""}
+	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
@@ -110,6 +117,7 @@ func _ready() -> void:
 			_3d = false
 	_grey = ShaderMaterial.new()
 	_grey.shader = OUT
+	_steps_arg = opts.steps
 	if opts.load != "":
 		Draw.force_load = int(opts.load)
 	if opts.seed != "":
@@ -160,6 +168,8 @@ func _enter() -> void:
 		Run.set_round(run, _deal(lv.tier))
 		Progress.commit()
 	steps = run.round.steps
+	if _steps_arg != "":
+		steps = Array(_steps_arg.split(","))
 	designs = run.round.designs
 
 	_title.text = String(Worlds.LIST[int(run.world)].name).to_upper()
@@ -167,7 +177,8 @@ func _enter() -> void:
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
 	_badge.number = level_i + 1
 	_badge.queue_redraw()
-	_build_load_row()
+	_build_load_row(_load_row, _icon_height(BAR_W), true)
+	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0), false)
 	for k in 4:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 	running = [false, false, false, false]
@@ -220,6 +231,8 @@ func pick(k: int) -> void:
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", PICK)
 	_start.disabled = false
+	_start.text = "Start the test"
+	_start.queue_redraw()
 
 
 func start_test() -> void:
@@ -258,7 +271,8 @@ func _process(delta: float) -> void:
 		return
 	# Once the pick has finished, the rest of the test plays faster.
 	var fast: bool = state == "run" and not running[picked] and running.has(true)
-	_prompt.text = "Testing…  ▸▸ ×%d" % FAST if fast else ("Testing…" if state == "run" else _prompt.text)
+	if state == "run":
+		_prompt.text = "Testing…  ▸▸ ×%d" % FAST if fast else "Testing…"
 	for k in 4:
 		if not running[k]:
 			continue
@@ -432,12 +446,22 @@ func _set_state(s: String) -> void:
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
 		else ("Finish run" if done >= levels.size() else "Next level")
+	# The footer: in the choosing, the tests in brief over the start button; in
+	# the test, the tests' chips with their stars in the buttons' place.
+	_mini_row.visible = s == "choose"
+	_prompt.visible = s != "choose"
+	_load_row.visible = s == "run"
+	_start.text = "Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge")
 	match s:
 		"choose":
-			_prompt.text = "Replay: pick again. The better result counts." if run.replayed \
-				else "Which bridge lasts longest?"
+			# The bridges' names, until the test begins.
+			for k in 4:
+				strips[k].show_name(designs[k].name)
 		"run":
 			_prompt.text = "Testing…"
+			for k in 4:
+				if not strips[k].has_result:
+					strips[k].status.text = ""
 		"result":
 			_show_summary()
 	_update_chips()
@@ -482,7 +506,6 @@ func _show_summary() -> void:
 		_prompt.text += "   ·   Level keeps %s" % _stars_text(int(run.stars))
 	var best_k := stars.find(stars.max())
 	for k in 4:
-		strips[k].show_name(designs[k].name)
 		if k == picked:
 			strips[k].highlight(_colour(mine))
 			strips[k].show_tag("Your pick", _colour(mine))
@@ -559,16 +582,6 @@ func _build_ui() -> void:
 	page.add_theme_constant_override("separation", 8)
 	margin.add_child(page)
 
-	# The test load.
-	var load_panel := PanelContainer.new()
-	load_panel.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.08) if _bp else Color.WHITE, 6 if _bp else 12, 6,
-		Color(1, 1, 1, 0.45) if _bp else Color.TRANSPARENT))
-	page.add_child(load_panel)
-	_load_row = HBoxContainer.new()
-	_load_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_load_row.add_theme_constant_override("separation", 6)
-	load_panel.add_child(_load_row)
-
 	# The four bridges.
 	_strip_box = VBoxContainer.new()
 	_strip_box.add_theme_constant_override("separation", 8)
@@ -584,16 +597,38 @@ func _build_ui() -> void:
 			st.use_3d()
 		strips.append(st)
 
-	# Footer.
+	# Footer, the same height throughout so the cards keep theirs: a line (the
+	# tests in brief, or what is happening) over a slot (the buttons, or the
+	# tests' chips while the test runs).
 	var foot := VBoxContainer.new()
 	foot.add_theme_constant_override("separation", 6)
 	page.add_child(foot)
-	_prompt = _label("", 17, INK)
-	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	foot.add_child(_prompt)
+	var line := Control.new()
+	line.custom_minimum_size = Vector2(0, FOOT_LINE_H)
+	foot.add_child(line)
+	_prompt = _label("", 16, INK)
+	_prompt.clip_text = true
+	_prompt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.add_child(_prompt)
+	_mini_row = HBoxContainer.new()
+	_mini_row.add_theme_constant_override("separation", 4)
+	_mini_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_mini_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.add_child(_mini_row)
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(0, 58)
+	foot.add_child(slot)
+	_load_row = HBoxContainer.new()
+	_load_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_load_row.add_theme_constant_override("separation", 6)
+	_load_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	slot.add_child(_load_row)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
-	foot.add_child(buttons)
+	buttons.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	slot.add_child(buttons)
 	_start = _chunky("Start the test", true)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
@@ -689,17 +724,20 @@ class LevelBadge extends Control:
 			text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UI.INK)
 
 
-func _build_load_row() -> void:
-	for c in _load_row.get_children():
+## The tests as chips in `into`: the big ones (`full`, with stars, lit up as
+## the test runs) or the brief ones over the start button.
+func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
+	for c in into.get_children():
 		c.queue_free()
-	_chips = []
-	_chip_stars = []
-	var icon_h := _icon_height()
+	if full:
+		_chips = []
+		_chip_stars = []
 	for i in steps.size():
 		if i > 0:
-			_load_row.add_child(_label("›", 16, SOFT))
+			into.add_child(_label("›", 16, SOFT))
 		var chip := PanelContainer.new()
-		chip.add_theme_stylebox_override("panel", _box(_chip_fill(false), 10, 4))
+		chip.add_theme_stylebox_override("panel", _box(_chip_fill(false) if full else Color.TRANSPARENT, 10, 4 if full else 2))
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
 		chip.add_child(row)
@@ -716,16 +754,18 @@ func _build_load_row() -> void:
 			cars.add_child(_vehicle_icon(key, icon_h))
 		var star := _label("☆", 22, SOFT)
 		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(star)
+		if full:
+			row.add_child(star)
 		if entry.ends_with(" stop"):
 			# Stops halfway across.
 			var stop := UI.label("STOP", 9, Color.WHITE, true)
 			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
 			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(stop)
-		_load_row.add_child(chip)
-		_chips.append(chip)
-		_chip_stars.append(star)
+		into.add_child(chip)
+		if full:
+			_chips.append(chip)
+			_chip_stars.append(star)
 
 
 ## A vehicle's icon (assets/vehicles/icons, from tools/make_vehicle_icons.gd)
@@ -748,8 +788,7 @@ func _vehicle_icon(key: String, h := ICON_H) -> TextureRect:
 
 ## The icons' height: ICON_H, or less when a load's vehicles would not fit
 ## across the bar (three chips, one of them a pair of trucks).
-func _icon_height() -> float:
-	const BAR := 350.0           # the bar's inside width
+func _icon_height(bar: float) -> float:
 	const PER_CHIP := 60.0       # number, star, padding and gaps
 	const ARROW := 20.0
 	var icons := 0.0             # their width at height 1
@@ -763,7 +802,7 @@ func _icon_height() -> float:
 		for key in keys:
 			var t: AtlasTexture = _icon(key)
 			icons += float(t.get_width()) / t.get_height()
-	return clampf((BAR - fixed) / icons, 18.0, ICON_H)
+	return clampf((bar - fixed) / icons, 16.0, ICON_H)
 
 
 func _icon(key: String) -> AtlasTexture:

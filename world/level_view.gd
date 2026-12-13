@@ -69,6 +69,8 @@ func _init() -> void:
 	_view = SceneView.make(style, self)
 	_model = _view.model
 	(_view.rect as TextureRect).use_parent_material = true
+	# Edge to edge: the card's frame is drawn over it.
+	(_view.rect as TextureRect).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_fit)
 
 
