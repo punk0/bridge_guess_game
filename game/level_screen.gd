@@ -1,13 +1,20 @@
 extends Control
 ## The level screen (GAME_PLAN section 6): the test load, four bridges, pick
 ## one, watch the test, get the stars the picked bridge earned.
-## Every play draws a fresh round from the scenario's pool (world/round_draw.gd)
-## and the results come from the live simulation, not the stored labels.
-## Levels follow the staircase in world/levels.gd; it starts at the Brook.
+## It plays the open run (game/run.gd, docs/rules.md): each level's four
+## bridges are a fresh draw from the scenario's pool (world/round_draw.gd),
+## saved as soon as they are shown; the pick is final once the test starts;
+## after the result the player may replay the level once (new bridges, the
+## better result counts) or move on. Coming back to a saved run shows the same
+## bridges, or goes straight to the result of a pick already made.
+## The results come from the live simulation; the stored label counts when it
+## is higher. Levels follow the staircase in world/levels.gd.
 ##
 ## Arguments after -- (for testing and recording):
-##   level=N   start at level N (1-based)       seed=S   fixed draw
+##   level=N   a run that is not saved, starting at level N (1-based)
+##   seed=S    fixed draw
 ##   pick=K    pick bridge K (1-4)              auto     start the test at once
+##   then=replay|next   what to do once the result is shown
 ## Under --write-movie it quits a moment after the results.
 
 const Scenarios := preload("res://world/scenarios.gd")
@@ -19,6 +26,9 @@ const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 const Icon := preload("res://game/vehicle_icon.gd")
 const Progress := preload("res://game/progress.gd")
+const Run := preload("res://game/run.gd")
+const Worlds := preload("res://game/worlds.gd")
+const Ads := preload("res://game/ads.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -39,6 +49,7 @@ const RESULT_PAUSE := 0.8
 
 var levels: Array = Levels.hills()
 var level_i := 0
+var run: Dictionary            # the open run (Progress.run)
 var rng := RandomNumberGenerator.new()
 
 var sc: Dictionary
@@ -57,6 +68,7 @@ var _releases := {}
 var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
+var _then := ""
 
 var _title: Label
 var _subtitle: Label
@@ -68,12 +80,14 @@ var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
 var _again: Button
-var _new: Button
+var _replay: Button
 var _next: Button
+var _need: Label
+var _replays: Label
 
 
 func _ready() -> void:
-	var opts := {level = "", seed = "", pick = ""}
+	var opts := {level = "", seed = "", pick = "", then = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
@@ -86,33 +100,45 @@ func _ready() -> void:
 		rng.seed = int(opts.seed)
 	else:
 		rng.randomize()
+	Progress.load_save()
+	if opts.level != "":
+		Progress.saving = false
+		Progress.run = Run.start(Progress.world)
+		for i in clampi(int(opts.level) - 1, 0, levels.size() - 1):
+			Progress.run.results.append(3)
+	elif Progress.run.is_empty():
+		Progress.start_run(Progress.world)
+	run = Progress.run
+	if run.stage in ["checkpoint", "ended"]:
+		_to_report.call_deferred()
+		return
 	_build_ui()
-	var first: int = Progress.level if opts.level == "" else int(opts.level) - 1
-	start_level(clampi(first, 0, levels.size() - 1))
-	if opts.pick != "":
+	_enter()
+	if opts.pick != "" and state == "choose":
 		pick(int(opts.pick) - 1)
-	if _auto and picked >= 0:
+	_then = opts.then
+	if state == "result":
+		_do_then()
+	elif _auto and picked >= 0 and state == "choose":
 		start_test()
 
 
 # --- Flow -------------------------------------------------------------------
 
-func start_level(i: int) -> void:
-	level_i = i
-	Progress.level = i
-	var lv: Dictionary = levels[i]
+## Shows the run's current level, at whatever stage it was left: its bridges
+## (dealt now if it has none yet), or the result of a pick already made.
+func _enter() -> void:
+	level_i = Run.level(run)
+	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
-	var pool := _pool(sc)
-	var round := Draw.draw(pool, lv.tier, rng)
-	steps = Loads.HILLS[round.load].steps
-	var by_id := {}
-	for d in pool.designs:
-		by_id[d.id] = d
-	designs = round.ids.map(func(id): return by_id[id])
+	if run.stage == "deal":
+		Run.set_round(run, _deal(lv.tier))
+		Progress.commit()
+	steps = run.round.steps
+	designs = run.round.designs
 
-	_title.text = "Green hills"
-	_subtitle.text = "Level %d of %d · %s" % [i + 1, levels.size(), sc.name]
-	_update_total()
+	_title.text = Worlds.LIST[int(run.world)].name
+	_subtitle.text = "Level %d of %d · %s" % [level_i + 1, levels.size(), sc.name]
 	_build_load_row()
 	for k in 4:
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
@@ -120,7 +146,36 @@ func start_level(i: int) -> void:
 	stars = []
 	_releases = {}
 	picked = -1
-	_set_state("choose")
+	if run.stage == "choose":
+		_set_state("choose")
+	else:
+		# The pick was made before the app closed: straight to its result.
+		picked = int(run.pick)
+		_fast_forward()
+		if run.stage == "picked":
+			_record()
+		_set_state("result")
+	_update_run_info()
+
+
+## Four bridges for the level: a fresh draw, or for a replay one without the
+## bridges just shown. Saved with the run, so they stay the same if the pools
+## change: {load, steps, stars (the advance test's), designs}.
+func _deal(tier: int) -> Dictionary:
+	var pool := _pool(sc)
+	var round := {}
+	if run.replayed and not run.before.is_empty():
+		round = Draw.draw_replay(pool, tier, rng, run.before)
+	if round.is_empty():
+		round = Draw.draw(pool, tier, rng)
+	var by_id := {}
+	for d in pool.designs:
+		by_id[d.id] = d
+	var four: Array = round.ids.map(func(id):
+		var d: Dictionary = by_id[id].duplicate()
+		d.erase("labels")
+		return d)
+	return {load = round.load, steps = Loads.HILLS[round.load].steps, stars = round.stars, designs = four}
 
 
 func pick(k: int) -> void:
@@ -135,8 +190,10 @@ func pick(k: int) -> void:
 
 
 func start_test() -> void:
-	if picked < 0:
+	if picked < 0 or state != "choose":
 		return
+	Run.pick(run, picked)
+	Progress.commit()
 	running = [true, true, true, true]
 	_wait = 0.0
 	_set_state("run")
@@ -155,7 +212,7 @@ func watch_again() -> void:
 
 
 ## One bridge again, after the results: the others keep their final state.
-func replay(k: int) -> void:
+func rerun(k: int) -> void:
 	strips[k].set_sim(_new_sim(designs[k]))
 	strips[k].status.text = ""
 	running[k] = true
@@ -199,13 +256,86 @@ func _finish() -> void:
 	if first:
 		for k in 4:
 			stars.append(strips[k].sim.survived())
-		Progress.best[level_i] = maxi(Progress.best.get(level_i, 0), stars[picked])
-		if level_i + 1 < levels.size():
-			Progress.level = level_i + 1
-		_update_total()
+		_record()
 	_set_state("result")
+	_do_then()
 	if Engine.get_write_movie_path() != "":
 		_quit_after = 2.5
+
+
+## The picked bridge's result goes into the run.
+func _record() -> void:
+	Run.finish(run, strips[picked].sim.survived())
+	Progress.commit()
+	_update_run_info()
+
+
+## Runs the whole test at once, without showing it: for a run left after its
+## pick, which comes back at the result.
+func _fast_forward() -> void:
+	for guard in 200000:
+		var any := false
+		for st in strips:
+			if not st.sim.done:
+				st.sim.frame()
+				any = true
+		if not any:
+			break
+		var idle := true
+		for st in strips:
+			if not st.sim.done and not st.sim.waiting:
+				idle = false
+		if idle:
+			for st in strips:
+				if st.sim.waiting:
+					_releases[st.sim.vi + 1] = st.sim.t
+					st.sim.release()
+	stars = []
+	for k in 4:
+		strips[k].refresh()
+		stars.append(strips[k].sim.survived())
+		_show_result(k)
+
+
+## For testing: the `then` argument's step, once.
+func _do_then() -> void:
+	var what := _then
+	_then = ""
+	if what == "replay":
+		_on_replay()
+	elif what == "next":
+		_advance()
+
+
+## On from the result: the next level, or the checkpoint or summary screen.
+func _advance() -> void:
+	Run.advance(run)
+	Progress.commit()
+	if run.stage == "deal":
+		_enter()
+	else:
+		_to_report()
+
+
+func _to_report() -> void:
+	get_tree().change_scene_to_file("res://game/run_report.tscn")
+
+
+## The replay button: a free replay if one is held, else a rewarded ad.
+func _on_replay() -> void:
+	match Run.replay_offer(run):
+		"free":
+			_take_replay("free")
+		"ad":
+			Ads.show_rewarded(func(granted: bool):
+				if granted:
+					_take_replay("ad"))
+
+
+func _take_replay(kind: String) -> void:
+	if Run.use_replay(run, kind):
+		Progress.commit()
+		_enter()
 
 
 ## Every vehicle sets off on all bridges at once: a bridge whose vehicle got
@@ -253,11 +383,18 @@ func _set_state(s: String) -> void:
 		strips[k].gauge.visible = show
 		strips[k].card.tint = show
 	_again.visible = s == "result"
-	_new.visible = s == "result"
-	_next.visible = s == "result" and level_i + 1 < levels.size()
+	var offer := Run.replay_offer(run) if s == "result" else ""
+	_replay.visible = offer != ""
+	_replay.disabled = offer == "ad" and not Ads.available()
+	_replay.text = "Replay · free" if offer == "free" else ("Replay · watch ad" if Ads.available() else "No ad available")
+	_next.visible = s == "result"
+	var done := level_i + 1
+	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
+		else ("Finish run" if done >= levels.size() else "Next level")
 	match s:
 		"choose":
-			_prompt.text = "Which bridge lasts longest?"
+			_prompt.text = "Replay: pick again. The better result counts." if run.replayed \
+				else "Which bridge lasts longest?"
 		"run":
 			_prompt.text = "Testing…"
 		"result":
@@ -296,6 +433,8 @@ func _reason(s, n: int) -> String:
 func _show_summary() -> void:
 	var mine: int = stars[picked]
 	_prompt.text = "%s   You picked %s" % [_stars_text(mine), "ABCD"[picked]]
+	if run.replayed and run.stage == "result":
+		_prompt.text += "   ·   Level keeps %s" % _stars_text(int(run.stars))
 	var best_k := stars.find(stars.max())
 	for k in 4:
 		strips[k].name_label.text = designs[k].name
@@ -322,8 +461,13 @@ static func _vehicle(entry: String) -> String:
 	return Scenarios.vehicle_text(entry).get_slice(" (", 0)
 
 
-func _update_total() -> void:
-	_total.text = "★ %d" % Progress.total()
+## The run's stars, the next target and the replays left.
+func _update_run_info() -> void:
+	_total.text = "★ %d" % Run.score(run)
+	var t := Run.target(run)
+	_need.text = "Last stretch: no more targets" if t.is_empty() \
+		else "Need ★ %d by level %d" % [t.stars, t.level]
+	_replays.text = "Replays: %d free · %d ad" % [int(run.free), Run.ads_left(run)]
 
 
 # --- Building ---------------------------------------------------------------
@@ -377,6 +521,15 @@ func _build_ui() -> void:
 	_total = _label("", 18, INK)
 	head.add_child(_total)
 
+	# The run: the next target and the replays left.
+	var info := HBoxContainer.new()
+	page.add_child(info)
+	_need = _label("", 13, SOFT)
+	_need.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(_need)
+	_replays = _label("", 13, SOFT)
+	info.add_child(_replays)
+
 	# The test load.
 	var load_panel := PanelContainer.new()
 	load_panel.add_theme_stylebox_override("panel", _box(Color.WHITE, 12, 6))
@@ -415,13 +568,13 @@ func _build_ui() -> void:
 	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_again.pressed.connect(watch_again)
 	buttons.add_child(_again)
-	_new = _button("New bridges", false)
-	_new.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_new.pressed.connect(func(): start_level(level_i))
-	buttons.add_child(_new)
+	_replay = _button("Replay", false)
+	_replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_replay.pressed.connect(_on_replay)
+	buttons.add_child(_replay)
 	_next = _button("Next level", true)
 	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_next.pressed.connect(func(): start_level(level_i + 1))
+	_next.pressed.connect(_advance)
 	buttons.add_child(_next)
 
 
@@ -477,7 +630,7 @@ func _on_strip(k: int) -> void:
 	if state == "choose":
 		pick(k)
 	elif state == "result":
-		replay(k)
+		rerun(k)
 
 
 func _box(colour: Color, radius: int, pad: int, border := Color.TRANSPARENT) -> StyleBoxFlat:

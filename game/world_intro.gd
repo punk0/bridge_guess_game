@@ -19,6 +19,7 @@ extends Control
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
+const Run := preload("res://game/run.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const UI := preload("res://game/ui_kit.gd")
@@ -64,7 +65,12 @@ var _confirm: Control
 
 
 func _ready() -> void:
+	Progress.load_save()
 	_read_args()
+	if Progress.report_pending():
+		# A checkpoint's score screen or a run's summary is still to be seen.
+		get_tree().change_scene_to_file.call_deferred("res://game/run_report.tscn")
+		return
 	var w: Dictionary = Worlds.LIST[Progress.world]
 	var bg := Blueprint.new()
 	bg.drawings = false
@@ -119,6 +125,10 @@ func _ready() -> void:
 		var second := footer.find_child("Second", true, false) as Button
 		if second:
 			second.pressed.emit()
+	if "confirmquit" in OS.get_cmdline_user_args():
+		var stop := footer.find_child("Quit", true, false) as Button
+		if stop:
+			stop.pressed.emit()
 
 
 func _scroll_later(scroll: ScrollContainer, to: int) -> void:
@@ -130,11 +140,10 @@ func _scroll_later(scroll: ScrollContainer, to: int) -> void:
 func _read_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("track="):
-			Progress.best.clear()
-			var parts := a.substr(6).split(",")
-			for i in parts.size():
-				Progress.best[i] = int(parts[i])
-			Progress.level = parts.size()
+			Progress.saving = false
+			Progress.run = Run.start(Progress.world)
+			for part in a.substr(6).split(","):
+				Progress.run.results.append(int(part))
 		elif a == "full" or a == "compact":
 			_force = a
 		elif a.begins_with("other="):
@@ -380,11 +389,7 @@ func _run_here() -> Dictionary:
 ## Stars of the levels played in the open run, in order.
 func _played_stars() -> Array:
 	var out: Array = []
-	if _run_here().is_empty():
-		return out
-	for i in Progress.level:
-		out.append(Progress.best.get(i, 0))
-	return out
+	return _run_here().get("track", out)
 
 
 # --- Materials and test runs, as blueprint sheets ---------------------------------------
@@ -466,12 +471,22 @@ func _footer() -> Control:
 		go = UI.chunky("Continue  ·  Level %d" % here.level, _btn_colour)
 		go.pressed.connect(_play)
 		box.add_child(go)
+		var more := HBoxContainer.new()
+		more.alignment = BoxContainer.ALIGNMENT_CENTER
+		more.add_theme_constant_override("separation", 28)
+		box.add_child(more)
 		var fresh := UI.button("New run", false)
 		fresh.name = "Second"
 		fresh.pressed.connect(_ask.bind("End this run?",
 			"Its ★ %d count as its score. A new run starts at level 1 with new bridges." % here.stars,
 			"New run", _new_run))
-		box.add_child(fresh)
+		more.add_child(fresh)
+		var stop := UI.button("Quit run", false)
+		stop.name = "Quit"
+		stop.pressed.connect(_ask.bind("Quit this run?",
+			"It ends here, and its ★ %d count as its score." % here.stars,
+			"Quit run", _quit_run))
+		more.add_child(stop)
 	elif not other.is_empty():
 		var ow: Dictionary = Worlds.LIST[other.world]
 		var note := UI.label("Starting ends your %s run (★ %d)." % [ow.name, other.stars], 13, UI.PAPER_SOFT)
@@ -512,12 +527,17 @@ func _play() -> void:
 	get_tree().change_scene_to_file("res://game/level_screen.tscn")
 
 
-## Until the run rules are built (milestone 6), a new run only goes back to
-## level 1; the best result per level is kept.
+## A new run in this world. Any open run ends first: its stars are its score.
 func _new_run() -> void:
-	Progress.level = 0
 	Progress.demo_run = {}
+	Progress.start_run(Progress.world)
 	_play()
+
+
+## Ends the open run from the menu and shows its summary.
+func _quit_run() -> void:
+	Progress.quit_run()
+	get_tree().change_scene_to_file("res://game/run_report.tscn")
 
 
 ## A confirmation over the screen: title, text, Cancel and a confirm button.

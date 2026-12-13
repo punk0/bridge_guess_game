@@ -568,9 +568,9 @@ JavaScript numbers, so a faithful port should match closely.
    world's 3D set (`world/scene_view.gd`, shared with the style test), rendered once at
    the tile's pixel size, one at a time, then cached for the session, so no 3D runs while
    the screen is open. Worlds without a 3D set yet (Urban, Industrial, Mountain jungle)
-   use flat 2D drawings (`game/world_art.gd`). The world order is in section 3. Until the run rules of `rules.md` are built
-   (milestone 6), a world's best run is the sum of its best result per level, and the
-   open run is the next level in Green hills; other worlds say "coming soon".
+   use flat 2D drawings (`game/world_art.gd`). The world order is in section 3. Best runs and the
+   open run come from the saved progress (milestone 6); only Green hills has levels,
+   other worlds say "coming soon".
    **Give little away (decided 2026-12-12):** during the test only the picked bridge
    shows its stress gauge and reddens under load; the others' would tell which bridge
    holds best before the end. Every bridge shows them once the results are in. When the
@@ -673,8 +673,39 @@ JavaScript numbers, so a faithful port should match closely.
      `style_test/run_view.tscn` (and `tools/record_run.sh out.mp4 file=brook tier=2
      seed=7`) plays a drawn round with a stress gauge per bridge, and flags any result that
      differs from its stored label.
-6. **Progression.** Runs, checkpoints, world select and unlock, replays, ads, saving
-   progress: the rules are in `rules.md`.
+6. **Progression. Run rules built 2026-12-13** (the rules are in `rules.md`).
+   - `game/run.gd` is a run, as a plain dictionary with no screen: the levels in order,
+     one final pick per level, targets after levels 10 and 20, one replay per level
+     (free ones first, then three ad ones per set of ten), the score, the stars per set
+     and the longest 3-star streak. A run keeps the settings it started with.
+   - `game/progress.gd` holds the best run per world and the one open run, saved to
+     `user://save.json` at every step (`save=<name>` uses another file, `nosave`
+     none). The open run counts toward its world's best, so worlds unlock mid-run.
+   - The level screen plays the open run: a level's four bridges are saved when shown
+     (with what the advance test gave each, so a later re-test of the pools changes
+     nothing), the pick when the test starts, the result when it ends. Coming back
+     shows the same bridges, or goes straight to the result (the test is run at once,
+     unseen). The stars are the higher of the simulation and the advance test. The
+     header shows the run's stars, the next target and the replays left; after a result
+     the buttons are Watch again, Replay and Next level (Checkpoint, Finish run).
+   - `game/run_report.tscn` is the score screen: after a target is reached (free replay
+     earned, next target, Continue) and the summary that ends every run (stars in
+     total and per set, New best! or the best run, how far from 90, the longest 3-star
+     streak, New run, Worlds). The intro has New run and Quit run, each with a
+     confirmation, and its run line shows the real run.
+   - **Replay draws.** A replay must not deal a bridge just shown or one of the same
+     shape. The pools (30 to 40 designs) are too small for that at tiers 2 and 3, where
+     "same shape" also covers the same pattern at another height: about 4 replays in 10
+     could not be dealt. `Draw.draw_replay` therefore loosens the test a step at a
+     time: the tier's own test, then exact shape only, then only the four designs
+     themselves. Over 1800 test replays: 57% needed no loosening, 39% exact shape, 3%
+     the four only; a round could always be dealt. Bigger pools would remove the need.
+     A replay's load can differ from the first attempt's.
+   - **Ads** (`game/ads.gd`): no ad network yet. A debug build grants the reward at
+     once; a release build shows "No ad available".
+   - `tools/test_rules.gd` checks the rules of `rules.md` section 10 that need no screen
+     or device (57 checks). Not built: consent and privacy screens, the ad network, the
+     per-device check of results, and backup settings in the export.
 7. **The other worlds (Urban, Industrial, Mountain jungle, Wasteland, Space, Toy room,
    Workbench), explainer pages, export to Android and iOS.**
 
