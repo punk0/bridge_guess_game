@@ -315,6 +315,8 @@ func start(keys: Array, settle := true, delay := 0.0) -> void:
 		_core.setup(_native_params(settle))
 		_core.start(settle, delay)
 		_pull()
+		# Kept here too: the 3D view reads it (the drive-in before the start).
+		start_delay = delay
 		return
 	t = 0.0
 	done = false
