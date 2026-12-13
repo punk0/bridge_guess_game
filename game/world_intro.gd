@@ -26,6 +26,7 @@ const UI := preload("res://game/ui_kit.gd")
 const HERO_H := 168.0
 const HERO_DISTANCE := 7.6
 
+const SUBTITLE := {hills = "FARMLAND · RIVERS · GORGES"}
 const BLURB := {
 	hills = "Farmland, rivers and gorges: ten crossings, three times each.",
 }
@@ -53,6 +54,11 @@ var _materials_box: VBoxContainer
 var _force := ""
 var _other := {}
 var _btn_colour := "green"
+## The "drawing sheet" layout (mockup, arg `sheet`): the screen reads as the
+## world's first drawing sheet, as Hitman GO frames levels as boxes and Mini
+## Metro borrows the transit map: the picture is a framed view, the name and
+## best run sit in a title block, and the run is drawn as a metro line.
+var _sheet := false
 var _confirm: Control
 
 
@@ -85,7 +91,11 @@ func _ready() -> void:
 
 	page.add_child(_top_row())
 	page.add_child(_hero(w))
-	page.add_child(_run_road(w))
+	if _sheet:
+		page.add_child(_title_block(w))
+		page.add_child(_metro_run(w))
+	else:
+		page.add_child(_run_road(w))
 	_materials_box = VBoxContainer.new()
 	_materials_box.add_theme_constant_override("separation", 8)
 	page.add_child(_materials_box)
@@ -129,6 +139,8 @@ func _read_args() -> void:
 		elif a.begins_with("other="):
 			var p := a.substr(6).split(",")
 			_other = {world = int(p[0]) - 1, stars = int(p[1])}
+		elif a == "sheet":
+			_sheet = true
 		elif a.begins_with("look="):
 			UI.default_look = a.substr(5)
 		elif a.begins_with("btn="):
@@ -163,6 +175,8 @@ func _top_row() -> HBoxContainer:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
+	if _sheet:
+		return top
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 4))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -203,7 +217,8 @@ func _hero(w: Dictionary) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	var hero := Panel.new()
-	hero.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 18, 0, 0))
+	var radius := 6 if _sheet else 18
+	hero.add_theme_stylebox_override("panel", UI.box(Color.WHITE, radius, 0, 0))
 	hero.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	hero.custom_minimum_size = Vector2(0, HERO_H)
 	col.add_child(hero)
@@ -218,19 +233,23 @@ func _hero(w: Dictionary) -> Control:
 	_hero_rect.texture = Pictures.cached("hero3:" + w.key)
 	hero.add_child(_hero_rect)
 	_hero_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var shade := Shade.new()
-	hero.add_child(shade)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# A white frame over the picture, as on a card.
+	if not _sheet:
+		var shade := Shade.new()
+		hero.add_child(shade)
+		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A white frame over the picture, as on a card (on the sheet: a thin
+	# drawing frame).
 	var frame := Panel.new()
-	var fb := UI.box(Color.WHITE, 18, 0, 0)
+	var fb := UI.box(Color.WHITE, radius, 0, 0)
 	fb.draw_center = false
-	fb.set_border_width_all(3)
+	fb.set_border_width_all(2 if _sheet else 3)
 	fb.border_color = Color.WHITE
 	frame.add_theme_stylebox_override("panel", fb)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(frame)
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if _sheet:
+		return col
 
 	var pad := MarginContainer.new()
 	for side in ["left", "right", "top"]:
@@ -314,6 +333,52 @@ func _run_road(w: Dictionary) -> Control:
 	return col
 
 
+# --- The drawing sheet (mockup) --------------------------------------------------------
+
+## The title block, as in the corner of an engineering drawing: the world's
+## name and what it is, then its number, the best run and the levels.
+func _title_block(w: Dictionary) -> Control:
+	var tb := TitleBlock.new()
+	tb.font = tech_font()
+	tb.title = w.name.to_upper()
+	tb.subtitle = SUBTITLE.get(w.key, "")
+	tb.cells = [
+		["WORLD", "%d OF %d" % [Progress.world + 1, Worlds.LIST.size()]],
+		["BEST RUN", ("★ %d OF %d" % [Progress.world_best(Progress.world), Worlds.STARS_PER_WORLD]) if Progress.world_best(Progress.world) > 0 else "NOT PLAYED"],
+		["LEVELS", str(Worlds.LEVELS)],
+	]
+	tb.custom_minimum_size = Vector2(0, 86)
+	return tb
+
+
+## The run, drawn as a metro line: thirty stations in three rows of ten that
+## wind down the sheet, with an interchange after levels 10 and 20 holding the
+## stars needed there, and the terminus at level 30.
+func _metro_run(w: Dictionary) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	var run := _run_here()
+	var head := HBoxContainer.new()
+	col.add_child(head)
+	var t := _sheet_title("Your run" if not run.is_empty() else "The run", "A")
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	if not run.is_empty():
+		var so_far := UI.label("  ★ %d SO FAR" % run.stars, 13, Color.WHITE)
+		so_far.add_theme_font_override("font", tech_font())
+		head.add_child(so_far)
+	var metro := Metro.new()
+	metro.targets = w.checkpoints
+	metro.stars = _played_stars()
+	metro.font = tech_font()
+	metro.custom_minimum_size = Vector2(0, 122)
+	col.add_child(metro)
+	var rule := UI.label("Reach each ★ target to go on. Each one you pass gives a free replay.", 13, UI.PAPER_SOFT)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(rule)
+	return col
+
+
 ## The open run in this world, or {}.
 func _run_here() -> Dictionary:
 	var run := Progress.open_run()
@@ -346,7 +411,7 @@ func _sheet_title(text: String, ref: String) -> Control:
 func _fill_materials(w: Dictionary) -> void:
 	for c in _materials_box.get_children():
 		c.queue_free()
-	_materials_box.add_child(_sheet_title("Materials", "A"))
+	_materials_box.add_child(_sheet_title("Materials", "B" if _sheet else "A"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 8)
@@ -366,7 +431,7 @@ func _fill_materials(w: Dictionary) -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 4)
 	_materials_box.add_child(gap)
-	_materials_box.add_child(_sheet_title("Test runs", "B"))
+	_materials_box.add_child(_sheet_title("Test runs", "C" if _sheet else "B"))
 	var tests := Tests.new()
 	tests.font = tech_font()
 	tests.custom_minimum_size = Vector2(0, 100)
@@ -833,3 +898,149 @@ class FoldedRow extends Control:
 		var t := "MATERIALS · TESTS  ›"
 		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string(font, Vector2(size.x - 14 - tw, y + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+
+
+## The title block of the sheet: a ruled box with the world's name and a
+## line under it, then a row of cells, each a small caption over a value.
+class TitleBlock extends Control:
+	var font: Font
+	var title := ""
+	var subtitle := ""
+	var cells: Array = []
+	const LINE := Color(1, 1, 1, 0.9)
+	const SOFT := Color("C5D7EE")
+	func _draw() -> void:
+		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		draw_rect(r, LINE, false, 1.5)
+		var split := 50.0
+		draw_line(Vector2(r.position.x, split), Vector2(r.end.x, split), Color(1, 1, 1, 0.6), 1.0)
+		draw_string(font, Vector2(12, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		draw_string(font, Vector2(12, 43), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SOFT)
+		var cw := r.size.x / float(cells.size())
+		for i in cells.size():
+			var x := r.position.x + cw * i
+			if i > 0:
+				draw_line(Vector2(x, split), Vector2(x, r.end.y), Color(1, 1, 1, 0.6), 1.0)
+			draw_string(font, Vector2(x + 10, split + 14), cells[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SOFT)
+			draw_string(font, Vector2(x + 10, split + 30), cells[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+
+
+## The run as a metro line on the sheet. Played stations fill gold by their
+## stars and the line behind them turns green; the next station has a green
+## ring; stations ahead are small white rings on a thin line. The two
+## interchanges (after levels 10 and 20) show the stars needed and turn green
+## once passed; the line ends at a terminus bar after level 30.
+class Metro extends Control:
+	var targets: Array = [16, 34]
+	var stars: Array = []
+	var font: Font
+	const LINE := Color(1, 1, 1, 0.9)
+	const SOFT := Color("C5D7EE")
+	const PAPER := Color("1F5799")
+	const GOOD := Color("2E9E5B")
+	const BAD := Color("D64535")
+	const GOLD := Color("FFB81C")
+	const GOLD_EDGE := Color("C97A00")
+	const FILLS := [Color("AEB8C2"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
+	const ROW := 40.0
+	const R := 20.0
+
+	## The line's points, and for each level the index of its point.
+	func _path() -> Dictionary:
+		var xl := 30.0
+		var xr := size.x - 30.0
+		var pitch := (xr - xl - 12.0) / 9.0
+		var ys := [16.0, 16.0 + ROW, 16.0 + 2.0 * ROW]
+		var pts := PackedVector2Array()
+		var at: Array = []
+		var turn: Array = []
+		for row in 3:
+			var y: float = ys[row]
+			for i in 10:
+				var k := i if row % 2 == 0 else 9 - i
+				pts.append(Vector2(xl + 6.0 + k * pitch, y))
+				at.append(pts.size() - 1)
+			if row < 2:
+				# A half turn down to the next row, round the right end after
+				# row 1 and the left end after row 2.
+				var right := row == 0
+				var cx := xr if right else xl
+				var cy := y + R
+				var mid := -1
+				for s in range(1, 16):
+					var a := -PI / 2.0 + PI * float(s) / 16.0
+					var p := Vector2(cx + cos(a) * R * (1.0 if right else -1.0), cy + sin(a) * R)
+					if s == 8:
+						mid = pts.size()
+					pts.append(p)
+				turn.append(mid)
+		return {pts = pts, at = at, turn = turn}
+
+	func _draw() -> void:
+		var path := _path()
+		var pts: PackedVector2Array = path.pts
+		var at: Array = path.at
+		var played := stars.size()
+		# The whole line thin, then the played part thick and green.
+		draw_polyline(pts, Color(1, 1, 1, 0.55), 2.0, true)
+		if played > 0:
+			var end: int = at[mini(played, 30) - 1]
+			if played < 30:
+				end = at[played]
+			draw_polyline(pts.slice(0, end + 1), GOOD, 5.0, true)
+		# Terminus bar after level 30.
+		var last: Vector2 = pts[at[29]]
+		draw_line(last, last + Vector2(14, 0), Color(1, 1, 1, 0.55), 2.0)
+		draw_line(last + Vector2(14, -8), last + Vector2(14, 8), LINE, 4.0)
+		_trophy(last + Vector2(14, -20))
+		# Stations.
+		for i in 30:
+			var c: Vector2 = pts[at[i]]
+			if i < played:
+				var s: int = stars[i]
+				draw_circle(c, 5.5, FILLS[s], true, -1.0, true)
+				draw_circle(c, 5.5, GOLD_EDGE if s == 3 else Color.WHITE, false, 1.5, true)
+			elif i == played:
+				draw_circle(c, 7.0, Color.WHITE, true, -1.0, true)
+				draw_circle(c, 7.0, GOOD, false, 3.0, true)
+			else:
+				draw_circle(c, 3.6, PAPER, true, -1.0, true)
+				draw_circle(c, 3.6, LINE, false, 1.5, true)
+		# The first and last level numbers.
+		for i in [0, 29]:
+			var c: Vector2 = pts[at[i]]
+			var t := str(i + 1)
+			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			draw_string(font, Vector2(c.x - tw / 2.0, c.y + 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SOFT)
+		# Interchanges: the stars needed by then.
+		for k in 2:
+			var c: Vector2 = pts[path.turn[k]]
+			var got := 0
+			for i in mini(played, 10 * (k + 1)):
+				got += stars[i]
+			var done := played >= 10 * (k + 1)
+			var fill := PAPER
+			if done:
+				fill = GOOD if got >= targets[k] else BAD
+			draw_circle(c, 10.0, fill, true, -1.0, true)
+			draw_circle(c, 10.0, Color.WHITE, false, 3.0, true)
+			_star(c, 5.5, Color.WHITE if done else GOLD)
+			var t := str(targets[k])
+			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			var tx := c.x - 16.0 - tw if k == 0 else c.x + 16.0
+			draw_string(font, Vector2(tx, c.y + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+	func _star(c: Vector2, r: float, col: Color) -> void:
+		var pts := PackedVector2Array()
+		for k in 10:
+			var a := -PI / 2.0 + PI * float(k) / 5.0
+			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.47))
+		draw_colored_polygon(pts, col)
+
+	func _trophy(c: Vector2) -> void:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -6), c + Vector2(6, -6), c + Vector2(4, 2),
+			c + Vector2(0, 4), c + Vector2(-4, 2)]), GOLD)
+		draw_arc(c + Vector2(-6, -3), 3.0, PI * 0.5, PI * 1.5, 8, GOLD, 2.0, true)
+		draw_arc(c + Vector2(6, -3), 3.0, -PI * 0.5, PI * 0.5, 8, GOLD, 2.0, true)
+		draw_line(c + Vector2(0, 4), c + Vector2(0, 7), GOLD_EDGE, 2.5)
+		draw_line(c + Vector2(-4, 8), c + Vector2(4, 8), GOLD_EDGE, 3.0)
