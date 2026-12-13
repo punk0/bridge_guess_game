@@ -141,9 +141,17 @@ static func _bold() -> FontVariation:
 ## button standing on a darker lip that it presses down into, with bold white
 ## text outlined in a dark shade of its colour. Green by default; "gold" is
 ## the alternative.
-static func chunky(text: String, colour := "green") -> Chunky:
+## Looks: "game" (glossy, outlined text, deep lip), "soft" (flat face on a
+## thin darker edge, plain text, as in Duolingo), "paper" (white, like the
+## cards on the page, green text) and "flat" (one flat colour with a soft
+## shadow, like the cards).
+static var default_look := "soft"
+
+
+static func chunky(text: String, colour := "green", look := "") -> Chunky:
 	var b := Chunky.new()
 	b.caption = text
+	b.look = look if look != "" else default_look
 	if colour != "gold":
 		b.face = Color("43C463")
 		b.lip = Color("23894A")
@@ -157,6 +165,7 @@ class Chunky extends Button:
 	var lip := Color("D9860B")
 	var ink := Color("8A4A00")
 	var caption := ""
+	var look := "game"
 	var px := 23
 	const LIP := 6.0
 	static var _font: FontVariation
@@ -172,8 +181,44 @@ class Chunky extends Button:
 		sb.set_corner_radius_all(r)
 		sb.anti_aliasing = true
 		return sb
+	func _font_bold() -> Font:
+		if _font == null:
+			_font = FontVariation.new()
+			_font.base_font = ThemeDB.fallback_font
+			_font.variation_embolden = 0.9
+		return _font
+	func _text(rect: Rect2, col: Color, size_px: int) -> void:
+		var font := _font_bold()
+		var tw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+		var base := Vector2((size.x - tw) / 2.0, rect.get_center().y + (font.get_ascent(size_px) - font.get_descent(size_px)) / 2.0)
+		draw_string(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 	func _draw() -> void:
 		var down := is_pressed() or get_draw_mode() == DRAW_PRESSED
+		var calm_px := mini(px, 20)
+		if look == "soft" or look == "paper":
+			# A flat face on a thin darker edge that it presses into.
+			var edge := 4.0
+			var hh := size.y - edge - 4.0
+			var top := 4.0 + (edge - 1.0 if down else 0.0)
+			var face_c := Color("3DAE63") if look == "soft" else Color.WHITE
+			var edge_c := Color("2A8049") if look == "soft" else Color("A9C1E0")
+			draw_style_box(_box(edge_c, 14), Rect2(0, 4.0 + edge, size.x, hh))
+			draw_style_box(_box(face_c, 14), Rect2(0, top, size.x, hh))
+			_text(Rect2(0, top, size.x, hh), Color.WHITE if look == "soft" else Color("2E7D4F"), calm_px)
+			return
+		if look == "flat":
+			var r2 := Rect2(0, 4, size.x, size.y - 10)
+			if down:
+				r2.position.y += 2
+			else:
+				var sh := _box(Color(0.02, 0.08, 0.2, 0.0), 14)
+				sh.shadow_color = Color(0.02, 0.08, 0.2, 0.3)
+				sh.shadow_size = 8
+				sh.shadow_offset = Vector2(0, 3)
+				draw_style_box(sh, r2)
+			draw_style_box(_box(Color("2E9E5B").darkened(0.08) if down else Color("2E9E5B"), 14), r2)
+			_text(r2, Color.WHITE, calm_px)
+			return
 		var h := size.y - LIP
 		var drop := LIP - 1.5 if down else 0.0
 		var r := 18

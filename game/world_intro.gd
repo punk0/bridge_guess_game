@@ -14,7 +14,8 @@ extends Control
 ## levels played so far (an open run), full / compact force the materials
 ## view, other=2,12 says another world (number, stars) holds the open run,
 ## confirm presses the second button (New run) to show its confirmation,
-## btn=gold draws the main button gold instead of green, scroll=N scrolls down.
+## btn=gold draws the main button gold instead of green, look=game|soft|paper|flat
+## picks the button look (ui_kit.gd), scroll=N scrolls down.
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
@@ -128,6 +129,8 @@ func _read_args() -> void:
 		elif a.begins_with("other="):
 			var p := a.substr(6).split(",")
 			_other = {world = int(p[0]) - 1, stars = int(p[1])}
+		elif a.begins_with("look="):
+			UI.default_look = a.substr(5)
 		elif a.begins_with("btn="):
 			_btn_colour = a.substr(4)
 
