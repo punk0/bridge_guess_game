@@ -60,6 +60,12 @@ func _levels(s: Dictionary, stars: Array) -> void:
 		Run.advance(s)
 
 
+## Ends the open run early, as starting a new run does.
+func _end() -> void:
+	Run.quit(Progress.run)
+	Progress.commit()
+
+
 func _spread(total: int, n := 10) -> Array:
 	var out := []
 	for i in n:
@@ -163,7 +169,7 @@ func _free_replays() -> void:
 	_play(s, 1)
 	Run.quit(s)
 	_ok(int(s.free) == 0, "free replays are lost when the run ends")
-	_ok(Run.score(s) == 30 + 1 + 27 + 1, "quitting on a result counts that result")
+	_ok(Run.score(s) == 30 + 1 + 27 + 1, "a run ended on a result counts that result")
 
 
 func _one_run_at_a_time() -> void:
@@ -190,7 +196,7 @@ func _best_and_unlock() -> void:
 	Run.use_replay(Progress.run, "free")
 	_play(Progress.run, 2)
 	_ok(Progress.grand_total() == 50 and Progress.unlocked(1), "world 2 unlocks in the middle of a run, exactly at its total")
-	Progress.quit_run()
+	_end()
 	_ok(Progress.best_runs[0] == 50 and int(Progress.run.prev_best) == 0, "a finished run is recorded as the best")
 	Progress.clear_run()
 	# A run cut at a checkpoint can be the best; a worse run leaves the best alone.
@@ -261,7 +267,7 @@ func _summary() -> void:
 	_levels(s, [3, 3, 3, 3, 0, 3, 3, 3, 1])
 	Run.resume(s)
 	_levels(s, [1, 1])
-	Progress.quit_run()
+	_end()
 	_ok(Run.set_scores(s) == [22, 25, 2], "stars per set of ten levels")
 	_ok(Run.score(s) == 49, "the run's total")
 	_ok(Run.streak(s) == 5, "the longest 3-star streak counts a replay's result")
@@ -269,7 +275,7 @@ func _summary() -> void:
 	Progress.clear_run()
 	Progress.start_run(0)
 	_levels(Progress.run, [3, 3])
-	Progress.quit_run()
+	_end()
 	_ok(Run.score(Progress.run) <= int(Progress.run.prev_best) and int(Progress.run.prev_best) == 49, "a run that did not is compared with the best")
 
 

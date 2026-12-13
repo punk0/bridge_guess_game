@@ -78,14 +78,6 @@ static func start_run(i: int) -> void:
 	save()
 
 
-## Ends the open run from the menu; its summary is shown next.
-static func quit_run() -> void:
-	if run.is_empty():
-		return
-	Run.quit(run)
-	commit()
-
-
 ## Leaves an ended run's summary.
 static func clear_run() -> void:
 	if not run.is_empty() and run.stage == "ended":

@@ -28,14 +28,15 @@ A world is played as a **run**.
 - The player gets **one pick per level**. There is no free retry of a level (see
   replays, section 5).
 - The run's score is the **total stars** earned in it, up to 90.
-- A run ends when the player completes level 30, or fails a checkpoint (section 3).
+- A run ends when the player completes level 30, fails a checkpoint (section 3), or
+  starts a new run. It can always be resumed until then: leaving it, closing the app
+  or playing another world never ends it.
 - Starting a new run is always free and unlimited. There are no lives, energy or timers.
 - A new run uses all-new draws.
 - **Only one run can be open at a time**, across all worlds. Starting a run in any world
   while one is open ends the open run, after the player confirms. Its stars are that
-  run's score, the same as quitting.
-- The player may **quit a run** from the menu. The stars earned so far are that run's
-  score.
+  run's score.
+- There is **no quitting** a run (changed 13 December 2026; a Quit button was tried).
 - There is no "new bridges" button inside a run. "Watch again" for the test just played
   stays.
 
@@ -177,8 +178,8 @@ There are two kinds of replay:
 
 ## 7a. Run summary
 
-A summary screen ends every run: after level 30, after a failed checkpoint, and after
-quitting. It shows:
+A summary ends a run after level 30 and after a failed checkpoint. (A run ended by
+starting a new one goes straight to the new run.) It shows:
 
 - the run's stars, for each set of 10 levels and in total;
 - **"New best!"** when the run beat the world's best run, otherwise the best to compare;

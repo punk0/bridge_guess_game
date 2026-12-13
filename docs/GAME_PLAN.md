@@ -697,8 +697,9 @@ JavaScript numbers, so a faithful port should match closely.
      under it are the stars per ten levels and, for a checkpoint, the free replay earned
      and the next target (Continue), or for a finished run how far it was from 90, its
      longest 3-star streak and the best run (New run, Worlds). World select sends the
-     player to it while a score is waiting to be seen. The intro also has New run and
-     Quit run, each with a confirmation. `report=pass|fail|complete|quit|...` shows a
+     player to it while a score is waiting to be seen. The intro also has New run, with
+     a confirmation. There is no Quit run (removed 2026-12-13): a run can always be
+     resumed until it reaches level 30, misses a target, or a new run is started. `report=pass|fail|complete|...` shows a
      made-up run's score. A replay's load may differ from the first attempt's
      (decided 2026-12-13).
    - **Replay draws.** A replay must not deal a bridge just shown or one of the same

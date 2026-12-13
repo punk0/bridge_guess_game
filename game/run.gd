@@ -16,8 +16,9 @@ extends RefCounted
 ##   result      the result is shown; a replay may be on offer (use_replay), or
 ##               the player moves on (advance)
 ##   checkpoint  a target was reached: the score screen for the set (resume)
-##   ended       the run is over: `ended` says why (complete, checkpoint, quit,
-##               replaced)
+##   ended       the run is over: `ended` says why (complete, checkpoint, or
+##               replaced: a new run was started)
+## There is no quitting: a run left at any stage is resumed where it was.
 
 const Worlds := preload("res://game/worlds.gd")
 
@@ -211,9 +212,9 @@ static func resume(s: Dictionary) -> void:
 	s.stage = "deal"
 
 
-## Ends the run early: "quit" from the menu, or "replaced" by a new run. A
-## result on screen counts; a level still being chosen or tested does not.
-static func quit(s: Dictionary, why := "quit") -> void:
+## Ends the run early, when a new run is started ("replaced"). A result on
+## screen counts; a level still being chosen or tested does not.
+static func quit(s: Dictionary, why := "replaced") -> void:
 	if s.stage == "ended":
 		return
 	if s.stage == "result":

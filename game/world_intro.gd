@@ -12,7 +12,7 @@ extends Control
 ##
 ## It is also the run's score screen (docs/rules.md, sections 3 and 7a). After
 ## a checkpoint whose target was reached, and when a run has ended (after
-## level 30, at a missed target, or on quitting), a banner under the world's
+## level 30, or at a missed target), a banner under the world's
 ## name says what happened with the run's stars; the run line shows every
 ## level's result; and under it are the stars per ten levels and, for a
 ## checkpoint, the free replay earned and the next target, or for a finished
@@ -25,7 +25,7 @@ extends Control
 ## confirm presses the second button (New run) to show its confirmation,
 ## btn=gold draws the main button gold instead of green, look=game|soft|paper|flat
 ## picks the button look (ui_kit.gd), scroll=N scrolls down,
-## report=pass|pass2|fail|complete|quit|best shows a made-up run's score.
+## report=pass|pass2|fail|complete|best shows a made-up run's score.
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
@@ -141,10 +141,6 @@ func _ready() -> void:
 		var second := footer.find_child("Second", true, false) as Button
 		if second:
 			second.pressed.emit()
-	if "confirmquit" in OS.get_cmdline_user_args():
-		var stop := footer.find_child("Quit", true, false) as Button
-		if stop:
-			stop.pressed.emit()
 
 
 func _scroll_later(scroll: ScrollContainer, to: int) -> void:
@@ -404,7 +400,8 @@ func _metro_run(w: Dictionary) -> Control:
 # --- The run's score: after a checkpoint, and when a run ends ---------------------------
 
 ## What happened, with the run's stars: green for a target reached or a
-## finished run, red for a missed target, dark for a run that was quit.
+## finished run, red for a missed target. (A run that ended because another
+## was started is not shown here; it is dark if it ever is.)
 func _result_banner() -> Control:
 	var run: Dictionary = Progress.run
 	var score := Run.score(run)
@@ -426,8 +423,7 @@ func _result_banner() -> Control:
 				colour = Metro.BAD
 			_:
 				title = "Run ended"
-				text = "You stopped after level %d." % Run.level(run) if Run.level(run) > 0 \
-					else "You stopped before finishing a level."
+				text = "A new run was started after level %d." % Run.level(run)
 				colour = UI.INK
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.box(colour, 10, 14, 10))
@@ -497,7 +493,6 @@ func _demo_report(kind: String) -> void:
 		"pass2": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2],
 		"fail": [1, 2, 1, 0, 2, 2, 3, 0, 1, 2],
 		"complete": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2, 1, 2, 3, 0, 2, 1, 3, 2, 2, 1],
-		"quit": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1],
 		"best": [3, 3, 3, 3, 2, 2, 3, 3, 3, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 1, 3, 2, 2, 3],
 	}
 	var s := Run.start(Progress.world)
@@ -509,8 +504,6 @@ func _demo_report(kind: String) -> void:
 		Run.finish(s, v)
 		Run.advance(s)
 	Progress.run = s
-	if kind == "quit":
-		Progress.quit_run()
 	Progress.commit()
 
 
@@ -628,22 +621,12 @@ func _footer() -> Control:
 		go = UI.chunky("Continue  ·  Level %d" % here.level, _btn_colour)
 		go.pressed.connect(_play)
 		box.add_child(go)
-		var more := HBoxContainer.new()
-		more.alignment = BoxContainer.ALIGNMENT_CENTER
-		more.add_theme_constant_override("separation", 28)
-		box.add_child(more)
 		var fresh := UI.button("New run", false)
 		fresh.name = "Second"
 		fresh.pressed.connect(_ask.bind("End this run?",
 			"Its ★ %d count as its score. A new run starts at level 1 with new bridges." % here.stars,
 			"New run", _new_run))
-		more.add_child(fresh)
-		var stop := UI.button("Quit run", false)
-		stop.name = "Quit"
-		stop.pressed.connect(_ask.bind("Quit this run?",
-			"It ends here, and its ★ %d count as its score." % here.stars,
-			"Quit run", _quit_run))
-		more.add_child(stop)
+		box.add_child(fresh)
 	elif not other.is_empty():
 		var ow: Dictionary = Worlds.LIST[other.world]
 		var note := UI.label("Starting ends your %s run (★ %d)." % [ow.name, other.stars], 13, UI.PAPER_SOFT)
@@ -694,11 +677,6 @@ func _new_run() -> void:
 	Progress.start_run(Progress.world)
 	_play()
 
-
-## Ends the open run from the menu and shows its summary.
-func _quit_run() -> void:
-	Progress.quit_run()
-	get_tree().reload_current_scene()
 
 
 ## A confirmation over the screen: title, text, Cancel and a confirm button.
