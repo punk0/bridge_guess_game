@@ -466,7 +466,16 @@ JavaScript numbers, so a faithful port should match closely.
    is highlighted), four strips A to D, and a short footer: "Which bridge lasts longest?"
    and "Start the test". Little explaining: players learn it in one try. The materials
    are introduced on the world intro screen instead (`game/world_intro.tscn`), opened by
-   tapping a world on world select. **World intro (rebuilt 2026-12-13)**, on blueprint
+   tapping a world on world select. **World intro, second pass (2026-12-13):** after research on casual mobile
+   game screens (Brawl Stars' trophy road, Royal Match and Candy Crush start screens), the
+   main button is a chunky gold game button with a darker lip it presses into and a slow
+   pulse (`UI.chunky`, green as the alternative); the 3D picture is lit brighter
+   (`exposure` in `world/scene_view.gd`) with the name in outlined lettering and a gold
+   "WORLD 1" chip instead of a dark shade; the run is three stops (levels 1–10, 11–20,
+   21–30) like a trophy road, each with its flag target, a bar and a pip per level; the
+   materials and the three test runs are drawn as blueprint details on the paper (a
+   test, not final: materials keep their colours); the buttons stay fixed at the bottom.
+   The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,
    not a level design, so it gives nothing away) with "WORLD 1" and the name over it, and

@@ -1,27 +1,28 @@
 extends Control
 ## The world intro, opened from world select. On blueprint paper, top to
-## bottom: back and the world's best run; a large still of the world's 3D set
-## with its name; the run as a track of 30 levels with the two checkpoint
-## flags; the four materials as cards with their push and pull rule; the
-## vehicles; and the run buttons (Continue and New run, or Start run).
-## On later visits the materials and vehicles fold into one row that opens on
-## tap, so the picture, the track and the button fit without scrolling.
+## bottom: back and the world's best run; a bright still of the world's 3D set
+## with its name in outlined game lettering; the run as a road of three stops
+## (levels 1-10, 11-20, 21-30), each with the stars needed at its flag, the
+## stars so far and a pip per level; then, drawn as blueprint sheets, the four
+## materials (in their own colours) and the three test runs (a vehicle each,
+## heavier each time, a star for each that crosses). The run buttons stay
+## fixed at the bottom while the rest scrolls.
+## On later visits the materials and tests fold into one row that opens on tap.
 ##
 ## Args (for screenshots and tests): track=3,2,3,... sets the stars of the
 ## levels played so far (an open run), full / compact force the materials
 ## view, other=2,12 says another world (number, stars) holds the open run,
-## confirm presses the second button (New run) to show its confirmation.
+## confirm presses the second button (New run) to show its confirmation,
+## btn=green draws the main button green instead of gold, scroll=N scrolls down.
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
-const Sample := preload("res://game/material_sample.gd")
-const VehicleIcon := preload("res://game/vehicle_icon.gd")
 const UI := preload("res://game/ui_kit.gd")
 
-const HERO_H := 150.0
-const HERO_DISTANCE := 7.8
+const HERO_H := 168.0
+const HERO_DISTANCE := 7.6
 
 const BLURB := {
 	hills = "Farmland, rivers and gorges: ten crossings, three times each.",
@@ -39,17 +40,19 @@ const MATERIALS := {
 		["push", "Stone", "push", "Strongest, heaviest"],
 	],
 }
-const RULE_WORDS := {both = "Pull and push", pull = "Pull only", push = "Push only"}
+const RULE_WORDS := {both = "PULL + PUSH", pull = "PULL ONLY", push = "PUSH ONLY"}
 const VEHICLES := {hills = ["car", "van", "truck"]}
 
 ## Worlds whose intro the player has seen this session (folds the materials).
 static var _visited := {}
+static var _tech_font: FontVariation
 
 var _studio: Control
 var _hero_rect: TextureRect
 var _materials_box: VBoxContainer
 var _force := ""
 var _other := {}
+var _btn_colour := "gold"
 var _confirm: Control
 
 
@@ -66,25 +69,24 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 14)
 	margin.add_theme_constant_override("margin_top", 10 + _safe_top())
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.add_theme_constant_override("margin_bottom", 130)
 	scroll.add_child(margin)
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 9)
+	page.add_theme_constant_override("separation", 12)
 	margin.add_child(page)
 
 	page.add_child(_top_row())
 	page.add_child(_hero(w))
-	page.add_child(_track_card(w))
+	page.add_child(_run_road(w))
 	_materials_box = VBoxContainer.new()
-	_materials_box.add_theme_constant_override("separation", 10)
+	_materials_box.add_theme_constant_override("separation", 8)
 	page.add_child(_materials_box)
 	var folded := _visited.has(w.key)
 	if _force != "":
@@ -95,14 +97,22 @@ func _ready() -> void:
 		_fill_materials(w)
 	_visited[w.key] = true
 
-	var fill := Control.new()
-	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(fill)
-	var buttons := _buttons(w)
-	page.add_child(buttons)
+	var footer := _footer()
+	add_child(footer)
 	_render_hero.call_deferred(w)
-	if "confirm" in OS.get_cmdline_user_args() and buttons.get_child_count() > 1:
-		(buttons.get_child(1) as Button).pressed.emit()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("scroll="):
+			_scroll_later.call_deferred(scroll, int(a.substr(7)))
+	if "confirm" in OS.get_cmdline_user_args():
+		var second := footer.find_child("Second", true, false) as Button
+		if second:
+			second.pressed.emit()
+
+
+func _scroll_later(scroll: ScrollContainer, to: int) -> void:
+	for f in 3:
+		await get_tree().process_frame
+	scroll.scroll_vertical = to
 
 
 func _read_args() -> void:
@@ -118,12 +128,24 @@ func _read_args() -> void:
 		elif a.begins_with("other="):
 			var p := a.substr(6).split(",")
 			_other = {world = int(p[0]) - 1, stars = int(p[1])}
+		elif a.begins_with("btn="):
+			_btn_colour = a.substr(4)
 
 
 func _safe_top() -> int:
 	var safe := DisplayServer.get_display_safe_area()
 	var scale := get_viewport().get_final_transform().get_scale().y
 	return int(maxf(0.0, float(safe.position.y)) / maxf(scale, 0.01))
+
+
+## Letters for the blueprint drawings: a little bold, a little spaced.
+static func tech_font() -> FontVariation:
+	if _tech_font == null:
+		_tech_font = FontVariation.new()
+		_tech_font.base_font = ThemeDB.fallback_font
+		_tech_font.variation_embolden = 0.5
+		_tech_font.spacing_glyph = 1
+	return _tech_font
 
 
 # --- Top: back, best run, picture -------------------------------------------------
@@ -156,15 +178,28 @@ func _top_row() -> HBoxContainer:
 	return top
 
 
+## The hero picture's 3D style: the tile's, lit brighter and seen a little
+## more from above, so the land and the bridge read clearly.
+func _hero_style(key: String) -> Dictionary:
+	var style := Pictures.style(key, HERO_DISTANCE)
+	if style.is_empty():
+		return style
+	style.ambient = style.ambient + 0.35
+	style.sun = style.sun * 1.2
+	style.exposure = 1.18
+	style.pitch = 24.0
+	return style
+
+
 func _hero(w: Dictionary) -> Control:
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 8)
 	var hero := Panel.new()
-	hero.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 16, 0, 0))
+	hero.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 18, 0, 0))
 	hero.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	hero.custom_minimum_size = Vector2(0, HERO_H)
 	col.add_child(hero)
-	var style := Pictures.style(w.key, HERO_DISTANCE)
+	var style := _hero_style(w.key)
 	var under := ColorRect.new()
 	under.color = style.get("bg", Color("2466B0"))
 	hero.add_child(under)
@@ -173,24 +208,50 @@ func _hero(w: Dictionary) -> Control:
 	_hero_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_hero_rect.material = preload("res://game/world_art.gd").pop_material()
-	_hero_rect.texture = Pictures.cached("hero:" + w.key)
+	_hero_rect.texture = Pictures.cached("hero2:" + w.key)
 	hero.add_child(_hero_rect)
 	_hero_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var shade := Shade.new()
 	hero.add_child(shade)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# A white frame over the picture, as on a card.
+	var frame := Panel.new()
+	var fb := UI.box(Color.WHITE, 18, 0, 0)
+	fb.draw_center = false
+	fb.set_border_width_all(3)
+	fb.border_color = Color.WHITE
+	frame.add_theme_stylebox_override("panel", fb)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero.add_child(frame)
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 14)
-	pad.add_theme_constant_override("margin_bottom", 10)
+	for side in ["left", "right", "top"]:
+		pad.add_theme_constant_override("margin_" + side, 12)
+	pad.add_theme_constant_override("margin_bottom", 8)
 	hero.add_child(pad)
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var names := VBoxContainer.new()
-	names.alignment = BoxContainer.ALIGNMENT_END
-	names.add_theme_constant_override("separation", -4)
-	pad.add_child(names)
-	names.add_child(_shadowed(UI.label("WORLD %d" % (Progress.world + 1), 13, Color(1, 1, 1, 0.85), true)))
-	names.add_child(_shadowed(UI.label(w.name, 30, Color.WHITE, true)))
+	var stack := VBoxContainer.new()
+	pad.add_child(stack)
+	var chip := PanelContainer.new()
+	var cb := UI.box(UI.GOLD, 10, 9, 2)
+	cb.border_color = UI.GOLD_EDGE
+	cb.set_border_width_all(2)
+	chip.add_theme_stylebox_override("panel", cb)
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip.add_child(UI.label("WORLD %d" % (Progress.world + 1), 13, Color("5A3300"), true))
+	stack.add_child(chip)
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(fill)
+	var name_l := UI.label(w.name, 34, Color.WHITE, true)
+	name_l.add_theme_color_override("font_outline_color", Color("0B2A55"))
+	name_l.add_theme_constant_override("outline_size", 10)
+	name_l.add_theme_color_override("font_shadow_color", Color(0.04, 0.12, 0.27, 0.8))
+	name_l.add_theme_constant_override("shadow_offset_y", 3)
+	name_l.add_theme_constant_override("shadow_offset_x", 0)
+	name_l.add_theme_constant_override("shadow_outline_size", 10)
+	stack.add_child(name_l)
 	if BLURB.has(w.key):
 		var blurb := UI.label(BLURB[w.key], 14, UI.PAPER_SOFT)
 		blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -199,7 +260,7 @@ func _hero(w: Dictionary) -> Control:
 
 
 func _render_hero(w: Dictionary) -> void:
-	var style := Pictures.style(w.key, HERO_DISTANCE)
+	var style := _hero_style(w.key)
 	if style.is_empty():
 		var art := preload("res://game/world_art.gd").new()
 		art.world = w.key
@@ -208,8 +269,8 @@ func _render_hero(w: Dictionary) -> void:
 		return
 	await get_tree().process_frame
 	var px := Vector2i((_hero_rect.size * get_viewport().get_final_transform().get_scale()).round())
-	var old: ImageTexture = Pictures.cached("hero:" + w.key)
-	var tex: ImageTexture = await Pictures.render(_studio, "hero:" + w.key, style, px.max(Vector2i(2, 2)))
+	var old: ImageTexture = Pictures.cached("hero2:" + w.key)
+	var tex: ImageTexture = await Pictures.render(_studio, "hero2:" + w.key, style, px.max(Vector2i(2, 2)))
 	if tex == null or tex == old or not is_instance_valid(_hero_rect):
 		return
 	_hero_rect.texture = tex
@@ -217,41 +278,33 @@ func _render_hero(w: Dictionary) -> void:
 	create_tween().tween_property(_hero_rect, "modulate:a", 1.0, 0.3)
 
 
-func _shadowed(l: Label) -> Label:
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
-	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.add_theme_constant_override("shadow_offset_y", 1)
-	l.add_theme_constant_override("shadow_outline_size", 4)
-	return l
+# --- The run as a road of three stops ----------------------------------------------
 
-
-# --- The run track ------------------------------------------------------------------
-
-func _track_card(w: Dictionary) -> PanelContainer:
-	var card := _card(12)
+func _run_road(w: Dictionary) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
-	card.add_child(col)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 5)
 	col.add_child(head)
 	var run := _run_here()
-	var title := UI.label("Your run" if not run.is_empty() else "The run", 16, UI.INK, true)
+	var title := UI.label("Your run" if not run.is_empty() else "The run", 19, Color.WHITE, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	if not run.is_empty():
-		head.add_child(UI.star(14))
-		head.add_child(UI.label(" %d so far" % run.stars, 14, UI.INK, true))
+		head.add_child(UI.star(18))
+		head.add_child(UI.label(str(run.stars), 19, Color.WHITE, true))
+		head.add_child(UI.label("so far", 14, UI.PAPER_SOFT))
 	else:
-		head.add_child(UI.label("%d levels" % Worlds.LEVELS, 14, UI.SOFT))
-	var track := Track.new()
-	track.targets = w.checkpoints
-	track.stars = _played_stars()
-	track.custom_minimum_size = Vector2(0, 58)
-	col.add_child(track)
-	var rule := UI.label("Short of a flag's stars, the run ends there. Pass a flag to earn a free replay.", 13, UI.SOFT)
+		head.add_child(UI.label("30 levels", 14, UI.PAPER_SOFT))
+	var road := Road.new()
+	road.targets = w.checkpoints
+	road.stars = _played_stars()
+	road.custom_minimum_size = Vector2(0, 124)
+	col.add_child(road)
+	var rule := UI.label("Reach the ★ on each flag to go on. Each flag you pass earns a free replay.", 13, UI.PAPER_SOFT)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(rule)
-	return card
+	return col
 
 
 ## The open run in this world, or {}.
@@ -272,107 +325,89 @@ func _played_stars() -> Array:
 	return out
 
 
-# --- Materials and vehicles -----------------------------------------------------------
+# --- Materials and test runs, as blueprint sheets ---------------------------------------
+
+func _sheet_title(text: String, ref: String) -> Control:
+	var t := SheetTitle.new()
+	t.text = text.to_upper()
+	t.ref = ref
+	t.font = tech_font()
+	t.custom_minimum_size = Vector2(0, 20)
+	return t
+
 
 func _fill_materials(w: Dictionary) -> void:
 	for c in _materials_box.get_children():
 		c.queue_free()
-	_materials_box.add_child(UI.label("Materials", 16, UI.PAPER_INK, true))
+	_materials_box.add_child(_sheet_title("Materials", "A"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	_materials_box.add_child(grid)
 	for m in MATERIALS.get(w.key, MATERIALS.hills):
-		var card := _card(8)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(card)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 1)
-		card.add_child(col)
-		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 8)
-		col.add_child(top)
-		var sample := Sample.new()
-		sample.role = m[0]
-		sample.custom_minimum_size = Vector2(46, 18)
-		sample.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(sample)
-		top.add_child(UI.label(m[1], 16, UI.INK, true))
-		var rule := HBoxContainer.new()
-		rule.add_theme_constant_override("separation", 6)
-		col.add_child(rule)
-		var icon := RuleIcon.new()
-		icon.rule = m[2]
-		icon.custom_minimum_size = Vector2(62 if m[2] == "both" else 30, 14)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rule.add_child(icon)
-		rule.add_child(UI.label(RULE_WORDS[m[2]], 13, UI.INK))
-		col.add_child(UI.label(m[3], 13, UI.SOFT))
+		var cell := MaterialCell.new()
+		cell.role = m[0]
+		cell.title = m[1].to_upper()
+		cell.rule = m[2]
+		cell.rule_text = RULE_WORDS[m[2]]
+		cell.words = m[3].to_upper()
+		cell.font = tech_font()
+		cell.custom_minimum_size = Vector2(0, 78)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(cell)
 
-	var vcard := _card(10)
-	_materials_box.add_child(vcard)
-	var vcol := VBoxContainer.new()
-	vcol.add_theme_constant_override("separation", 6)
-	vcard.add_child(vcol)
-	var strip := HBoxContainer.new()
-	strip.alignment = BoxContainer.ALIGNMENT_CENTER
-	strip.add_theme_constant_override("separation", 6)
-	vcol.add_child(strip)
-	var keys: Array = VEHICLES.get(w.key, VEHICLES.hills)
-	for k in keys.size():
-		if k > 0:
-			var arrow := UI.label("›", 22, UI.SOFT, true)
-			strip.add_child(arrow)
-		var icon := VehicleIcon.new()
-		icon.key = keys[k]
-		icon.custom_minimum_size = Vector2(66, 24)
-		strip.add_child(icon)
-	var line := UI.label("Three vehicles cross, heavier each time. Each one your bridge carries across is a star.", 13, UI.SOFT)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 4)
+	_materials_box.add_child(gap)
+	_materials_box.add_child(_sheet_title("Test runs", "B"))
+	var tests := Tests.new()
+	tests.keys = VEHICLES.get(w.key, VEHICLES.hills)
+	tests.font = tech_font()
+	tests.custom_minimum_size = Vector2(0, 100)
+	_materials_box.add_child(tests)
+	var line := UI.label("Three vehicles cross your bridge, heavier each time. Each one that makes it is a star.", 13, UI.PAPER_SOFT)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vcol.add_child(line)
+	_materials_box.add_child(line)
 
 
 ## Later visits: the four materials in one row; tap to open them.
 func _folded_row(w: Dictionary) -> Control:
-	var card := _card(10)
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(row)
-	for m in MATERIALS.get(w.key, MATERIALS.hills):
-		var sample := Sample.new()
-		sample.role = m[0]
-		sample.custom_minimum_size = Vector2(30, 16)
-		sample.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sample.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(sample)
-	var text := UI.label("Materials and vehicles", 14, UI.INK, true)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(text)
-	row.add_child(UI.label("›", 20, UI.SOFT, true))
-	card.gui_input.connect(func(e: InputEvent):
+	var row := FoldedRow.new()
+	row.roles = MATERIALS.get(w.key, MATERIALS.hills).map(func(m): return m[0])
+	row.font = tech_font()
+	row.custom_minimum_size = Vector2(0, 48)
+	row.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 				or (e is InputEventScreenTouch and e.pressed):
 			_fill_materials(w))
-	return card
+	return row
 
 
-# --- Buttons ---------------------------------------------------------------------------
+# --- Buttons, fixed at the bottom ---------------------------------------------------------
 
-func _buttons(w: Dictionary) -> VBoxContainer:
+func _footer() -> Control:
+	var foot := Footer.new()
+	var pad := MarginContainer.new()
+	for side in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + side, 14)
+	pad.add_theme_constant_override("margin_top", 26)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	foot.add_child(pad)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	pad.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
+	pad.add_child(box)
 	var here := _run_here()
 	var other := _other_run()
+	var go: Button
 	if not here.is_empty():
-		var go := UI.button("Continue  ·  Level %d" % here.level)
+		go = UI.chunky("Continue  ·  Level %d" % here.level, _btn_colour)
 		go.pressed.connect(_play)
 		box.add_child(go)
 		var fresh := UI.button("New run", false)
+		fresh.name = "Second"
 		fresh.pressed.connect(_ask.bind("End this run?",
 			"Its ★ %d count as its score. A new run starts at level 1 with new bridges." % here.stars,
 			"New run", _new_run))
@@ -382,15 +417,25 @@ func _buttons(w: Dictionary) -> VBoxContainer:
 		var note := UI.label("Starting ends your %s run (★ %d)." % [ow.name, other.stars], 13, UI.PAPER_SOFT)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(note)
-		var go := UI.button("Start run")
+		go = UI.chunky("Start run", _btn_colour)
 		go.pressed.connect(_ask.bind("End your %s run?" % ow.name,
 			"Its ★ %d count as its score in %s." % [other.stars, ow.name], "Start run", _new_run))
 		box.add_child(go)
 	else:
-		var go := UI.button("Start run")
+		go = UI.chunky("Start run", _btn_colour)
 		go.pressed.connect(_new_run)
 		box.add_child(go)
-	return box
+	foot.pad = pad
+	_breathe.call_deferred(go)
+	return foot
+
+
+## A slow, small pulse on the main button, so the eye goes to it.
+func _breathe(b: Control) -> void:
+	b.pivot_offset = b.size / 2.0
+	var t := b.create_tween().set_loops()
+	t.tween_property(b, "scale", Vector2(1.025, 1.025), 0.9).set_trans(Tween.TRANS_SINE)
+	t.tween_property(b, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 ## An open run in another world, or {}.
@@ -426,13 +471,14 @@ func _ask(title: String, text: String, ok: String, action: Callable) -> void:
 	var center := CenterContainer.new()
 	_confirm.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card := _card(16)
-	card.custom_minimum_size = Vector2(300, 0)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 18, 18, 16))
+	card.custom_minimum_size = Vector2(310, 0)
 	center.add_child(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	card.add_child(col)
-	col.add_child(UI.label(title, 18, UI.INK, true))
+	col.add_child(UI.label(title, 19, UI.INK, true))
 	var body := UI.label(text, 14, UI.SOFT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(body)
@@ -444,120 +490,326 @@ func _ask(title: String, text: String, ok: String, action: Callable) -> void:
 	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel.pressed.connect(func(): _confirm.queue_free(); _confirm = null)
 	row.add_child(cancel)
-	var yes := UI.button(ok)
-	yes.custom_minimum_size = Vector2(0, 44)
+	var yes := UI.chunky(ok, _btn_colour)
+	yes.px = 19
+	yes.custom_minimum_size = Vector2(0, 52)
 	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	yes.pressed.connect(action)
 	row.add_child(yes)
 
 
-func _card(pad: int) -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := UI.box(Color.WHITE, 14, pad, pad)
-	sb.shadow_color = Color(0.02, 0.08, 0.2, 0.18)
-	sb.shadow_size = 6
-	sb.shadow_offset = Vector2(0, 3)
-	p.add_theme_stylebox_override("panel", sb)
-	return p
-
-
 # --- Drawn pieces ----------------------------------------------------------------------
 
-## Clear at the top to dark at the bottom, behind the world's name.
+## A light shade at the bottom of the picture, under the world's name.
 class Shade extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		var clear := Color(0.03, 0.06, 0.1, 0.0)
-		var dark := Color(0.03, 0.06, 0.1, 0.62)
-		draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.45), Vector2(size.x, size.y * 0.45),
+		var clear := Color(0.03, 0.1, 0.25, 0.0)
+		var dark := Color(0.03, 0.1, 0.25, 0.32)
+		draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.55), Vector2(size.x, size.y * 0.55),
 			Vector2(size.x, size.y), Vector2(0, size.y)]), PackedColorArray([clear, clear, dark, dark]))
 
 
-## A material's rule: a short bar with arrows. Pull: the arrows point out from
-## the ends (it is stretched). Push: they point in (it is squeezed). Both:
-## the two side by side.
-class RuleIcon extends Control:
-	var rule := "both"
-	const COL := Color("2B3036")
+## The bar the buttons stand on, across the bottom of the screen: clear at
+## the top, fading to the paper's colour, so the page scrolls under it.
+class Footer extends Control:
+	var pad: Control
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if pad:
+			pad.item_rect_changed.connect(queue_redraw)
 	func _draw() -> void:
-		if rule == "both":
-			var half := size.x / 2.0 - 3.0
-			_one("pull", Rect2(0, 0, half, size.y))
-			_one("push", Rect2(size.x - half, 0, half, size.y))
-		else:
-			_one(rule, Rect2(Vector2.ZERO, size))
-	func _one(kind: String, r: Rect2) -> void:
-		var y := r.position.y + r.size.y / 2.0
-		var a := r.position.x + 1.0
-		var b := r.end.x - 1.0
-		var head := r.size.y * 0.5
-		var inset := head * 1.25
-		draw_line(Vector2(a + inset, y), Vector2(b - inset, y), COL, 2.0, true)
-		if kind == "pull":
-			_arrow(Vector2(a + inset, y), Vector2(a, y), head)
-			_arrow(Vector2(b - inset, y), Vector2(b, y), head)
-		else:
-			_arrow(Vector2(a, y), Vector2(a + inset, y), head)
-			_arrow(Vector2(b, y), Vector2(b - inset, y), head)
-	func _arrow(from: Vector2, to: Vector2, head: float) -> void:
-		draw_line(from, to, COL, 1.6, true)
-		var d := (to - from).normalized()
-		var n := Vector2(-d.y, d.x)
-		draw_colored_polygon(PackedVector2Array([to, to - d * head + n * head * 0.7, to - d * head - n * head * 0.7]), COL)
+		if pad == null:
+			return
+		var top := pad.position.y
+		var clear := Color("1A4D8A", 0.0)
+		var solid := Color("1A4D8A", 0.96)
+		draw_polygon(PackedVector2Array([Vector2(0, top), Vector2(size.x, top), Vector2(size.x, top + 26),
+			Vector2(0, top + 26)]), PackedColorArray([clear, clear, solid, solid]))
+		draw_rect(Rect2(0, top + 26, size.x, size.y - top - 26), solid)
 
 
-## The run: 30 levels as dots in three groups of ten, a checkpoint flag after
-## levels 10 and 20 with the stars it needs. Played levels fill with gold by
-## their stars; the next level has a green ring; a flag is green once passed.
-class Track extends Control:
+## The run as three stops, like a trophy road: levels 1-10, 11-20 and 21-30.
+## The first two end at a flag with the stars needed there; the last at the
+## finish. Each stop shows its goal, a bar of the stars so far against it, and
+## a pip per level filled gold by its stars. The stop being played is white
+## and raised with a gold edge; passed stops are green; stops ahead are
+## outlines on the paper.
+class Road extends Control:
+	const UIK := preload("res://game/ui_kit.gd")
 	var targets: Array = [16, 34]
 	var stars: Array = []
-	const GREY := Color("C9D1CC")
+	const GOOD := Color("2E9E5B")
+	const BAD := Color("D64535")
+	const GOLD := Color("FFB81C")
+	const GOLD_EDGE := Color("C97A00")
 	const INK := Color("1E2328")
-	const GOOD := Color("2E7D4F")
-	const FILLS := [Color("B8C0BB"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
+	const PIPS := [Color("C3CBD2"), Color("FFE3A3"), Color("FFCB5C"), Color("FFB81C")]
+
+	func _box(col: Color, r: int, border := Color.TRANSPARENT, bw := 0) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.set_corner_radius_all(r)
+		sb.anti_aliasing = true
+		if bw > 0:
+			sb.border_color = border
+			sb.set_border_width_all(bw)
+		return sb
+
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
-		var gap := 16.0
-		var pitch := (size.x - 2.0 * gap) / 30.0
-		var r := pitch * 0.34
-		var y := size.y - 18.0
-		var xs: Array = []
-		for i in 30:
-			xs.append(pitch * (float(i) + 0.5) + gap * float(i / 10))
-		var total := 0
-		for i in 30:
-			var c := Vector2(xs[i], y)
-			if i < stars.size():
-				var s: int = stars[i]
-				total += s
-				draw_circle(c, r, FILLS[s], true, -1.0, true)
-				if s == 3:
-					draw_circle(c, r, Color("C97A00"), false, 1.0, true)
-			elif i == stars.size():
-				draw_circle(c, r + 1.0, GOOD, false, 2.0, true)
-			else:
-				draw_circle(c, r, GREY, false, 1.4, true)
-			if i == 0 or i == 9 or i == 19 or i == 29:
-				var t := str(i + 1)
-				var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-				draw_string(font, Vector2(c.x - tw / 2.0, y + r + 12.0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("8A949A"))
-		for k in 2:
-			var fx: float = (xs[10 * (k + 1) - 1] + xs[10 * (k + 1)]) / 2.0
-			var played := stars.size() >= 10 * (k + 1)
+		if UIK.bold_font == null:
+			UIK.label("", 1, INK, true).free()
+		var bold: Font = UIK.bold_font
+		var gap := 12.0
+		var tw := (size.x - 2.0 * gap) / 3.0
+		var played := stars.size()
+		var cur := mini(played / 10, 2)
+		for k in 3:
+			var x := k * (tw + gap)
+			var state := "done" if k < cur else ("now" if k == cur else "ahead")
+			var top := 0.0 if state == "now" else 8.0
+			var r := Rect2(x, top, tw, size.y - top)
+			var goal: int = targets[k] if k < 2 else 90
 			var got := 0
-			for i in mini(stars.size(), 10 * (k + 1)):
+			for i in mini(played, 10 * (k + 1)):
 				got += stars[i]
-			var col := GOOD if played and got >= targets[k] else (Color("C0392B") if played else INK)
-			var top := y - 30.0
-			draw_line(Vector2(fx, y + 4), Vector2(fx, top), col, 1.6, true)
-			draw_colored_polygon(PackedVector2Array([Vector2(fx, top), Vector2(fx + 11, top + 4.5),
-				Vector2(fx, top + 9)]), col)
-			var t := str(targets[k])
-			var tx := fx + 14.0
-			_star(Vector2(tx + 5, top + 4.5), 5.5)
-			draw_string(font, Vector2(tx + 12, top + 9), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
+			var passed := state == "done" and got >= goal
+			var text := INK
+			var soft := Color("5A636B")
+			match state:
+				"now":
+					draw_style_box(_box(Color(0.02, 0.1, 0.25, 0.3), 14), Rect2(r.position + Vector2(0, 4), r.size))
+					draw_style_box(_box(Color.WHITE, 14, GOLD, 3), r)
+				"done":
+					var c := GOOD if passed else BAD
+					draw_style_box(_box(Color("E4F5EA") if passed else Color("FBE3E0"), 14, c, 2), r)
+				_:
+					draw_style_box(_box(Color(1, 1, 1, 0.1), 14, Color(1, 1, 1, 0.45), 2), r)
+					text = Color.WHITE
+					soft = Color("C5D7EE")
+			var cx := r.get_center().x
+			_centered(font, "LEVELS %d–%d" % [10 * k + 1, 10 * k + 10], cx, r.position.y + 18, 11, soft)
+			# Goal: a flag (or a trophy for the finish) and the stars.
+			var gy := r.position.y + 44.0
+			var goal_text := str(goal) if k < 2 else "Finish"
+			var gw := bold.get_string_size(goal_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+			var icon_w := 36.0 if k < 2 else 20.0
+			var gx := cx - (icon_w + gw) / 2.0
+			if k < 2:
+				var fc := GOOD if passed else (BAD if state == "done" else (INK if state == "now" else Color.WHITE))
+				_flag(Vector2(gx + 2, gy), fc)
+				_star(Vector2(gx + 25, gy - 7), 8.0)
+			else:
+				_trophy(Vector2(gx + 7, gy - 8))
+			draw_string(bold, Vector2(gx + icon_w, gy), goal_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, text)
+			# Bar of the stars so far against the goal (the finish: against 90).
+			var bar := Rect2(r.position.x + 12, r.position.y + 58, r.size.x - 24, 8)
+			draw_style_box(_box(Color(0, 0, 0, 0.1) if state != "ahead" else Color(1, 1, 1, 0.18), 4), bar)
+			if got > 0 and state != "ahead":
+				var f := clampf(float(got) / float(goal), 0.0, 1.0)
+				var fill := GOOD if passed else (BAD if state == "done" else GOLD)
+				draw_style_box(_box(fill, 4), Rect2(bar.position, Vector2(maxf(8.0, bar.size.x * f), 8)))
+			var note: String
+			if state == "ahead":
+				note = "need ★%d" % goal if k < 2 else "up to ★90"
+			elif passed:
+				note = "★%d  ✓" % got
+			else:
+				note = "★%d / %d" % [got, goal]
+			_centered(bold if state != "ahead" else font, note, cx, r.position.y + 84, 13, text if state != "ahead" else soft)
+			# A pip per level.
+			var pr := 3.4
+			var pitch := (r.size.x - 20.0) / 10.0
+			for i in 10:
+				var lv := 10 * k + i
+				var c := Vector2(r.position.x + 10.0 + pitch * (i + 0.5), r.end.y - 12.0)
+				if lv < played:
+					draw_circle(c, pr, PIPS[stars[lv]], true, -1.0, true)
+					if stars[lv] == 3:
+						draw_circle(c, pr, GOLD_EDGE, false, 1.0, true)
+				elif lv == played and state == "now":
+					draw_circle(c, pr + 0.6, GOOD, false, 2.0, true)
+				else:
+					draw_circle(c, pr, Color(soft, 0.7), false, 1.2, true)
+			# A chevron between stops, pointing along the road.
+			if k < 2:
+				var ax := r.end.x + gap / 2.0
+				var ay := size.y / 2.0 + 4.0
+				draw_polyline(PackedVector2Array([Vector2(ax - 3, ay - 6), Vector2(ax + 3, ay), Vector2(ax - 3, ay + 6)]),
+					Color(1, 1, 1, 0.8), 2.5, true)
+
+	func _centered(font: Font, t: String, cx: float, y: float, px: int, col: Color) -> void:
+		var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string(font, Vector2(cx - w / 2.0, y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+	func _flag(base: Vector2, col: Color) -> void:
+		draw_line(base, base + Vector2(0, -20), col, 2.0, true)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(0, -20), base + Vector2(13, -15.5),
+			base + Vector2(0, -11)]), col)
+
+	func _trophy(c: Vector2) -> void:
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -8), c + Vector2(7, -8), c + Vector2(5, 1),
+			c + Vector2(0, 4), c + Vector2(-5, 1)]), GOLD)
+		draw_arc(c + Vector2(-7, -4), 3.5, PI * 0.5, PI * 1.5, 8, GOLD, 2.0, true)
+		draw_arc(c + Vector2(7, -4), 3.5, -PI * 0.5, PI * 0.5, 8, GOLD, 2.0, true)
+		draw_line(c + Vector2(0, 4), c + Vector2(0, 8), GOLD_EDGE, 2.5)
+		draw_line(c + Vector2(-5, 9), c + Vector2(5, 9), GOLD_EDGE, 3.0)
+
+	func _star(c: Vector2, r: float) -> void:
+		var pts := PackedVector2Array()
+		for k in 10:
+			var a := -PI / 2.0 + PI * float(k) / 5.0
+			pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.47))
+		draw_colored_polygon(pts, GOLD)
+		var loop := pts.duplicate()
+		loop.append(pts[0])
+		draw_polyline(loop, GOLD_EDGE, 1.2, true)
+
+
+## A section heading on the blueprint: a reference letter in a circle, the
+## title in drawing caps, and a rule running to the right edge.
+class SheetTitle extends Control:
+	var text := ""
+	var ref := "A"
+	var font: Font
+	func _draw() -> void:
+		var y := size.y / 2.0
+		draw_circle(Vector2(9, y), 9, Color(1, 1, 1, 0.9), false, 1.5, true)
+		var rw := font.get_string_size(ref, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(font, Vector2(9 - rw / 2.0, y + 4), ref, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		draw_string(font, Vector2(26, y + 5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_line(Vector2(34 + tw, y), Vector2(size.x, y), Color(1, 1, 1, 0.45), 1.0)
+
+
+## A framed detail on the drawing, with corner ticks.
+static func _sheet_frame(c: CanvasItem, r: Rect2) -> void:
+	r = Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2.ONE)
+	c.draw_rect(r, Color(1, 1, 1, 0.05))
+	c.draw_rect(r, Color(1, 1, 1, 0.4), false, 1.0)
+	var mid := r.get_center()
+	for p in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+		var dx := 7.0 if p.x < mid.x else -7.0
+		var dy := 7.0 if p.y < mid.y else -7.0
+		c.draw_line(p, p + Vector2(dx, 0), Color(1, 1, 1, 0.9), 2.0)
+		c.draw_line(p, p + Vector2(0, dy), Color(1, 1, 1, 0.9), 2.0)
+
+
+## A piece of material between two pins, in its colour with a white casing so
+## dark pieces read on the blue.
+static func _piece(c: CanvasItem, a: Vector2, b: Vector2, role: String, scale: float) -> void:
+	const Card := preload("res://style_test/scenario_card.gd")
+	var w: float = Card.ROLE_WIDTHS[role] * scale
+	c.draw_line(a, b, Color(1, 1, 1, 0.95), w + 3.0, true)
+	c.draw_line(a, b, Card.ROLE_COLOURS[role], w, true)
+	for p in [a, b]:
+		c.draw_circle(p, 4.0, Color.WHITE, true, -1.0, true)
+		c.draw_circle(p, 1.9, Color("1F5799"), true, -1.0, true)
+
+
+## One material as a detail on the drawing: the piece in its own colour, its
+## name, its pull or push rule with arrows, and a word or two.
+class MaterialCell extends Control:
+	const Intro := preload("res://game/world_intro.gd")
+	var role := "light"
+	var title := ""
+	var rule := "both"
+	var rule_text := ""
+	var words := ""
+	var font: Font
+	const LINE := Color(1, 1, 1, 0.9)
+	const SOFT := Color("C5D7EE")
+	func _draw() -> void:
+		Intro._sheet_frame(self, Rect2(Vector2.ZERO, size))
+		var y := 20.0
+		Intro._piece(self, Vector2(14, y), Vector2(56, y), role, 1.8)
+		draw_string(font, Vector2(68, y + 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		# The rule: arrows out (pulled), in (pushed), or both.
+		var ry := 44.0
+		var x := 12.0
+		if rule == "both" or rule == "pull":
+			_arrows("pull", Rect2(x, ry - 6, 28, 12))
+			x += 34.0
+		if rule == "both" or rule == "push":
+			_arrows("push", Rect2(x, ry - 6, 28, 12))
+			x += 34.0
+		draw_string(font, Vector2(x + 2, ry + 4), rule_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+		draw_string(font, Vector2(12, size.y - 10), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
+	func _arrows(kind: String, r: Rect2) -> void:
+		var y := r.get_center().y
+		var head := 5.0
+		var a := r.position.x
+		var b := r.end.x
+		draw_line(Vector2(a + head, y), Vector2(b - head, y), LINE, 2.0, true)
+		if kind == "pull":
+			_head(Vector2(a, y), -1.0, head)
+			_head(Vector2(b, y), 1.0, head)
+		else:
+			_head(Vector2(a + head + 1, y), 1.0, head)
+			_head(Vector2(b - head - 1, y), -1.0, head)
+	func _head(tip: Vector2, dir: float, head: float) -> void:
+		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-dir * head, -head * 0.75),
+			tip + Vector2(-dir * head, head * 0.75)]), LINE)
+
+
+## The three test runs as three small drawings: weight blocks (one, two,
+## three: heavier each time), one vehicle drawn in line on a dashed deck (your
+## bridge goes there) between two hatched banks, and the star it earns if it
+## makes it across.
+class Tests extends Control:
+	const Intro := preload("res://game/world_intro.gd")
+	const Sim := preload("res://sim/bridge_sim.gd")
+	const VehicleIcon := preload("res://game/vehicle_icon.gd")
+	var keys: Array = ["car", "van", "truck"]
+	var font: Font
+	const LINE := Color(1, 1, 1, 0.9)
+	const SOFT := Color("C5D7EE")
+	const DECK := 62.0
+	func _ready() -> void:
+		for i in keys.size():
+			var v := VehicleIcon.new()
+			v.key = keys[i]
+			v.outline = true
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(v)
+		resized.connect(_place)
+		_place()
+	func _cell(i: int) -> Rect2:
+		var gap := 8.0
+		var w := (size.x - gap * 2.0) / 3.0
+		return Rect2(i * (w + gap), 0, w, size.y)
+	func _place() -> void:
+		for i in get_child_count():
+			var r := _cell(i)
+			var v := get_child(i) as Control
+			v.size = Vector2(r.size.x - 24, 24)
+			v.position = Vector2(r.position.x + 12, DECK - 24)
+		queue_redraw()
+	func _draw() -> void:
+		for i in keys.size():
+			var r := _cell(i)
+			Intro._sheet_frame(self, r)
+			draw_string(font, r.position + Vector2(9, 17), "TEST %d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
+			var name: String = Sim.VEHICLES[keys[i]].name.to_upper()
+			var nw := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string(font, Vector2(r.end.x - 9 - nw, r.position.y + 17), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
+			for b in i + 1:
+				draw_rect(Rect2(r.position.x + 9 + b * 8.0, r.position.y + 23, 6, 5), Color(1, 1, 1, 0.75))
+			# Banks, hatched, and the dashed deck between them.
+			var bank_w := 14.0
+			for side in 2:
+				var bx := r.position.x + 6.0 if side == 0 else r.end.x - 6.0 - bank_w
+				var bank := Rect2(bx, DECK, bank_w, 14)
+				draw_rect(bank, LINE, false, 1.2)
+				for h in 3:
+					var hx := bank.position.x + 4.0 * h
+					draw_line(Vector2(hx, bank.end.y), Vector2(minf(hx + 7, bank.end.x), bank.end.y - 7), Color(1, 1, 1, 0.5), 1.0)
+			draw_dashed_line(Vector2(r.position.x + 6 + bank_w, DECK), Vector2(r.end.x - 6 - bank_w, DECK), LINE, 1.5, 5.0)
+			# The star it earns.
+			_star(Vector2(r.get_center().x, r.end.y - 12), 7.5)
 	func _star(c: Vector2, r: float) -> void:
 		var pts := PackedVector2Array()
 		for k in 10:
@@ -566,4 +818,23 @@ class Track extends Control:
 		draw_colored_polygon(pts, Color("FFB81C"))
 		var loop := pts.duplicate()
 		loop.append(pts[0])
-		draw_polyline(loop, Color("C97A00"), 1.0, true)
+		draw_polyline(loop, Color("C97A00"), 1.2, true)
+
+
+## Later visits: the four pieces in a row on a framed strip, with
+## "Materials · tests ›".
+class FoldedRow extends Control:
+	const Intro := preload("res://game/world_intro.gd")
+	var roles: Array = []
+	var font: Font
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+	func _draw() -> void:
+		Intro._sheet_frame(self, Rect2(Vector2.ZERO, size))
+		var y := size.y / 2.0
+		for i in roles.size():
+			var a := Vector2(16 + i * 40, y)
+			Intro._piece(self, a, a + Vector2(24, 0), roles[i], 1.5)
+		var t := "MATERIALS · TESTS  ›"
+		var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string(font, Vector2(size.x - 14 - tw, y + 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)

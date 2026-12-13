@@ -137,6 +137,8 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 		env.fog_depth_end = style.fog_end
 		env.fog_density = 0.9
 		env.fog_sun_scatter = 0.0
+	if style.has("exposure"):
+		env.tonemap_exposure = style.exposure
 	if style.has("saturation"):
 		env.adjustment_enabled = true
 		env.adjustment_saturation = style.saturation

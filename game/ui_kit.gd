@@ -135,3 +135,68 @@ static func _bold() -> FontVariation:
 		bold_font.base_font = ThemeDB.fallback_font
 		bold_font.variation_embolden = 0.7
 	return bold_font
+
+
+## The main call to action, as in most casual mobile games: a chunky, glossy
+## button standing on a darker lip that it presses down into, with bold white
+## text outlined in a dark shade of its colour. Gold by default (it stands out
+## on the blue paper); "green" is the alternative.
+static func chunky(text: String, colour := "gold") -> Chunky:
+	var b := Chunky.new()
+	b.caption = text
+	if colour == "green":
+		b.face = Color("43C463")
+		b.lip = Color("23894A")
+		b.ink = Color("135C2E")
+	b.custom_minimum_size = Vector2(0, 64)
+	return b
+
+
+class Chunky extends Button:
+	var face := Color("FFC22E")
+	var lip := Color("D9860B")
+	var ink := Color("8A4A00")
+	var caption := ""
+	var px := 23
+	const LIP := 6.0
+	static var _font: FontVariation
+	func _init() -> void:
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		focus_mode = Control.FOCUS_NONE
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+	func _box(col: Color, r: int) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.set_corner_radius_all(r)
+		sb.anti_aliasing = true
+		return sb
+	func _draw() -> void:
+		var down := is_pressed() or get_draw_mode() == DRAW_PRESSED
+		var h := size.y - LIP
+		var drop := LIP - 1.5 if down else 0.0
+		var r := 18
+		if not down:
+			draw_style_box(_box(Color(0.02, 0.1, 0.25, 0.3), r), Rect2(0, LIP + 3, size.x, h))
+		var lip_box := _box(lip, r)
+		lip_box.border_color = ink
+		lip_box.set_border_width_all(2)
+		draw_style_box(lip_box, Rect2(0, LIP, size.x, h))
+		var body := _box(face, r)
+		body.border_color = ink
+		body.set_border_width_all(2)
+		var rect := Rect2(0, drop, size.x, h)
+		draw_style_box(body, rect)
+		# Gloss on the upper part, and a thin light rim along the top.
+		draw_style_box(_box(Color(1, 1, 1, 0.3), r - 6), Rect2(7, drop + 5, size.x - 14, h * 0.4))
+		if _font == null:
+			_font = FontVariation.new()
+			_font.base_font = ThemeDB.fallback_font
+			_font.variation_embolden = 0.9
+		var font: Font = _font
+		var tw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var base := Vector2((size.x - tw) / 2.0, rect.get_center().y + (font.get_ascent(px) - font.get_descent(px)) / 2.0)
+		draw_string_outline(font, base + Vector2(0, 2), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, ink)
+		draw_string_outline(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, ink)
+		draw_string(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
