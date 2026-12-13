@@ -3,7 +3,9 @@ extends "res://style_test/style_test.gd"
 ## sample of its scene (the style test's sets), in a scrolling list. Locked
 ## worlds are rendered as dark silhouettes. Urban, Industrial and Mountain
 ## jungle have no 3D scene yet, so they use their 2D picture.
-## Args: scroll=N scrolls the list down N pixels (for screenshots).
+## Args: grid shows the worlds as a two-column grid of tiles (picture above,
+## name and stars below) instead of wide cards; scroll=N scrolls the list
+## down N pixels (for screenshots).
 
 const UI := preload("res://style_test/select_ui.gd")
 const Art := preload("res://game/world_art.gd")
@@ -14,10 +16,15 @@ const CARD_H := 136.0
 ## The style test set for each world that has one (indices into `styles`).
 const SAMPLE := {hills = 5, lab = 8, toy = 10, wasteland = 2, space = 9}
 
+## Camera distance for the grid's narrower pictures (the cards use 8.2).
+const GRID_DISTANCE := 7.6
+
 var _scroll: ScrollContainer
+var _grid := false
 
 
 func _ready() -> void:
+	_grid = OS.get_cmdline_user_args().has("grid")
 	var bg := ColorRect.new()
 	bg.color = UI.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -44,8 +51,17 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 10)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(list)
-	for i in Worlds.LIST.size():
-		list.add_child(_card(i))
+	if _grid:
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		list.add_child(grid)
+		for i in Worlds.LIST.size():
+			grid.add_child(_tile(i))
+	else:
+		for i in Worlds.LIST.size():
+			list.add_child(_card(i))
 	var end := Control.new()
 	end.custom_minimum_size = Vector2(0, 6)
 	list.add_child(end)
@@ -68,18 +84,7 @@ func _card(i: int) -> Control:
 	var card := UI.mask(16)
 	card.custom_minimum_size = Vector2(0, CARD_H)
 
-	if SAMPLE.has(w.key):
-		var view := _make_view(styles[SAMPLE[w.key]], card)
-		view.rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		if not open:
-			view.rect.material = Art.dark_material()
-		_views.append(view)
-	else:
-		var art := Art.new()
-		art.world = w.key
-		art.locked = not open
-		card.add_child(art)
-		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_picture(i, card, {})
 
 	var shade := UI.Shade.new()
 	shade.strength = 0.66 if open else 0.3
@@ -137,3 +142,84 @@ func _card(i: int) -> Control:
 		of.size_flags_vertical = Control.SIZE_SHRINK_END
 		bottom.add_child(of)
 	return card
+
+
+## The world's picture, filling `holder`: its 3D set if it has one, else its
+## 2D drawing. Dark when locked. `extra` overrides the 3D style (camera).
+func _picture(i: int, holder: Control, extra: Dictionary) -> void:
+	var w: Dictionary = Worlds.LIST[i]
+	var open := UI.unlocked(i)
+	if SAMPLE.has(w.key):
+		var style: Dictionary = styles[SAMPLE[w.key]].duplicate()
+		style.merge(extra, true)
+		var view := _make_view(style, holder)
+		view.rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		if not open:
+			view.rect.material = Art.dark_material()
+		_views.append(view)
+	else:
+		var art := Art.new()
+		art.world = w.key
+		art.locked = not open
+		holder.add_child(art)
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+## A grid tile: the picture on top, the name and stars below.
+func _tile(i: int) -> Control:
+	var w: Dictionary = Worlds.LIST[i]
+	var open := UI.unlocked(i)
+	var tile := PanelContainer.new()
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := UI.box_style(Color.WHITE if open else Color("D3D9D5"), 14, 6, 6)
+	if i == UI.OPEN_RUN.world:
+		sb.border_color = UI.GOOD
+		sb.set_border_width_all(2)
+	tile.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	tile.add_child(col)
+
+	var pic := UI.mask(10)
+	pic.custom_minimum_size = Vector2(0, 98)
+	col.add_child(pic)
+	_picture(i, pic, {distance = GRID_DISTANCE})
+	if not open:
+		var lock := UI.Lock.new()
+		lock.col = Color(1, 1, 1, 0.85)
+		lock.custom_minimum_size = Vector2(22, 26)
+		pic.add_child(lock)
+		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	var tag_text := ""
+	var tag_col := UI.GOOD
+	if i == UI.OPEN_RUN.world:
+		tag_text = "Level %d" % UI.OPEN_RUN.level
+	elif open and UI.BEST[i] == 0:
+		tag_text = "New"
+		tag_col = UI.GOLD
+	if tag_text != "":
+		var tag := PanelContainer.new()
+		tag.add_theme_stylebox_override("panel", UI.box_style(tag_col, 8, 7, 2))
+		tag.add_child(UI.label(tag_text, 12, Color.WHITE if tag_col == UI.GOOD else UI.INK))
+		pic.add_child(tag)
+		tag.position = Vector2(6, 6)
+
+	var text := VBoxContainer.new()
+	text.add_theme_constant_override("separation", -2)
+	col.add_child(text)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	text.add_child(name_row)
+	name_row.add_child(UI.label(str(i + 1), 15, UI.SOFT))
+	name_row.add_child(UI.label(w.name, 15, UI.INK if open else UI.SOFT))
+	if not open:
+		text.add_child(UI.label("Opens at ★ %d" % w.unlock, 13, UI.SOFT))
+	elif UI.BEST[i] == 0:
+		text.add_child(UI.label("Not played yet", 13, UI.SOFT))
+	else:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.add_child(UI.label("★", 13, UI.GOLD))
+		row.add_child(UI.label("%d of %d" % [UI.BEST[i], Worlds.STARS_PER_WORLD], 13, UI.INK))
+		text.add_child(row)
+	return tile
