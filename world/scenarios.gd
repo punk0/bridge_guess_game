@@ -24,6 +24,9 @@ extends RefCounted
 ## loads (optional): indices into world/loads.gd HILLS that this scenario may
 ## draw; all of them when left out. Each scenario is three levels (tiers 1 to
 ## 3); every play draws a load and four designs from the scenario's pool.
+## entry: how far before the gap each test's vehicle starts (its front wheel):
+## beyond what the 3D cards show of the road on the widest cards (the Sony's,
+## 2.9:1, with the pool's tallest bridge; tools/road_view.gd), plus 12.
 
 ## Names are for the data files and tools (designs/hills/<name>.json); players
 ## only see level numbers.
@@ -33,6 +36,7 @@ const BAY := 50.0
 const HILLS := [
 	{
 		name = "Brook",
+		entry = 170,
 		idea = "A short hop over a brook. Nearly anything holds, if it is joined up.",
 		bays = 4, rise = 0.0, water = 55.0, picture = true, pairs = true,
 		vehicles = ["car", "van", "tractor", "truck"],
@@ -41,6 +45,7 @@ const HILLS := [
 	},
 	{
 		name = "Mill river",
+		entry = 180,
 		idea = "The standard crossing: banks to pin to, and cliff faces below for struts or an arch.",
 		bays = 6, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
@@ -48,6 +53,7 @@ const HILLS := [
 	},
 	{
 		name = "Wide river",
+		entry = 175,
 		idea = "Twice the brook. A shallow bridge sags here: it needs depth, an arch or cables.",
 		bays = 8, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
@@ -55,6 +61,7 @@ const HILLS := [
 	},
 	{
 		name = "Rock in the river",
+		entry = 175,
 		idea = "A rock mid-stream. Two short spans can beat one long one, if the bridge uses it.",
 		bays = 8, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
@@ -63,6 +70,7 @@ const HILLS := [
 	},
 	{
 		name = "Up the valley",
+		entry = 265,
 		idea = "The road climbs one bay. The low end carries more of the load, and arches lean.",
 		bays = 6, rise = -50.0, water = 110.0,
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
@@ -70,6 +78,7 @@ const HILLS := [
 	},
 	{
 		name = "Barge channel",
+		entry = 185,
 		idea = "Barges pass underneath: nothing may hang below the middle of the span.",
 		bays = 7, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
@@ -78,6 +87,7 @@ const HILLS := [
 	},
 	{
 		name = "Under the power line",
+		entry = 175,
 		idea = "A power line runs low over the road: the bridge has to work from below.",
 		bays = 6, rise = 0.0, water = 130.0,
 		left = {kind = "rock", bottom = 165.0}, right = {kind = "rock", bottom = 165.0},
@@ -88,6 +98,7 @@ const HILLS := [
 	},
 	{
 		name = "Crag and meadow",
+		entry = 165,
 		idea = "The road leaves a tunnel in a crag and lands on soft meadow. Only the rock side can carry much.",
 		bays = 6, rise = 0.0, water = 105.0,
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "earth", bottom = 140.0},
@@ -96,6 +107,7 @@ const HILLS := [
 	},
 	{
 		name = "Soft banks",
+		entry = 140,
 		idea = "Earth banks crumble: only the road ends can be pinned, nothing below them.",
 		bays = 6, rise = 0.0, water = 90.0,
 		left = {kind = "earth", bottom = 120.0}, right = {kind = "earth", bottom = 120.0},
@@ -103,6 +115,7 @@ const HILLS := [
 	},
 	{
 		name = "Gorge",
+		entry = 235,
 		idea = "A deep gorge: room for a tall arch, or long struts from far below. A full convoy crosses.",
 		bays = 7, rise = 0.0, water = 260.0,
 		left = {kind = "rock", bottom = 290.0}, right = {kind = "rock", bottom = 290.0},

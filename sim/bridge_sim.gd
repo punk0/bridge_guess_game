@@ -89,9 +89,11 @@ var gap_ry := DECK_Y          # road height on the right bank
 var node_floor := WATER_Y + 60.0
 var wheel_floor := WATER_Y + 30.0
 var spawn_back := 52.0        # vehicles start this far before the left road end
-## Game mode: instead, a step's first vehicle starts with its front wheel this
-## far before the left road end, whatever its length: out of the 3D cards'
-## view, so every test's vehicle drives in instead of appearing on the bank.
+## Game mode: instead, the second and later tests' first vehicle starts with
+## its front wheel this far before the left road end, whatever its length: out
+## of the 3D cards' view, so it drives in instead of appearing on the bank. The
+## first test's waits in view, spawn_back from the bridge, and sets off from
+## standstill.
 var spawn_front := 0.0
 var max_speed := 0.0          # game mode: caps joint speed so wreckage never flies off to infinity
 var gravity_ramp := 0.0       # game mode: seconds over which gravity comes on, so the
@@ -375,8 +377,9 @@ func _next_vehicle() -> void:
 	stuck_t = 0.0
 	waiting = false
 	var rear := gap_left - spawn_back
-	if spawn_front > 0.0:
+	if spawn_front > 0.0 and vi > 0:
 		rear = gap_left - spawn_front - float(group[0].wb)
+	var set_off := 0.0 if spawn_front > 0.0 and vi == 0 else g_speed
 	g_extra = 0.0
 	for j in group.size():
 		var v: Dictionary = group[j]
@@ -388,7 +391,7 @@ func _next_vehicle() -> void:
 		for k in [2 * j, 2 * j + 1]:
 			wx[k] = rear + (v.wb if k == 2 * j + 1 else 0.0)
 			wy[k] = gap_ly - v.r
-			wvx[k] = g_speed
+			wvx[k] = set_off
 			wvy[k] = 0.0
 			wm[k] = half
 			wfx[k] = 0.0

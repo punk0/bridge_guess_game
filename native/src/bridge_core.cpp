@@ -305,9 +305,10 @@ void BridgeCore::_next_vehicle() {
 	stuck_t = 0.0;
 	waiting = false;
 	double rear = gap_left - spawn_back;
-	if (spawn_front > 0.0) {
+	if (spawn_front > 0.0 && vi > 0) {
 		rear = gap_left - spawn_front - group[0].wb;
 	}
+	double set_off = spawn_front > 0.0 && vi == 0 ? 0.0 : g_speed;
 	g_extra = 0.0;
 	for (size_t j = 0; j < group.size(); j++) {
 		const Vehicle &v = group[j];
@@ -320,7 +321,7 @@ void BridgeCore::_next_vehicle() {
 		for (int k = 2 * (int)j; k <= 2 * (int)j + 1; k++) {
 			wx[k] = rear + (k == 2 * (int)j + 1 ? v.wb : 0.0);
 			wy[k] = gap_ly - v.r;
-			wvx[k] = g_speed;
+			wvx[k] = set_off;
 			wvy[k] = 0.0;
 			wm[k] = half;
 			wfx[k] = 0.0;

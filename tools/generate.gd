@@ -40,7 +40,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ##    go slack and stretch, their loose ends falling free).
 ## 9: each test's vehicle starts with its front wheel 70 before the bridge
 ##    (out of view), not its rear wheel 52 before.
-const LABEL_VERSION := 9
+## 10: the start is per scenario (its `entry`, out of view on the widest cards).
+## 11: the first test's waits near the bridge (52) and sets off from standstill.
+const LABEL_VERSION := 11
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

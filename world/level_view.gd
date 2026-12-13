@@ -178,13 +178,16 @@ func _intro_ease() -> float:
 
 
 func _process(delta: float) -> void:
+	_drive_off(delta)
 	if not _intro_on or _shot.is_empty():
-		set_process(false)
+		if _leaving.is_empty():
+			set_process(false)
 		return
 	if _intro_t > INTRO_TIME:
 		_intro_on = false
 		_place_camera(1.0)
-		set_process(false)
+		if _leaving.is_empty():
+			set_process(false)
 		return
 	_intro_t += delta
 	_place_camera(_intro_ease())
@@ -570,6 +573,7 @@ func _build_bridge() -> void:
 	_rest = PackedFloat64Array()
 	_joints = []
 	_vehicles = []
+	_leaving = []
 	_vehicle_key = ""
 	# Pieces, and what meets at each joint (for its plates).
 	var links := {}
@@ -693,27 +697,20 @@ func _sync_vehicle() -> void:
 	var step := ""
 	var points := []
 	var spin_rear := 0.0
-	if sim.vi >= 0 and not sim.veh.is_empty():
+	if sim.done and not sim.results.is_empty() and sim.results[-1] == "held":
+		# The last test got across: it drives on out of view (_drive_off).
+		pass
+	elif sim.vi >= 0 and not sim.veh.is_empty():
 		step = String(sim.convoy[sim.vi]).get_slice(" ", 0)
 		for k in sim.nw:
 			points.append(_p(sim.wx[k], sim.wy[k]))
 	elif sim.vi < 0 and not sim.convoy.is_empty():
 		# Before the first step starts (the choosing, then the start delay
-		# while gravity comes on) it drives in: from rest, speeding up evenly,
-		# so that it reaches the spot where the simulation starts it, at its
-		# speed, as the delay ends. No jump and no standing still.
+		# while gravity comes on) it waits where the simulation will set it
+		# off from standstill, near the bridge.
 		step = String(sim.convoy[0]).get_slice(" ", 0)
 		var keys := step.split("+")
-		var speed := INF
-		for key in keys:
-			speed = minf(speed, float(sim.VEHICLES[key].speed))
-		var total: float = sim.start_delay
-		var tau := clampf(sim.t, 0.0, total)
-		var back := speed * (total * total - tau * tau) / (2.0 * total) if total > 0.0 else 0.0
-		var start: float = sim.gap_left - sim.spawn_back
-		if sim.spawn_front > 0.0:
-			start = sim.gap_left - sim.spawn_front - float(sim.VEHICLES[keys[0]].wb)
-		var rear: float = start - back
+		var rear: float = sim.gap_left - sim.spawn_back
 		spin_rear = rear
 		for j in keys.size():
 			var v: Dictionary = sim.VEHICLES[keys[j]]
@@ -722,8 +719,16 @@ func _sync_vehicle() -> void:
 			points.append(_p(rear, sim.gap_ly - v.r))
 			points.append(_p(rear + v.wb, sim.gap_ly - v.r))
 	if step != _vehicle_key:
+		# Vehicles that got across drive on out of view; the next test's may
+		# already be coming in meanwhile. Others (fallen) go at once.
+		var across: bool = not sim.results.is_empty() and sim.results[-1] == "held"
 		for v in _vehicles:
-			v.node.queue_free()
+			if across and v.has("x") and v.x > sim.gap_right:
+				_leaving.append(v)
+			else:
+				v.node.queue_free()
+		if not _leaving.is_empty():
+			set_process(true)
 		_vehicles = []
 		_vehicle_key = step
 		if step != "":
@@ -743,6 +748,43 @@ func _sync_vehicle() -> void:
 		var spin: float = spin_x * U / v.wheel_r
 		for w in v.wheels:
 			w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
+		# Where it is, for driving off (simulation units).
+		if sim.vi >= 0:
+			v.x = sim.wx[2 * j]
+			v.y = sim.wy[2 * j]
+			v.spin = spin
+			v.wb = float(sim.VEHICLES[v.key].wb)
+			v.r = float(sim.VEHICLES[v.key].r)
+			v.exit = sim.gap_right + sim.spawn_front + float(sim.VEHICLES[v.key].wb) + 20.0
+			v.speed = float(sim.VEHICLES[_vehicles[0].key].speed)
+			for o in _vehicles:
+				v.speed = minf(v.speed, float(sim.VEHICLES[o.key].speed))
+
+
+## Vehicles that got across, after the simulation let go of them: they keep
+## their speed along the far road (level there) until out of view.
+var _leaving: Array = []
+
+
+func _drive_off(delta: float) -> void:
+	if _leaving.is_empty():
+		return
+	var keep := []
+	for v in _leaving:
+		if not is_instance_valid(v.node):
+			continue
+		v.x += v.speed * delta
+		if v.x > v.exit:
+			v.node.queue_free()
+			continue
+		var mid := _p(v.x + v.wb / 2.0, v.y)
+		v.node.transform = Transform3D(Basis.IDENTITY, mid + Vector3(0, -v.r * U + ROAD_TOP, 0))
+		v.spin += v.speed * delta * U / v.wheel_r
+		for w in v.wheels:
+			w[0].basis = Basis(Vector3.RIGHT, v.spin) * w[1]
+		keep.append(v)
+	_leaving = keep
+	_redraw()
 
 
 ## The models (assets/vehicles/kenney_car_kit, CC0; built ones from

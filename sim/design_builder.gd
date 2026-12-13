@@ -19,6 +19,9 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	var bays: int = sc.bays
 	var length := bays * 50.0
 	s.set_gap(length, sc.rise, sc.water, maxf(sc.left.bottom, sc.right.bottom))
+	# Where each test's vehicle starts: out of the 3D cards' view of this place
+	# (tools/road_view.gd measures it, on the widest cards, the Sony's 2.9:1).
+	s.spawn_front = float(sc.get("entry", s.spawn_front))
 	add_terrain(s, sc)
 	for k in bays + 1:
 		s.add_node(k * 50.0, sc.rise * k / bays, k == 0 or k == bays)

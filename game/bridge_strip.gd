@@ -242,7 +242,7 @@ func highlight(colour: Color) -> void:
 	# show outside the rounded clip on phones, and this covers them. Out by
 	# FRAME_OUT with the radius grown to match, the band takes in the view's
 	# corner (14 * (sqrt 2 - 1) = 5.8 needed).
-	_frame_box.set_border_width_all(FRAME_OUT + 3)
+	_frame_box.set_border_width_all(FRAME_OUT + 6)
 	_frame_box.set_expand_margin_all(FRAME_OUT)
 	_frame_box.set_corner_radius_all(14 + FRAME_OUT)
 	_box.shadow_color = Color(colour, 0.45)

@@ -603,10 +603,14 @@ JavaScript numbers, so a faithful port should match closely.
      card's meshes, draws and triangles.
    - One framing for the level's four cards (the tallest bridge's top), so banks, road
      and vehicles stand at the same places on all four.
-   - Every test's vehicle starts with its front wheel 70 before the bridge, out of
-     view (game mode spawn_front, GDScript and C++), and the first drives in during the
-     start delay. Brook re-labelled v9: pool the same 40 designs, 41 of its 760 labels
-     changed stars. Other scenarios still on older labels.
+   - Test 1's vehicle waits in view near the bridge (52 before it) and sets off from
+     standstill. Tests 2 and 3 start out of view: each scenario's `entry` (front wheel
+     before the gap) is what the widest cards (the Sony's, 2.9:1, tallest bridge
+     framing) show of the road, plus about 12 (tools/road_view.gd measures it).
+     Vehicles that got across drive on out of view in the 3D card (view only) while
+     the next comes in. Brook re-labelled v11 (pool the same 40 designs). Other
+     scenarios still on older labels.
+   - Picked card's border thicker again (FRAME_OUT + 6).
 
    Stretching posts fixed, labels v8 (2026-12-13): a snapped push piece's two halves
    kept the push rule (slack when pulled) and can never break, so a half hanging from
