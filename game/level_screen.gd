@@ -317,8 +317,10 @@ func _advance() -> void:
 		_to_report()
 
 
+## The world's intro is the score screen for a checkpoint and for a run's end.
 func _to_report() -> void:
-	get_tree().change_scene_to_file("res://game/run_report.tscn")
+	Progress.world = int(run.world)
+	get_tree().change_scene_to_file("res://game/world_intro.tscn")
 
 
 ## The replay button: a free replay if one is held, else a rewarded ad.

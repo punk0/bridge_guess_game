@@ -61,8 +61,10 @@ func _ready() -> void:
 	Progress.load_save()
 	_read_args()
 	if Progress.report_pending():
-		# A checkpoint's score screen or a run's summary is still to be seen.
-		get_tree().change_scene_to_file.call_deferred("res://game/run_report.tscn")
+		# A checkpoint's score or a run's summary is still to be seen: the
+		# world's intro shows it.
+		Progress.world = int(Progress.run.world)
+		get_tree().change_scene_to_file.call_deferred("res://game/world_intro.tscn")
 		return
 	var n_open := 0
 	for i in Worlds.LIST.size():

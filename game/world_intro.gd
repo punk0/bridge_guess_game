@@ -10,12 +10,22 @@ extends Control
 ## fixed at the bottom while the rest scrolls.
 ## On later visits the materials and tests fold into one row that opens on tap.
 ##
+## It is also the run's score screen (docs/rules.md, sections 3 and 7a). After
+## a checkpoint whose target was reached, and when a run has ended (after
+## level 30, at a missed target, or on quitting), a banner under the world's
+## name says what happened with the run's stars; the run line shows every
+## level's result; and under it are the stars per ten levels and, for a
+## checkpoint, the free replay earned and the next target, or for a finished
+## run how far it was from 90, its longest 3-star streak and the best run.
+## The buttons are then Continue, or New run and Worlds.
+##
 ## Args (for screenshots and tests): track=3,2,3,... sets the stars of the
 ## levels played so far (an open run), full / compact force the materials
 ## view, other=2,12 says another world (number, stars) holds the open run,
 ## confirm presses the second button (New run) to show its confirmation,
 ## btn=gold draws the main button gold instead of green, look=game|soft|paper|flat
-## picks the button look (ui_kit.gd), scroll=N scrolls down.
+## picks the button look (ui_kit.gd), scroll=N scrolls down,
+## report=pass|pass2|fail|complete|quit|best shows a made-up run's score.
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
@@ -62,15 +72,17 @@ var _btn_colour := "green"
 ## best run sit in a title block, and the run is drawn as a metro line.
 var _sheet := true
 var _confirm: Control
+## "checkpoint" or "ended" when the screen is showing a run's score; else "".
+var _report := ""
 
 
 func _ready() -> void:
 	Progress.load_save()
 	_read_args()
 	if Progress.report_pending():
-		# A checkpoint's score screen or a run's summary is still to be seen.
-		get_tree().change_scene_to_file.call_deferred("res://game/run_report.tscn")
-		return
+		# A checkpoint was reached or the run has ended: this is its score screen.
+		Progress.world = int(Progress.run.world)
+		_report = Progress.run.stage
 	var w: Dictionary = Worlds.LIST[Progress.world]
 	var bg := Blueprint.new()
 	bg.drawings = false
@@ -100,16 +112,20 @@ func _ready() -> void:
 	page.add_child(_hero(w))
 	if _sheet:
 		page.add_child(_title_block(w))
+		if _report != "":
+			page.add_child(_result_banner())
 		page.add_child(_metro_run(w))
 	else:
 		page.add_child(_run_road(w))
 	_materials_box = VBoxContainer.new()
 	_materials_box.add_theme_constant_override("separation", 8)
 	page.add_child(_materials_box)
-	var folded := _visited.has(w.key)
+	var folded := _visited.has(w.key) or _report != ""
 	if _force != "":
 		folded = _force == "compact"
-	if folded:
+	if _report == "ended":
+		pass
+	elif folded:
 		_materials_box.add_child(_folded_row(w))
 	else:
 		_fill_materials(w)
@@ -144,6 +160,8 @@ func _read_args() -> void:
 			Progress.run = Run.start(Progress.world)
 			for part in a.substr(6).split(","):
 				Progress.run.results.append(int(part))
+		elif a.begins_with("report="):
+			_demo_report(a.substr(7))
 		elif a == "full" or a == "compact":
 			_force = a
 		elif a.begins_with("other="):
@@ -180,7 +198,7 @@ func _top_row() -> HBoxContainer:
 	var back := UI.button("‹  Worlds", false)
 	back.custom_minimum_size = Vector2(0, 36)
 	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_select.tscn"))
+	back.pressed.connect(_to_worlds)
 	top.add_child(back)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -359,7 +377,7 @@ func _metro_run(w: Dictionary) -> Control:
 	var t := _sheet_title("Your run" if not run.is_empty() else "The run", "A")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	if not run.is_empty():
+	if not run.is_empty() and _report != "ended":
 		var so_far := UI.label("  ★ %d SO FAR" % run.stars, 13, Color.WHITE)
 		so_far.add_theme_font_override("font", tech_font())
 		head.add_child(so_far)
@@ -370,16 +388,148 @@ func _metro_run(w: Dictionary) -> Control:
 	# Before a run starts there is nothing to show at each stop: the short
 	# line, numbered only at its ends.
 	metro.compact = run.is_empty()
+	metro.over = _report == "ended"
 	metro.custom_minimum_size = Vector2(0, 122 if metro.compact else 192)
 	col.add_child(metro)
-	var rule := UI.label("Reach each ★ target to go on. Each one you pass gives a free replay.", 13, UI.PAPER_SOFT)
-	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(rule)
+	var lines := ["Reach each ★ target to go on. Each one you pass gives a free replay."]
+	if _report != "":
+		lines = _report_lines()
+	for i in lines.size():
+		var line := UI.label(lines[i], 13, Color.WHITE if _report != "" and i == 0 else UI.PAPER_SOFT)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(line)
 	return col
 
 
-## The open run in this world, or {}.
+# --- The run's score: after a checkpoint, and when a run ends ---------------------------
+
+## What happened, with the run's stars: green for a target reached or a
+## finished run, red for a missed target, dark for a run that was quit.
+func _result_banner() -> Control:
+	var run: Dictionary = Progress.run
+	var score := Run.score(run)
+	var title := "Target reached"
+	var text := ""
+	var colour := Metro.GOOD
+	if _report == "checkpoint":
+		var k := int(run.checkpoint)
+		text = "You needed ★ %d by level %d." % [int(run.settings.checkpoints[k]), int(run.settings.checkpoint_levels[k])]
+	else:
+		match run.ended:
+			"complete":
+				title = "Run complete"
+				text = "All %d levels played." % int(run.settings.levels)
+			"checkpoint":
+				var m := Run.missed(run)
+				title = "Run over"
+				text = "You needed ★ %d by level %d." % [m.stars, m.level]
+				colour = Metro.BAD
+			_:
+				title = "Run ended"
+				text = "You stopped after level %d." % Run.level(run) if Run.level(run) > 0 \
+					else "You stopped before finishing a level."
+				colour = UI.INK
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UI.box(colour, 10, 14, 10))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	panel.add_child(row)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	words.add_child(head)
+	head.add_child(UI.label(title, 21, Color.WHITE, true))
+	if _report == "ended" and score > int(run.get("prev_best", 0)):
+		var pill := PanelContainer.new()
+		pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pill.add_theme_stylebox_override("panel", UI.box(UI.GOLD, 10, 8, 1))
+		pill.add_child(UI.label("New best!", 13, Color("5A3300"), true))
+		head.add_child(pill)
+	words.add_child(UI.label(text, 13, Color(1, 1, 1, 0.9)))
+	var star := UI.star(26)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(star)
+	row.add_child(UI.label(str(score), 34, Color.WHITE, true))
+	return panel
+
+
+## Under the run line: the stars per ten levels, then what comes next (after
+## a checkpoint) or how the run compares (once it has ended).
+func _report_lines() -> Array:
+	var run: Dictionary = Progress.run
+	var score := Run.score(run)
+	var scores := Run.set_scores(run)
+	var bounds := [0]
+	for c in run.settings.checkpoint_levels:
+		bounds.append(int(c))
+	bounds.append(int(run.settings.levels))
+	var played := Run.track(run).size()
+	var parts := []
+	for i in scores.size():
+		if played > bounds[i]:
+			parts.append("%d–%d  ★ %d" % [bounds[i] + 1, bounds[i + 1], scores[i]])
+	var out := ["Levels  " + "   ·   ".join(parts)] if not parts.is_empty() else []
+	if _report == "checkpoint":
+		var free := int(run.settings.free_replays)
+		var t := Run.target(run)
+		out.append("+%d free replay%s earned (you hold %d). %s" % [free, "" if free == 1 else "s", int(run.free),
+			"Last stretch: no more targets." if t.is_empty() else "Next target: ★ %d by level %d." % [t.stars, t.level]])
+	else:
+		var short := Worlds.STARS_PER_WORLD - score
+		var prev := int(run.get("prev_best", 0))
+		var line := "A perfect run!" if short == 0 else "%d short of a perfect %d." % [short, Worlds.STARS_PER_WORLD]
+		line += "  Longest 3-star streak: %d." % Run.streak(run)
+		if score <= prev:
+			line += "  Best run: ★ %d." % prev
+		out.append(line)
+	return out
+
+
+## For screenshots: a made-up run at its score screen.
+func _demo_report(kind: String) -> void:
+	Progress.saving = false
+	Progress.best_runs[Progress.world] = 58
+	var plays := {
+		"pass": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2],
+		"pass2": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2],
+		"fail": [1, 2, 1, 0, 2, 2, 3, 0, 1, 2],
+		"complete": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2, 1, 2, 3, 0, 2, 1, 3, 2, 2, 1],
+		"quit": [3, 2, 1, 3, 2, 2, 3, 0, 1, 2, 3, 3, 1],
+		"best": [3, 3, 3, 3, 2, 2, 3, 3, 3, 2, 3, 3, 1, 2, 3, 3, 2, 3, 3, 2, 3, 2, 3, 3, 2, 1, 3, 2, 2, 3],
+	}
+	var s := Run.start(Progress.world)
+	for v in plays.get(kind, plays["pass"]):
+		if s.stage == "checkpoint":
+			Run.resume(s)
+		Run.set_round(s, {stars = [0, 1, 2, 3], designs = []})
+		Run.pick(s, v)
+		Run.finish(s, v)
+		Run.advance(s)
+	Progress.run = s
+	if kind == "quit":
+		Progress.quit_run()
+	Progress.commit()
+
+
+## Back to world select. The score has then been seen: a finished run is
+## cleared, and a run at a checkpoint moves on (so world select does not send
+## the player back here).
+func _to_worlds() -> void:
+	if _report == "checkpoint":
+		Run.resume(Progress.run)
+		Progress.commit()
+	Progress.clear_run()
+	get_tree().change_scene_to_file("res://game/world_select.tscn")
+
+
+## The open run in this world (or the run that has just ended here), or {}.
 func _run_here() -> Dictionary:
+	if _report == "ended":
+		var r: Dictionary = Progress.run
+		return {world = int(r.world), level = Run.level(r), stars = Run.score(r), track = Run.track(r)}
 	var run := Progress.open_run()
 	if run.is_empty() or run.world != Progress.world:
 		return {}
@@ -467,7 +617,14 @@ func _footer() -> Control:
 	var here := _run_here()
 	var other := _other_run()
 	var go: Button
-	if not here.is_empty():
+	if _report == "ended":
+		go = UI.chunky("New run", _btn_colour)
+		go.pressed.connect(_new_run)
+		box.add_child(go)
+		var worlds := UI.button("Worlds", false)
+		worlds.pressed.connect(_to_worlds)
+		box.add_child(worlds)
+	elif not here.is_empty():
 		go = UI.chunky("Continue  ·  Level %d" % here.level, _btn_colour)
 		go.pressed.connect(_play)
 		box.add_child(go)
@@ -523,7 +680,11 @@ func _other_run() -> Dictionary:
 	return run
 
 
+## On to the level screen. From a checkpoint's score screen the run moves on.
 func _play() -> void:
+	if _report == "checkpoint":
+		Run.resume(Progress.run)
+		Progress.commit()
 	get_tree().change_scene_to_file("res://game/level_screen.tscn")
 
 
@@ -537,7 +698,7 @@ func _new_run() -> void:
 ## Ends the open run from the menu and shows its summary.
 func _quit_run() -> void:
 	Progress.quit_run()
-	get_tree().change_scene_to_file("res://game/run_report.tscn")
+	get_tree().reload_current_scene()
 
 
 ## A confirmation over the screen: title, text, Cancel and a confirm button.
@@ -937,6 +1098,7 @@ class TitleBlock extends Control:
 ## numbered, and the interchanges show only their targets.
 class Metro extends Control:
 	var compact := false
+	var over := false             # the run has ended: no next stop, no targets ahead
 	var targets: Array = [16, 34]
 	var stars: Array = []
 	var font: Font
@@ -999,7 +1161,8 @@ class Metro extends Control:
 		# The whole line thin, then the played part thick and green.
 		draw_polyline(pts, Color(1, 1, 1, 0.55), 2.0, true)
 		if played > 0:
-			var end: int = at[mini(played, 29)]
+			# Up to the next stop; for a run that has ended, up to its last level.
+			var end: int = at[mini(played - 1 if over else played, 29)]
 			draw_polyline(pts.slice(0, end + 1), GOOD, 5.0, true)
 		# Terminus bar and trophy after level 30.
 		var last: Vector2 = pts[at[29]]
@@ -1011,7 +1174,7 @@ class Metro extends Control:
 			var c: Vector2 = pts[at[i]]
 			var num := str(i + 1)
 			var nw := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-			var ink := Color.WHITE if i <= played else SOFT
+			var ink := Color.WHITE if i < played or (i == played and not over) else SOFT
 			if not compact:
 				draw_string(font, Vector2(c.x - nw / 2.0, c.y - 11), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
 			elif i == 0 or i == 29:
@@ -1022,7 +1185,7 @@ class Metro extends Control:
 				draw_circle(c, 6.0, GOLD_EDGE if s == 3 else Color.WHITE, false, 1.5, true)
 				for k in 3:
 					_star(c + Vector2(0, 14 + 8.5 * k), 3.9, k < s)
-			elif i == played:
+			elif i == played and not over:
 				draw_circle(c, 7.5, Color.WHITE, true, -1.0, true)
 				draw_circle(c, 7.5, GOOD, false, 3.0, true)
 				if compact:
@@ -1040,7 +1203,7 @@ class Metro extends Control:
 			for i in mini(played, 10 * (k + 1)):
 				got += stars[i]
 			var done := played >= 10 * (k + 1)
-			var current := played >= 10 * k and not done
+			var current := played >= 10 * k and not done and not over
 			var fill := PAPER
 			if done:
 				fill = GOOD if got >= targets[k] else BAD

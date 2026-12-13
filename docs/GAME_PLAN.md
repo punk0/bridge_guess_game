@@ -688,11 +688,19 @@ JavaScript numbers, so a faithful port should match closely.
      unseen). The stars are the higher of the simulation and the advance test. The
      header shows the run's stars, the next target and the replays left; after a result
      the buttons are Watch again, Replay and Next level (Checkpoint, Finish run).
-   - `game/run_report.tscn` is the score screen: after a target is reached (free replay
-     earned, next target, Continue) and the summary that ends every run (stars in
-     total and per set, New best! or the best run, how far from 90, the longest 3-star
-     streak, New run, Worlds). The intro has New run and Quit run, each with a
-     confirmation, and its run line shows the real run.
+   - **The world intro is the score screen** (2026-12-13; a separate screen was tried
+     first). After a target is reached, and when a run ends (after level 30, at a missed
+     target, or on quitting), the level screen goes to the intro, where a banner under
+     the world's name says what happened with the run's stars (green: target reached or
+     run complete, red: run over, dark: run ended; "New best!" when it beat the best);
+     the run line shows every level's result and the target that was met or missed;
+     under it are the stars per ten levels and, for a checkpoint, the free replay earned
+     and the next target (Continue), or for a finished run how far it was from 90, its
+     longest 3-star streak and the best run (New run, Worlds). World select sends the
+     player to it while a score is waiting to be seen. The intro also has New run and
+     Quit run, each with a confirmation. `report=pass|fail|complete|quit|...` shows a
+     made-up run's score. A replay's load may differ from the first attempt's
+     (decided 2026-12-13).
    - **Replay draws.** A replay must not deal a bridge just shown or one of the same
      shape. The pools (30 to 40 designs) are too small for that at tiers 2 and 3, where
      "same shape" also covers the same pattern at another height: about 4 replays in 10
@@ -700,7 +708,6 @@ JavaScript numbers, so a faithful port should match closely.
      time: the tier's own test, then exact shape only, then only the four designs
      themselves. Over 1800 test replays: 57% needed no loosening, 39% exact shape, 3%
      the four only; a round could always be dealt. Bigger pools would remove the need.
-     A replay's load can differ from the first attempt's.
    - **Ads** (`game/ads.gd`): no ad network yet. A debug build grants the reward at
      once; a release build shows "No ad available".
    - `tools/test_rules.gd` checks the rules of `rules.md` section 10 that need no screen
