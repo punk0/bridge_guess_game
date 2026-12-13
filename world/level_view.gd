@@ -36,6 +36,10 @@ const KINDS := {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PUL
 
 var data: Dictionary:
 	set(v):
+		# The same place again (a new deal of the level) keeps its ground:
+		# building it is most of a card's set-up, seconds for four on a phone.
+		if v == data and _ground_built:
+			return
 		data = v
 		_ground_built = false
 var design: Dictionary = {}
@@ -387,7 +391,8 @@ func _build_bridge() -> void:
 	if not _ground_built:
 		_build_ground()
 		start_intro()
-		_aim()
+	# The camera frames the bridge too (its top), so again for a new one.
+	_aim()
 	if _bridge:
 		_bridge.queue_free()
 	_bridge = Node3D.new()
@@ -519,22 +524,32 @@ func _sync_vehicle() -> void:
 	# The step on the road: its vehicle keys and each one's two wheel points.
 	var step := ""
 	var points := []
+	var spin_rear := 0.0
 	if sim.vi >= 0 and not sim.veh.is_empty():
 		step = String(sim.convoy[sim.vi]).get_slice(" ", 0)
 		for k in sim.nw:
 			points.append(_p(sim.wx[k], sim.wy[k]))
 	elif sim.vi < 0 and not sim.convoy.is_empty():
-		# The first step waits on the left road, as the simulation will start it.
+		# Before the first step starts (the choosing, then the start delay
+		# while gravity comes on) it drives in: from rest, speeding up evenly,
+		# so that it reaches the spot where the simulation starts it, at its
+		# speed, as the delay ends. No jump and no standing still.
 		step = String(sim.convoy[0]).get_slice(" ", 0)
 		var keys := step.split("+")
-		var first: Dictionary = sim.VEHICLES[keys[0]]
-		var rear: float = (-60.0 if not data.has("crag") else data.crag.face + first.wb + 4.0) - first.wb
+		var speed := INF
+		for key in keys:
+			speed = minf(speed, float(sim.VEHICLES[key].speed))
+		var total: float = sim.start_delay
+		var tau := clampf(sim.t, 0.0, total)
+		var back := speed * (total * total - tau * tau) / (2.0 * total) if total > 0.0 else 0.0
+		var rear: float = sim.gap_left - sim.spawn_back - back
+		spin_rear = rear
 		for j in keys.size():
 			var v: Dictionary = sim.VEHICLES[keys[j]]
 			if j > 0:
 				rear -= sim.VEHICLES[keys[j - 1]].r + sim.FOLLOW + v.r + v.wb
-			points.append(_p(rear, -v.r))
-			points.append(_p(rear + v.wb, -v.r))
+			points.append(_p(rear, sim.gap_ly - v.r))
+			points.append(_p(rear + v.wb, sim.gap_ly - v.r))
 	if step != _vehicle_key:
 		for v in _vehicles:
 			v.node.queue_free()
@@ -543,7 +558,7 @@ func _sync_vehicle() -> void:
 		if step != "":
 			for key in step.split("+"):
 				_vehicles.append(_build_vehicle(key))
-	var spin_x: float = sim.wx[0] if sim.vi >= 0 else 0.0
+	var spin_x: float = sim.wx[0] if sim.vi >= 0 else spin_rear
 	for j in _vehicles.size():
 		var v: Dictionary = _vehicles[j]
 		var w0: Vector3 = points[2 * j]
