@@ -513,9 +513,16 @@ JavaScript numbers, so a faithful port should match closely.
    wasteland world (assets/vehicles/truck_tank, credit required: assets/CREDITS.md). The bus is
    Quaternius's school bus body (CC0) in the kit's palette on the van's wheels
    (assets/vehicles/built/bus.tscn); its axles sit closer than the source's so the
-   game's wheelbase scaling makes it the biggest vehicle. Fitting includes detail: the
-   kit's vehicles are 2000 to 2600 triangles (body 500 to 900); the bus is 2406, the
-   tanker 2676 (`tools/poly_count.gd`). Quaternius's Cars pack (7 cars) is in
+   game's wheelbase scaling makes it the biggest vehicle. (Removed the same day: the
+   user did not like it.) Fitting includes detail: the kit's vehicles are 2000 to 2600
+   triangles (body 500 to 900); the tanker is 2676 (`tools/poly_count.gd`).
+   **Few vehicles per world (2026-12-13):** a world keeps a short vehicle list so
+   players learn what each weighs; pairs give the variety and the heavier tests.
+   Brook (level 1) has `vehicles = car, van, tractor, truck`: Loads.for_scenario skips
+   any load using another, and seven loads remade from those four were appended (pool
+   files keep loads by index, so nothing is inserted or removed). The pickup, tanker
+   and bus stay in the other scenarios until they are re-tested with the same list
+   (the bus shows as the delivery-flat placeholder there). Quaternius's Cars pack (7 cars) is in
    assets/vehicles/quaternius_cars for other worlds, but as shipped it is sleeker and
    heavier (2950 to 3300 triangles) than the kit: it needs the same treatment first.
    `tools/model_lineup.gd`

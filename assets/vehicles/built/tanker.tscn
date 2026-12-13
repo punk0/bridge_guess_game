@@ -48,31 +48,31 @@ albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_niuvj"]
 size = Vector3(0.826, 0.12, 1.28)
 
-[node name="tanker" type="Node3D" unique_id=2068587285]
+[node name="tanker" type="Node3D" unique_id=996027302]
 
 [node name="truck-flat" type="Node3D" parent="." unique_id=612212582 instance=ExtResource("1_3rb3r")]
 
-[node name="tank" type="MeshInstance3D" parent="." unique_id=604084203]
+[node name="tank" type="MeshInstance3D" parent="." unique_id=1078716151]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, -0.61)
 material_override = SubResource("StandardMaterial3D_vssm7")
 mesh = SubResource("CylinderMesh_kymxi")
 
-[node name="ring" type="MeshInstance3D" parent="." unique_id=1791297840]
+[node name="ring" type="MeshInstance3D" parent="." unique_id=641125464]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, -1.26)
 material_override = SubResource("StandardMaterial3D_44ax4")
 mesh = SubResource("CylinderMesh_aycj3")
 
-[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="." unique_id=1341317557]
+[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="." unique_id=1127577643]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, 0.04)
 material_override = SubResource("StandardMaterial3D_xtgsh")
 mesh = SubResource("CylinderMesh_lyb5o")
 
-[node name="hatch" type="MeshInstance3D" parent="." unique_id=779868324]
+[node name="hatch" type="MeshInstance3D" parent="." unique_id=2047192133]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, -0.61)
 material_override = SubResource("StandardMaterial3D_hxugv")
 mesh = SubResource("CylinderMesh_1mcp2")
 
-[node name="frame" type="MeshInstance3D" parent="." unique_id=1844303754]
+[node name="frame" type="MeshInstance3D" parent="." unique_id=804126239]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, -0.61)
 material_override = SubResource("StandardMaterial3D_lqrtf")
 mesh = SubResource("BoxMesh_niuvj")

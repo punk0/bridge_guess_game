@@ -531,7 +531,7 @@ func _sync_vehicle() -> void:
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
 const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "res://assets/vehicles/built/bus.tscn"}
+	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "delivery-flat"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"

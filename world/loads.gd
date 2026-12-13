@@ -39,6 +39,16 @@ const HILLS := [
 	{steps = ["car+car", "van+van", "truck+van"], tier = 3, pairs = true},
 	{steps = ["van stop", "van+van", "truck+truck"], tier = 3, pairs = true},
 	{steps = ["car+car stop", "van+van stop", "tractor+tractor"], tier = 3, pairs = true},
+	# For scenarios with a short vehicle list (car, van, tractor, truck): the
+	# loads above that used the pickup, tanker or bus, remade from those four.
+	# Appended, never inserted: pool files keep loads by index.
+	{steps = ["car", "tractor", "car+van"], tier = 1, pairs = true},
+	{steps = ["car", "van", "car+van"], tier = 1, pairs = true},
+	{steps = ["car", "van stop", "truck"], tier = 2, pairs = true},
+	{steps = ["car", "tractor stop", "car+van"], tier = 2, pairs = true},
+	{steps = ["van", "truck", "van+van"], tier = 3, pairs = true},
+	{steps = ["van stop", "truck", "van+van"], tier = 3, pairs = true},
+	{steps = ["car", "van", "tractor"], tier = 3, pairs = true},
 ]
 
 
@@ -48,8 +58,20 @@ static func for_scenario(sc: Dictionary) -> Array:
 	for i in HILLS.size():
 		if HILLS[i].get("pairs", false) and not sc.get("pairs", false):
 			continue
+		if sc.has("vehicles") and not vehicles(i).all(func(v): return v in sc.vehicles):
+			continue
 		if not sc.has("loads") or i in sc.loads:
 			out.append(i)
+	return out
+
+
+## The vehicle keys a load uses ("car+van stop" gives car and van).
+static func vehicles(i: int) -> Array:
+	var out := []
+	for step: String in HILLS[i].steps:
+		for k in step.get_slice(" ", 0).split("+"):
+			if not k in out:
+				out.append(k)
 	return out
 
 
