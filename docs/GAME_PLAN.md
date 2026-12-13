@@ -549,6 +549,12 @@ JavaScript numbers, so a faithful port should match closely.
    it, the result over the buttons. Vehicle icons have a thin dark outline so white
    ones show; they shrink if a load would not fit (truck + truck fits at full size).
    Check args: `load=N` forces a load, `steps=car,van,truck+truck` the tests shown.
+   Later the same day: the header lost the level badge (world name over "LEVEL n OF 30");
+   cards name only the bridge's type (`type_name`: "Warren truss", not "Warren truss
+   above, one piece missing"); stars show only on the pick's card, the others just say
+   how they ended; the footer says "Test n of 3" (centred) during the test and
+   "Result" with gold stars after; in a chip STOP comes before the star, and a pair's
+   icons overlap by 0.65 of their height.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

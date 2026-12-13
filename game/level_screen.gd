@@ -80,7 +80,6 @@ var _3d := true          # the 3D view; arg `2d` brings back the flat drawing
 var _then := ""
 
 var _title: Label
-var _badge: Control
 var _subtitle: Label
 var _total: Label
 var _chips: Array = []
@@ -90,6 +89,8 @@ var _load_row: HBoxContainer
 var _mini_row: HBoxContainer
 ## For checking screens (arg `steps=car,van,truck+truck`): the tests shown.
 var _steps_arg := ""
+## After the test: "Result" and the pick's stars.
+var _result_row: HBoxContainer
 const FOOT_LINE_H := 26.0
 const BAR_W := 360.0
 const MINI_W := 330.0
@@ -175,8 +176,6 @@ func _enter() -> void:
 	_title.text = String(Worlds.LIST[int(run.world)].name).to_upper()
 	# Levels have numbers, not names: scenario names are for the data files only.
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
-	_badge.number = level_i + 1
-	_badge.queue_redraw()
 	_build_load_row(_load_row, _icon_height(BAR_W), true)
 	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0), false)
 	for k in 4:
@@ -272,7 +271,7 @@ func _process(delta: float) -> void:
 	# Once the pick has finished, the rest of the test plays faster.
 	var fast: bool = state == "run" and not running[picked] and running.has(true)
 	if state == "run":
-		_prompt.text = "Testing…  ▸▸ ×%d" % FAST if fast else "Testing…"
+		_prompt.text = _test_text() + ("   ▸▸ ×%d" % FAST if fast else "")
 	for k in 4:
 		if not running[k]:
 			continue
@@ -449,16 +448,17 @@ func _set_state(s: String) -> void:
 	# The footer: in the choosing, the tests in brief over the start button; in
 	# the test, the tests' chips with their stars in the buttons' place.
 	_mini_row.visible = s == "choose"
-	_prompt.visible = s != "choose"
+	_prompt.visible = s == "run"
+	_result_row.visible = s == "result"
 	_load_row.visible = s == "run"
 	_start.text = "Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge")
 	match s:
 		"choose":
 			# The bridges' names, until the test begins.
 			for k in 4:
-				strips[k].show_name(designs[k].name)
+				strips[k].show_name(type_name(designs[k].name))
 		"run":
-			_prompt.text = "Testing…"
+			_prompt.text = _test_text()
 			for k in 4:
 				if not strips[k].has_result:
 					strips[k].status.text = ""
@@ -480,7 +480,8 @@ func _live_text(s) -> String:
 func _show_result(k: int) -> void:
 	var s = strips[k].sim
 	var n: int = s.survived()
-	var text := "%s  %s" % [_stars_text(n), _reason(s, n)]
+	# Stars only on the pick: on the others they slow the reading of the result.
+	var text := ("%s  %s" % [_stars_text(n), _reason(s, n)]) if k == picked else _reason(s, n)
 	strips[k].status.text = text
 	# The line shows the result now, instead of the gauge.
 	strips[k].has_result = true
@@ -501,9 +502,13 @@ func _reason(s, n: int) -> String:
 
 func _show_summary() -> void:
 	var mine: int = stars[picked]
-	_prompt.text = "%s   You picked %s" % [_stars_text(mine), "ABCD"[picked]]
+	for c in _result_row.get_children():
+		c.queue_free()
+	_result_row.add_child(UI.label("Result", 17, INK, true))
+	_result_row.add_child(_star_row(mine, 24))
 	if run.replayed and run.stage == "result":
-		_prompt.text += "   ·   Level keeps %s" % _stars_text(int(run.stars))
+		_result_row.add_child(UI.label("·  Level keeps", 14, SOFT))
+		_result_row.add_child(_star_row(int(run.stars), 18))
 	var best_k := stars.find(stars.max())
 	for k in 4:
 		if k == picked:
@@ -515,6 +520,41 @@ func _show_summary() -> void:
 		else:
 			strips[k].set_border(LINE, 1 if _bp else 2)
 			strips[k].tag.visible = false
+
+
+## A design's name cut to its type ("Warren truss above, one piece missing"
+## -> "Warren truss"): the rest describes the very bridge, and so can tell too
+## much before the test.
+static func type_name(design_name: String) -> String:
+	var t := design_name.get_slice(",", 0)
+	if t == "The road alone":
+		return "Beam"
+	for cut in [" on ", " with ", " from ", " over ", " in ", " above", " below"]:
+		var i := t.find(cut)
+		if i > 0:
+			t = t.left(i)
+	return "Bowstring arch" if t == "Bowstring" else t
+
+
+## Stars as on the chips: n gold, the rest empty.
+func _star_row(n: int, px: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 1)
+	for i in steps.size():
+		var st := _label("★" if i < n else "☆", px, GOLD if i < n else SOFT)
+		row.add_child(st)
+	return row
+
+
+## "Test 2 of 3": the vehicle on the bridges now.
+func _test_text() -> String:
+	var now := -1
+	for st in strips:
+		if not st.sim.done:
+			now = maxi(now, st.sim.vi)
+	if now < 0 and strips.all(func(st): return st.sim.done):
+		now = steps.size() - 1
+	return "Test %d of %d" % [clampi(now + 1, 1, steps.size()), steps.size()]
 
 
 func _stars_text(n: int) -> String:
@@ -610,6 +650,7 @@ func _build_ui() -> void:
 	_prompt.clip_text = true
 	_prompt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.add_child(_prompt)
 	_mini_row = HBoxContainer.new()
@@ -617,6 +658,11 @@ func _build_ui() -> void:
 	_mini_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_mini_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	line.add_child(_mini_row)
+	_result_row = HBoxContainer.new()
+	_result_row.add_theme_constant_override("separation", 10)
+	_result_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_result_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.add_child(_result_row)
 	var slot := Control.new()
 	slot.custom_minimum_size = Vector2(0, 58)
 	foot.add_child(slot)
@@ -647,8 +693,8 @@ func _build_ui() -> void:
 	buttons.add_child(_next)
 
 
-## The header, on blueprint paper as the world screen is: back, the level's
-## number in a stop like the run map's, the world's name, the run's stars in a
+## The header, on blueprint paper as the world screen is: back, the world's
+## name over the level's number, the run's stars in a
 ## dark pill, and below them the next target and the replays left.
 func _build_header() -> Control:
 	var band := PanelContainer.new()
@@ -674,10 +720,6 @@ func _build_header() -> Control:
 	back.add_theme_font_size_override("font_size", 30)
 	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_intro.tscn"))
 	head.add_child(back)
-	_badge = LevelBadge.new()
-	_badge.custom_minimum_size = Vector2(48, 48)
-	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(_badge)
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -3)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -707,25 +749,6 @@ func _build_header() -> Control:
 	return band
 
 
-## The level number in a white stop ringed in green, as on the run map.
-class LevelBadge extends Control:
-	var number := 1
-	func _draw() -> void:
-		var c := size / 2.0
-		var r := minf(size.x, size.y) / 2.0
-		draw_circle(c + Vector2(0, 2), r, Color(0, 0, 0, 0.18), true, -1.0, true)
-		draw_circle(c, r, Color("43C463"), true, -1.0, true)
-		draw_circle(c, r - 4.0, Color.WHITE, true, -1.0, true)
-		var font: Font = UI._bold()
-		var text := str(number)
-		var px := 24 if number < 10 else 20
-		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(font, Vector2(c.x - tw / 2.0, c.y + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
-			text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UI.INK)
-
-
-## The tests as chips in `into`: the big ones (`full`, with stars, lit up as
-## the test runs) or the brief ones over the start button.
 func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
 	for c in into.get_children():
 		c.queue_free()
@@ -747,21 +770,22 @@ func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
 		var cars := HBoxContainer.new()
-		cars.add_theme_constant_override("separation", -3)
+		# A pair overlaps, the one behind partly hidden.
+		cars.add_theme_constant_override("separation", -roundi(icon_h * PAIR_OVERLAP))
 		row.add_child(cars)
 		var entry := String(steps[i])
 		for key in entry.get_slice(" ", 0).split("+"):
 			cars.add_child(_vehicle_icon(key, icon_h))
-		var star := _label("☆", 22, SOFT)
-		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if full:
-			row.add_child(star)
 		if entry.ends_with(" stop"):
 			# Stops halfway across.
 			var stop := UI.label("STOP", 9, Color.WHITE, true)
 			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
 			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(stop)
+		var star := _label("☆", 22, SOFT)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if full:
+			row.add_child(star)
 		into.add_child(chip)
 		if full:
 			_chips.append(chip)
@@ -771,6 +795,8 @@ func _build_load_row(into: HBoxContainer, icon_h: float, full: bool) -> void:
 ## A vehicle's icon (assets/vehicles/icons, from tools/make_vehicle_icons.gd)
 ## trimmed to its own width; all icons share one height, so sizes compare.
 const ICON_H := 30.0
+## How far the second of a pair slides over the first, in icon heights.
+const PAIR_OVERLAP := 0.65
 static var _icons := {}
 
 
@@ -798,10 +824,10 @@ func _icon_height(bar: float) -> float:
 		if entry.ends_with(" stop"):
 			fixed += 30.0
 		var keys := entry.get_slice(" ", 0).split("+")
-		fixed -= 3.0 * (keys.size() - 1)
 		for key in keys:
 			var t: AtlasTexture = _icon(key)
 			icons += float(t.get_width()) / t.get_height()
+		icons -= PAIR_OVERLAP * (keys.size() - 1)
 	return clampf((bar - fixed) / icons, 16.0, ICON_H)
 
 
