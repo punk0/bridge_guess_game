@@ -463,6 +463,19 @@ JavaScript numbers, so a faithful port should match closely.
 3. **One 3D test scene.** A single Green hills bridge drawn in 3D from the simulation,
    with the real materials and a vehicle. Fixed three-quarter camera. This is
    for judging the look; expect several rounds of visual feedback with screenshots.
+   **3D level view, first version 2026-12-13** (`world/level_view.gd`, level screen arg
+   `3d`). Each strip is a 3D view in the Green hills picture's look and light. The
+   ground is built from the same shapes the simulation collides with
+   (`sim/design_builder.gd` `ground_shapes`): banks run along the river, the rock in
+   the river is a block as wide as the bridge, the crag has a road-wide tunnel. Every
+   piece is built once with `world/real_bridge.gd` (light timber, strong steel, pull
+   cable, push stone, steel deck) lying along x, then placed between its joints each
+   frame and stretched to its length; snapped halves are built when the simulation adds
+   them; joints turn with their first unbroken piece. The vehicle is the picture's
+   pickup, stretched to each vehicle's wheelbase and coloured like the 2D drawing. To do:
+   real models for the other vehicles, a more natural rock and banks, joint plates left
+   floating when their pieces snap, load tint, one shared scene for the four strips
+   (each strip builds its own now), and the phone's frame rate.
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
    then the main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
    load as three vehicle icons each with a star (decided 2026-12-12: no vehicle names; a
@@ -715,6 +728,10 @@ JavaScript numbers, so a faithful port should match closely.
      band, the road a white line; bridge pieces keep their material colours with a
      white casing; the run's stars in the dark pill of the menus. The default look is
      unchanged.
+   - **Terrain collision (2026-12-13):** joints, pieces and wheels stop at the banks, the
+     rock in the river and the crag, not only at the river bed (`add_ground`,
+     `add_corner` in `sim/bridge_sim.gd`, shapes from `sim/design_builder.gd`). Before,
+     wreckage passed through the rock. Labels version 3.
    - **Ads** (`game/ads.gd`): no ad network yet. A debug build grants the reward at
      once; a release build shows "No ad available".
    - `tools/test_rules.gd` checks the rules of `rules.md` section 10 that need no screen

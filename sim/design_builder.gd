@@ -19,6 +19,7 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	var bays: int = sc.bays
 	var length := bays * 50.0
 	s.set_gap(length, sc.rise, sc.water, maxf(sc.left.bottom, sc.right.bottom))
+	add_terrain(s, sc)
 	for k in bays + 1:
 		s.add_node(k * 50.0, sc.rise * k / bays, k == 0 or k == bays)
 	for p in design.get("joints", []):
@@ -28,6 +29,59 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	for piece in design.get("pieces", []):
 		s.add_beam(piece[0], piece[1], ROLES[piece[2]])
 	return s
+
+
+## The scenario's solid ground, as style_test/scenario_card.gd draws it: the
+## banks (rock: a vertical face; earth: a slope out to its toe), rocks in the
+## river, and the crag above the tunnel. Wheels already run on the rock bank
+## tops and stop at their faces, so rock banks are for joints only; earth
+## slopes stop wheels once below the road. The 3D view (world/level_view.gd)
+## builds its ground from the same shapes.
+static func add_terrain(s: RefCounted, sc: Dictionary) -> void:
+	for g in ground_shapes(sc):
+		s.add_ground(g.poly, g.wheel_y)
+		for c in g.get("corners", []):
+			s.add_corner(c[0], c[1])
+
+
+## The ground as convex shapes, in simulation units (y down):
+## {poly, kind ("rock", "earth", "pier" or "crag"), side (-1 left, 1 right, 0),
+## wheel_y (wheels touch it only below this), corners (pieces rest on these:
+## [x, y] in full precision, not Vector2, so results match to the last digit)}.
+static func ground_shapes(sc: Dictionary) -> Array:
+	const FAR := 600.0
+	var out := []
+	var length: float = sc.bays * 50.0
+	var rise: float = sc.rise
+	var bed: float = maxf(sc.left.bottom, sc.right.bottom)
+	var deep := bed + 60.0
+	for side in [0, 1]:
+		var bank: Dictionary = sc.left if side == 0 else sc.right
+		var x0 := 0.0 if side == 0 else length
+		var y0 := 0.0 if side == 0 else rise
+		var dir := -1.0 if side == 0 else 1.0
+		var poly := PackedVector2Array([Vector2(x0 + dir * FAR, y0), Vector2(x0, y0)])
+		var wheel_y := 1e9
+		if bank.kind == "earth":
+			var toe := x0 - dir * 48.0
+			poly.append(Vector2(toe, bank.bottom))
+			poly.append(Vector2(toe, deep))
+			wheel_y = y0
+		else:
+			poly.append(Vector2(x0, deep))
+		poly.append(Vector2(x0 + dir * FAR, deep))
+		out.append({poly = poly, kind = bank.kind, side = dir, wheel_y = wheel_y})
+	for pier in sc.get("piers", []):
+		var hw: float = pier.w / 2.0
+		out.append({poly = PackedVector2Array([Vector2(pier.x - hw * 0.8, pier.top), Vector2(pier.x + hw * 0.8, pier.top),
+			Vector2(pier.x + hw, deep), Vector2(pier.x - hw, deep)]), kind = "pier", side = 0, wheel_y = -1e9,
+			corners = [[pier.x - hw * 0.8, pier.top], [pier.x + hw * 0.8, pier.top]]})
+	if sc.has("crag"):
+		# Above the tunnel mouth (26 high); the road runs through the tunnel.
+		var c: Dictionary = sc.crag
+		out.append({poly = PackedVector2Array([Vector2(-FAR, c.top), Vector2(c.face + 8.0, c.top), Vector2(c.face, c.top + 30.0),
+			Vector2(c.face, -26.0), Vector2(-FAR, -26.0)]), kind = "crag", side = -1, wheel_y = -1e9})
+	return out
 
 
 static func is_anchor(sc: Dictionary, x: float, y: float) -> bool:

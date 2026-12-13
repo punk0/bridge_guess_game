@@ -1,0 +1,472 @@
+extends Control
+## One bridge test in 3D, for a strip of the level screen (arg `3d`), in the
+## look of the Green hills world picture. A first version, for judging the
+## look.
+##
+## The ground is built from the same shapes the simulation collides with
+## (sim/design_builder.gd ground_shapes), so what the player sees is what the
+## bridge hits: the banks run along the river, the rock in the river is a
+## boulder as wide as the bridge, and the crag has a tunnel for the road.
+## Every piece is built once, lying along x from its first joint (with
+## world/real_bridge.gd, as in the world picture), and each frame it is
+## placed between its two joints, stretched to its length now. Pieces that
+## snap become two halves, built when the simulation adds them. Joints turn
+## with the first piece still attached to them. The vehicle is the world
+## picture's pickup, sized to the simulation's vehicle and coloured like the
+## 2D drawing (style_test/scenario_card.gd).
+##
+## Same properties as the 2D drawing, so the strip can hold either: data
+## (the scenario), design, sim; `sync()` after each simulation frame.
+
+const SceneView := preload("res://world/scene_view.gd")
+const RealBridge := preload("res://world/real_bridge.gd")
+const Hills := preload("res://world/hills_faceted.gd")
+const Builder := preload("res://sim/design_builder.gd")
+const Card := preload("res://style_test/scenario_card.gd")
+const Sim := preload("res://sim/bridge_sim.gd")
+
+const U := 0.01               # one simulation unit, in 3D units
+const ROAD_TOP := 0.015       # the road surface: the top of the deck
+const BACK := -9.0            # how far the ground runs along the river, behind
+const FRONT := 4.0            # and in front
+const ROCK := ["A6A9A6", "B0B3AE", "9EA2A0", "989C99"]
+const EARTH := ["8E6B4C", "9A7656", "84634A"]
+const GRASS := ["86C25A", "7DBB52", "71B04B", "8CC660"]
+## The Green hills materials, by the simulation's piece type.
+const KINDS := {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PULL: "cable", Sim.PUSH: "stone"}
+
+var data: Dictionary:
+	set(v):
+		data = v
+		_ground_built = false
+var design: Dictionary = {}
+var sim: RefCounted = null:
+	set(v):
+		sim = v
+		_build_bridge()
+# Properties of the 2D drawing that the strip sets; not used in 3D yet.
+var keep_aspect := false
+var play := true
+var tint := true
+
+var _view: Dictionary
+var _model: Node3D
+var _rb: RealBridge
+var _hills
+var _ground_built := false
+var _bridge: Node3D           # everything of the bridge and vehicle, rebuilt per sim
+var _pieces: Array = []       # per simulation piece: its node, or null
+var _rest: PackedFloat64Array = PackedFloat64Array()   # per piece: built length (3D units)
+var _joints: Array = []       # [node, joint index, rest position, [piece, rest angle] ...]
+var _vehicle: Node3D
+var _vehicle_key := ""
+var _vehicle_r := 0.045        # the model's wheel radius after scaling
+
+
+func _init() -> void:
+	clip_contents = true
+	var style := SceneView.hills({scene = "none", no_bridge = true, vehicle = "", design = "truss",
+		sun_dir = Vector3(-0.5, -0.85, -0.45), sun = 1.4, ambient = 0.6, shadow_opacity = 0.8,
+		ambient_color = Color("C9D6EE"), fog_begin = 14.0, fog_end = 34.0})
+	_view = SceneView.make(style, self)
+	_model = _view.model
+	(_view.rect as TextureRect).use_parent_material = true
+	resized.connect(_fit)
+
+
+func _fit() -> void:
+	if size.x < 2.0 or size.y < 2.0:
+		return
+	var k := get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 1.0
+	(_view.vp as SubViewport).size = Vector2i(roundi(size.x * k), roundi(size.y * k))
+	_aim()
+
+
+## Sim (x, y down) to 3D: the span centred on x 0, y up.
+func _p(x: float, y: float, z := 0.0) -> Vector3:
+	return Vector3((x - data.bays * 25.0) * U, -y * U, z)
+
+
+## The camera: the gap and a little bank either side across the strip's
+## width, and from the top of the bridge down to the water.
+func _aim() -> void:
+	if data.is_empty() or size.y < 2.0:
+		return
+	var length: float = data.bays * 50.0
+	var top := minf(-60.0, data.rise - 60.0)
+	for j in design.get("joints", []):
+		top = minf(top, j[1] - 15.0)
+	var bottom: float = minf(data.water + 10.0, 150.0)
+	var cam := (_view.vp as SubViewport).get_camera_3d()
+	var yaw := deg_to_rad(8.0)
+	var pitch := deg_to_rad(9.0)
+	var fov := 30.0
+	var width := (length + 150.0) * U
+	var height := (bottom - top) * U
+	# Fit the wider of the two at the strip's aspect (the camera keeps width).
+	var need := maxf(width, height * size.x / size.y)
+	var dist := need / 2.0 / tan(deg_to_rad(fov) / 2.0)
+	var target := _p(length / 2.0, (top + bottom) / 2.0)
+	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
+	cam.fov = fov
+	cam.near = 0.5
+	cam.far = 60.0
+	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+
+
+# ------------------------------------------------------------------ ground
+
+func _build_ground() -> void:
+	for c in _model.get_children():
+		if c != _bridge:
+			c.queue_free()
+	_hills = Hills.new(_model)
+	_hills.rng.seed = 11
+	_model.flat_shapes = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for g in Builder.ground_shapes(data):
+		var z0 := BACK
+		var z1 := FRONT
+		if g.kind == "pier":
+			z0 = -0.42
+			z1 = 0.42
+		_prism(st, g.poly, z0, z1, g.kind, rng)
+	if data.has("crag"):
+		# The crag beside the tunnel, down to the road: the tunnel is only as
+		# wide as the road.
+		var c: Dictionary = data.crag
+		for zz in [[BACK, -0.3], [0.3, FRONT]]:
+			_prism(st, PackedVector2Array([Vector2(-600, -26), Vector2(c.face, -26), Vector2(c.face, 0), Vector2(-600, 0)]),
+				zz[0], zz[1], "crag", rng)
+		_model._box(Vector3(0.5, 0.26, 0.6), Transform3D(Basis(), _p(c.face - 25.0, -13.0)), "2E2A26")
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	_model.add_child(mi)
+	_water()
+	_road()
+	_scenery(rng)
+	_ground_built = true
+
+
+## A shape of ground pushed out along the river from z0 to z1. Faces that
+## look up are grass, the rest rock or earth; every face is cut into small
+## triangles with a slightly different shade, as the world picture's ground.
+func _prism(st: SurfaceTool, poly: PackedVector2Array, z0: float, z1: float, kind: String, rng: RandomNumberGenerator) -> void:
+	var pts: Array = []
+	for p in poly:
+		pts.append(_p(p.x, p.y))
+	var n := pts.size()
+	var mid := Vector3.ZERO
+	for p in pts:
+		mid += p
+	mid /= n
+	var side: Array = EARTH if kind == "earth" else ROCK
+	for i in n:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[(i + 1) % n]
+		var e := b - a
+		var nrm := Vector3(e.y, -e.x, 0).normalized()
+		if nrm.dot((a + b) / 2.0 - mid) < 0.0:
+			nrm = -nrm
+		var cols: Array = GRASS if nrm.y > 0.7 else side
+		# Cells of about 0.25 along the edge and along the river.
+		var ne := clampi(ceili(e.length() / 0.25), 1, 40)
+		var nz := clampi(ceili((z1 - z0) / 0.3), 1, 60)
+		for u in ne:
+			for v in nz:
+				var p00 := a + e * (float(u) / ne) + Vector3(0, 0, lerpf(z0, z1, float(v) / nz))
+				var p10 := a + e * (float(u + 1) / ne) + Vector3(0, 0, lerpf(z0, z1, float(v) / nz))
+				var p01 := p00 + Vector3(0, 0, (z1 - z0) / nz)
+				var p11 := p10 + Vector3(0, 0, (z1 - z0) / nz)
+				_tri(st, p00, p10, p11, nrm, cols, rng)
+				_tri(st, p00, p11, p01, nrm, cols, rng)
+	# The ends (only the rock's front shows).
+	for zz in [z0, z1]:
+		var out := Vector3(0, 0, signf(zz - (z0 + z1) / 2.0))
+		for i in range(1, n - 1):
+			var a: Vector3 = pts[0] + Vector3(0, 0, zz)
+			var b: Vector3 = pts[i] + Vector3(0, 0, zz)
+			var c: Vector3 = pts[i + 1] + Vector3(0, 0, zz)
+			_tri(st, a, b, c, out, side, rng)
+
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, nrm: Vector3, cols: Array, rng: RandomNumberGenerator) -> void:
+	if (b - a).cross(c - a).dot(nrm) < 0.0:
+		var t := b
+		b = c
+		c = t
+	var col := Color(cols[rng.randi() % cols.size()])
+	var k := 1.0 + rng.randf_range(-0.04, 0.04)
+	col = Color(col.r * k, col.g * k, col.b * k)
+	for p in [a, c, b]:
+		st.set_normal(nrm)
+		st.set_color(col)
+		st.add_vertex(p)
+
+
+func _water() -> void:
+	var length: float = data.bays * 50.0
+	var w := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3((length + 140.0) * U, 0.02, FRONT - BACK)
+	w.mesh = mesh
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("4FAFCB", 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.15
+	m.metallic_specular = 0.7
+	w.material_override = m
+	w.position = _p(length / 2.0, data.water) + Vector3(0, -0.01, (FRONT + BACK) / 2.0)
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_model.add_child(w)
+	# The river bed, seen through the water.
+	var bed := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3((length + 140.0) * U, 0.02, FRONT - BACK)
+	bed.mesh = bm
+	bed.material_override = _model._mat("7D8C7A")
+	bed.position = _p(length / 2.0, maxf(data.left.bottom, data.right.bottom)) + Vector3(0, 0, (FRONT + BACK) / 2.0)
+	_model.add_child(bed)
+
+
+## The road on both banks, with its white lines, up to the bridge ends.
+func _road() -> void:
+	var length: float = data.bays * 50.0
+	for side in [0, 1]:
+		var x0 := 0.0 if side == 0 else length
+		var y0: float = 0.0 if side == 0 else data.rise
+		var dir := -1.0 if side == 0 else 1.0
+		var run := 600.0
+		var c := _p(x0 + dir * run / 2.0, y0)
+		var key_t := Transform3D(Basis(), c + Vector3(0, ROAD_TOP - 0.006, 0))
+		_model._box(Vector3(run * U, 0.012, 0.5), key_t, "5F6469", true, false)
+		for z in [-0.215, 0.215]:
+			_model._box(Vector3(run * U, 0.003, 0.018), Transform3D(Basis(), c + Vector3(0, ROAD_TOP + 0.001, z)), "F2F2EC", true, false)
+		for z in [-0.28, 0.28]:
+			_model._box(Vector3(run * U, 0.008, 0.06), Transform3D(Basis(), c + Vector3(0, ROAD_TOP - 0.008, z)), "B8B29A", true, false)
+
+
+## Trees, bushes and rocks on the banks, behind the road; boulders on the
+## river's edge; clouds.
+func _scenery(rng: RandomNumberGenerator) -> void:
+	var length: float = data.bays * 50.0
+	for side in [0, 1]:
+		var x0 := 0.0 if side == 0 else length
+		var y0: float = 0.0 if side == 0 else data.rise
+		var dir := -1.0 if side == 0 else 1.0
+		var top := y0
+		if data.has("crag") and side == 0:
+			top = data.crag.top
+		for k in 9:
+			var x := x0 + dir * rng.randf_range(60.0, 420.0)
+			var z := rng.randf_range(-6.0, -0.9)
+			var at := _p(x, top, z)
+			match k % 4:
+				0:
+					_hills.tree(at, rng.randf_range(0.8, 1.1))
+				1:
+					_hills.pine(at, rng.randf_range(0.8, 1.2))
+				2:
+					_hills.bush(at, rng.randf_range(0.7, 1.0))
+				_:
+					_hills.boulder(at, rng.randf_range(0.15, 0.3))
+		for k in 3:
+			var x := x0 + dir * rng.randf_range(40.0, 300.0)
+			_hills.flowers(_p(x, top, rng.randf_range(0.45, 1.6)), 0.9)
+		# Boulders where the bank meets the water, away from the bridge.
+		var bank: Dictionary = data.left if side == 0 else data.right
+		var toe := x0 - dir * (48.0 if bank.kind == "earth" else 0.0)
+		for k in 5:
+			var z := rng.randf_range(-7.0, -0.8) if k < 3 else rng.randf_range(0.8, 3.0)
+			_hills.boulder(_p(toe - dir * rng.randf_range(0.0, 8.0), data.water, z), rng.randf_range(0.12, 0.26))
+	_hills._clouds()
+
+
+# ------------------------------------------------------------------ bridge
+
+func _build_bridge() -> void:
+	if data.is_empty() or sim == null:
+		return
+	if not _ground_built:
+		_build_ground()
+		_aim()
+	if _bridge:
+		_bridge.queue_free()
+	_bridge = Node3D.new()
+	_model.add_child(_bridge)
+	_rb = RealBridge.new(_model, {member = "steel", deck = "steel", pull = "cable", push = "stone"})
+	_pieces = []
+	_rest = PackedFloat64Array()
+	_joints = []
+	_vehicle = null
+	_vehicle_key = ""
+	# Pieces, and what meets at each joint (for its plates).
+	var links := {}
+	var chord := {}
+	for i in sim.ba.size():
+		_pieces.append(null)
+		_rest.append(0.0)
+		chord[i] = _build_piece(i)
+	var deck_joint := {}
+	for i in sim.ba.size():
+		var a: int = sim.ba[i]
+		var b: int = sim.bb[i]
+		var kind: String = KINDS.get(sim.btype[i], "steel")
+		if kind == "d":
+			deck_joint[a] = true
+			deck_joint[b] = true
+		var role: String = chord[i] if kind == "d" else kind
+		if role == "" or role in RealBridge.PULLS:
+			continue
+		var d := Vector2(sim.nx[b] - sim.nx[a], -(sim.ny[b] - sim.ny[a])).normalized()
+		links.get_or_add(a, []).append([d, role])
+		links.get_or_add(b, []).append([-d, role])
+	for j in links:
+		var at := _p(sim.nx[j], sim.ny[j])
+		var node := _capture(func(): _rb._joint(at, links[j], deck_joint.has(j)))
+		for c in node.get_children():
+			c.transform = Transform3D(Basis(), -at) * c.transform
+		node.position = at
+		var refs := []
+		for i in sim.ba.size():
+			if sim.ba[i] == j or sim.bb[i] == j:
+				refs.append([i, _angle(i)])
+		_joints.append([node, j, refs])
+	sync()
+
+
+## Runs `build` and moves whatever it added to the model into a new node.
+func _capture(build: Callable) -> Node3D:
+	var before := _model.get_child_count()
+	build.call()
+	var node := Node3D.new()
+	var added: Array = _model.get_children().slice(before)
+	_bridge.add_child(node)
+	for c in added:
+		_model.remove_child(c)
+		node.add_child(c)
+	return node
+
+
+## Piece i, lying along x from the origin. Returns the deck's chord material
+## (for the plates of the joints at its ends) for a deck piece.
+func _build_piece(i: int) -> String:
+	var length: float = sim.bl[i] * U
+	var kind: String = KINDS.get(sim.btype[i], "steel")
+	var chord := [""]          # an array: a lambda cannot assign to an outer local
+	var node := _capture(_piece_meshes.bind(kind, length, chord))
+	if i < _pieces.size():
+		_pieces[i] = node
+		_rest[i] = length
+	else:
+		_pieces.append(node)
+		_rest.append(length)
+	return chord[0]
+
+
+func _piece_meshes(kind: String, length: float, chord: Array) -> void:
+	var mid := Vector3(length / 2.0, 0, 0)
+	match kind:
+		"d":
+			chord[0] = _rb._deck(length, mid, Basis())
+		"steel":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._ibeam(length, mid + Vector3(0, 0, z), Basis(), RealBridge.BEAM_H, _rb.paint)
+		"timber":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._timber(length, mid + Vector3(0, 0, z), Basis())
+		"cable":
+			_rb._cable(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
+		"stone":
+			_rb._stone(length, mid, Basis())
+
+
+func _angle(i: int) -> float:
+	var a: int = sim.ba[i]
+	var b: int = sim.bb[i]
+	return atan2(-(sim.ny[b] - sim.ny[a]), sim.nx[b] - sim.nx[a])
+
+
+## Places everything where the simulation has it now.
+func sync() -> void:
+	if sim == null or _bridge == null:
+		return
+	# Halves of snapped pieces, added since the last frame.
+	while _pieces.size() < sim.ba.size():
+		_build_piece(_pieces.size())
+	for i in sim.ba.size():
+		var node: Node3D = _pieces[i]
+		if sim.bbroken[i]:
+			node.visible = false
+			continue
+		var a := _p(sim.nx[sim.ba[i]], sim.ny[sim.ba[i]])
+		var b := _p(sim.nx[sim.bb[i]], sim.ny[sim.bb[i]])
+		var d := b - a
+		var stretch := d.length() / _rest[i] if _rest[i] > 0.0 else 1.0
+		node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)) * Basis.from_scale(Vector3(stretch, 1, 1)), a)
+	for jt in _joints:
+		var node: Node3D = jt[0]
+		var j: int = jt[1]
+		var turn := 0.0
+		for ref in jt[2]:
+			if not sim.bbroken[ref[0]]:
+				turn = _angle(ref[0]) - ref[1]
+				break
+		node.transform = Transform3D(Basis(Vector3.BACK, turn), _p(sim.nx[j], sim.ny[j]))
+	_sync_vehicle()
+
+
+func _sync_vehicle() -> void:
+	var key := ""
+	var w0: Vector3
+	var w1: Vector3
+	if sim.vi >= 0 and not sim.veh.is_empty():
+		key = String(sim.convoy[sim.vi]).get_slice(" ", 0)
+		w0 = _p(sim.wx[0], sim.wy[0])
+		w1 = _p(sim.wx[1], sim.wy[1])
+	elif sim.vi < 0 and not sim.convoy.is_empty():
+		# The first vehicle waits on the left road.
+		key = String(sim.convoy[0]).get_slice(" ", 0)
+		var v: Dictionary = sim.VEHICLES[key]
+		var front: float = -60.0 if not data.has("crag") else data.crag.face + v.wb + 4.0
+		w0 = _p(front - v.wb, -v.r)
+		w1 = _p(front, -v.r)
+	if key != _vehicle_key:
+		if _vehicle:
+			_vehicle.queue_free()
+			_vehicle = null
+		_vehicle_key = key
+		if key != "":
+			_vehicle = _build_vehicle(key)
+	if _vehicle == null:
+		return
+	var d := w1 - w0
+	var up := Vector3(-d.y, d.x, 0).normalized()
+	var mid := (w0 + w1) / 2.0 - up * _vehicle_r + Vector3(0, ROAD_TOP, 0)
+	var keep := _vehicle.basis.get_scale()
+	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)) * Basis.from_scale(keep), mid)
+
+
+## The world picture's pickup, stretched to the vehicle's wheelbase and
+## sized to its wheels, in the vehicle's colour.
+func _build_vehicle(key: String) -> Node3D:
+	var v: Dictionary = sim.VEHICLES[key]
+	var colour: Color = Card.VEHICLE_COLOURS.get(key, Color("D9482B"))
+	var node := _capture(func():
+		_model._vpos = Vector3.ZERO
+		_model._vehicle_pickup(colour.to_html(false)))
+	# The pickup's wheels are 0.18 apart with radius 0.045.
+	var sx: float = v.wb * U / 0.18
+	var sy: float = v.r * U / 0.045
+	node.scale = Vector3(sx, sy, maxf(sy, 1.0))
+	_vehicle_r = v.r * U
+	return node

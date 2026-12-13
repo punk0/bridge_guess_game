@@ -27,7 +27,8 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## Bumped whenever the simulation changes in a way that can change results:
 ## saved labels from another version are not reused.
 ## 2: stuck vehicles fail; passes wait for every bridge (checked at both extremes).
-const LABEL_VERSION := 2
+## 3: solid terrain: joints, wheels and pieces stop at banks, rocks and the crag.
+const LABEL_VERSION := 3
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

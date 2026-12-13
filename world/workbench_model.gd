@@ -109,6 +109,8 @@ func build(design_key: String, style: Dictionary) -> void:
 			HillsSmooth.new(self).build()
 		"moon_smooth":
 			MoonSmooth.new(self).build()
+		"none":
+			pass      # the caller builds the scene (world/level_view.gd)
 		"moon":
 			_build_moon_world(moon_colors)
 			_build_stars()

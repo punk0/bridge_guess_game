@@ -11,6 +11,11 @@ extends RefCounted
 ## Units: x right, y DOWN, one bay is 50 long.
 ## Set the gap (set_gap, or the prototype's by default), build the bridge with
 ## add_node / add_beam, call start(convoy), then step() until done.
+##
+## Terrain (game mode, add_ground / add_corner): the banks, rocks and crag are
+## solid. Joints and wheels cannot enter them; pieces rest on the corners of
+## rocks. Without terrain (the prototype's gap) only the river bed stops falling
+## joints, as in the prototype.
 
 # ---- The prototype's gap. ----
 const LEFT := 60.0
@@ -68,6 +73,22 @@ var max_speed := 0.0          # game mode: caps joint speed so wreckage never fl
 var gravity_ramp := 0.0       # game mode: seconds over which gravity comes on, so the
                               # bridge settles into its loaded shape instead of being
                               # hit by its whole weight in one step
+
+# ---- Terrain: convex shapes of solid ground. For shape s, its corners are
+# gx/gy[g0[s] .. g0[s+1]-1] and each edge's outward normal is gnx/gny at the
+# same index (the edge from that corner to the next). ----
+var g0 := PackedInt32Array([0])
+var gx := PackedFloat64Array()
+var gy := PackedFloat64Array()
+var gnx := PackedFloat64Array()
+var gny := PackedFloat64Array()
+var gbox := PackedFloat64Array()      # per shape: min x, min y, max x, max y
+var gwheel_y := PackedFloat64Array()  # per shape: wheels touch it only below this height
+## Points that pieces rest on (the top corners of rocks in the river): x, y pairs.
+var corners := PackedFloat64Array()
+const CORNER_R := 2.5         # how close a piece comes to a corner it rests on
+var _cnx := 0.0               # the normal of the last contact found (_contact)
+var _cny := 0.0
 
 # ---- Joints (nodes). ----
 var nx := PackedFloat64Array()
@@ -141,6 +162,65 @@ func set_gap(length: float, rise: float, water: float, bed: float) -> void:
 	wheel_floor = minf(bed, water + 30.0)
 	max_speed = 3000.0
 	gravity_ramp = 0.6
+
+
+## A shape of solid ground: a convex polygon, its corners in order. Wheels
+## touch it only below `wheel_y` (the bank tops already carry the road).
+func add_ground(poly: PackedVector2Array, wheel_y := -1e9) -> void:
+	var n := poly.size()
+	var cx := 0.0
+	var cy := 0.0
+	for p in poly:
+		cx += p.x
+		cy += p.y
+	cx /= n
+	cy /= n
+	var box := [1e9, 1e9, -1e9, -1e9]
+	for i in n:
+		var a := poly[i]
+		var b := poly[(i + 1) % n]
+		var ex := b.x - a.x
+		var ey := b.y - a.y
+		var el := sqrt(ex * ex + ey * ey)
+		var ux := ey / el
+		var uy := -ex / el
+		# Outward: away from the middle of the shape.
+		if ux * ((a.x + b.x) / 2.0 - cx) + uy * ((a.y + b.y) / 2.0 - cy) < 0.0:
+			ux = -ux
+			uy = -uy
+		gx.append(a.x)
+		gy.append(a.y)
+		gnx.append(ux)
+		gny.append(uy)
+		box = [minf(box[0], a.x), minf(box[1], a.y), maxf(box[2], a.x), maxf(box[3], a.y)]
+	g0.append(gx.size())
+	gbox.append_array(PackedFloat64Array(box))
+	gwheel_y.append(wheel_y)
+
+
+func add_corner(x: float, y: float) -> void:
+	corners.append(x)
+	corners.append(y)
+
+
+## How far a circle of radius r at (x, y) is inside ground shape s (0 if it is
+## not); the way out is left in _cnx, _cny. Convex shapes: the circle is in
+## when it is within r of the inside of every edge, and it leaves by the edge
+## it is closest to passing.
+func _contact(s: int, x: float, y: float, r: float) -> float:
+	var b := s * 4
+	if x < gbox[b] - r or y < gbox[b + 1] - r or x > gbox[b + 2] + r or y > gbox[b + 3] + r:
+		return 0.0
+	var best := -1e9
+	for i in range(g0[s], g0[s + 1]):
+		var d := (x - gx[i]) * gnx[i] + (y - gy[i]) * gny[i]
+		if d >= r:
+			return 0.0
+		if d > best:
+			best = d
+			_cnx = gnx[i]
+			_cny = gny[i]
+	return r - best
 
 
 func add_node(x: float, y: float, fixed := false) -> int:
@@ -309,6 +389,8 @@ func step() -> void:
 		i += 1
 	if driving:
 		_vehicle_forces()
+	if not corners.is_empty():
+		_corner_forces()
 	for n in nx.size():
 		if nfixed[n]:
 			continue
@@ -323,11 +405,68 @@ func step() -> void:
 			ny[n] = node_floor
 			nvy[n] = 0.0
 			nvx[n] *= 0.9
+		# Solid ground: back out the way it came in, stop going in, and drag
+		# along the surface as the river bed does.
+		for s in gwheel_y.size():
+			var depth := _contact(s, nx[n], ny[n], 0.0)
+			if depth > 0.0:
+				nx[n] += _cnx * depth
+				ny[n] += _cny * depth
+				var vn := nvx[n] * _cnx + nvy[n] * _cny
+				if vn < 0.0:
+					nvx[n] -= vn * _cnx
+					nvy[n] -= vn * _cny
+				nvx[n] *= 0.9
+				nvy[n] *= 0.9
 	if driving:
 		_vehicle_move()
 	elif not settling and t + DT >= start_delay and convoy.size() > 0:
 		_next_vehicle()
 	t += DT
+
+
+## Pieces rest on the corners of rocks: a corner closer to a piece than
+## CORNER_R pushes it away, shared between its two joints as a wheel's push is.
+func _corner_forces() -> void:
+	const KG := 6000.0
+	const CG := 15.0
+	for c in range(0, corners.size(), 2):
+		var cx := corners[c]
+		var cy := corners[c + 1]
+		for i in ba.size():
+			if bbroken[i]:
+				continue
+			var a := ba[i]
+			var b := bb[i]
+			if (nx[a] < cx - CORNER_R and nx[b] < cx - CORNER_R) or (nx[a] > cx + CORNER_R and nx[b] > cx + CORNER_R):
+				continue
+			if (ny[a] < cy - CORNER_R and ny[b] < cy - CORNER_R) or (ny[a] > cy + CORNER_R and ny[b] > cy + CORNER_R):
+				continue
+			var ex := nx[b] - nx[a]
+			var ey := ny[b] - ny[a]
+			var el2 := ex * ex + ey * ey
+			if el2 < 1e-6:
+				continue
+			var tt := ((cx - nx[a]) * ex + (cy - ny[a]) * ey) / el2
+			if tt <= 0.0 or tt >= 1.0:
+				continue      # a joint at the corner: the ground itself holds it
+			var px := nx[a] + ex * tt
+			var py := ny[a] + ey * tt
+			var rx := px - cx
+			var ry := py - cy
+			var d := sqrt(rx * rx + ry * ry)
+			if d >= CORNER_R or d < 1e-6:
+				continue
+			var ux := rx / d
+			var uy := ry / d
+			var vn := (nvx[a] + (nvx[b] - nvx[a]) * tt) * ux + (nvy[a] + (nvy[b] - nvy[a]) * tt) * uy
+			var f := KG * (CORNER_R - d) - CG * vn
+			if f <= 0.0:
+				continue
+			nfx[a] += f * ux * (1.0 - tt)
+			nfy[a] += f * uy * (1.0 - tt)
+			nfx[b] += f * ux * tt
+			nfy[b] += f * uy * tt
 
 
 ## A snapped piece becomes two dangling halves.
@@ -517,6 +656,19 @@ func _vehicle_move() -> void:
 			wy[k] = wheel_floor
 			wvy[k] = 0.0
 			wvx[k] *= 0.9
+		for s in gwheel_y.size():
+			if wy[k] <= gwheel_y[s]:
+				continue
+			var depth := _contact(s, wx[k], wy[k], r)
+			if depth > 0.0:
+				wx[k] += _cnx * depth
+				wy[k] += _cny * depth
+				var vn := wvx[k] * _cnx + wvy[k] * _cny
+				if vn < 0.0:
+					wvx[k] -= vn * _cnx
+					wvy[k] -= vn * _cny
+				wvx[k] *= 0.9
+				wvy[k] *= 0.9
 	if on_span_t < 0.0 and wx[0] > gap_left:
 		on_span_t = t
 	if result == "":

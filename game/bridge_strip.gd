@@ -9,6 +9,7 @@ signal tapped
 
 const Card := preload("res://style_test/scenario_card.gd")
 const Gauge := preload("res://game/stress_gauge.gd")
+const View3D := preload("res://world/level_view.gd")
 
 const INK := Color("1E2328")
 const SOFT := Color("5A636B")
@@ -87,6 +88,21 @@ func _init() -> void:
 	row.add_child(status)
 
 
+## The bridge in 3D (world/level_view.gd) instead of the flat drawing.
+func use_3d() -> void:
+	var view := View3D.new()
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var parent := card.get_parent()
+	parent.add_child(view)
+	parent.move_child(view, card.get_index())
+	parent.remove_child(card)
+	card.free()
+	card = view
+	_box.set_content_margin_all(4)
+	_box.content_margin_top = 3
+
+
 func use_blueprint() -> void:
 	blueprint = true
 	line = Color(1, 1, 1, 0.45)
@@ -133,7 +149,10 @@ func show_tag(text: String, colour: Color) -> void:
 
 ## After one simulation frame: redraw, gauge.
 func refresh() -> void:
-	card.queue_redraw()
+	if card is View3D:
+		card.sync()
+	else:
+		card.queue_redraw()
 	var now := 0.0
 	for p in sim.ba.size():
 		if not sim.bbroken[p] and not sim.bstub[p]:

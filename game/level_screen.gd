@@ -15,6 +15,7 @@ extends Control
 ##   seed=S    fixed draw
 ##   pick=K    pick bridge K (1-4)              auto     start the test at once
 ##   then=replay|next   what to do once the result is shown
+##   3d        the bridges in 3D (world/level_view.gd), a first version
 ##   bp        the blueprint look being tried (white line on blue paper, as the
 ##             menus); not final
 ## Under --write-movie it quits a moment after the results.
@@ -74,6 +75,8 @@ var _auto := false
 var _quit_after := -1.0
 ## The blueprint look (arg `bp`).
 var _bp := false
+## The bridges in 3D (arg `3d`).
+var _3d := false
 var _then := ""
 
 var _title: Label
@@ -102,6 +105,8 @@ func _ready() -> void:
 			_auto = true
 		elif a == "bp":
 			_bp = true
+		elif a == "3d":
+			_3d = true
 	_grey = ShaderMaterial.new()
 	_grey.shader = OUT
 	if opts.seed != "":
@@ -591,6 +596,8 @@ func _build_ui() -> void:
 		_strip_box.add_child(st)
 		if _bp:
 			st.use_blueprint()
+		if _3d:
+			st.use_3d()
 		strips.append(st)
 
 	# Footer.
