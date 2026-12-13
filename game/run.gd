@@ -206,6 +206,18 @@ static func advance(s: Dictionary) -> void:
 		s.stage = "deal"
 
 
+## For testing: the same level again, a new deal, its result not kept.
+static func redeal(s: Dictionary) -> void:
+	assert(s.stage == "result")
+	s.round = {}
+	s.before = []
+	s.pick = -1
+	s.replayed = false
+	s.first = 0
+	s.stars = 0
+	s.stage = "deal"
+
+
 ## On from a passed checkpoint's score screen.
 static func resume(s: Dictionary) -> void:
 	assert(s.stage == "checkpoint")
