@@ -54,11 +54,12 @@ var _materials_box: VBoxContainer
 var _force := ""
 var _other := {}
 var _btn_colour := "green"
-## The "drawing sheet" layout (mockup, arg `sheet`): the screen reads as the
+## The "drawing sheet" layout (the default; arg `cards` shows the earlier
+## layout with the three run cards): the screen reads as the
 ## world's first drawing sheet, as Hitman GO frames levels as boxes and Mini
 ## Metro borrows the transit map: the picture is a framed view, the name and
 ## best run sit in a title block, and the run is drawn as a metro line.
-var _sheet := false
+var _sheet := true
 var _confirm: Control
 
 
@@ -139,8 +140,8 @@ func _read_args() -> void:
 		elif a.begins_with("other="):
 			var p := a.substr(6).split(",")
 			_other = {world = int(p[0]) - 1, stars = int(p[1])}
-		elif a == "sheet":
-			_sheet = true
+		elif a == "cards":
+			_sheet = false
 		elif a.begins_with("look="):
 			UI.default_look = a.substr(5)
 		elif a.begins_with("btn="):
@@ -175,8 +176,6 @@ func _top_row() -> HBoxContainer:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
-	if _sheet:
-		return top
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 4))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -336,18 +335,13 @@ func _run_road(w: Dictionary) -> Control:
 # --- The drawing sheet (mockup) --------------------------------------------------------
 
 ## The title block, as in the corner of an engineering drawing: the world's
-## name and what it is, then its number, the best run and the levels.
+## name and what it is. (The best run is in the top corner.)
 func _title_block(w: Dictionary) -> Control:
 	var tb := TitleBlock.new()
 	tb.font = tech_font()
 	tb.title = w.name.to_upper()
 	tb.subtitle = SUBTITLE.get(w.key, "")
-	tb.cells = [
-		["WORLD", "%d OF %d" % [Progress.world + 1, Worlds.LIST.size()]],
-		["BEST RUN", ("★ %d OF %d" % [Progress.world_best(Progress.world), Worlds.STARS_PER_WORLD]) if Progress.world_best(Progress.world) > 0 else "NOT PLAYED"],
-		["LEVELS", str(Worlds.LEVELS)],
-	]
-	tb.custom_minimum_size = Vector2(0, 86)
+	tb.custom_minimum_size = Vector2(0, 54)
 	return tb
 
 
@@ -901,28 +895,18 @@ class FoldedRow extends Control:
 
 
 ## The title block of the sheet: a ruled box with the world's name and a
-## line under it, then a row of cells, each a small caption over a value.
+## line under it.
 class TitleBlock extends Control:
 	var font: Font
 	var title := ""
 	var subtitle := ""
-	var cells: Array = []
 	const LINE := Color(1, 1, 1, 0.9)
 	const SOFT := Color("C5D7EE")
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		draw_rect(r, LINE, false, 1.5)
-		var split := 50.0
-		draw_line(Vector2(r.position.x, split), Vector2(r.end.x, split), Color(1, 1, 1, 0.6), 1.0)
 		draw_string(font, Vector2(12, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-		draw_string(font, Vector2(12, 43), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SOFT)
-		var cw := r.size.x / float(cells.size())
-		for i in cells.size():
-			var x := r.position.x + cw * i
-			if i > 0:
-				draw_line(Vector2(x, split), Vector2(x, r.end.y), Color(1, 1, 1, 0.6), 1.0)
-			draw_string(font, Vector2(x + 10, split + 14), cells[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 9, SOFT)
-			draw_string(font, Vector2(x + 10, split + 30), cells[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		draw_string(font, Vector2(12, 44), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SOFT)
 
 
 ## The run as a metro line on the sheet. Played stations fill gold by their

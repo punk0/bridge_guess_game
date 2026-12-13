@@ -489,14 +489,17 @@ JavaScript numbers, so a faithful port should match closely.
    look for now (one flat green, the green of a passed stop, with a soft shadow like
    the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a
    thin darker edge) and "paper" (white) for comparison.
-   **Drawing sheet mockup** (`world_intro.tscn -- sheet`), after research on calm puzzle
+   **Drawing sheet**, after research on calm puzzle
    games (Mini Metro borrows the transit map, Hitman GO frames levels as boxes,
    Monument Valley keeps words out): the screen reads as the world's first drawing
    sheet. The picture has a thin drawing frame and no lettering over it; a title block
    under it holds the name, a subtitle ("Farmland · rivers · gorges"), the world number,
    the best run and the levels; the run is a metro line of 30 stations winding in three
    rows, played part green, stations gold by stars, interchanges with the targets after
-   levels 10 and 20, and a terminus with a trophy at 30. Not decided yet.
+   levels 10 and 20, and a terminus with a trophy at 30. Chosen as the intro
+   (the earlier layout with three run cards stays behind the `cards` arg). The title
+   block holds only the name and subtitle; the best run stays in the top corner pill
+   (the world number and level count were redundant).
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,
