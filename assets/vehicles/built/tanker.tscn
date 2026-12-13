@@ -10,7 +10,7 @@ top_radius = 0.59
 bottom_radius = 0.59
 height = 1.22
 radial_segments = 12
-rings = 1
+rings = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_44ax4"]
 albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
@@ -20,7 +20,7 @@ top_radius = 0.62
 bottom_radius = 0.62
 height = 0.1
 radial_segments = 12
-rings = 1
+rings = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xtgsh"]
 albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
@@ -30,7 +30,7 @@ top_radius = 0.62
 bottom_radius = 0.62
 height = 0.1
 radial_segments = 12
-rings = 1
+rings = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hxugv"]
 albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
@@ -39,7 +39,8 @@ albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
 top_radius = 0.16
 bottom_radius = 0.18
 height = 0.1
-radial_segments = 10
+radial_segments = 8
+rings = 0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lqrtf"]
 albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
@@ -47,31 +48,31 @@ albedo_color = Color(0.42352942, 0.44313726, 0.5372549, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_niuvj"]
 size = Vector3(0.826, 0.12, 1.28)
 
-[node name="tanker" type="Node3D" unique_id=504477060]
+[node name="tanker" type="Node3D" unique_id=2068587285]
 
 [node name="truck-flat" type="Node3D" parent="." unique_id=612212582 instance=ExtResource("1_3rb3r")]
 
-[node name="tank" type="MeshInstance3D" parent="." unique_id=1093477795]
+[node name="tank" type="MeshInstance3D" parent="." unique_id=604084203]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, -0.61)
 material_override = SubResource("StandardMaterial3D_vssm7")
 mesh = SubResource("CylinderMesh_kymxi")
 
-[node name="ring" type="MeshInstance3D" parent="." unique_id=1557961682]
+[node name="ring" type="MeshInstance3D" parent="." unique_id=1791297840]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, -1.26)
 material_override = SubResource("StandardMaterial3D_44ax4")
 mesh = SubResource("CylinderMesh_aycj3")
 
-[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="." unique_id=73743672]
+[node name="@MeshInstance3D@2" type="MeshInstance3D" parent="." unique_id=1341317557]
 transform = Transform3D(1, 0, 0, 0, -3.037571e-08, -0.69491524, 0, 1, -4.371139e-08, 0, 1.06, 0.04)
 material_override = SubResource("StandardMaterial3D_xtgsh")
 mesh = SubResource("CylinderMesh_lyb5o")
 
-[node name="hatch" type="MeshInstance3D" parent="." unique_id=1936672416]
+[node name="hatch" type="MeshInstance3D" parent="." unique_id=779868324]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.49, -0.61)
 material_override = SubResource("StandardMaterial3D_hxugv")
 mesh = SubResource("CylinderMesh_1mcp2")
 
-[node name="frame" type="MeshInstance3D" parent="." unique_id=1842249848]
+[node name="frame" type="MeshInstance3D" parent="." unique_id=1844303754]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, -0.61)
 material_override = SubResource("StandardMaterial3D_lqrtf")
 mesh = SubResource("BoxMesh_niuvj")
