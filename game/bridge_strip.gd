@@ -35,6 +35,8 @@ var line := LINE
 const LINE_H := 26.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
+## How far the picked card's border reaches past the card's edge.
+const FRAME_OUT := 6
 var _stage: Control
 ## On the picked card after the test: watch it again, and try the level again
 ## (its text set by the level screen: free, an ad, or none left).
@@ -225,6 +227,8 @@ func set_border(colour: Color, width: int) -> void:
 	_letter.queue_redraw()
 	_frame_box.border_color = colour
 	_frame_box.set_border_width_all(width)
+	_frame_box.set_expand_margin_all(0)
+	_frame_box.set_corner_radius_all(14)
 	_box.shadow_size = 0
 	queue_redraw()
 
@@ -234,7 +238,13 @@ func highlight(colour: Color) -> void:
 	_letter.fill = colour
 	_letter.queue_redraw()
 	_frame_box.border_color = colour
-	_frame_box.set_border_width_all(4)
+	# Thick, and reaching past the card's edge: the 3D view's square corners
+	# show outside the rounded clip on phones, and this covers them. Out by
+	# FRAME_OUT with the radius grown to match, the band takes in the view's
+	# corner (14 * (sqrt 2 - 1) = 5.8 needed).
+	_frame_box.set_border_width_all(FRAME_OUT + 3)
+	_frame_box.set_expand_margin_all(FRAME_OUT)
+	_frame_box.set_corner_radius_all(14 + FRAME_OUT)
 	_box.shadow_color = Color(colour, 0.45)
 	_box.shadow_size = 7
 	queue_redraw()
