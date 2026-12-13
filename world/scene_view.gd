@@ -219,6 +219,7 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 		sun.directional_shadow_max_distance = 16.0
 		sun.shadow_bias = 0.03
 		sun.shadow_blur = style.get("shadow_blur", 1.0)
+		sun.shadow_opacity = style.get("shadow_opacity", 1.0)
 		vp.add_child(sun)
 	if style.has("lamp"):
 		var lamp := SpotLight3D.new()

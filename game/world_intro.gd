@@ -29,16 +29,16 @@ const BLURB := {
 	hills = "Farmland, rivers and gorges: ten crossings, three times each.",
 }
 
-## What each material does, in the words a player needs (values in
-## sim/bridge_sim.gd: steel is about 2.5 times as strong as timber and twice as
-## heavy; cable is the lightest; stone is the strongest when pushed and the
-## heaviest). [role, name, rule, words]
+## Each material: what forces it takes (tension, compression or both) and
+## its advantage, in one word (values in sim/bridge_sim.gd: steel is about 2.5
+## times as strong as timber; cable is the lightest; stone is the strongest in
+## compression). [role, name, takes, advantage]. The roles are the sim's.
 const MATERIALS := {
 	hills = [
 		["light", "Timber", "both", "Light"],
-		["strong", "Steel", "both", "Strong, heavy"],
-		["pull", "Cable", "pull", "Very light"],
-		["push", "Stone", "push", "Strongest, heaviest"],
+		["strong", "Steel", "both", "Strong"],
+		["pull", "Cable", "tension", "Lightest"],
+		["push", "Stone", "compression", "Strongest"],
 	],
 }
 
@@ -178,16 +178,21 @@ func _top_row() -> HBoxContainer:
 	return top
 
 
-## The hero picture's 3D style: the tile's, lit brighter and seen a little
-## more from above, so the land and the bridge read clearly.
+## The hero picture's 3D style: the tile's scene, seen a little more from
+## above, with the sun high and from the front right, so the slopes that face
+## the camera (the gorge walls, the banks) are lit rather than in shadow; a
+## cool sky fill light and softer shadows. No extra colour boost on top: it
+## made the lit grass neon.
 func _hero_style(key: String) -> Dictionary:
 	var style := Pictures.style(key, HERO_DISTANCE)
 	if style.is_empty():
 		return style
-	style.ambient = style.ambient + 0.35
-	style.sun = style.sun * 1.2
-	style.exposure = 1.18
 	style.pitch = 24.0
+	style.sun_dir = Vector3(-0.5, -0.85, -0.45)
+	style.sun = 1.4
+	style.ambient = 0.6
+	style.ambient_color = Color("C9D6EE")
+	style.shadow_opacity = 0.8
 	return style
 
 
@@ -207,8 +212,7 @@ func _hero(w: Dictionary) -> Control:
 	_hero_rect = TextureRect.new()
 	_hero_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	_hero_rect.material = preload("res://game/world_art.gd").pop_material()
-	_hero_rect.texture = Pictures.cached("hero2:" + w.key)
+	_hero_rect.texture = Pictures.cached("hero3:" + w.key)
 	hero.add_child(_hero_rect)
 	_hero_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var shade := Shade.new()
@@ -269,8 +273,8 @@ func _render_hero(w: Dictionary) -> void:
 		return
 	await get_tree().process_frame
 	var px := Vector2i((_hero_rect.size * get_viewport().get_final_transform().get_scale()).round())
-	var old: ImageTexture = Pictures.cached("hero2:" + w.key)
-	var tex: ImageTexture = await Pictures.render(_studio, "hero2:" + w.key, style, px.max(Vector2i(2, 2)))
+	var old: ImageTexture = Pictures.cached("hero3:" + w.key)
+	var tex: ImageTexture = await Pictures.render(_studio, "hero3:" + w.key, style, px.max(Vector2i(2, 2)))
 	if tex == null or tex == old or not is_instance_valid(_hero_rect):
 		return
 	_hero_rect.texture = tex
@@ -352,7 +356,7 @@ func _fill_materials(w: Dictionary) -> void:
 		cell.rule = m[2]
 		cell.words = m[3].to_upper()
 		cell.font = tech_font()
-		cell.custom_minimum_size = Vector2(0, 72)
+		cell.custom_minimum_size = Vector2(0, 54)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(cell)
 
@@ -364,7 +368,7 @@ func _fill_materials(w: Dictionary) -> void:
 	tests.font = tech_font()
 	tests.custom_minimum_size = Vector2(0, 100)
 	_materials_box.add_child(tests)
-	var line := UI.label("Three vehicles cross your bridge, heavier each time. Each one that makes it is a star.", 13, UI.PAPER_SOFT)
+	var line := UI.label("Each test is heavier than the last. Every test your bridge passes is a star.", 13, UI.PAPER_SOFT)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_materials_box.add_child(line)
 
@@ -707,9 +711,9 @@ static func _piece(c: CanvasItem, a: Vector2, b: Vector2, role: String, scale: f
 		c.draw_circle(p, 1.9, Color("1F5799"), true, -1.0, true)
 
 
-## One material as a detail on the drawing: the piece in its own colour, its
-## name, its pull or push rule as arrows (out: it can be pulled; in: pushed),
-## and a word or two.
+## One material as a detail on the drawing: the piece in its own colour and
+## its name; under them the forces it takes, as arrows (out: tension; in:
+## compression), and its advantage in one word.
 class MaterialCell extends Control:
 	const Intro := preload("res://game/world_intro.gd")
 	var role := "light"
@@ -721,26 +725,25 @@ class MaterialCell extends Control:
 	const SOFT := Color("C5D7EE")
 	func _draw() -> void:
 		Intro._sheet_frame(self, Rect2(Vector2.ZERO, size))
-		var y := 20.0
+		var y := 18.0
 		Intro._piece(self, Vector2(14, y), Vector2(56, y), role, 1.8)
 		draw_string(font, Vector2(68, y + 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-		# The rule: arrows out (pulled), in (pushed), or both.
-		var ry := 42.0
+		var ry := 38.0
 		var x := 12.0
-		if rule == "both" or rule == "pull":
-			_arrows("pull", Rect2(x, ry - 6, 28, 12))
+		if rule == "both" or rule == "tension":
+			_arrows("tension", Rect2(x, ry - 6, 28, 12))
 			x += 34.0
-		if rule == "both" or rule == "push":
-			_arrows("push", Rect2(x, ry - 6, 28, 12))
+		if rule == "both" or rule == "compression":
+			_arrows("compression", Rect2(x, ry - 6, 28, 12))
 			x += 34.0
-		draw_string(font, Vector2(12, size.y - 10), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
+		draw_string(font, Vector2(x + 4, ry + 4), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, SOFT)
 	func _arrows(kind: String, r: Rect2) -> void:
 		var y := r.get_center().y
 		var head := 5.0
 		var a := r.position.x
 		var b := r.end.x
 		draw_line(Vector2(a + head, y), Vector2(b - head, y), LINE, 2.0, true)
-		if kind == "pull":
+		if kind == "tension":
 			_head(Vector2(a, y), -1.0, head)
 			_head(Vector2(b, y), 1.0, head)
 		else:
