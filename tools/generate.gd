@@ -33,7 +33,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 5: that reuse only for loads with the same first step: a bridge that drops
 ##    a piece early may still carry a lighter first vehicle (65 of 1,710 Brook
 ##    runs were 0 where the car crosses).
-const LABEL_VERSION := 5
+## 6: tyres and axles near critically damped (capped on the deck for the light
+##    joints), and the bank contact's damping sign corrected (it fed bounces).
+const LABEL_VERSION := 6
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

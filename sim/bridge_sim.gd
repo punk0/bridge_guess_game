@@ -140,9 +140,14 @@ var t := 0.0
 var done := false
 var result := ""              # the current vehicle's: "", "held" or "failed"
 var results: Array = []       # one per vehicle that set off
-## A failed vehicle lands without bouncing (see _vehicle_forces). Off only to
-## compare with the prototype (tools/test_sim.gd); results never depend on it.
-var calm_landing := true
+## The prototype's vehicle contacts, lightly damped (tyres bounce on the road
+## and land bouncing): only to compare with the prototype (tools/test_sim.gd).
+var prototype := false
+## How much of critical damping a tyre and an axle get (when not `prototype`):
+## a vehicle rides without bouncing. On the deck it is capped so the light
+## joints stay stable (TYRE_CAP of what one step can stop).
+const TYRE_ZETA := 0.6
+const TYRE_CAP := 0.5
 var breaks := 0
 var peak := 0.0
 var first_break_t := -1.0
@@ -595,12 +600,18 @@ func _vehicle_forces() -> void:
 	# Once the vehicle has failed (its result is settled) it lands dead, without
 	# bouncing on the wreckage: its contacts and axles are near critically damped.
 	# Before that nothing changes, so no result can.
-	var dead := calm_landing and result == "failed"
-	var axle_d := 400.0 if dead else 40.0
+	var dead := not prototype and result == "failed"
 	# Axle links.
 	for j in group.size():
 		var wb: float = group[j].wb
 		var k0 := 2 * j
+		# The axle: near critically damped (two wheels of mass wm on a spring of
+		# 90000 / wb per unit stretch).
+		var axle_d := 40.0
+		if dead:
+			axle_d = 400.0
+		elif not prototype:
+			axle_d = TYRE_ZETA * 2.0 * sqrt(90000.0 / wb * wm[k0] / 2.0)
 		var k1 := 2 * j + 1
 		var dx := wx[k1] - wx[k0]
 		var dy := wy[k1] - wy[k0]
@@ -614,13 +625,19 @@ func _vehicle_forces() -> void:
 		wfy[k1] -= f * uy
 	for k in nw:
 		var r: float = wr[k]
-		var cd := 1.8 * sqrt(KC * wm[k]) if dead else CD
+		var cd := CD
+		if dead:
+			cd = 1.8 * sqrt(KC * wm[k])
+		elif not prototype:
+			cd = TYRE_ZETA * 2.0 * sqrt(KC * wm[k])
 		# Banks: the road on either side of the gap.
 		var on_bank := wx[k] < gap_left or wx[k] > gap_right
 		var ground := gap_ly if wx[k] < gap_left else gap_ry
 		if on_bank and wy[k] + r > ground and wy[k] < ground + r:
 			var pen := wy[k] + r - ground
-			var nf := KC * pen - cd * wvy[k]
+			# Penetrating (wvy > 0, y down) pushes back harder. The prototype had
+			# the sign the other way, which fed the bounce on the road.
+			var nf := KC * pen - cd * wvy[k] if prototype else KC * pen + cd * wvy[k]
 			if nf < 0.0:
 				nf = 0.0
 			wfy[k] -= nf
@@ -659,7 +676,14 @@ func _vehicle_forces() -> void:
 			var svx := nvx[a] + (nvx[b] - nvx[a]) * tt
 			var svy := nvy[a] + (nvy[b] - nvy[a]) * tt
 			var vn := (wvx[k] - svx) * nnx + (wvy[k] - svy) * nny
-			var big_n := KC * (r - d) - cd * vn
+			# On a deck the damping pushes the joints too: no more than one step
+			# can stop for the wheel and the joints together.
+			var cdd := cd
+			if not prototype:
+				var jm := nm[a] * (1.0 - tt) + nm[b] * tt
+				var mu := wm[k] * jm / (wm[k] + jm)
+				cdd = minf(cd, TYRE_CAP * mu / DT)
+			var big_n := KC * (r - d) - cdd * vn
 			if big_n < 0.0:
 				big_n = 0.0
 			var el := sqrt(el2)
