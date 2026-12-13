@@ -508,7 +508,8 @@ JavaScript numbers, so a faithful port should match closely.
    a column under each stop; the checkpoint numbers have no star (the stop has one) and
    sit inside the turns, beside the checkpoint; the rows stop a little short of the
    turns to leave them room. Before a run starts the line is the
-   compact one (rows close together, only levels 1 and 30 numbered).
+   compact one (rows close together, only levels 1 and 30 numbered), with its stops
+   in the same places as on the full line.
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,

@@ -947,7 +947,9 @@ class Metro extends Control:
 		# for the checkpoint's label beside the stars of levels 10 and 20.
 		var xl := R + 12.0
 		var xr := size.x - R - 12.0
-		var inset := 6.0 if compact else 26.0
+		# Compact turns are smaller: inset more, so every stop sits where it
+		# does on the full line.
+		var inset := 26.0 + (32.0 - R)
 		var pitch := (xr - xl - 2.0 * inset) / 9.0
 		var pts := PackedVector2Array()
 		var at: Array = []
