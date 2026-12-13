@@ -494,6 +494,18 @@ JavaScript numbers, so a faithful port should match closely.
    the road under the simulation's wheel centres; one wider than the road between the
    trusses (0.42) keeps that width and is lengthened instead (the bus). Wheels turn as it
    drives. `tools/vehicle_sheet.gd` shows each on level 1's bridge (with --write-movie).
+   **Pairs of vehicles (2026-12-13):** a vehicle always weighs the same (car 13, pickup 15,
+   van 19, tractor 22, truck 28, tanker 30, bus 32), so a vehicle that crossed a bridge
+   always crosses that bridge. Heavier tests come from pairs instead: a convoy step
+   "car+car" is two cars crossing together, the second 34 behind (rear wheel to front
+   wheel, past their radii), at the slower one's speed, stopping together; it passes when
+   the second is across. Ten pair loads in `world/loads.gd` (marked `pairs`); only
+   scenarios with `pairs = true` draw them, so far Brook (level 1). Labels version 4,
+   which also stops the labeller copying a "fell before the first vehicle" result to
+   other loads when something still got across. Single vehicles give exactly the results
+   they did (prototype comparison, and a sample of Brook re-run on old and new code).
+   Placeholder models until a bus and a tanker are found: tanker the green box van, bus
+   the flatbed tractor unit (delivery-flat).
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

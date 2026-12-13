@@ -58,7 +58,11 @@ const VEHICLES := {
 }
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
 ## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.
+## Keys joined by "+" ("car+van") are a pair: they cross together, the second
+## FOLLOW behind the first, at the slower one's speed, and stop together. A
+## pair passes when the second is across.
 const STOP_TIME := 2.0
+const FOLLOW := 34.0          # a pair: gap between the first's rear wheel and the second's front wheel, past their radii
 const FAIL_PAUSE := 1.6       # seconds after a vehicle fails before the run ends
 
 # ---- The gap: road ends, heights, water, river bed. ----
@@ -110,10 +114,15 @@ var bstub := PackedByteArray()        # half of a snapped piece, never breaks ag
 var bstress := PackedFloat64Array()   # strain / limit, last step
 var bk := PackedFloat64Array()        # stiffness: EA, lowered for some stubs (see _snap)
 
-# ---- The convoy: one vehicle on the bridge at a time, two wheels and a stiff axle. ----
+# ---- The convoy: one step on the bridge at a time, each vehicle two wheels and a stiff axle. ----
 var convoy: Array = []
-var vi := -1                  # index of the vehicle crossing, -1 before the first
-var veh: Dictionary
+var vi := -1                  # index of the step crossing, -1 before the first
+var veh: Dictionary           # the step's first vehicle
+var group: Array = []         # the step's vehicles: wheels 2j (rear) and 2j+1 (front) are vehicle j's
+var group_keys: Array = []
+var nw := 2                   # wheels on the road
+var g_speed := 0.0            # the step's driving speed
+var g_extra := 0.0            # a pair: how much further back the second vehicle starts
 var v_start := 0.0            # when the current vehicle set off
 var stops := false            # the current vehicle stops halfway
 var stop_t := -1.0            # when it stopped; -2 once it has driven on
@@ -124,6 +133,7 @@ var wvy := PackedFloat64Array([0, 0])
 var wm := PackedFloat64Array([0, 0])
 var wfx := PackedFloat64Array([0, 0])
 var wfy := PackedFloat64Array([0, 0])
+var wr := PackedFloat64Array([0, 0])
 
 # ---- State. ----
 var t := 0.0
@@ -308,23 +318,43 @@ func start(keys: Array, settle := true, delay := 0.0) -> void:
 func _next_vehicle() -> void:
 	vi += 1
 	var parts: PackedStringArray = String(convoy[vi]).split(" ")
-	veh = VEHICLES[parts[0]]
+	group_keys = Array(parts[0].split("+"))
+	group = group_keys.map(func(k): return VEHICLES[k])
+	veh = group[0]
+	nw = 2 * group.size()
+	wx.resize(nw)
+	wy.resize(nw)
+	wvx.resize(nw)
+	wvy.resize(nw)
+	wm.resize(nw)
+	wfx.resize(nw)
+	wfy.resize(nw)
+	wr.resize(nw)
+	g_speed = group.map(func(v): return v.speed).min()
 	stops = parts.size() > 1 and parts[1] == "stop"
 	stop_t = -1.0
 	v_start = t
 	result = ""
 	stuck_t = 0.0
 	waiting = false
-	var y: float = gap_ly - veh.r
-	var half: float = veh.mass * mass_scale / 2.0
-	for k in 2:
-		wx[k] = gap_left - spawn_back + (veh.wb if k == 1 else 0.0)
-		wy[k] = y
-		wvx[k] = veh.speed
-		wvy[k] = 0.0
-		wm[k] = half
-		wfx[k] = 0.0
-		wfy[k] = 0.0
+	var rear := gap_left - spawn_back
+	g_extra = 0.0
+	for j in group.size():
+		var v: Dictionary = group[j]
+		if j > 0:
+			var gap: float = group[j - 1].r + FOLLOW + v.r + v.wb
+			rear -= gap
+			g_extra += gap
+		var half: float = v.mass * mass_scale / 2.0
+		for k in [2 * j, 2 * j + 1]:
+			wx[k] = rear + (v.wb if k == 2 * j + 1 else 0.0)
+			wy[k] = gap_ly - v.r
+			wvx[k] = g_speed
+			wvy[k] = 0.0
+			wm[k] = half
+			wfx[k] = 0.0
+			wfy[k] = 0.0
+			wr[k] = v.r
 	end_timer = 0.0
 
 
@@ -512,14 +542,20 @@ func release() -> void:
 
 
 func _time_limit() -> float:
-	return 13.0 + STOP_TIME if stops else 13.0
+	var limit := 13.0 + STOP_TIME if stops else 13.0
+	return limit + g_extra / g_speed
 
 
 ## Both wheels well below the road and barely moving for a second, other than
 ## while stopped halfway on purpose.
 func _stuck() -> bool:
-	var low := wy[0] > road_y(wx[0]) + 20.0 and wy[1] > road_y(wx[1]) + 20.0
-	var slow := absf(wvx[0]) + absf(wvy[0]) + absf(wvx[1]) + absf(wvy[1]) < 12.0
+	var low := true
+	var moving := 0.0
+	for k in nw:
+		low = low and wy[k] > road_y(wx[k]) + 20.0
+		moving += absf(wvx[k])
+		moving += absf(wvy[k])
+	var slow := moving < 12.0 * nw / 2
 	var parked := stops and stop_t >= 0.0
 	if low and slow and not parked:
 		stuck_t += DT
@@ -539,31 +575,37 @@ func road_y(x: float) -> float:
 func _vehicle_forces() -> void:
 	const KC := 26000.0
 	const CD := 60.0
-	var r: float = veh.r
-	var speed: float = veh.speed
+	var speed: float = g_speed
 	if stops and stop_t > -2.0:
-		if stop_t < 0.0 and (wx[0] + wx[1]) / 2.0 >= (gap_left + gap_right) / 2.0:
+		var mid := 0.0
+		for k in nw:
+			mid += wx[k]
+		if stop_t < 0.0 and mid / nw >= (gap_left + gap_right) / 2.0:
 			stop_t = t
 		if stop_t >= 0.0:
 			speed = 0.0
 			if t - stop_t > STOP_TIME:
 				stop_t = -2.0
-	var wb: float = veh.wb
-	for k in 2:
+	for k in nw:
 		wfx[k] = 0.0
 		wfy[k] = wm[k] * G
-	# Axle link.
-	var dx := wx[1] - wx[0]
-	var dy := wy[1] - wy[0]
-	var length := sqrt(dx * dx + dy * dy)
-	var ux := dx / length
-	var uy := dy / length
-	var f := 90000.0 * (length - wb) / wb * 10.0 / 10.0 + 40.0 * ((wvx[1] - wvx[0]) * ux + (wvy[1] - wvy[0]) * uy)
-	wfx[0] += f * ux
-	wfy[0] += f * uy
-	wfx[1] -= f * ux
-	wfy[1] -= f * uy
-	for k in 2:
+	# Axle links.
+	for j in group.size():
+		var wb: float = group[j].wb
+		var k0 := 2 * j
+		var k1 := 2 * j + 1
+		var dx := wx[k1] - wx[k0]
+		var dy := wy[k1] - wy[k0]
+		var length := sqrt(dx * dx + dy * dy)
+		var ux := dx / length
+		var uy := dy / length
+		var f := 90000.0 * (length - wb) / wb * 10.0 / 10.0 + 40.0 * ((wvx[k1] - wvx[k0]) * ux + (wvy[k1] - wvy[k0]) * uy)
+		wfx[k0] += f * ux
+		wfy[k0] += f * uy
+		wfx[k1] -= f * ux
+		wfy[k1] -= f * uy
+	for k in nw:
+		var r: float = wr[k]
 		# Banks: the road on either side of the gap.
 		var on_bank := wx[k] < gap_left or wx[k] > gap_right
 		var ground := gap_ly if wx[k] < gap_left else gap_ry
@@ -637,8 +679,8 @@ func _vehicle_forces() -> void:
 
 
 func _vehicle_move() -> void:
-	var r: float = veh.r
-	for k in 2:
+	for k in nw:
+		var r: float = wr[k]
 		wvx[k] += wfx[k] / wm[k] * DT
 		wvy[k] += wfy[k] / wm[k] * DT
 		wx[k] += wvx[k] * DT
@@ -671,10 +713,14 @@ func _vehicle_move() -> void:
 				wvy[k] *= 0.9
 	if on_span_t < 0.0 and wx[0] > gap_left:
 		on_span_t = t
+	var last := nw - 2           # the last vehicle's rear wheel
+	var fallen := false
+	for k in nw:
+		fallen = fallen or wy[k] > road_y(wx[k]) + 45.0
 	if result == "":
-		if wx[0] > gap_right + 14.0 and wy[0] < gap_ry:
+		if wx[last] > gap_right + 14.0 and wy[last] < gap_ry:
 			result = "held"
-		elif wy[0] > road_y(wx[0]) + 45.0 or wy[1] > road_y(wx[1]) + 45.0:
+		elif fallen:
 			result = "failed"
 		elif t - v_start > _time_limit():
 			result = "failed"

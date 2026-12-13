@@ -4,7 +4,8 @@ extends RefCounted
 ## it is played, then four designs that get 0, 1, 2 and 3 stars under it.
 ##
 ## A step is a vehicle key (sim/bridge_sim.gd VEHICLES), optionally followed by
-## " stop": that vehicle stops halfway across for 2 s.
+## " stop": that vehicle stops halfway across for 2 s. Keys joined by "+" are a
+## pair crossing together ("car+car": 26).
 ## tier: the first level tier (1 easy, 2, 3 hard) that may draw the load.
 ## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32.
 
@@ -26,6 +27,18 @@ const HILLS := [
 	{steps = ["car stop", "van stop", "truck stop"], tier = 3},
 	{steps = ["van stop", "truck", "bus"], tier = 3},
 	{steps = ["pickup", "van", "tractor"], tier = 3},
+	# Pairs: heavier tests from the same few vehicles, so a vehicle always
+	# weighs the same. Only scenarios with `pairs` draw these.
+	{steps = ["car", "van", "car+car"], tier = 1, pairs = true},
+	{steps = ["car", "car+car", "van+van"], tier = 1, pairs = true},
+	{steps = ["pickup", "car+car", "van+van"], tier = 1, pairs = true},
+	{steps = ["car", "tractor", "van+van"], tier = 1, pairs = true},
+	{steps = ["van", "car+van", "van+van"], tier = 2, pairs = true},
+	{steps = ["car", "car+car stop", "van+van"], tier = 2, pairs = true},
+	{steps = ["van", "car+car", "van+tractor"], tier = 2, pairs = true},
+	{steps = ["car+car", "van+van", "truck+van"], tier = 3, pairs = true},
+	{steps = ["van stop", "van+van", "truck+truck"], tier = 3, pairs = true},
+	{steps = ["car+car stop", "van+van stop", "tractor+tractor"], tier = 3, pairs = true},
 ]
 
 
@@ -33,6 +46,8 @@ const HILLS := [
 static func for_scenario(sc: Dictionary) -> Array:
 	var out := []
 	for i in HILLS.size():
+		if HILLS[i].get("pairs", false) and not sc.get("pairs", false):
+			continue
 		if not sc.has("loads") or i in sc.loads:
 			out.append(i)
 	return out

@@ -57,7 +57,7 @@ var _bridge: Node3D           # everything of the bridge and vehicle, rebuilt pe
 var _pieces: Array = []       # per simulation piece: its node, or null
 var _rest: PackedFloat64Array = PackedFloat64Array()   # per piece: built length (3D units)
 var _joints: Array = []       # [node, joint index, rest position, [piece, rest angle] ...]
-var _vehicle: Node3D
+
 var _vehicle_key := ""
 
 
@@ -364,7 +364,7 @@ func _build_bridge() -> void:
 	_pieces = []
 	_rest = PackedFloat64Array()
 	_joints = []
-	_vehicle = null
+	_vehicles = []
 	_vehicle_key = ""
 	# Pieces, and what meets at each joint (for its plates).
 	var links := {}
@@ -483,45 +483,54 @@ func sync() -> void:
 
 
 func _sync_vehicle() -> void:
-	var key := ""
-	var w0: Vector3
-	var w1: Vector3
+	# The step on the road: its vehicle keys and each one's two wheel points.
+	var step := ""
+	var points := []
 	if sim.vi >= 0 and not sim.veh.is_empty():
-		key = String(sim.convoy[sim.vi]).get_slice(" ", 0)
-		w0 = _p(sim.wx[0], sim.wy[0])
-		w1 = _p(sim.wx[1], sim.wy[1])
+		step = String(sim.convoy[sim.vi]).get_slice(" ", 0)
+		for k in sim.nw:
+			points.append(_p(sim.wx[k], sim.wy[k]))
 	elif sim.vi < 0 and not sim.convoy.is_empty():
-		# The first vehicle waits on the left road.
-		key = String(sim.convoy[0]).get_slice(" ", 0)
-		var v: Dictionary = sim.VEHICLES[key]
-		var front: float = -60.0 if not data.has("crag") else data.crag.face + v.wb + 4.0
-		w0 = _p(front - v.wb, -v.r)
-		w1 = _p(front, -v.r)
-	if key != _vehicle_key:
-		if _vehicle:
-			_vehicle.queue_free()
-			_vehicle = null
-		_vehicle_key = key
-		if key != "":
-			_vehicle = _build_vehicle(key)
-	if _vehicle == null:
-		return
-	var d := w1 - w0
-	# On the ground under the simulation's wheel centres.
-	var up := Vector3(-d.y, d.x, 0).normalized()
-	var r: float = sim.VEHICLES[_vehicle_key].r * U
-	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 - up * r + Vector3(0, ROAD_TOP, 0))
-	# Wheels roll with the distance driven.
-	var spin: float = sim.wx[0] * U / _wheel_r if sim.vi >= 0 and _wheel_r > 0.0 else 0.0
-	for w in _wheels:
-		w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
+		# The first step waits on the left road, as the simulation will start it.
+		step = String(sim.convoy[0]).get_slice(" ", 0)
+		var keys := step.split("+")
+		var first: Dictionary = sim.VEHICLES[keys[0]]
+		var rear: float = (-60.0 if not data.has("crag") else data.crag.face + first.wb + 4.0) - first.wb
+		for j in keys.size():
+			var v: Dictionary = sim.VEHICLES[keys[j]]
+			if j > 0:
+				rear -= sim.VEHICLES[keys[j - 1]].r + sim.FOLLOW + v.r + v.wb
+			points.append(_p(rear, -v.r))
+			points.append(_p(rear + v.wb, -v.r))
+	if step != _vehicle_key:
+		for v in _vehicles:
+			v.node.queue_free()
+		_vehicles = []
+		_vehicle_key = step
+		if step != "":
+			for key in step.split("+"):
+				_vehicles.append(_build_vehicle(key))
+	var spin_x: float = sim.wx[0] if sim.vi >= 0 else 0.0
+	for j in _vehicles.size():
+		var v: Dictionary = _vehicles[j]
+		var w0: Vector3 = points[2 * j]
+		var w1: Vector3 = points[2 * j + 1]
+		var d := w1 - w0
+		# On the ground under the simulation's wheel centres.
+		var up := Vector3(-d.y, d.x, 0).normalized()
+		var r: float = sim.VEHICLES[v.key].r * U
+		v.node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 - up * r + Vector3(0, ROAD_TOP, 0))
+		# Wheels roll with the distance driven.
+		var spin: float = spin_x * U / v.wheel_r
+		for w in v.wheels:
+			w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
 
 
 ## The models (assets/vehicles/kenney_car_kit, CC0) for the simulation's
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
 const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "delivery", bus = "delivery"}
+	tanker = "delivery", bus = "delivery-flat"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
@@ -530,15 +539,15 @@ const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
 ## A vehicle model, turned to drive along +x and scaled so its axles are the
 ## simulation's wheelbase apart: its wheels sit on the two wheel points. A
 ## vehicle that would then be wider than the road keeps the road's width and
-## is lengthened instead. `_wheels` keeps the wheels for turning.
-var _wheels: Array = []        # [node, rest basis]
-var _wheel_r := 0.0            # the rear wheels' radius as built
+## is lengthened instead. Returns {key, node, wheels ([node, rest basis]),
+## wheel_r (the rear wheels' radius as built)}.
+var _vehicles: Array = []
 
 
-func _build_vehicle(key: String) -> Node3D:
+func _build_vehicle(key: String) -> Dictionary:
 	var v: Dictionary = sim.VEHICLES[key]
 	var root: Node3D = (load(KIT % MODELS.get(key, "sedan")) as PackedScene).instantiate()
-	_wheels = []
+	var wheels := []
 	var front := []
 	var back := []
 	for c in root.find_children("wheel-*", "Node3D", true, false):
@@ -558,11 +567,10 @@ func _build_vehicle(key: String) -> Node3D:
 		long = k / (MAX_WIDTH / 1.5)
 		k = MAX_WIDTH / 1.5
 	for c in front + back:
-		_wheels.append([c, c.basis])
-	_wheel_r = r_model * k
+		wheels.append([c, c.basis])
 	var turn := Basis(Vector3.UP, PI / 2.0)
 	root.transform = Transform3D(turn * Basis.from_scale(Vector3(k, k, k * long)), turn * Vector3(0, 0, -mid_z * k * long))
 	var node := Node3D.new()
 	node.add_child(root)
 	_bridge.add_child(node)
-	return node
+	return {key = key, node = node, wheels = wheels, wheel_r = r_model * k}

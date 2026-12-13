@@ -238,13 +238,15 @@ func _draw_sim(P: Callable, s: float) -> void:
 	if sim.vi < 0 or sim.veh.is_empty():
 		if play and sim.vi < 0 and not sim.convoy.is_empty():
 			# Waiting at the left road end.
-			var first: String = String(sim.convoy[0]).get_slice(" ", 0)
+			var first: String = String(sim.convoy[0]).get_slice(" ", 0).get_slice("+", 0)
 			var v: Dictionary = sim.VEHICLES[first]
 			var front: float = -60.0 if not data.has("crag") else data.crag.face + v.wb + 4.0
 			_draw_vehicle(first, P.call(front - v.wb, -v.r), P.call(front, -v.r), v.r * s, s)
 		return
-	var key: String = String(sim.convoy[sim.vi]).get_slice(" ", 0)
-	_draw_vehicle(key, P.call(sim.wx[0], sim.wy[0]), P.call(sim.wx[1], sim.wy[1]), sim.veh.r * s, s)
+	var keys := String(sim.convoy[sim.vi]).get_slice(" ", 0).split("+")
+	for j in keys.size():
+		_draw_vehicle(keys[j], P.call(sim.wx[2 * j], sim.wy[2 * j]), P.call(sim.wx[2 * j + 1], sim.wy[2 * j + 1]),
+			sim.VEHICLES[keys[j]].r * s, s)
 
 
 func _draw_vehicle(key: String, w0: Vector2, w1: Vector2, r: float, s: float) -> void:

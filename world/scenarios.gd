@@ -18,6 +18,7 @@ extends RefCounted
 ## picture (optional): the 3D view (world/level_view.gd) draws it as the world
 ## picture's valley (world/hills_faceted.gd), fitted to its gap; it needs rock
 ## banks and a level road. Others get plain ground built from their shapes.
+## pairs (optional): may also draw world/loads.gd's loads with pairs of vehicles.
 ## loads (optional): indices into world/loads.gd HILLS that this scenario may
 ## draw; all of them when left out. Each scenario is three levels (tiers 1 to
 ## 3); every play draws a load and four designs from the scenario's pool.
@@ -31,7 +32,7 @@ const HILLS := [
 	{
 		name = "Brook",
 		idea = "A short hop over a brook. Nearly anything holds, if it is joined up.",
-		bays = 4, rise = 0.0, water = 55.0, picture = true,
+		bays = 4, rise = 0.0, water = 55.0, picture = true, pairs = true,
 		left = {kind = "rock", bottom = 80.0}, right = {kind = "rock", bottom = 80.0},
 		anchors = [[-50, 0, "bank"], [250, 0, "bank"], [0, 0, "bank"], [200, 0, "bank"], [0, 40, "face"], [200, 40, "face"]],
 	},
@@ -111,7 +112,7 @@ const HILLS := [
 ## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".
 static func vehicle_text(entry: String) -> String:
 	var parts := entry.split(" ")
-	var text := parts[0].capitalize()
+	var text := " + ".join(Array(parts[0].split("+")).map(func(k): return k.capitalize()))
 	if parts.size() > 1 and parts[1] == "stop":
 		text += " (stops halfway)"
 	return text

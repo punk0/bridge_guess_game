@@ -4,7 +4,7 @@ extends SceneTree
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const View := preload("res://world/level_view.gd")
-const KEYS := ["car", "pickup", "van", "tractor", "truck", "tanker", "bus"]
+const KEYS := ["car", "pickup", "van", "tractor", "truck", "tanker", "bus", "car+car", "van+van", "truck+truck"]
 var view
 var sc: Dictionary
 var design: Dictionary
@@ -32,11 +32,11 @@ func _init() -> void:
 func _show(k: int) -> void:
 	var s = Builder.build(sc, design)
 	s.start([KEYS[k]], false, 0.0)
-	var v: Dictionary = s.VEHICLES[KEYS[k]]
-	s.wx[0] = 100.0 - v.wb / 2.0
-	s.wx[1] = 100.0 + v.wb / 2.0
-	s.wy[0] = -v.r
-	s.wy[1] = -v.r
+	# Centred on the bridge, on the road.
+	var shift: float = 100.0 - (s.wx[1] + s.wx[s.nw - 2]) / 2.0
+	for w in s.nw:
+		s.wx[w] += shift
+		s.wy[w] = -s.wr[w]
 	view.sim = s
 	view.sync()
 
@@ -56,7 +56,7 @@ func _process(_d: float) -> bool:
 	# Close on the vehicle, from the front and a little above.
 	var cam: Camera3D = view._view.vp.get_camera_3d()
 	var target := Vector3(0, 0.14, 0)
-	var pos := target + Vector3(0.7, 0.55, 3.4)
+	var pos := target + Vector3(0.7, 0.55, 3.4) * (1.0 if frame < 28 else 1.6)
 	cam.fov = 30.0
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
 	view._view.vp.size = Vector2i(780, 300)

@@ -28,7 +28,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## saved labels from another version are not reused.
 ## 2: stuck vehicles fail; passes wait for every bridge (checked at both extremes).
 ## 3: solid terrain: joints, wheels and pieces stop at banks, rocks and the crag.
-const LABEL_VERSION := 3
+## 4: pairs of vehicles; a fall before the first vehicle is reused for other
+##    loads only when nothing got across (it once copied stars too).
+const LABEL_VERSION := 4
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
@@ -106,10 +108,11 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 			var known: Dictionary = cache.get(d.id, {}).get(",".join(steps), {})
 			if not known.is_empty():
 				labs.append(known)
-				if known.fell and known.margin >= 0.149:
+				if known.fell and known.margin >= 0.149 and int(known.stars) == 0:
 					fell_at_start = known
 				continue
-			# A bridge that falls before the first vehicle does so under every load.
+			# A bridge that falls before the first vehicle, with nothing getting
+			# across, does so under every load.
 			if not fell_at_start.is_empty():
 				labs.append(fell_at_start.duplicate())
 				continue
@@ -128,7 +131,7 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 				if lo.stars != base.stars or hi.stars != base.stars or lo.fell != base.fell or hi.fell != base.fell:
 					break
 				base.margin = m
-			if base.fell and base.margin >= 0.149:
+			if base.fell and base.margin >= 0.149 and base.stars == 0:
 				fell_at_start = base
 			labs.append(base)
 		out[d.id] = labs
