@@ -603,8 +603,10 @@ JavaScript numbers, so a faithful port should match closely.
    the others go on at normal speed (no more speed-up). The result is "Result ★★☆" on
    a dark pill, as the run's stars are in the header. While a bridge is in play its
    chip holds only the letter (and the gauge on the pick): the footer shows the test.
-   Results say "Failed test 2", not "Broke in test 2": a bridge can break and still
-   get the vehicle across.
+   A card's result is only "Passed all three tests" or "Failed test N" (the first test
+   whose vehicle didn't get across): not "Broke in test N", since a bridge can break and
+   still get the vehicle across, and no more "Fell on its own" / "Falling apart, still
+   got N across".
 
    Phones use the Compatibility renderer (OpenGL ES 3; project setting
    rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)

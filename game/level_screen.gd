@@ -552,14 +552,11 @@ func _show_result(k: int) -> void:
 	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
 
 
-func _reason(s, n: int) -> String:
-	if n == 0 and s.fell_on_its_own():
-		return "Fell on its own"
+func _reason(_s, n: int) -> String:
 	if n == steps.size():
 		return "Passed all three tests"
-	if s.fell_on_its_own():
-		return "Falling apart, still got %d across" % n
-	# "Failed", not "broke": a bridge can break and still get the vehicle over.
+	# The first test whose vehicle didn't get across. "Failed", not "broke": a
+	# bridge can break and still get the vehicle over.
 	return "Failed test %d" % (n + 1)
 
 
