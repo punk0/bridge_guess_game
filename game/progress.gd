@@ -1,37 +1,113 @@
 extends RefCounted
-## The player's progress, shared by the screens. Kept for the session only;
-## saving to disk, and the run rules of docs/rules.md (one pick per level,
-## checkpoints, replays), come with milestone 6. Until then a world's "best
-## run" is the sum of its best result per level, and the open run is simply
-## the next level to play in Green hills.
+## The player's progress, shared by the screens and saved on the device
+## (docs/rules.md, sections 4 and 7): the best run in each world and the one
+## open run. Saved at every step of a run, so closing the app never gives a
+## retry.
 
 const Worlds := preload("res://game/worlds.gd")
+const Run := preload("res://game/run.gd")
 
-## Level index (into world/levels.gd) -> best stars so far, for Green hills.
-static var best := {}
-## The level to play next.
-static var level := 0
+const VERSION := 1
+
+## Best finished run per world (stars). world_best() also counts the open run.
+static var best_runs: Array = []
+## The open run (game/run.gd), or {}. A run that has ended stays here, with
+## `prev_best` (the world's best before it), until its summary is left.
+static var run: Dictionary = {}
 ## The world the player opened from world select (index into worlds.gd).
 static var world := 0
+static var save_path := "user://save.json"
+## Off for screenshots and tests that set up their own progress.
+static var saving := true
+static var _loaded := false
 ## For screenshots and tests: per-world best runs and an open run that
 ## replace the real ones when set (see world_select.gd's demo argument).
 static var demo_best: Array = []
 static var demo_run: Dictionary = {}
 
 
-## Stars earned in Green hills so far.
-static func total() -> int:
-	var n := 0
-	for v in best.values():
-		n += v
-	return n
+## Reads the save once. Arguments after --: save=<name> uses another save
+## file, nosave keeps everything in memory.
+static func load_save() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("save="):
+			save_path = "user://%s.json" % a.substr(5)
+		elif a == "nosave":
+			saving = false
+	best_runs = []
+	for i in Worlds.LIST.size():
+		best_runs.append(0)
+	if not saving or not FileAccess.file_exists(save_path):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not data is Dictionary:
+		return
+	var saved: Array = data.get("best_runs", [])
+	for i in mini(saved.size(), best_runs.size()):
+		best_runs[i] = int(saved[i])
+	run = data.get("run", {})
 
 
-## The best run in world `i`.
+static func save() -> void:
+	if not saving:
+		return
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run}))
+
+
+## After every step of the run: records a run that has just ended, and saves.
+static func commit() -> void:
+	if not run.is_empty() and run.stage == "ended" and not run.has("prev_best"):
+		var w := int(run.world)
+		run.prev_best = int(best_runs[w])
+		best_runs[w] = maxi(int(best_runs[w]), Run.score(run))
+	save()
+
+
+## Starts a run in world `i`. An open run ends first: its stars are its score.
+static func start_run(i: int) -> void:
+	load_save()
+	if not run.is_empty():
+		Run.quit(run, "replaced")
+		commit()
+	run = Run.start(i)
+	save()
+
+
+## Ends the open run from the menu; its summary is shown next.
+static func quit_run() -> void:
+	if run.is_empty():
+		return
+	Run.quit(run)
+	commit()
+
+
+## Leaves an ended run's summary.
+static func clear_run() -> void:
+	if not run.is_empty() and run.stage == "ended":
+		run = {}
+		save()
+
+
+## A run whose checkpoint score screen or summary is waiting to be seen.
+static func report_pending() -> bool:
+	return demo_run.is_empty() and not run.is_empty() and run.stage in ["checkpoint", "ended"]
+
+
+## The best run in world `i`: the best finished run, or the open run once it
+## has more stars.
 static func world_best(i: int) -> int:
 	if not demo_best.is_empty():
 		return demo_best[i] if i < demo_best.size() else 0
-	return total() if i == 0 else 0
+	load_save()
+	var best := int(best_runs[i])
+	if not run.is_empty() and int(run.world) == i:
+		best = maxi(best, Run.score(run))
+	return best
 
 
 ## The sum of the best run in every world: what unlocks worlds.
@@ -46,10 +122,17 @@ static func unlocked(i: int) -> bool:
 	return grand_total() >= Worlds.LIST[i].unlock
 
 
-## The open run, {world, level (1-based), stars}, or {} when none is open.
+## The open run, {world, level (1-based), stars, track (stars per level
+## played)}, or {} when none is open.
 static func open_run() -> Dictionary:
 	if not demo_run.is_empty():
 		return demo_run
-	if level > 0 and level < 30:
-		return {world = 0, level = level + 1, stars = total()}
-	return {}
+	load_save()
+	if run.is_empty() or run.stage == "ended":
+		return {}
+	return {
+		world = int(run.world),
+		level = mini(Run.level(run) + 1, int(run.settings.levels)),
+		stars = Run.score(run),
+		track = Run.track(run),
+	}

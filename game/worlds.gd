@@ -19,3 +19,7 @@ const STARS_PER_WORLD := 90
 const LEVELS := 30
 ## The levels after which a run's checkpoints come.
 const CHECKPOINT_LEVELS := [10, 20]
+## Replays (docs/rules.md, section 5): ad replays allowed in each set of
+## levels between checkpoints, and free replays earned by passing a checkpoint.
+const AD_REPLAYS_PER_SET := 3
+const FREE_REPLAYS_PER_CHECKPOINT := 1

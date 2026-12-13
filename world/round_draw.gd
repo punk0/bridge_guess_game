@@ -64,7 +64,8 @@ static func options(designs: Array, slot: int, tier: int) -> Array:
 
 
 ## A round for a tier: {load (index into Loads.HILLS), slot, ids (four, in
-## the order shown), stars (theirs, same order)}. {} if the pool cannot make one.
+## the order shown), stars (theirs, same order), clash (true when two of the
+## four are alike: no load could avoid it)}. {} if the pool cannot make one.
 static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
 	var designs: Array = pool.designs
 	var z := _looks_z(designs)
@@ -123,12 +124,51 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 			slot = slot,
 			ids = best.map(func(d): return d.id),
 			stars = best.map(func(d): return int(d.labels[slot].stars)),
+			clash = best_clashes > 0,
 		}
 		if best_clashes == 0:
 			return round
 		if fallback.is_empty():
 			fallback = round
 	return fallback
+
+
+## A replay's round (docs/rules.md, section 5): four new bridges, none of
+## them one of `shown` or the same shape as one. The pools are small, so when
+## no round can be made that way the shape test is loosened a step at a time:
+## 0 the tier's own test, 1 the exact-shape test (the same pattern at another
+## height is allowed), 2 only the four designs themselves are left out.
+## Returns the round with `loosened` (0 to 2), or {} if even that fails.
+static func draw_replay(pool: Dictionary, tier: int, rng: RandomNumberGenerator, shown: Array) -> Dictionary:
+	var bays := int(pool.get("bays", 0))
+	for step in 3:
+		var left: Array
+		match step:
+			0: left = without(pool.designs, shown, bays, tier >= 2)
+			1: left = without(pool.designs, shown, bays, false)
+			_:
+				var ids := shown.map(func(d): return d.id)
+				left = pool.designs.filter(func(d): return not d.id in ids)
+		var part := pool.duplicate()
+		part.designs = left
+		var round := draw(part, tier, rng)
+		if not round.is_empty() and (step == 2 or not round.get("clash", false)):
+			round.loosened = step
+			return round
+	return {}
+
+
+## `designs` without those in `shown` and without any with the same shape as
+## one of them. `pattern`: the looser shape test of tiers 2 and 3, which also
+## counts the same pattern at another height as the same shape.
+static func without(designs: Array, shown: Array, bays: int, pattern: bool) -> Array:
+	var gone := shown.map(func(d): return shape(d, bays, pattern))
+	var ids := shown.map(func(d): return d.id)
+	return designs.filter(func(d):
+		if d.id in ids:
+			return false
+		var sh := shape(d, bays, pattern)
+		return not gone.any(func(g): return similarity(sh, g) >= SAME_SHAPE))
 
 
 ## Picks one design for a star count. Easy tiers favour designs that look as
