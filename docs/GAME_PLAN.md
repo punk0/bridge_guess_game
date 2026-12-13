@@ -650,6 +650,14 @@ JavaScript numbers, so a faithful port should match closely.
        desktop): a few extra draws, briefly.
      Sony after: no stall over 61 ms in tests, results or restarts. Still slow: the
      world select screen's start (one 1.1 s frame) and world_intro's star glyphs.
+   - Test frames on the Sony are limited by shading the four cards' pixels, not by
+     triangles or script (about 2 ms). Measured (fps with all four bridges up, 45
+     before): no shadows 60, half resolution 57-60, no antialiasing 50, reflections
+     frozen 50, 2x antialiasing 46, ground casting no shadow 45. Shadow map 2048 ->
+     1024 (picture nearly the same): 48-49. 512 loses the deck's shadow on the arch;
+     a shorter shadow distance cuts off the shadow under the bridge. FXAA and the
+     soft shadow filter quality do nothing in the Compatibility renderer. Godot
+     can't antialias some objects only. Rejected: cards not picked drawn at 30 fps.
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a
