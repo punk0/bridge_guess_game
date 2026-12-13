@@ -1,7 +1,8 @@
 extends Control
 ## One bridge test in 3D, for a strip of the level screen (arg `3d`), in the
 ## look of the Green hills world picture. A first version, for judging the
-## look.
+## look. A scenario marked `picture` (level 1's Brook) is drawn in the world
+## picture's valley, fitted to its gap, instead of plain ground.
 ##
 ## The ground is built from the same shapes the simulation collides with
 ## (sim/design_builder.gd ground_shapes), so what the player sees is what the
@@ -123,6 +124,16 @@ func _build_ground() -> void:
 	_hills = Hills.new(_model)
 	_hills.rng.seed = 11
 	_model.flat_shapes = true
+	if data.get("picture", false):
+		# The world picture's valley, fitted to this gap.
+		var bed: float = maxf(data.left.bottom, data.right.bottom)
+		_hills.half = data.bays * 25.0 * U
+		_hills.water_y = -data.water * U
+		_hills.bed_y = -bed * U
+		_hills.flush = true
+		_hills.build()
+		_ground_built = true
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var st := SurfaceTool.new()

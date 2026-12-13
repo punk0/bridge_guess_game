@@ -15,6 +15,9 @@ extends RefCounted
 ## "face" (a cliff face below the road), "pier" (the top of a rock in the
 ## river) or "hook" (a rock face above the road).
 ## keep_clear: no piece may enter these rectangles. Earth banks take no pins.
+## picture (optional): the 3D view (world/level_view.gd) draws it as the world
+## picture's valley (world/hills_faceted.gd), fitted to its gap; it needs rock
+## banks and a level road. Others get plain ground built from their shapes.
 ## loads (optional): indices into world/loads.gd HILLS that this scenario may
 ## draw; all of them when left out. Each scenario is three levels (tiers 1 to
 ## 3); every play draws a load and four designs from the scenario's pool.
@@ -25,7 +28,7 @@ const HILLS := [
 	{
 		name = "Brook",
 		idea = "A short hop over a brook. Nearly anything holds, if it is joined up.",
-		bays = 4, rise = 0.0, water = 55.0,
+		bays = 4, rise = 0.0, water = 55.0, picture = true,
 		left = {kind = "rock", bottom = 80.0}, right = {kind = "rock", bottom = 80.0},
 		anchors = [[-50, 0, "bank"], [250, 0, "bank"], [0, 0, "bank"], [200, 0, "bank"], [0, 40, "face"], [200, 40, "face"]],
 	},

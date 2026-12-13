@@ -52,6 +52,17 @@ func _terrain() -> void:
 	while x <= 9.6:
 		xs.append(x)
 		x += far_step
+	if flush:
+		# Columns just inside and at the road end, so the bank can drop
+		# straight down there.
+		var keep := []
+		for v in xs:
+			if absf(v - half) > 0.05:
+				keep.append(v)
+		keep.append(half - 0.006)
+		keep.append(half)
+		keep.sort()
+		xs = keep
 	var zs := []
 	var z := z_start
 	while z <= 5.4:
@@ -144,7 +155,7 @@ func _outcrops() -> void:
 		while z < 4.8:
 			if absf(z) > 0.9 and rng.randf() < 0.45:
 				var we := water_edge(side, z)
-				boulder(Vector3(we + side * rng.randf_range(-0.05, 0.08), WATER_Y + 0.02, z), rng.randf_range(0.14, 0.3), ["9EA2A0", "B0B3AE", "8F9390"][rng.randi() % 3])
+				boulder(Vector3(we + side * rng.randf_range(-0.05, 0.08), water_y + 0.02, z), rng.randf_range(0.14, 0.3), ["9EA2A0", "B0B3AE", "8F9390"][rng.randi() % 3])
 			z += rng.randf_range(0.4, 0.9)
 	var placed := 0
 	var tries := 0

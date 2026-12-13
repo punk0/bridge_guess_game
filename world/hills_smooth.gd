@@ -13,6 +13,17 @@ var z_start := -22.0          # furthest row of ground
 var rng := RandomNumberGenerator.new()
 var fence_rails := true       # post-and-rail fence behind the road
 var signpost_labels := ["Hill Farm", "River"]
+## The gap, for building the valley around a level's bridge (world/level_view.gd).
+## half: half the span (the road ends at -half and half); water_y, bed_y: the
+## water and the river bed. flush: the abutments' faces stand at the road ends
+## and go straight down to the bed, as the simulation's rock banks do, and the
+## soft banks keep out of the bridge's path; otherwise the world picture's
+## abutments, the bridge resting on seats.
+var half := 1.5
+var water_y := WATER_Y
+var bed_y := -0.62
+var flush := false
+var no_water := false         # the caller draws the water
 
 const GRASS_A := Color("86C25A")
 const GRASS_B := Color("71B04B")
@@ -33,7 +44,8 @@ func build() -> void:
 	noise.seed = 6
 	noise.frequency = 0.25
 	_terrain()
-	m._water(Vector3(4.8, 0.02, 27.4), Vector3(0, WATER_Y - 0.01, -8.4), Color("4FAFCB"))
+	if not no_water:
+		m._water(Vector3(2.0 * half + 1.8, 0.02, 27.4), Vector3(0, water_y - 0.01, -8.4), Color("4FAFCB"))
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -51,30 +63,36 @@ func build() -> void:
 # ---------------------------------------------------------------- ground
 
 ## Where the top of the bank is, as a distance from the centre line. It is
-## 1.5 at the bridge, where the deck rests on it, and wanders further away.
+## `half` at the bridge, where the deck rests on it, and wanders further away.
 func edge(xs: float, z: float) -> float:
 	var phase := 1.3 if xs > 0.0 else 4.1
-	return 1.5 + 0.38 * sin(z * 0.42 + phase) * smoothstep(1.0, 3.5, absf(z))
+	return half + 0.38 * sin(z * 0.42 + phase) * smoothstep(1.0, 3.5, absf(z))
 
 
-## Distance across from the top of the bank: 1.5 at the edge, less over the water.
+## Distance across from the top of the bank: `half` at the edge, less over the water.
 func across(xs: float, z: float) -> float:
-	return absf(xs) - (edge(xs, z) - 1.5)
+	return absf(xs) - (edge(xs, z) - half)
 
 
 ## Height of the ground at (xs, z); xs keeps its sign so the two banks differ.
 func h(xs: float, z: float) -> float:
 	var x := across(xs, z)
-	if x < 1.5:
+	if x < half:
 		# A soft grassy bank sloping down from the edge to below the water.
-		var t := smoothstep(0.72, 1.5, x)
+		# Flush: by the bridge the bank drops straight down at the abutment.
+		var w := 0.78
+		if flush:
+			w = lerpf(0.004, 0.78, smoothstep(0.5, 1.3, absf(z)))
+		var t := smoothstep(half - w, half, x)
 		t = t * t * (2.0 - t)
-		return lerpf(-0.62, _ground(signf(xs) * edge(xs, z), z), t)
+		return lerpf(bed_y, _ground(signf(xs) * edge(xs, z), z), t)
 	return _ground(xs, z)
 
 
 ## The x where the bank meets the water, on the side of xs.
 func water_edge(xs: float, z: float) -> float:
+	if flush:
+		return signf(xs) * (edge(xs, z) - 0.52 * smoothstep(0.5, 1.3, absf(z)))
 	return signf(xs) * (edge(xs, z) - 0.52)
 
 
@@ -102,7 +120,7 @@ func _colour(xs: float, z: float) -> Color:
 		var f := noise.get_noise_2d(xs * 0.22 + 100.0, z * 0.22)
 		g = g.lerp(WHEAT, smoothstep(0.18, 0.26, f) * back)
 		g = g.lerp(DARK_FIELD, smoothstep(-0.2, -0.28, f) * back)
-	var a := across(xs, z)
+	var a := across(xs, z) - half + 1.5
 	if a < 1.4:
 		var bank := PEBBLE.lerp(EARTH, smoothstep(1.06, 1.12, a))
 		g = bank.lerp(g, smoothstep(1.12, 1.22, a))
@@ -225,14 +243,14 @@ func label(text: String, pos: Vector3, facing: Vector3, size := 48, col := Color
 
 func _road() -> void:
 	for side in [-1.0, 1.0]:
-		var cx: float = side * 5.35
+		var cx: float = side * (half + 3.85)
 		box(Vector3(7.7, 0.012, 0.5), Vector3(cx, TOP - 0.002, 0), "5F6469", 0.0, false)
 		# Soft verges either side of the asphalt.
 		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, TOP - 0.004, 0.28), "B8B29A", 0.0, false)
 		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, TOP - 0.004, -0.28), "B8B29A", 0.0, false)
 		for z in [-0.215, 0.215]:
 			box(Vector3(7.7, 0.003, 0.018), Vector3(cx, TOP + 0.005, z), "F2F2EC", 0.0, false)
-		var dx := 1.75
+		var dx := half + 0.25
 		while dx < 9.0:
 			box(Vector3(0.18, 0.003, 0.018), Vector3(side * dx, TOP + 0.005, 0), "F2F2EC", 0.0, false)
 			dx += 0.4
@@ -573,7 +591,7 @@ func _turbine(at: Vector3) -> void:
 
 func _river_details() -> void:
 	# Rowing boat tied up by the right bank.
-	var bp := Vector3(water_edge(1.0, 1.45) - 0.24, WATER_Y, 1.45)
+	var bp := Vector3(water_edge(1.0, 1.45) - 0.24, water_y, 1.45)
 	var yaw := Basis(Vector3.UP, 0.25)
 	sph(Vector3(0.48, 0.16, 0.19), bp + Vector3(0, 0.01, 0), "8B5A3A", 18, yaw)
 	sph(Vector3(0.42, 0.06, 0.15), bp + Vector3(0, 0.07, 0), "C29A6B", 16, yaw)
@@ -583,13 +601,13 @@ func _river_details() -> void:
 	beam(bp + yaw * Vector3(0.22, 0.07, 0), stake + Vector3(0, 0.14, 0), 0.004, "D9CBA3", 4)
 	# Lily pads, some flowering, in the calm water by the banks.
 	for lp in [[-1.15, -2.0, 1], [-1.05, -2.3, 0], [-1.2, -2.5, 0], [1.15, 0.9, 1], [1.05, 1.15, 0], [-1.1, 1.5, 0], [1.2, -3.2, 1]]:
-		var p := Vector3(water_edge(lp[0], lp[1]) - signf(lp[0]) * (absf(lp[0]) - 1.0) - signf(lp[0]) * 0.08, WATER_Y + 0.012, lp[1])
+		var p := Vector3(water_edge(lp[0], lp[1]) - signf(lp[0]) * (absf(lp[0]) - 1.0) - signf(lp[0]) * 0.08, water_y + 0.012, lp[1])
 		cyl(0.05, 0.006, p, "5E9E48", 14)
 		if lp[2] == 1:
 			sph(Vector3(0.035, 0.025, 0.035), p + Vector3(0.01, 0.012, 0), "F3A6C4", 10)
 	# Rocks standing in the river.
 	for r in [[-0.55, -2.7, 0.22], [0.5, -4.6, 0.3], [-0.2, -7.0, 0.36], [0.75, 1.9, 0.16], [-0.9, -0.9, 0.12]]:
-		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(r[0], WATER_Y, r[1]), "9EA3A6", 16)
+		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(r[0] * half / 1.5, water_y, r[1]), "9EA3A6", 16)
 
 
 # ---------------------------------------------------------------- plants
@@ -752,11 +770,11 @@ func _shore() -> void:
 		while z < 4.8:
 			if absf(z) > 0.7 and rng.randf() < 0.55:
 				var we := water_edge(side, z)
-				reeds(Vector3(we + side * rng.randf_range(-0.04, 0.03), WATER_Y - 0.02, z), rng.randf_range(0.8, 1.2))
+				reeds(Vector3(we + side * rng.randf_range(-0.04, 0.03), water_y - 0.02, z), rng.randf_range(0.8, 1.2))
 			z += rng.randf_range(0.35, 0.8)
 	# Ducks.
 	for d in [[-0.5, 2.2, 0.4], [-0.3, 2.45, 0.1], [-0.65, 2.55, 0.7], [0.4, -3.3, 2.8]]:
-		var p := Vector3(d[0], WATER_Y + 0.01, d[1])
+		var p := Vector3(d[0] * half / 1.5, water_y + 0.01, d[1])
 		var r := Basis(Vector3.UP, d[2])
 		sph(Vector3(0.11, 0.07, 0.07), p + Vector3(0, 0.02, 0), "F4F1E8", 12, r)
 		sph(Vector3.ONE * 0.05, p + r * Vector3(0.05, 0.07, 0), "2F7A4C", 10)
@@ -765,11 +783,12 @@ func _shore() -> void:
 	var jz := 2.0
 	var land := water_edge(-1.0, jz) - 0.25
 	var jx := land + 0.12
-	var top := WATER_Y + 0.1
-	box(Vector3(0.7, 0.02, 0.24), Vector3(jx + 0.3, top, jz), "A07D58")
-	for k in 6:
+	var top := water_y + 0.1
+	var jl := 0.7 * minf(1.0, half / 1.5)
+	box(Vector3(jl, 0.02, 0.24), Vector3(jx + jl / 2.0 - 0.05, top, jz), "A07D58")
+	for k in roundi(6 * jl / 0.7):
 		box(Vector3(0.004, 0.022, 0.24), Vector3(jx + 0.01 + k * 0.11, top + 0.001, jz), "7A5A3E", 0.0, false)
-	for px in [0.03, 0.6]:
+	for px in [0.03, jl - 0.1]:
 		for pz in [-0.1, 0.1]:
 			cyl(0.016, 0.22, Vector3(jx + px, top - 0.08, jz + pz), "7A5A3E", 8)
 
@@ -801,9 +820,12 @@ func _abutment_kind() -> String:
 
 
 func _abutments() -> void:
+	if flush:
+		_flush_abutments()
+		return
 	var kind := _abutment_kind()
 	var top := TOP - 0.012
-	var bottom := WATER_Y - 0.1
+	var bottom := water_y - 0.1
 	var seat := -0.075 if kind in ["seat", "stone"] else top
 	var mason := kind in ["stone", "arch"]
 	var body := "BDB6A6" if mason else "C4C6C2"
@@ -830,6 +852,25 @@ func _abutments() -> void:
 				box(Vector3(0.06, 0.012, 0.06), Vector3(side * 1.47, seat + 0.018, z), "4E5459")
 		elif kind == "stone":
 			box(Vector3(0.08, 0.03, 0.52), Vector3(side * 1.47, seat + 0.015, 0), "7A5233")
+
+
+## Concrete abutments whose faces stand at the road ends, from the road
+## down to the river bed: what the simulation's rock bank is.
+func _flush_abutments() -> void:
+	var top := TOP - 0.012
+	var bottom := bed_y - 0.05
+	for side in [-1.0, 1.0]:
+		box(Vector3(0.45, top - bottom, 0.74), Vector3(side * (half + 0.225), (top + bottom) / 2.0, 0), "C4C6C2")
+		box(Vector3(0.03, 0.02, 0.76), Vector3(side * (half + 0.015), top - 0.008, 0), "A9ACA8")
+		for z in [-0.37, 0.37]:
+			# Wing walls holding back the bank, stepping down away from the road.
+			box(Vector3(0.6, top - bottom + 0.03, 0.06), Vector3(side * (half + 0.3), bottom + (top - bottom + 0.03) / 2.0, z), "C4C6C2")
+			box(Vector3(0.62, 0.02, 0.08), Vector3(side * (half + 0.3), top + 0.025, z), "A9ACA8")
+		# Seams in the poured concrete.
+		var y := bottom + 0.12
+		while y < top - 0.05:
+			box(Vector3(0.004, 0.004, 0.74), Vector3(side * (half - 0.001), y, 0), "AEB1AD", 0.0, false)
+			y += 0.12
 
 
 ## Coursed stone blocks on a wall face. `origin` is the bottom start corner,
@@ -864,7 +905,7 @@ func _bridge_ends() -> void:
 	var kind := _abutment_kind()
 	for side in [-1.0, 1.0]:
 		for z in [-0.31, 0.31]:
-			var p := Vector3(side * 1.6, TOP, z)
+			var p := Vector3(side * (half + 0.1), TOP, z)
 			if kind in ["stone", "arch"]:
 				box(Vector3(0.075, 0.15, 0.075), p + Vector3(0, 0.075, 0), "B7AF9F")
 				box(Vector3(0.095, 0.022, 0.095), p + Vector3(0, 0.16, 0), "CFC8B6")

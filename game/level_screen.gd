@@ -432,8 +432,8 @@ func _live_text(s) -> String:
 	if s.vi < 0:
 		return "Gravity on…"
 	if s.waiting:
-		return "%s across" % _vehicle(s.convoy[s.vi])
-	return "%s crossing" % _vehicle(s.convoy[s.vi])
+		return "Test %d passed" % (s.vi + 1)
+	return "Test %d" % (s.vi + 1)
 
 
 func _show_result(k: int) -> void:
@@ -449,10 +449,10 @@ func _reason(s, n: int) -> String:
 	if n == 0 and s.fell_on_its_own():
 		return "Fell on its own"
 	if n == steps.size():
-		return "Carried all three"
+		return "Passed all three tests"
 	if s.fell_on_its_own():
 		return "Falling apart, still got %d across" % n
-	return "Broke under the %s" % _vehicle(steps[n]).to_lower()
+	return "Broke in test %d" % (n + 1)
 
 
 func _show_summary() -> void:
@@ -641,12 +641,10 @@ func _build_load_row() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		chip.add_child(row)
-		var icon := Icon.new()
-		icon.key = String(steps[i]).get_slice(" ", 0)
-		icon.custom_minimum_size = Vector2(46, 22)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(icon)
-		# Each vehicle the bridge carries over is worth a star.
+		# Tests by number, not vehicle: each one passed is worth a star.
+		var name := _label("Test %d" % (i + 1), 15, INK)
+		name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(name)
 		var star := _label("☆", 22, SOFT)
 		row.add_child(star)
 		if String(steps[i]).ends_with(" stop"):

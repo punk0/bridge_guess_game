@@ -476,6 +476,17 @@ JavaScript numbers, so a faithful port should match closely.
    real models for the other vehicles, a more natural rock and banks, joint plates left
    floating when their pieces snap, load tint, one shared scene for the four strips
    (each strip builds its own now), and the phone's frame rate.
+
+   **Level 1 in the world picture (2026-12-13):** Brook is marked `picture` in
+   `world/scenarios.gd`, so its 3D view is the world picture's valley
+   (`world/hills_faceted.gd`: farm, road, river, signs), fitted to its gap: `half`,
+   `water_y` and `bed_y` set the span, water and river bed, and `flush` puts concrete
+   abutment faces at the road ends, straight down to the bed, with the soft banks kept
+   out of the bridge's path, so the scene is what the simulation collides with. With
+   the defaults the world picture is unchanged (checked pixel for pixel).
+   **Tests by number (2026-12-13):** the level screen names tests, not vehicles: the
+   load row shows Test 1, Test 2, Test 3 with a star each, and the strips say "Test 2",
+   "Broke in test 2", "Passed all three tests".
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
    then the main scene). Header (back, Green hills, "Level 1 of 30 · Brook", star total), the test
    load as three vehicle icons each with a star (decided 2026-12-12: no vehicle names; a
