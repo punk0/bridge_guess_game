@@ -943,12 +943,12 @@ class Metro extends Control:
 	## The line's points, for each level the index of its point, and the
 	## index of the middle of each turn (where the interchanges are).
 	func _path() -> Dictionary:
-		# Room outside each turn for the checkpoint's label (not when compact,
-		# where it sits inside the turn).
-		var side := 12.0 if compact else 50.0
-		var xl := R + side
-		var xr := size.x - R - side
-		var pitch := (xr - xl - 12.0) / 9.0
+		# The row ends stop short of the turns, leaving room inside each turn
+		# for the checkpoint's label beside the stars of levels 10 and 20.
+		var xl := R + 12.0
+		var xr := size.x - R - 12.0
+		var inset := 6.0 if compact else 26.0
+		var pitch := (xr - xl - 2.0 * inset) / 9.0
 		var pts := PackedVector2Array()
 		var at: Array = []
 		var turn: Array = []
@@ -956,7 +956,7 @@ class Metro extends Control:
 			var y := TOP + ROW * row
 			for i in 10:
 				var k := i if row % 2 == 0 else 9 - i
-				pts.append(Vector2(xl + 6.0 + k * pitch, y))
+				pts.append(Vector2(xl + inset + k * pitch, y))
 				at.append(pts.size() - 1)
 			if row < 2:
 				# A half turn down to the next row: round the right end after
@@ -1045,8 +1045,8 @@ class Metro extends Control:
 				sub = ""
 			var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			var sw := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-			# Compact: inside the turn. Otherwise outside it, by the edge.
-			var right_side := (k == 1) == compact
+			# Inside the turn, beside the circle.
+			var right_side := k == 1
 			var tx := c.x + 16.0 if right_side else c.x - 16.0 - tw
 			var sx := c.x + 16.0 if right_side else c.x - 16.0 - sw
 			var ty := c.y + 5.0 if compact else c.y - 1.0

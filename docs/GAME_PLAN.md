@@ -506,7 +506,8 @@ JavaScript numbers, so a faithful port should match closely.
    stars are still missing ("6 more") or the stars reached once passed ("✓ 21").
    (A separate table of the stretch was tried and dropped for this.) The stars sit in
    a column under each stop; the checkpoint numbers have no star (the stop has one) and
-   sit outside the turns, by the screen edge. Before a run starts the line is the
+   sit inside the turns, beside the checkpoint; the rows stop a little short of the
+   turns to leave them room. Before a run starts the line is the
    compact one (rows close together, only levels 1 and 30 numbered).
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
