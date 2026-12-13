@@ -20,6 +20,8 @@ const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
 const Levels := preload("res://world/levels.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
+const Pictures := preload("res://game/world_pictures.gd")
+const UI := preload("res://game/ui_kit.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -34,10 +36,7 @@ const PIC_H := 98.0
 ## bridge fills the tile's narrower picture.
 const DISTANCE := 7.6
 
-static var _bold: FontVariation
 
-## Rendered pictures by world key, kept while the app runs: {size, tex}.
-static var _cache := {}
 ## How many worlds were open the last time the screen was shown (-1: never).
 static var _seen_open := -1
 
@@ -150,16 +149,16 @@ func _header() -> VBoxContainer:
 	titles.add_theme_constant_override("separation", -2)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(titles)
-	titles.add_child(_label("Worlds", 30, _page_ink, _blueprint))
-	titles.add_child(_label("Your best run in each world", 14, _page_soft))
+	titles.add_child(UI.label("Worlds", 30, _page_ink, _blueprint))
+	titles.add_child(UI.label("Your best run in each world", 14, _page_soft))
 	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", _box(INK, 18, 14, 6))
+	pill.add_theme_stylebox_override("panel", UI.box(INK, 18, 14, 6))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	pill.add_child(row)
-	row.add_child(_star(22))
-	row.add_child(_label(str(Progress.grand_total()), 22, Color.WHITE, true))
+	row.add_child(UI.star(22))
+	row.add_child(UI.label(str(Progress.grand_total()), 22, Color.WHITE, true))
 	top.add_child(pill)
 
 	var nx := _next_locked()
@@ -170,11 +169,11 @@ func _header() -> VBoxContainer:
 		line.add_theme_constant_override("separation", 10)
 		var need := HBoxContainer.new()
 		need.add_theme_constant_override("separation", 4)
-		need.add_child(_label("%d more" % (w.unlock - Progress.grand_total()), 13, _page_ink, true))
-		need.add_child(_star(13))
-		need.add_child(_label("to open world %d" % (nx + 1), 13, _page_soft))
+		need.add_child(UI.label("%d more" % (w.unlock - Progress.grand_total()), 13, _page_ink, true))
+		need.add_child(UI.star(13))
+		need.add_child(UI.label("to open world %d" % (nx + 1), 13, _page_soft))
 		line.add_child(need)
-		var bar := Bar.new()
+		var bar := UI.Bar.new()
 		bar.back_col = _bar_back
 		bar.value = float(Progress.grand_total() - prev) / float(w.unlock - prev)
 		bar.custom_minimum_size = Vector2(0, 8)
@@ -194,7 +193,7 @@ func _next_locked() -> int:
 
 func _run_banner(run: Dictionary) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _box(Color.WHITE, 14, 14, 10))
+	p.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 14, 14, 10))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	p.add_child(row)
@@ -202,21 +201,21 @@ func _run_banner(run: Dictionary) -> PanelContainer:
 	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(text)
-	text.add_child(_label("Run in progress", 13, SOFT))
+	text.add_child(UI.label("Run in progress", 13, SOFT))
 	var w: Dictionary = Worlds.LIST[run.world]
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 0)
 	text.add_child(line)
 	line.add_theme_constant_override("separation", 4)
-	line.add_child(_label("%s · Level %d ·" % [w.name, run.level], 16, INK))
-	line.add_child(_star(16))
-	line.add_child(_label("%d" % run.stars, 16, INK, true))
+	line.add_child(UI.label("%s · Level %d ·" % [w.name, run.level], 16, INK))
+	line.add_child(UI.star(16))
+	line.add_child(UI.label("%d" % run.stars, 16, INK, true))
 	var b := Button.new()
 	b.text = "Continue"
 	b.custom_minimum_size = Vector2(112, 44)
 	b.add_theme_font_size_override("font_size", 16)
 	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := _box(GOOD.darkened(0.12) if st == "pressed" else GOOD, 12, 0, 0)
+		var sb := UI.box(GOOD.darkened(0.12) if st == "pressed" else GOOD, 12, 0, 0)
 		sb.draw_center = st != "focus"
 		b.add_theme_stylebox_override(st, sb)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -234,7 +233,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var best := Progress.world_best(i)
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := _box(Color.WHITE if open else _locked_tile, 14, 6, 6)
+	var sb := UI.box(Color.WHITE if open else _locked_tile, 14, 6, 6)
 	if open:
 		sb.shadow_color = Color(0.1, 0.18, 0.14, 0.16)
 		sb.shadow_size = 7
@@ -251,7 +250,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	tile.add_child(col)
 
 	var pic := Panel.new()
-	pic.add_theme_stylebox_override("panel", _box(Color.WHITE, 10, 0, 0))
+	pic.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 10, 0, 0))
 	pic.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.custom_minimum_size = Vector2(0, PIC_H)
@@ -263,7 +262,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 		_unlock_fx[i] = {mat = fx}
 	_picture(i, pic, open, fx)
 	if not open or fx != null:
-		var lock := Lock.new()
+		var lock := UI.Lock.new()
 		lock.col = Color(1, 1, 1, 0.85)
 		lock.custom_minimum_size = Vector2(22, 26)
 		pic.add_child(lock)
@@ -280,8 +279,8 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	if tag != "":
 		var t := PanelContainer.new()
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		t.add_theme_stylebox_override("panel", _box(tag_col, 8, 7, 2))
-		t.add_child(_label(tag, 12, Color.WHITE if tag_col == GOOD else INK))
+		t.add_theme_stylebox_override("panel", UI.box(tag_col, 8, 7, 2))
+		t.add_child(UI.label(tag, 12, Color.WHITE if tag_col == GOOD else INK))
 		pic.add_child(t)
 		t.position = Vector2(6, 6)
 
@@ -292,26 +291,26 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 6)
 	text.add_child(name_row)
-	name_row.add_child(_label(str(i + 1), 15, SOFT))
-	name_row.add_child(_label(w.name if open else "Locked", 15, INK if open else SOFT, open))
+	name_row.add_child(UI.label(str(i + 1), 15, SOFT))
+	name_row.add_child(UI.label(w.name if open else "Locked", 15, INK if open else SOFT, open))
 	if not open:
 		var need := HBoxContainer.new()
 		need.add_theme_constant_override("separation", 4)
-		need.add_child(_label("Opens at", 13, SOFT))
-		need.add_child(_star(13, true))
-		need.add_child(_label(str(w.unlock), 13, SOFT))
+		need.add_child(UI.label("Opens at", 13, SOFT))
+		need.add_child(UI.star(13, true))
+		need.add_child(UI.label(str(w.unlock), 13, SOFT))
 		text.add_child(need)
 	elif best == 0:
-		text.add_child(_label("Not played yet", 13, SOFT))
+		text.add_child(UI.label("Not played yet", 13, SOFT))
 	else:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
-		row.add_child(_star(17))
-		row.add_child(_label(str(best), 17, INK, true))
-		var of := _label("of %d" % Worlds.STARS_PER_WORLD, 13, SOFT)
+		row.add_child(UI.star(17))
+		row.add_child(UI.label(str(best), 17, INK, true))
+		var of := UI.label("of %d" % Worlds.STARS_PER_WORLD, 13, SOFT)
 		row.add_child(of)
 		if best >= Worlds.STARS_PER_WORLD:
-			row.add_child(_label("Perfect", 13, GOLD_EDGE, true))
+			row.add_child(UI.label("Perfect", 13, GOLD_EDGE, true))
 		text.add_child(row)
 	return tile
 
@@ -320,7 +319,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 ## `fx`, if given, is the material a newly opened world starts dark with.
 func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) -> void:
 	var w: Dictionary = Worlds.LIST[i]
-	var style := _style(w.key)
+	var style := Pictures.style(w.key, DISTANCE)
 	var mat: ShaderMaterial = fx if fx != null else (Art.pop_material() if open else Art.dark_material())
 	if style.is_empty():
 		var art := Art.new()
@@ -340,25 +339,10 @@ func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) ->
 	rect.stretch_mode = TextureRect.STRETCH_SCALE
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.material = mat
-	if _cache.has(w.key):
-		rect.texture = _cache[w.key].tex
+	rect.texture = Pictures.cached("tile:" + w.key)
 	holder.add_child(rect)
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_queue.append({key = w.key, rect = rect, style = style})
-
-
-## The 3D style for a world's picture, or {} if it has no 3D set yet.
-func _style(key: String) -> Dictionary:
-	var s := {}
-	match key:
-		"hills": s = SceneView.hills({design = "truss"})
-		"lab": s = SceneView.LAB.duplicate()
-		"toy": s = SceneView.TOY.duplicate()
-		"wasteland": s = SceneView.wasteland({member = "scrap_steel", pull = "chain", design = "string"})
-		"space": s = SceneView.MOON.duplicate()
-	if not s.is_empty():
-		s.distance = DISTANCE
-	return s
 
 
 ## Renders the queued pictures one at a time: build the set in a hidden
@@ -377,20 +361,12 @@ func _render_next() -> void:
 		await get_tree().process_frame
 		var px := Vector2i((rect.size * get_viewport().get_final_transform().get_scale()).round())
 		px = px.max(Vector2i(2, 2))
-		var key: String = job.key
-		if _cache.has(key) and _cache[key].size == px:
+		var name: String = "tile:" + job.key
+		var old: ImageTexture = Pictures.cached(name)
+		var tex: ImageTexture = await Pictures.render(_studio, name, job.style, px)
+		if tex == old or tex == null or not is_instance_valid(rect):
 			continue
-		var view := SceneView.make(job.style, _studio, "truss")
-		view.vp.size = px
-		for f in 4:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		_cache[key] = {size = px, tex = ImageTexture.create_from_image(view.vp.get_texture().get_image())}
-		view.vp.queue_free()
-		view.rect.queue_free()
-		if not is_instance_valid(rect):
-			continue
-		rect.texture = _cache[key].tex
+		rect.texture = tex
 		rect.modulate.a = 0.0
 		create_tween().tween_property(rect, "modulate:a", 1.0, 0.25)
 	_rendering = false
@@ -455,6 +431,7 @@ func _open_world(i: int) -> void:
 	elif w.key != "hills":
 		_show_toast("%s is coming soon." % w.name)
 	else:
+		Progress.world = i
 		get_tree().change_scene_to_file("res://game/world_intro.tscn")
 
 
@@ -473,12 +450,12 @@ func _shake(c: Control) -> void:
 
 func _make_toast() -> void:
 	_toast = PanelContainer.new()
-	_toast.add_theme_stylebox_override("panel", _box(Color(INK, 0.92), 12, 14, 10))
+	_toast.add_theme_stylebox_override("panel", UI.box(Color(INK, 0.92), 12, 14, 10))
 	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.modulate.a = 0.0
 	add_child(_toast)
 	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_toast_label = _label("", 14, Color.WHITE)
+	_toast_label = UI.label("", 14, Color.WHITE)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.add_child(_toast_label)
 
@@ -495,98 +472,3 @@ func _show_toast(text: String) -> void:
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.3)
 
 
-# --- Small helpers --------------------------------------------------------------
-
-func _box(col: Color, radius: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = pad_x
-	sb.content_margin_right = pad_x
-	sb.content_margin_top = pad_y
-	sb.content_margin_bottom = pad_y
-	sb.anti_aliasing = true
-	return sb
-
-
-## A star icon `px` high; `muted` draws it grey (for locked worlds).
-func _star(px: int, muted := false) -> Control:
-	var s := Star.new()
-	s.custom_minimum_size = Vector2(px, px) * 1.1
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if muted:
-		s.fill = Color("9AA39E")
-		s.edge = Color("7E8782")
-	return s
-
-
-func _label(text: String, px: int, col: Color, bold := false) -> Label:
-	var l := Label.new()
-	l.text = text
-	if bold:
-		if _bold == null:
-			_bold = FontVariation.new()
-			_bold.base_font = ThemeDB.fallback_font
-			_bold.variation_embolden = 0.7
-		l.add_theme_font_override("font", _bold)
-	l.add_theme_font_size_override("font_size", px)
-	l.add_theme_color_override("font_color", col)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-## A thin progress bar with rounded ends.
-class Bar extends Control:
-	var value := 0.0
-	var back_col := Color("C9D1CC")
-	func _draw() -> void:
-		var r := int(size.y / 2.0)
-		var back := StyleBoxFlat.new()
-		back.bg_color = back_col
-		back.set_corner_radius_all(r)
-		draw_style_box(back, Rect2(Vector2.ZERO, size))
-		var w := maxf(size.y, size.x * clampf(value, 0.0, 1.0))
-		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("FFB81C")
-		fill.set_corner_radius_all(r)
-		draw_style_box(fill, Rect2(Vector2.ZERO, Vector2(w, size.y)))
-
-
-## A padlock, drawn in `col`.
-class Lock extends Control:
-	var col := Color.WHITE
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var body := Rect2(Vector2(0, h * 0.45), Vector2(w, h * 0.55))
-		draw_arc(Vector2(w / 2.0, h * 0.45), w * 0.3, PI, TAU, 20, col, w * 0.13, true)
-		draw_line(Vector2(w * 0.2, h * 0.45), Vector2(w * 0.2, h * 0.5), col, w * 0.13, true)
-		draw_line(Vector2(w * 0.8, h * 0.45), Vector2(w * 0.8, h * 0.5), col, w * 0.13, true)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = col
-		sb.set_corner_radius_all(int(w * 0.14))
-		draw_style_box(sb, body)
-		draw_circle(body.get_center() + Vector2(0, -h * 0.03), w * 0.09, Color(0, 0, 0, 0.55), true, -1.0, true)
-
-
-## A five-pointed star: bright gold with a darker edge and a small highlight.
-class Star extends Control:
-	var fill := Color("FFB81C")
-	var edge := Color("C97A00")
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var c := size / 2.0 + Vector2(0, size.y * 0.04)
-		var r := minf(size.x, size.y) * 0.5
-		var pts := PackedVector2Array()
-		for k in 10:
-			var a := -PI / 2.0 + PI * float(k) / 5.0
-			var rr := r if k % 2 == 0 else r * 0.47
-			pts.append(c + Vector2(cos(a), sin(a)) * rr)
-		draw_colored_polygon(pts, fill)
-		var loop := pts.duplicate()
-		loop.append(pts[0])
-		draw_polyline(loop, edge, maxf(1.0, r * 0.13), true)
-		draw_circle(c + Vector2(-r * 0.16, -r * 0.2), r * 0.15, Color(1, 1, 1, 0.45), true, -1.0, true)

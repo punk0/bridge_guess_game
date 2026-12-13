@@ -11,6 +11,8 @@ const Worlds := preload("res://game/worlds.gd")
 static var best := {}
 ## The level to play next.
 static var level := 0
+## The world the player opened from world select (index into worlds.gd).
+static var world := 0
 ## For screenshots and tests: per-world best runs and an open run that
 ## replace the real ones when set (see world_select.gd's demo argument).
 static var demo_best: Array = []

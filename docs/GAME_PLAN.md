@@ -465,9 +465,23 @@ JavaScript numbers, so a faithful port should match closely.
    star fills when the picked bridge carries that vehicle over, and the vehicle crossing
    is highlighted), four strips A to D, and a short footer: "Which bridge lasts longest?"
    and "Start the test". Little explaining: players learn it in one try. The materials
-   are introduced on the world intro screen instead (`game/world_intro.tscn`): the world's name, a made-up bridge using all four materials (not a level
-   design, so it gives nothing away), each material in a line, one line on how to play,
-   and "Play", which continues at the next level. The back button returns to it.
+   are introduced on the world intro screen instead (`game/world_intro.tscn`), opened by
+   tapping a world on world select. **World intro (rebuilt 2026-12-13)**, on blueprint
+   paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
+   (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,
+   not a level design, so it gives nothing away) with "WORLD 1" and the name over it, and
+   a one-line description; the run as a track of 30 dots in three groups of ten, with a
+   flag after levels 10 and 20 showing the stars needed there (from `game/worlds.gd`):
+   played levels fill with gold by their stars, the next level has a green ring, a flag
+   turns green once passed (red if missed), with one line on what the flags mean; the
+   four materials as 2×2 cards (sample, name, a pull or push symbol with "Pull and
+   push", "Pull only" or "Push only", and one or two words such as "Strong, heavy"); the
+   vehicles as icons with one line on stars. Buttons: "Start run"; or, with a run open
+   here, "Continue · Level 14" and "New run" (asks to confirm: the run's stars count as
+   its score); or, with a run open in another world, a note that starting ends it and a
+   confirmation. From the second visit in a session the materials and vehicles fold into
+   one row ("Materials and vehicles ›") that opens on tap, so everything fits without
+   scrolling. The back button on the level screen returns here.
    **World select (2026-12-13, the main scene: `game/world_select.tscn`).** Chosen from
    three mockups (3D cards in a list, 2D drawings in a grid, 3D samples in a grid; the
    mockups are `style_test/select_2d.tscn` and `style_test/select_3d.tscn`, with `grid`

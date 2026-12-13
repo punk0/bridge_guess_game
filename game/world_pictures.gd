@@ -1,0 +1,52 @@
+extends RefCounted
+## Still pictures of each world's 3D set, shared by the world select tiles and
+## the world intro. A picture is rendered once in a hidden SubViewport at the
+## exact pixel size it is shown at, copied to a texture, and the viewport is
+## freed, so no 3D keeps running on those screens. Pictures are cached for the
+## session under a name chosen by the caller (for example "tile:hills").
+
+const SceneView := preload("res://world/scene_view.gd")
+
+static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
+
+
+## The 3D style for a world's picture, with the camera `distance`, or {} if
+## the world has no 3D set yet. The bridge is the style test's own design,
+## not one from the levels, so it gives nothing away.
+static func style(key: String, distance: float) -> Dictionary:
+	var s := {}
+	match key:
+		"hills": s = SceneView.hills({design = "truss"})
+		"lab": s = SceneView.LAB.duplicate()
+		"toy": s = SceneView.TOY.duplicate()
+		"wasteland": s = SceneView.wasteland({member = "scrap_steel", pull = "chain", design = "string"})
+		"space": s = SceneView.MOON.duplicate()
+	if not s.is_empty():
+		s.distance = distance
+	return s
+
+
+## The cached picture `name`, or null.
+static func cached(name: String) -> ImageTexture:
+	return cache[name].tex if cache.has(name) else null
+
+
+## Renders `style` at `px` (await it). `studio` is a hidden Control in the
+## tree that holds the viewport while it renders. Returns null if the screen
+## went away meanwhile.
+static func render(studio: Control, name: String, style: Dictionary, px: Vector2i) -> ImageTexture:
+	if cache.has(name) and cache[name].size == px:
+		return cache[name].tex
+	var tree := studio.get_tree()
+	var view := SceneView.make(style, studio, "truss")
+	view.vp.size = px
+	for f in 4:
+		await tree.process_frame
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(view.vp):
+		return null
+	var tex := ImageTexture.create_from_image(view.vp.get_texture().get_image())
+	view.vp.queue_free()
+	view.rect.queue_free()
+	cache[name] = {size = px, tex = tex}
+	return tex
