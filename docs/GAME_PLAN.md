@@ -624,6 +624,11 @@ JavaScript numbers, so a faithful port should match closely.
      onto the hazy sky: a bright gap with the hill's hard edge beside it. The world
      picture elsewhere is unchanged. The plain block ground of the other places still
      runs the river into the haze.
+   - Then the river turns right upstream (hills_smooth bend 0.2: its centre line leaves
+     x 0 from 4 back, the ground, colours, banks, reeds and rocks following it), cutting
+     through the far hill and out of sight behind the right bank. The far ground grid is
+     finer for the cards (0.2 x 0.22) so the turned banks stay smooth: +8k triangles a
+     card. Level 1 first: the other places wait until this one is right (2026-12-13).
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a

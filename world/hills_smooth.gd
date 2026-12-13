@@ -77,10 +77,12 @@ func across(xs: float, z: float) -> float:
 ## Height of the ground at (xs, z); xs keeps its sign so the two banks differ.
 ## With close_valley a hill rises across the far end of the valley.
 func h(xs: float, z: float) -> float:
-	return maxf(_h_open(xs, z), _closing(xs, z))
+	var d := _rx(xs, z)
+	return maxf(_h_open(d, z), _closing(d, z))
 
 
-## The hill across the far end of the valley (see close_valley), or -INF.
+## The hill across the far end of the valley (see close_valley), or -INF. In
+## river coordinates (see _rx). With a bend the river cuts through it.
 func _closing(xs: float, z: float) -> float:
 	if not close_valley:
 		return -INF
@@ -88,7 +90,32 @@ func _closing(xs: float, z: float) -> float:
 	if c <= 0.0:
 		return -INF
 	var n := noise.get_noise_2d(xs * 0.35 + 30.0, z * 0.35)
-	return TOP + c * c * (4.2 + 1.0 * n)
+	var land := 1.0
+	if bend != 0.0:
+		land = smoothstep(half - 0.2, half + 1.2, across(xs, z))
+	return TOP + c * c * (4.2 + 1.0 * n) * land
+
+
+## How sharply the river turns upstream of the bridge (0: straight; positive
+## turns to +x). Its centre line leaves x 0 from z = -BEND_FROM on.
+var bend := 0.0
+const BEND_FROM := 4.0
+
+
+## The river's centre line at z.
+func centre(z: float) -> float:
+	var t := maxf(0.0, -BEND_FROM - z)
+	return bend * t * t
+
+
+## (xs, z) in river coordinates: the signed distance across from the centre
+## line, square to the river, so the straight river's shapes follow the bend.
+func _rx(xs: float, z: float) -> float:
+	if bend == 0.0:
+		return xs
+	var t := maxf(0.0, -BEND_FROM - z)
+	var slope := 2.0 * bend * t
+	return (xs - centre(z)) / sqrt(1.0 + slope * slope)
 
 
 ## The 3D cards look straight up the river: without the hill at the far end
@@ -112,6 +139,14 @@ func _h_open(xs: float, z: float) -> float:
 
 ## The x where the bank meets the water, on the side of xs.
 func water_edge(xs: float, z: float) -> float:
+	if bend != 0.0:
+		var t := maxf(0.0, -BEND_FROM - z)
+		var slope := 2.0 * bend * t
+		return centre(z) + _straight_water_edge(xs, z) * sqrt(1.0 + slope * slope)
+	return _straight_water_edge(xs, z)
+
+
+func _straight_water_edge(xs: float, z: float) -> float:
 	if flush:
 		return signf(xs) * (edge(xs, z) - 0.52 * smoothstep(0.5, 1.3, absf(z)))
 	return signf(xs) * (edge(xs, z) - 0.52)
@@ -130,6 +165,7 @@ func _ground(xs: float, z: float) -> float:
 
 
 func _colour(xs: float, z: float) -> Color:
+	xs = _rx(xs, z)
 	var x := absf(xs)
 	var n2 := noise.get_noise_2d(xs * 1.6 + 50.0, z * 1.6)
 	var n3 := noise.get_noise_2d(xs * 0.9 - 80.0, z * 0.9)
@@ -632,7 +668,7 @@ func _river_details() -> void:
 			sph(Vector3(0.035, 0.025, 0.035), p + Vector3(0.01, 0.012, 0), "F3A6C4", 10)
 	# Rocks standing in the river.
 	for r in [[-0.55, -2.7, 0.22], [0.5, -4.6, 0.3], [-0.2, -7.0, 0.36], [0.75, 1.9, 0.16], [-0.9, -0.9, 0.12]]:
-		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(r[0] * half / 1.5, water_y, r[1]), "9EA3A6", 16)
+		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(centre(r[1]) + r[0] * half / 1.5, water_y, r[1]), "9EA3A6", 16)
 
 
 # ---------------------------------------------------------------- plants
@@ -709,7 +745,8 @@ func _near_bridge() -> void:
 
 func _blocked(xs: float, z: float) -> bool:
 	var p := Vector2(xs, z)
-	if absf(z) < 0.95 or absf(xs) < edge(xs, z) + 0.3:
+	var d := _rx(xs, z)
+	if absf(z) < 0.95 or absf(d) < edge(d, z) + 0.3:
 		return true
 	for zone in [[-3.7, -3.4, 1.1], [-5.2, -5.2, 1.3], [-4.9, -1.9, 0.8], [4.6, -3.8, 1.25], [-1.4, -9.6, 0.5], [3.0, 1.6, 0.4]]:
 		if p.distance_to(Vector2(zone[0], zone[1])) < zone[2]:

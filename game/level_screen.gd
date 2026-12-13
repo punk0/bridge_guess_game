@@ -123,6 +123,8 @@ func _ready() -> void:
 			_bp = true
 		elif a == "2d":
 			_3d = false
+		elif a.begins_with("bend="):
+			View3D.bend_test = float(a.get_slice("=", 1))
 		elif a == "nomerge":
 			# For comparing: the 3D cards' scenery left as separate meshes.
 			View3D.merge_static = false

@@ -225,6 +225,11 @@ func _build_ground() -> void:
 		_hills.flush = true
 		_hills.close_valley = true
 		_hills.x_start = 0.0     # the hill runs right across the river
+		# The river turns right upstream, out of sight behind the right bank;
+		# the ground is finer there, as the turned banks are steep.
+		_hills.bend = bend_test if not is_nan(bend_test) else 0.2
+		_hills.far_z_step = 0.2
+		_hills.far_step = 0.22
 		_hills.build()
 		_merge_static()
 		_ground_built = true
@@ -271,6 +276,8 @@ func _build_ground() -> void:
 ## vertices (as the material would have shaded it), and pieces that share a
 ## look, a shadow setting and a layer are joined into one mesh.
 static var merge_static := true
+## For trying river bends (level_screen's bend= argument).
+static var bend_test := NAN
 ## The merged pieces are joined per square of ground this wide (3D units), so
 ## what is out of the camera's view, the shadow's or the reflection's is
 ## still left out; 0 joins each look into one mesh. 2 measured best on the

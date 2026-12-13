@@ -6,6 +6,7 @@ extends "res://world/hills_smooth.gd"
 var near_step := 0.17         # ground grid spacing across, near the river
 var far_step := 0.32          # and further out
 var z_step := 0.22            # along the river, near the bridge
+var far_z_step := 0.3         # and from 6 back
 var jitter := 0.18            # how far grid points wander, as a share of the spacing
 
 
@@ -67,7 +68,7 @@ func _terrain() -> void:
 	var z := z_start
 	while z <= 5.4:
 		zs.append(z)
-		z += 0.3 if z < -6.0 else z_step
+		z += far_z_step if z < -6.0 else z_step
 	for side in [-1.0, 1.0]:
 		var grid := []
 		for j in zs.size():
