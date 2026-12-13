@@ -304,7 +304,10 @@ func _process_inner(delta: float) -> void:
 			running[k] = false
 			_show_result(k)
 		else:
-			strips[k].status.text = _live_text(s)
+			var lt := _live_text(s)
+			if strips[k].status.text != lt:
+				strips[k].status.text = lt
+				strips[k].status.visible = lt != ""
 			if strips[k].status.get_theme_color("font_color") != SOFT:
 				strips[k].status.add_theme_color_override("font_color", SOFT)
 	var tg := Time.get_ticks_usec()
@@ -529,9 +532,8 @@ func _set_state(s: String) -> void:
 func _live_text(s) -> String:
 	if s.vi < 0:
 		return "Gravity on…"
-	if s.waiting:
-		return "Test %d passed" % (s.vi + 1)
-	return "Test %d" % (s.vi + 1)
+	# While the bridge is in play the gauge says enough; the footer shows the test.
+	return ""
 
 
 func _show_result(k: int) -> void:
@@ -540,6 +542,7 @@ func _show_result(k: int) -> void:
 	# Stars only on the pick: on the others they slow the reading of the result.
 	var text := ("%s  %s" % [_stars_text(n), _reason(s, n)]) if k == picked else _reason(s, n)
 	strips[k].status.text = text
+	strips[k].status.visible = true
 	# The line shows the result now, instead of the gauge.
 	strips[k].has_result = true
 	strips[k].gauge.visible = false
@@ -554,29 +557,38 @@ func _reason(s, n: int) -> String:
 		return "Passed all three tests"
 	if s.fell_on_its_own():
 		return "Falling apart, still got %d across" % n
-	return "Broke in test %d" % (n + 1)
+	# "Failed", not "broke": a bridge can break and still get the vehicle over.
+	return "Failed test %d" % (n + 1)
 
 
 func _show_summary() -> void:
 	var mine: int = strips[picked].sim.survived()
 	for c in _result_row.get_children():
 		c.queue_free()
+	# The pick's stars on a dark pill, as the run's stars are in the header.
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -4)
+	col.add_theme_constant_override("separation", 1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	_result_row.add_child(col)
-	var caption := HBoxContainer.new()
-	caption.add_theme_constant_override("separation", 5)
-	caption.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(caption)
-	caption.add_child(UI.label("YOUR RESULT", 12, SOFT, true))
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 20, 14, 3))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pill)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	pill.add_child(row)
+	var word := UI.label("Result", 15, Color.WHITE, true)
+	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(word)
+	row.add_child(_star_row(mine, 26, Color(1, 1, 1, 0.35)))
 	if run.replayed and run.stage == "result":
 		# A second go: the level keeps the better of the two.
-		caption.add_child(UI.label("·  LEVEL KEEPS", 12, SOFT, true))
-		caption.add_child(_star_row(int(run.stars), 12))
-	var big := _star_row(mine, 34)
-	big.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(big)
+		var keeps := HBoxContainer.new()
+		keeps.add_theme_constant_override("separation", 4)
+		keeps.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_child(keeps)
+		keeps.add_child(UI.label("Level keeps", 12, SOFT, true))
+		keeps.add_child(_star_row(int(run.stars), 12))
 	# The best, once all four are done.
 	var best_k := stars.find(stars.max()) if stars.size() == 4 else -1
 	for k in 4:
@@ -606,11 +618,11 @@ static func type_name(design_name: String) -> String:
 
 
 ## Stars as on the chips: n gold, the rest empty.
-func _star_row(n: int, px: int) -> HBoxContainer:
+func _star_row(n: int, px: int, empty := SOFT) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 1)
 	for i in steps.size():
-		var st := _label("★" if i < n else "☆", px, GOLD if i < n else SOFT)
+		var st := _label("★" if i < n else "☆", px, GOLD if i < n else empty)
 		row.add_child(st)
 	return row
 

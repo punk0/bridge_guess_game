@@ -600,8 +600,11 @@ JavaScript numbers, so a faithful port should match closely.
    (green, play). The footer's line keeps the tests' chips (vehicles and a star each)
    while choosing and during the test, the current one outlined; the button stays,
    off, reading "Test 2 / 3". Once the pick is done the result and Next come up while
-   the others go on at normal speed (no more speed-up). The result has no box: a small
-   "YOUR RESULT" caption over big stars.
+   the others go on at normal speed (no more speed-up). The result is "Result ★★☆" on
+   a dark pill, as the run's stars are in the header. While a bridge is in play its
+   chip holds only the letter (and the gauge on the pick): the footer shows the test.
+   Results say "Failed test 2", not "Broke in test 2": a bridge can break and still
+   get the vehicle across.
 
    Phones use the Compatibility renderer (OpenGL ES 3; project setting
    rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)

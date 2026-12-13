@@ -40,6 +40,7 @@ var _stage: Control
 ## (its text set by the level screen: free, an ad, or none left).
 var watch_button: Pill
 var try_button: Pill
+var _chip_box: StyleBoxFlat
 ## Its result is on the line (the gauge no longer shows).
 var has_result := false
 
@@ -87,6 +88,7 @@ func _init() -> void:
 	chip_box.shadow_offset = Vector2(0, 1)
 	chip_box.anti_aliasing = true
 	chip.add_theme_stylebox_override("panel", chip_box)
+	_chip_box = chip_box
 	top.add_child(chip)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 7)
@@ -108,6 +110,10 @@ func _init() -> void:
 	status = _label("", 13, SOFT)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(status)
+	# The letter alone (a bridge in play that isn't the pick) is a round chip.
+	status.visibility_changed.connect(_fit_chip)
+	gauge.visibility_changed.connect(_fit_chip)
+	_fit_chip.call_deferred()
 	tag = _label("", 14, Color.WHITE)
 	tag.add_theme_font_override("font", UI._bold())
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -164,6 +170,7 @@ func _init() -> void:
 ## The bridge's name on the line, before the test.
 func show_name(text: String) -> void:
 	status.text = text
+	status.visible = text != ""
 	status.add_theme_color_override("font_color", line if blueprint else SOFT)
 
 
@@ -271,6 +278,11 @@ func _label(text: String, px: int, colour: Color) -> Label:
 
 ## The option's letter: bold white in a round badge, dark, or the frame's
 ## colour when picked.
+
+func _fit_chip() -> void:
+	var alone := not status.visible and not gauge.visible
+	_chip_box.content_margin_right = 3 if alone else 11
+
 class LetterBadge extends Control:
 	var letter := ""
 	var fill := Color("1E2328")
