@@ -139,12 +139,12 @@ static func _bold() -> FontVariation:
 
 ## The main call to action, as in most casual mobile games: a chunky, glossy
 ## button standing on a darker lip that it presses down into, with bold white
-## text outlined in a dark shade of its colour. Gold by default (it stands out
-## on the blue paper); "green" is the alternative.
-static func chunky(text: String, colour := "gold") -> Chunky:
+## text outlined in a dark shade of its colour. Green by default; "gold" is
+## the alternative.
+static func chunky(text: String, colour := "green") -> Chunky:
 	var b := Chunky.new()
 	b.caption = text
-	if colour == "green":
+	if colour != "gold":
 		b.face = Color("43C463")
 		b.lip = Color("23894A")
 		b.ink = Color("135C2E")

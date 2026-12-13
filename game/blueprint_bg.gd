@@ -9,6 +9,10 @@ const LINE := Color(1, 1, 1, 0.2)
 const GRID_FINE := Color(1, 1, 1, 0.05)
 const GRID_MAJOR := Color(1, 1, 1, 0.11)
 
+## False leaves the paper bare (only the grid), for screens whose own content
+## is drawn as the blueprint (the world intro).
+var drawings := true
+
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -34,6 +38,8 @@ func _draw() -> void:
 		y += step
 		k += 1
 
+	if not drawings:
+		return
 	# Nothing is drawn behind the header, so its text stays clean. A
 	# suspension bridge and a title block at the bottom.
 	_suspension(Vector2(w * 0.05, h - 34), w * 0.6, 44)

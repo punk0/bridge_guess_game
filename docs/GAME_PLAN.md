@@ -475,6 +475,10 @@ JavaScript numbers, so a faithful port should match closely.
    21–30) like a trophy road, each with its flag target, a bar and a pip per level; the
    materials and the three test runs are drawn as blueprint details on the paper (a
    test, not final: materials keep their colours); the buttons stay fixed at the bottom.
+   Then: the button is green; the materials show pull and push only as arrows (no
+   words); the paper behind the intro has no drawings of its own (the materials and
+   tests are the drawings); the tests show loads of one, two and three blocks instead
+   of a car, van and truck, since the vehicles vary by scenario.
    The text below describes the first pass. **World intro (rebuilt 2026-12-13)**, on blueprint
    paper: "‹ Worlds" and the world's best run; a large still of the world's 3D set
    (same renderer as the tiles, `game/world_pictures.gd`; its bridge is the style test's,

@@ -4,8 +4,9 @@ extends Control
 ## with its name in outlined game lettering; the run as a road of three stops
 ## (levels 1-10, 11-20, 21-30), each with the stars needed at its flag, the
 ## stars so far and a pip per level; then, drawn as blueprint sheets, the four
-## materials (in their own colours) and the three test runs (a vehicle each,
-## heavier each time, a star for each that crosses). The run buttons stay
+## materials (in their own colours) and the three test runs (a load each,
+## heavier each time, a star for each that crosses). The paper itself has no
+## drawings here: these are the drawings. The run buttons stay
 ## fixed at the bottom while the rest scrolls.
 ## On later visits the materials and tests fold into one row that opens on tap.
 ##
@@ -13,7 +14,7 @@ extends Control
 ## levels played so far (an open run), full / compact force the materials
 ## view, other=2,12 says another world (number, stars) holds the open run,
 ## confirm presses the second button (New run) to show its confirmation,
-## btn=green draws the main button green instead of gold, scroll=N scrolls down.
+## btn=gold draws the main button gold instead of green, scroll=N scrolls down.
 
 const Worlds := preload("res://game/worlds.gd")
 const Progress := preload("res://game/progress.gd")
@@ -40,8 +41,6 @@ const MATERIALS := {
 		["push", "Stone", "push", "Strongest, heaviest"],
 	],
 }
-const RULE_WORDS := {both = "PULL + PUSH", pull = "PULL ONLY", push = "PUSH ONLY"}
-const VEHICLES := {hills = ["car", "van", "truck"]}
 
 ## Worlds whose intro the player has seen this session (folds the materials).
 static var _visited := {}
@@ -52,7 +51,7 @@ var _hero_rect: TextureRect
 var _materials_box: VBoxContainer
 var _force := ""
 var _other := {}
-var _btn_colour := "gold"
+var _btn_colour := "green"
 var _confirm: Control
 
 
@@ -60,6 +59,7 @@ func _ready() -> void:
 	_read_args()
 	var w: Dictionary = Worlds.LIST[Progress.world]
 	var bg := Blueprint.new()
+	bg.drawings = false
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_studio = Control.new()
@@ -350,10 +350,9 @@ func _fill_materials(w: Dictionary) -> void:
 		cell.role = m[0]
 		cell.title = m[1].to_upper()
 		cell.rule = m[2]
-		cell.rule_text = RULE_WORDS[m[2]]
 		cell.words = m[3].to_upper()
 		cell.font = tech_font()
-		cell.custom_minimum_size = Vector2(0, 78)
+		cell.custom_minimum_size = Vector2(0, 72)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(cell)
 
@@ -362,7 +361,6 @@ func _fill_materials(w: Dictionary) -> void:
 	_materials_box.add_child(gap)
 	_materials_box.add_child(_sheet_title("Test runs", "B"))
 	var tests := Tests.new()
-	tests.keys = VEHICLES.get(w.key, VEHICLES.hills)
 	tests.font = tech_font()
 	tests.custom_minimum_size = Vector2(0, 100)
 	_materials_box.add_child(tests)
@@ -688,7 +686,6 @@ class SheetTitle extends Control:
 ## A framed detail on the drawing, with corner ticks.
 static func _sheet_frame(c: CanvasItem, r: Rect2) -> void:
 	r = Rect2(r.position + Vector2(0.5, 0.5), r.size - Vector2.ONE)
-	c.draw_rect(r, Color(1, 1, 1, 0.05))
 	c.draw_rect(r, Color(1, 1, 1, 0.4), false, 1.0)
 	var mid := r.get_center()
 	for p in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
@@ -711,13 +708,13 @@ static func _piece(c: CanvasItem, a: Vector2, b: Vector2, role: String, scale: f
 
 
 ## One material as a detail on the drawing: the piece in its own colour, its
-## name, its pull or push rule with arrows, and a word or two.
+## name, its pull or push rule as arrows (out: it can be pulled; in: pushed),
+## and a word or two.
 class MaterialCell extends Control:
 	const Intro := preload("res://game/world_intro.gd")
 	var role := "light"
 	var title := ""
 	var rule := "both"
-	var rule_text := ""
 	var words := ""
 	var font: Font
 	const LINE := Color(1, 1, 1, 0.9)
@@ -728,7 +725,7 @@ class MaterialCell extends Control:
 		Intro._piece(self, Vector2(14, y), Vector2(56, y), role, 1.8)
 		draw_string(font, Vector2(68, y + 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 		# The rule: arrows out (pulled), in (pushed), or both.
-		var ry := 44.0
+		var ry := 42.0
 		var x := 12.0
 		if rule == "both" or rule == "pull":
 			_arrows("pull", Rect2(x, ry - 6, 28, 12))
@@ -736,7 +733,6 @@ class MaterialCell extends Control:
 		if rule == "both" or rule == "push":
 			_arrows("push", Rect2(x, ry - 6, 28, 12))
 			x += 34.0
-		draw_string(font, Vector2(x + 2, ry + 4), rule_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 		draw_string(font, Vector2(12, size.y - 10), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
 	func _arrows(kind: String, r: Rect2) -> void:
 		var y := r.get_center().y
@@ -755,49 +751,24 @@ class MaterialCell extends Control:
 			tip + Vector2(-dir * head, head * 0.75)]), LINE)
 
 
-## The three test runs as three small drawings: weight blocks (one, two,
-## three: heavier each time), one vehicle drawn in line on a dashed deck (your
-## bridge goes there) between two hatched banks, and the star it earns if it
-## makes it across.
+## The three test runs as three small drawings: a dashed deck (your bridge
+## goes there) between two hatched banks, a load on it of one, two and then
+## three blocks (heavier each time, whatever the vehicles are in a level), and
+## the star it earns if it makes it across.
 class Tests extends Control:
 	const Intro := preload("res://game/world_intro.gd")
-	const Sim := preload("res://sim/bridge_sim.gd")
-	const VehicleIcon := preload("res://game/vehicle_icon.gd")
-	var keys: Array = ["car", "van", "truck"]
 	var font: Font
 	const LINE := Color(1, 1, 1, 0.9)
-	const SOFT := Color("C5D7EE")
-	const DECK := 62.0
+	const DECK := 60.0
 	func _ready() -> void:
-		for i in keys.size():
-			var v := VehicleIcon.new()
-			v.key = keys[i]
-			v.outline = true
-			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(v)
-		resized.connect(_place)
-		_place()
-	func _cell(i: int) -> Rect2:
-		var gap := 8.0
-		var w := (size.x - gap * 2.0) / 3.0
-		return Rect2(i * (w + gap), 0, w, size.y)
-	func _place() -> void:
-		for i in get_child_count():
-			var r := _cell(i)
-			var v := get_child(i) as Control
-			v.size = Vector2(r.size.x - 24, 24)
-			v.position = Vector2(r.position.x + 12, DECK - 24)
-		queue_redraw()
+		resized.connect(queue_redraw)
 	func _draw() -> void:
-		for i in keys.size():
-			var r := _cell(i)
+		var gap := 8.0
+		var cw := (size.x - gap * 2.0) / 3.0
+		for i in 3:
+			var r := Rect2(i * (cw + gap), 0, cw, size.y)
 			Intro._sheet_frame(self, r)
 			draw_string(font, r.position + Vector2(9, 17), "TEST %d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
-			var name: String = Sim.VEHICLES[keys[i]].name.to_upper()
-			var nw := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-			draw_string(font, Vector2(r.end.x - 9 - nw, r.position.y + 17), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
-			for b in i + 1:
-				draw_rect(Rect2(r.position.x + 9 + b * 8.0, r.position.y + 23, 6, 5), Color(1, 1, 1, 0.75))
 			# Banks, hatched, and the dashed deck between them.
 			var bank_w := 14.0
 			for side in 2:
@@ -808,8 +779,26 @@ class Tests extends Control:
 					var hx := bank.position.x + 4.0 * h
 					draw_line(Vector2(hx, bank.end.y), Vector2(minf(hx + 7, bank.end.x), bank.end.y - 7), Color(1, 1, 1, 0.5), 1.0)
 			draw_dashed_line(Vector2(r.position.x + 6 + bank_w, DECK), Vector2(r.end.x - 6 - bank_w, DECK), LINE, 1.5, 5.0)
+			# The load: a pile of one, two or three blocks in the middle.
+			var bw := 19.0
+			var bh := 12.0
+			var cx := r.get_center().x
+			var rows := [[1], [2], [2, 1]][i] as Array
+			for row in rows.size():
+				var n: int = rows[row]
+				for b in n:
+					var bx := cx - n * bw / 2.0 + b * bw
+					var by := DECK - 1.0 - (row + 1) * bh
+					var block := Rect2(bx + 1, by, bw - 2, bh - 1)
+					draw_rect(block, Color(1, 1, 1, 0.14))
+					draw_rect(block, LINE, false, 1.3)
+			# A load arrow above the pile.
+			var top := DECK - 1.0 - rows.size() * bh - 4.0
+			draw_line(Vector2(cx, top - 10), Vector2(cx, top), LINE, 1.5, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx, top + 1), Vector2(cx - 3.5, top - 4),
+				Vector2(cx + 3.5, top - 4)]), LINE)
 			# The star it earns.
-			_star(Vector2(r.get_center().x, r.end.y - 12), 7.5)
+			_star(Vector2(cx, r.end.y - 12), 7.5)
 	func _star(c: Vector2, r: float) -> void:
 		var pts := PackedVector2Array()
 		for k in 10:
