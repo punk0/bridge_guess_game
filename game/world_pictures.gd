@@ -7,6 +7,11 @@ extends RefCounted
 
 const SceneView := preload("res://world/scene_view.gd")
 
+## Worlds whose pictures get the menu light (_relight). Their pictures are
+## shown without the extra colour boost the others get: lit this brightly, the
+## boost turned the grass neon and the canyon hot orange.
+const RELIT := ["hills", "wasteland"]
+
 static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 
 
@@ -23,7 +28,22 @@ static func style(key: String, distance: float) -> Dictionary:
 		"space": s = SceneView.MOON.duplicate()
 	if not s.is_empty():
 		s.distance = distance
+	if key in RELIT and not "oldlight" in OS.get_cmdline_user_args():
+		_relight(s, key)
 	return s
+
+
+## The outdoor light for the menu pictures: the sun high and from the front
+## right, so the slopes that face the camera (gorge walls, banks) are lit
+## rather than in shadow; a cool sky fill and softer shadows. Green hills
+## also gets the cool fill colour; the wasteland keeps its own warmer fill.
+static func _relight(s: Dictionary, key: String) -> void:
+	s.sun_dir = Vector3(-0.5, -0.85, -0.45)
+	s.sun = 1.4
+	s.ambient = 0.6
+	s.shadow_opacity = 0.8
+	if key == "hills":
+		s.ambient_color = Color("C9D6EE")
 
 
 ## The cached picture `name`, or null.

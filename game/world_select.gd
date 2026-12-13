@@ -258,7 +258,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var fx: ShaderMaterial = null
 	if i in _fresh:
 		fx = Art.dark_material().duplicate()
-		fx.set_shader_parameter("pop", 1.0)
+		fx.set_shader_parameter("pop", 0.0 if Worlds.LIST[i].key in Pictures.RELIT else 1.0)
 		_unlock_fx[i] = {mat = fx}
 	_picture(i, pic, open, fx)
 	if not open or fx != null:
@@ -321,6 +321,8 @@ func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) ->
 	var w: Dictionary = Worlds.LIST[i]
 	var style := Pictures.style(w.key, DISTANCE)
 	var mat: ShaderMaterial = fx if fx != null else (Art.pop_material() if open else Art.dark_material())
+	if open and fx == null and w.key in Pictures.RELIT:
+		mat = null
 	if style.is_empty():
 		var art := Art.new()
 		art.world = w.key

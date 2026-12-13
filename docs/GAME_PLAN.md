@@ -485,6 +485,8 @@ JavaScript numbers, so a faithful port should match closely.
    Every test your bridge passes is a star."; the picture's sun is high and from the
    front right with a cool fill light and softer shadows, so the slopes facing the
    camera are lit, and the extra colour boost is gone (it made the grass neon).
+   The world select tiles of Green hills and the Wasteland use the same light
+   (`world_pictures.gd`, `RELIT`), also without the colour boost the other tiles get.
    The glossy game button did not match the rest of the screen: it is now the "flat"
    look for now (one flat green, the green of a passed stop, with a soft shadow like
    the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a

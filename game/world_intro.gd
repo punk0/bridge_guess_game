@@ -194,21 +194,14 @@ func _top_row() -> HBoxContainer:
 	return top
 
 
-## The hero picture's 3D style: the tile's scene, seen a little more from
-## above, with the sun high and from the front right, so the slopes that face
-## the camera (the gorge walls, the banks) are lit rather than in shadow; a
-## cool sky fill light and softer shadows. No extra colour boost on top: it
-## made the lit grass neon.
+## The hero picture's 3D style: the tile's scene and light (world_pictures.gd),
+## seen a little more from above. No extra colour boost on top: it made the
+## lit grass neon.
 func _hero_style(key: String) -> Dictionary:
 	var style := Pictures.style(key, HERO_DISTANCE)
 	if style.is_empty():
 		return style
 	style.pitch = 24.0
-	style.sun_dir = Vector3(-0.5, -0.85, -0.45)
-	style.sun = 1.4
-	style.ambient = 0.6
-	style.ambient_color = Color("C9D6EE")
-	style.shadow_opacity = 0.8
 	return style
 
 
