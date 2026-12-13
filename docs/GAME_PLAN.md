@@ -558,6 +558,10 @@ JavaScript numbers, so a faithful port should match closely.
    The result and buttons come as soon as the pick is done (0.8 s after); the other
    bridges finish behind it at speed, and the player may go on before they do. "Best"
    is tagged once all four are done.
+   A bridge's view turns grey once it has collapsed and stays grey in the result.
+   "Watch again" is a round ↻ button on the pick's card (bottom right of its view);
+   the footer keeps two buttons, "Replay · …" and "Next level". Replay stays in the
+   footer: it deals four new bridges, so it is about the level, not that bridge.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

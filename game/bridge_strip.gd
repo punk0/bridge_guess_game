@@ -37,6 +37,8 @@ const LINE_H := 31.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
 var _stage: Control
+## Watch again, on the picked card after the test.
+var watch_button: Button
 ## Its result is on the line (the gauge no longer shows).
 var has_result := false
 
@@ -110,6 +112,17 @@ func _init() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(card)
+
+	# Watch the test again: a round button on the bridge's corner.
+	watch_button = WatchAgain.new()
+	watch_button.custom_minimum_size = Vector2(44, 44)
+	watch_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	watch_button.offset_left = -52
+	watch_button.offset_top = -52
+	watch_button.offset_right = -8
+	watch_button.offset_bottom = -8
+	watch_button.visible = false
+	_stage.add_child(watch_button)
 
 	# The frame, drawn over the bridge.
 	_frame = Panel.new()
@@ -247,3 +260,30 @@ class LetterBadge extends Control:
 		var tw := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		draw_string(font, Vector2(c.x - tw / 2.0, c.y + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
 			letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+
+
+## A round white button with a circling arrow: watch the test again.
+class WatchAgain extends Button:
+	func _init() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		tooltip_text = "Watch again"
+		button_down.connect(queue_redraw)
+		button_up.connect(queue_redraw)
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0 - 1.0
+		var down := is_pressed()
+		var o := Vector2(0, 2) if down else Vector2.ZERO
+		if not down:
+			draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.25), true, -1.0, true)
+		draw_circle(c + o, r, Color.WHITE, true, -1.0, true)
+		var ink := Color("2E7D4F")
+		var a := r * 0.48
+		# Most of a circle, then an arrowhead at its end.
+		draw_arc(c + o, a, deg_to_rad(-60), deg_to_rad(230), 24, ink, 3.2, true)
+		var end := c + o + Vector2.from_angle(deg_to_rad(-60)) * a
+		var tangent := Vector2.from_angle(deg_to_rad(-60 + 90))
+		var side := Vector2.from_angle(deg_to_rad(-60))
+		var tip := end - tangent * 5.5
+		draw_colored_polygon(PackedVector2Array([tip, end + side * 5.0 + tangent * 2.0, end - side * 5.0 + tangent * 2.0]), ink)

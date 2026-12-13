@@ -99,7 +99,6 @@ const MINI_W := 330.0
 var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
-var _again: Button
 var _replay: Button
 var _next: Button
 var _need: Label
@@ -290,8 +289,8 @@ func _process(delta: float) -> void:
 			strips[k].status.text = _live_text(s)
 			strips[k].status.add_theme_color_override("font_color", SOFT)
 	_release_passes()
+	_grey_out()
 	if state == "run":
-		_grey_out()
 		_update_chips()
 		# The result as soon as the pick is done: the others finish behind it,
 		# and the player may go on before they do.
@@ -422,15 +421,11 @@ func _release_passes() -> void:
 			s.release()
 
 
-## Collapsed bridges go grey when the next vehicle sets off on the others, so
-## the eye goes to the bridges still in the test.
+## A bridge goes grey once it has collapsed, so the eye goes to the bridges
+## still in the test; it stays grey in the result.
 func _grey_out() -> void:
-	var now := -1
 	for st in strips:
-		if not st.sim.done:
-			now = maxi(now, st.sim.vi)
-	for st in strips:
-		var out: bool = st.sim.done and st.sim.survived() < now
+		var out: bool = st.sim.done and st.sim.survived() < steps.size()
 		st.card.material = _grey if out else null
 
 
@@ -439,9 +434,11 @@ func _set_state(s: String) -> void:
 	if s != "choose":
 		for st in strips:
 			st.modulate = Color.WHITE
-	if s != "run":
+	if s == "choose":
 		for st in strips:
 			st.card.material = null
+	else:
+		_grey_out()
 	_start.visible = s == "choose"
 	_start.disabled = picked < 0
 	# During the test only the pick shows how loaded it is: the others' gauges and
@@ -451,11 +448,13 @@ func _set_state(s: String) -> void:
 		# The gauge while the test runs; the result takes its place.
 		strips[k].gauge.visible = s == "run" and (k == picked or not stars.is_empty()) and not strips[k].has_result
 		strips[k].card.tint = show
-	_again.visible = s == "result"
+	# Watch again: a button on the pick's card.
+	for k in 4:
+		strips[k].watch_button.visible = s == "result" and k == picked
 	var offer := Run.replay_offer(run) if s == "result" else ""
 	_replay.visible = offer != ""
 	_replay.disabled = offer == "ad" and not Ads.available()
-	_replay.text = "Replay (free)" if offer == "free" else ("Replay (ad)" if Ads.available() else "No ad")
+	_replay.text = "Replay · free" if offer == "free" else ("Replay · watch ad" if Ads.available() else "No ad available")
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
@@ -646,6 +645,7 @@ func _build_ui() -> void:
 	for k in 4:
 		var st := Strip.new()
 		st.tapped.connect(_on_strip.bind(k))
+		st.watch_button.pressed.connect(watch_again)
 		_strip_box.add_child(st)
 		if _bp:
 			st.use_blueprint()
@@ -695,10 +695,6 @@ func _build_ui() -> void:
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
 	buttons.add_child(_start)
-	_again = _chunky("Watch again", false)
-	_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_again.pressed.connect(watch_again)
-	buttons.add_child(_again)
 	_replay = _chunky("Replay", false)
 	_replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_replay.pressed.connect(_on_replay)
@@ -913,7 +909,7 @@ func _box(colour: Color, radius: int, pad: int, border := Color.TRANSPARENT) -> 
 func _chunky(text: String, primary: bool) -> Button:
 	var b: Button = UI.chunky("", "green", "flat" if primary else "paper")
 	b.text = text
-	b.px = 18 if primary else 15
+	b.px = 18 if primary else 16
 	b.custom_minimum_size = Vector2(0, 58)
 	b.clip_contents = false
 	return b
