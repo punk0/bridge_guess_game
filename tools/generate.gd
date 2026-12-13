@@ -30,7 +30,10 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 3: solid terrain: joints, wheels and pieces stop at banks, rocks and the crag.
 ## 4: pairs of vehicles; a fall before the first vehicle is reused for other
 ##    loads only when nothing got across (it once copied stars too).
-const LABEL_VERSION := 4
+## 5: that reuse only for loads with the same first step: a bridge that drops
+##    a piece early may still carry a lighter first vehicle (65 of 1,710 Brook
+##    runs were 0 where the car crosses).
+const LABEL_VERSION := 5
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
@@ -102,19 +105,22 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 	for i in range(k, designs.size(), n):
 		var d: Dictionary = designs[i]
 		var labs := []
+		# By first step: a bridge that drops a piece before the first vehicle, with
+		# nothing getting across, does the same under any load that starts with
+		# that same vehicle (or pair, stopping or not). Not with another one: a
+		# lighter vehicle may still cross.
 		var fell_at_start := {}
 		for li in Loads.for_scenario(sc):
 			var steps: Array = Loads.HILLS[li].steps
+			var first: String = steps[0]
 			var known: Dictionary = cache.get(d.id, {}).get(",".join(steps), {})
 			if not known.is_empty():
 				labs.append(known)
 				if known.fell and known.margin >= 0.149 and int(known.stars) == 0:
-					fell_at_start = known
+					fell_at_start[first] = known
 				continue
-			# A bridge that falls before the first vehicle, with nothing getting
-			# across, does so under every load.
-			if not fell_at_start.is_empty():
-				labs.append(fell_at_start.duplicate())
+			if fell_at_start.has(first):
+				labs.append(fell_at_start[first].duplicate())
 				continue
 			var base := _run(sc, d, steps, 1.0)
 			base.margin = 0.0
@@ -132,7 +138,7 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 					break
 				base.margin = m
 			if base.fell and base.margin >= 0.149 and base.stars == 0:
-				fell_at_start = base
+				fell_at_start[first] = base
 			labs.append(base)
 		out[d.id] = labs
 	_write(_shard_path(slug, k), out)
