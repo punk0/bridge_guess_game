@@ -75,6 +75,13 @@ var _pools := {}
 var _releases := {}
 var _auto := false
 var _quit_after := -1.0
+## The last frame's time in the simulation and the 3D cards' redraw, in
+## microseconds (for tools/perf.gd).
+var perf_sim_usec := 0
+var perf_refresh_usec := 0
+var perf_all_usec := 0
+var perf_grey_usec := 0
+var perf_chips_usec := 0
 ## The pick's result is in the run (it is recorded once, as soon as it is known).
 var _recorded := false
 ## The blueprint look (arg `bp`).
@@ -268,29 +275,46 @@ func rerun(k: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var t_all := Time.get_ticks_usec()
+	_process_inner(delta)
+	perf_all_usec = Time.get_ticks_usec() - t_all
+
+
+func _process_inner(delta: float) -> void:
 	if state == "choose":
 		return
 	# Once the pick has finished, the rest of the test plays faster.
 	var fast: bool = not running[picked] and running.has(true)
 	if state == "run":
 		_prompt.text = _test_text() + ("   ▸▸ ×%d" % FAST if fast else "")
+	perf_sim_usec = 0
+	perf_refresh_usec = 0
 	for k in 4:
 		if not running[k]:
 			continue
 		var s = strips[k].sim
+		var ts := Time.get_ticks_usec()
 		for f in (FAST if fast else 1):
 			s.frame()
+		var tr := Time.get_ticks_usec()
+		perf_sim_usec += tr - ts
 		strips[k].refresh()
+		perf_refresh_usec += Time.get_ticks_usec() - tr
 		if s.done:
 			running[k] = false
 			_show_result(k)
 		else:
 			strips[k].status.text = _live_text(s)
-			strips[k].status.add_theme_color_override("font_color", SOFT)
+			if strips[k].status.get_theme_color("font_color") != SOFT:
+				strips[k].status.add_theme_color_override("font_color", SOFT)
+	var tg := Time.get_ticks_usec()
 	_release_passes()
 	_grey_out(delta)
+	perf_grey_usec = Time.get_ticks_usec() - tg
 	if state == "run":
+		var tc := Time.get_ticks_usec()
 		_update_chips()
+		perf_chips_usec = Time.get_ticks_usec() - tc
 		# The result as soon as the pick is done: the others finish behind it,
 		# and the player may go on before they do.
 		if not running[picked]:
@@ -880,11 +904,17 @@ func _update_chips() -> void:
 	var results: Array = strips[picked].sim.results if picked >= 0 and state != "choose" else []
 	for i in _chips.size():
 		var on := i == now
-		_chips[i].add_theme_stylebox_override("panel",
-			_box(_chip_fill(on), 10, 4, INK if on else Color.TRANSPARENT))
 		# The star fills when the picked bridge carries that vehicle over.
 		var held: bool = i < results.size() and results[i] == "held" and not results.slice(0, i).has("failed")
 		var lost: bool = results.has("failed") and not held
+		# Only on a change: a new style or colour makes Godot lay out and shape
+		# the text again, which every frame cost over 10 ms.
+		var look := [on, held, lost]
+		if _chips[i].get_meta("look", []) == look:
+			continue
+		_chips[i].set_meta("look", look)
+		_chips[i].add_theme_stylebox_override("panel",
+			_box(_chip_fill(on), 10, 4, INK if on else Color.TRANSPARENT))
 		_chip_stars[i].text = "★" if held else "☆"
 		_chip_stars[i].add_theme_color_override("font_color", GOLD if held else (Color(SOFT, 0.45) if lost else SOFT))
 
