@@ -487,6 +487,9 @@ JavaScript numbers, so a faithful port should match closely.
    camera are lit, and the extra colour boost is gone (it made the grass neon).
    The world select tiles of Green hills and the Wasteland use the same light
    (`world_pictures.gd`, `RELIT`), also without the colour boost the other tiles get.
+   The Workbench picture was dark because its cutting mat and steel blocks are dark
+   and fill much of it: for the menu pictures they are lighter (mat 3C9480, blocks
+   8798A8), with a little more fill light and softer shadows.
    The glossy game button did not match the rest of the screen: it is now the "flat"
    look for now (one flat green, the green of a passed stop, with a soft shadow like
    the cards, plain white text). `UI.chunky` keeps "game", "soft" (flat face on a

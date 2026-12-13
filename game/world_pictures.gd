@@ -30,6 +30,12 @@ static func style(key: String, distance: float) -> Dictionary:
 		s.distance = distance
 	if key in RELIT and not "oldlight" in OS.get_cmdline_user_args():
 		_relight(s, key)
+	if key == "lab" and not "oldlight" in OS.get_cmdline_user_args():
+		# The cutting mat and steel blocks are dark and fill much of the
+		# picture: a lighter mat and lighter steel, and a little more fill.
+		s.piece_colors = {mat = Color("3C9480"), grid = Color("6CB5A5"), block = Color("8798A8")}
+		s.ambient = 0.75
+		s.shadow_opacity = 0.8
 	return s
 
 
