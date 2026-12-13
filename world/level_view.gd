@@ -120,6 +120,11 @@ func _p(x: float, y: float, z := 0.0) -> Vector3:
 
 ## The camera: the gap and a little bank either side across the strip's
 ## width, and from the top of the bridge down to the water.
+## The top of the tallest bridge among the level's cards (sim units, y
+## down), set by the level screen; NAN: this card's own bridge alone.
+var frame_top := NAN
+
+
 func _aim() -> void:
 	if data.is_empty() or size.y < 2.0:
 		return
@@ -127,6 +132,10 @@ func _aim() -> void:
 	var top := minf(-60.0, data.rise - 60.0)
 	for j in design.get("joints", []):
 		top = minf(top, j[1] - 15.0)
+	# The level's four cards share one framing (their tallest bridge), so
+	# the cars, banks and bridges stand at the same places in all four.
+	if not is_nan(frame_top):
+		top = minf(top, frame_top)
 	var bottom: float = minf(data.water + 10.0, 150.0)
 	var cam := (_view.vp as SubViewport).get_camera_3d()
 	var yaw := deg_to_rad(8.0)
@@ -212,6 +221,7 @@ func _build_ground() -> void:
 		_hills.bed_y = -bed * U
 		_hills.flush = true
 		_hills.build()
+		_merge_static()
 		_ground_built = true
 		return
 	var rng := RandomNumberGenerator.new()
@@ -245,7 +255,165 @@ func _build_ground() -> void:
 	_water()
 	_road()
 	_scenery(rng)
+	_merge_static()
 	_ground_built = true
+
+
+## The ground and its scenery are a couple of thousand small meshes, each
+## its own draw call (twice with the shadow, again in the water's reflection):
+## too many for a phone with four cards on screen. They never move, so they
+## become a few meshes: each plain matte piece's colour goes into its
+## vertices (as the material would have shaded it), and pieces that share a
+## look, a shadow setting and a layer are joined into one mesh.
+static var merge_static := true
+## The merged pieces are joined per square of ground this wide (3D units), so
+## what is out of the camera's view, the shadow's or the reflection's is
+## still left out; 0 joins each look into one mesh. 2 measured best on the
+## Sony (42-44 fps in a test against 35-36 for one mesh and 26-27 unmerged).
+static var merge_cell := 2.0
+
+
+func _merge_static() -> void:
+	if OS.is_debug_build() and FileAccess.file_exists("user://perf_flags.txt"):
+		# Phone experiments (see game/perf_log.gd): "nomerge", or "cell:<width>".
+		for line in FileAccess.get_file_as_string("user://perf_flags.txt").split("\n"):
+			if line.strip_edges() == "nomerge":
+				merge_static = false
+			elif line.begins_with("cell:"):
+				merge_cell = float(line.substr(5))
+	if not merge_static:
+		return
+	var groups := {}         # key -> {mat, shadow, layers, v, n, c, i}
+	var done: Array = []
+	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		var xf = _local_xf(mi)
+		if mi.mesh == null or mi.get_script() != null or xf == null:
+			continue
+		var parts := []
+		var ok := true
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(si)
+			var look := _plain_look(mat)
+			# Primitive meshes (boxes, cylinders) are always triangles.
+			var tris: bool = mi.mesh is PrimitiveMesh or (mi.mesh is ArrayMesh \
+				and (mi.mesh as ArrayMesh).surface_get_primitive_type(si) == Mesh.PRIMITIVE_TRIANGLES)
+			if look == "" or not tris:
+				ok = false
+				break
+			parts.append([si, mat, look])
+		if not ok or parts.is_empty():
+			continue
+		var cell := ""
+		if merge_cell > 0.0:
+			var at: Vector3 = (xf as Transform3D) * mi.mesh.get_aabb().get_center()
+			cell = "%d,%d" % [floori(at.x / merge_cell), floori(at.z / merge_cell)]
+		for part in parts:
+			var key := "%s|%d|%d|%s" % [part[2], mi.cast_shadow, mi.layers, cell]
+			if not groups.has(key):
+				groups[key] = {mat = part[1], shadow = mi.cast_shadow, layers = mi.layers,
+					v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
+			_append(groups[key], mi.mesh.surface_get_arrays(part[0]), xf, part[1])
+		done.append(mi)
+	for mi in done:
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = g.v
+		arr[Mesh.ARRAY_NORMAL] = g.n
+		arr[Mesh.ARRAY_COLOR] = g.c
+		arr[Mesh.ARRAY_INDEX] = g.i
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mat: StandardMaterial3D = (g.mat as StandardMaterial3D).duplicate()
+		mat.albedo_color = Color.WHITE
+		mat.vertex_color_use_as_albedo = true
+		mat.vertex_color_is_srgb = true
+		var out := MeshInstance3D.new()
+		out.mesh = mesh
+		out.material_override = mat
+		out.cast_shadow = g.shadow
+		out.layers = g.layers
+		_model.add_child(out)
+
+
+## A mesh's place in _model's space, or null if it sits somewhere it must
+## stay apart: in the bridge, in a sub-viewport, or hidden.
+func _local_xf(n: Node3D) -> Variant:
+	var xf := Transform3D.IDENTITY
+	var at: Node = n
+	while at != _model:
+		if at == null or at == _bridge or at is SubViewport or (at is Node3D and not at.visible):
+			return null
+		if at is Node3D:
+			xf = (at as Node3D).transform * xf
+		at = at.get_parent()
+	return xf
+
+
+## What a material looks like apart from its colour, if it is a plain one
+## whose colour can go into the vertices; "" otherwise.
+func _plain_look(m: Material) -> String:
+	var sm := m as StandardMaterial3D
+	if sm == null or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or sm.albedo_color.a < 1.0 \
+			or sm.emission_enabled or sm.albedo_texture != null or sm.normal_enabled or sm.rim_enabled \
+			or sm.clearcoat_enabled or sm.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED \
+			or sm.grow or sm.uv1_triplanar or sm.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED \
+			or sm.next_pass != null:
+		return ""
+	return "%d,%d,%d,%d,%.3f,%.3f,%.3f,%d,%d" % [sm.shading_mode, sm.diffuse_mode, sm.specular_mode,
+		sm.cull_mode, sm.roughness, sm.metallic, sm.metallic_specular, int(sm.disable_receive_shadows),
+		int(sm.disable_fog)]
+
+
+## One surface into a group: moved into place, its colour (the material's
+## times the vertex colour it uses) in the vertices.
+func _append(g: Dictionary, arr: Array, xf: Transform3D, mat: StandardMaterial3D) -> void:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms = arr[Mesh.ARRAY_NORMAL]
+	var cols = arr[Mesh.ARRAY_COLOR]
+	var idx = arr[Mesh.ARRAY_INDEX]
+	var base := mat.albedo_color.srgb_to_linear()
+	var use_vc: bool = mat.vertex_color_use_as_albedo and cols != null and (cols as PackedColorArray).size() == verts.size()
+	var nb := xf.basis.inverse().transposed()
+	# Taken out of the dictionary while they grow, so they are not copied.
+	var gv: PackedVector3Array = g.v
+	var gn: PackedVector3Array = g.n
+	var gc: PackedColorArray = g.c
+	var gi: PackedInt32Array = g.i
+	g.v = PackedVector3Array()
+	g.n = PackedVector3Array()
+	g.c = PackedColorArray()
+	g.i = PackedInt32Array()
+	var first: int = gv.size()
+	for k in verts.size():
+		gv.append(xf * verts[k])
+		var nrm: Vector3 = norms[k] if norms != null and (norms as PackedVector3Array).size() == verts.size() else Vector3.UP
+		gn.append((nb * nrm).normalized())
+		var c := base
+		if use_vc:
+			var vc: Color = cols[k]
+			if mat.vertex_color_is_srgb:
+				vc = vc.srgb_to_linear()
+			c = Color(base.r * vc.r, base.g * vc.g, base.b * vc.b)
+		gc.append(Color(c.r, c.g, c.b, 1.0).linear_to_srgb())
+	var tri: PackedInt32Array = idx if idx != null and (idx as PackedInt32Array).size() > 0 else PackedInt32Array(range(verts.size()))
+	var flip := xf.basis.determinant() < 0.0
+	for k in range(0, tri.size() - 2, 3):
+		if flip:
+			gi.append(first + tri[k])
+			gi.append(first + tri[k + 2])
+			gi.append(first + tri[k + 1])
+		else:
+			gi.append(first + tri[k])
+			gi.append(first + tri[k + 1])
+			gi.append(first + tri[k + 2])
+	g.v = gv
+	g.n = gn
+	g.c = gc
+	g.i = gi
 
 
 ## A shape of ground pushed out along the river from z0 to z1. Faces that
@@ -542,7 +710,10 @@ func _sync_vehicle() -> void:
 		var total: float = sim.start_delay
 		var tau := clampf(sim.t, 0.0, total)
 		var back := speed * (total * total - tau * tau) / (2.0 * total) if total > 0.0 else 0.0
-		var rear: float = sim.gap_left - sim.spawn_back - back
+		var start: float = sim.gap_left - sim.spawn_back
+		if sim.spawn_front > 0.0:
+			start = sim.gap_left - sim.spawn_front - float(sim.VEHICLES[keys[0]].wb)
+		var rear: float = start - back
 		spin_rear = rear
 		for j in keys.size():
 			var v: Dictionary = sim.VEHICLES[keys[j]]

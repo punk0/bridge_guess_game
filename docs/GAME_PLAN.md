@@ -591,6 +591,23 @@ JavaScript numbers, so a faithful port should match closely.
    is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
    from 1.16 to 0.10 ms a frame. Building it:
        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
+   Phone speed-ups and entries, labels v9 (2026-12-13):
+   - A new deal of the same place keeps each card's ground (restart on the Sony ~5 s ->
+     0.38 s).
+   - Scenery merged (world/level_view.gd _merge_static): a card's ~2,040 scenery meshes
+     (94 colour materials) become a few, colours baked into the vertices, joined per
+     2-unit square of ground so culling still works. Picture unchanged (max pixel
+     difference 21/255, mean 0.04). Sony, test with all four moving: 26-27 fps -> 42-44
+     (one mesh per look: 35-36, too many triangles off camera). Phone experiments
+     through perf_flags.txt: "nomerge", "cell:<width>". tools/view_census.gd counts a
+     card's meshes, draws and triangles.
+   - One framing for the level's four cards (the tallest bridge's top), so banks, road
+     and vehicles stand at the same places on all four.
+   - Every test's vehicle starts with its front wheel 70 before the bridge, out of
+     view (game mode spawn_front, GDScript and C++), and the first drives in during the
+     start delay. Brook re-labelled v9: pool the same 40 designs, 41 of its 760 labels
+     changed stars. Other scenarios still on older labels.
+
    Stretching posts fixed, labels v8 (2026-12-13): a snapped push piece's two halves
    kept the push rule (slack when pulled) and can never break, so a half hanging from
    the deck carried no pull, its loose end fell free and the half was drawn stretched

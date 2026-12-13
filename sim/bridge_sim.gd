@@ -67,6 +67,8 @@ const VEHICLES := {
 ## Keys joined by "+" ("car+van") are a pair: they cross together, the second
 ## FOLLOW behind the first, at the slower one's speed, and stop together. A
 ## pair passes when the second is across.
+## Game mode's spawn_front (see there).
+const SPAWN_FRONT := 70.0
 const STOP_TIME := 2.0
 const FOLLOW := 34.0          # a pair: gap between the first's rear wheel and the second's front wheel, past their radii
 const FAIL_PAUSE := 1.6       # seconds after a vehicle fails before the run ends
@@ -87,6 +89,10 @@ var gap_ry := DECK_Y          # road height on the right bank
 var node_floor := WATER_Y + 60.0
 var wheel_floor := WATER_Y + 30.0
 var spawn_back := 52.0        # vehicles start this far before the left road end
+## Game mode: instead, a step's first vehicle starts with its front wheel this
+## far before the left road end, whatever its length: out of the 3D cards'
+## view, so every test's vehicle drives in instead of appearing on the bank.
+var spawn_front := 0.0
 var max_speed := 0.0          # game mode: caps joint speed so wreckage never flies off to infinity
 var gravity_ramp := 0.0       # game mode: seconds over which gravity comes on, so the
                               # bridge settles into its loaded shape instead of being
@@ -194,6 +200,7 @@ func set_gap(length: float, rise: float, water: float, bed: float) -> void:
 	wheel_floor = minf(bed, water + 30.0)
 	max_speed = 3000.0
 	gravity_ramp = 0.6
+	spawn_front = SPAWN_FRONT
 
 
 ## A shape of solid ground: a convex polygon, its corners in order. Wheels
@@ -368,6 +375,8 @@ func _next_vehicle() -> void:
 	stuck_t = 0.0
 	waiting = false
 	var rear := gap_left - spawn_back
+	if spawn_front > 0.0:
+		rear = gap_left - spawn_front - float(group[0].wb)
 	g_extra = 0.0
 	for j in group.size():
 		var v: Dictionary = group[j]
@@ -849,7 +858,7 @@ func _native_params(settle: bool) -> Dictionary:
 		vehicles = VEHICLES, convoy = convoy, settling = settle or settling,
 	}
 	for key in ["gap_left", "gap_right", "gap_ly", "gap_ry", "node_floor", "wheel_floor",
-			"spawn_back", "max_speed", "gravity_ramp", "mass_scale", "prototype", "sync",
+			"spawn_back", "spawn_front", "max_speed", "gravity_ramp", "mass_scale", "prototype", "sync",
 			"wait_longest", "g0", "gx", "gy", "gnx", "gny", "gbox", "gwheel_y", "corners",
 			"nx", "ny", "nvx", "nvy", "nm", "nfx", "nfy", "nfixed",
 			"ba", "bb", "btype", "bl", "bstress", "bk", "bbroken", "bstub",

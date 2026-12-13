@@ -51,7 +51,7 @@ private:
 
 	// The gap and settings.
 	double gap_left = 0, gap_right = 0, gap_ly = 0, gap_ry = 0;
-	double node_floor = 0, wheel_floor = 0, spawn_back = 0, max_speed = 0, gravity_ramp = 0;
+	double node_floor = 0, wheel_floor = 0, spawn_back = 0, spawn_front = 0, max_speed = 0, gravity_ramp = 0;
 	double mass_scale = 1.0;
 	bool prototype = false, sync = false, wait_longest = false;
 

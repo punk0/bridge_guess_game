@@ -101,6 +101,7 @@ void BridgeCore::setup(const Dictionary &p) {
 	node_floor = p["node_floor"];
 	wheel_floor = p["wheel_floor"];
 	spawn_back = p["spawn_back"];
+	spawn_front = p["spawn_front"];
 	max_speed = p["max_speed"];
 	gravity_ramp = p["gravity_ramp"];
 	mass_scale = p["mass_scale"];
@@ -304,6 +305,9 @@ void BridgeCore::_next_vehicle() {
 	stuck_t = 0.0;
 	waiting = false;
 	double rear = gap_left - spawn_back;
+	if (spawn_front > 0.0) {
+		rear = gap_left - spawn_front - group[0].wb;
+	}
 	g_extra = 0.0;
 	for (size_t j = 0; j < group.size(); j++) {
 		const Vehicle &v = group[j];

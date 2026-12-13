@@ -24,6 +24,7 @@ const Scenarios := preload("res://world/scenarios.gd")
 const Loads := preload("res://world/loads.gd")
 const Draw := preload("res://world/round_draw.gd")
 const Levels := preload("res://world/levels.gd")
+const View3D := preload("res://world/level_view.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
@@ -122,6 +123,9 @@ func _ready() -> void:
 			_bp = true
 		elif a == "2d":
 			_3d = false
+		elif a == "nomerge":
+			# For comparing: the 3D cards' scenery left as separate meshes.
+			View3D.merge_static = false
 	_steps_arg = opts.steps
 	_ids_arg = opts.ids
 	if opts.load != "":
@@ -182,7 +186,14 @@ func _enter() -> void:
 	# Levels have numbers, not names: scenario names are for the data files only.
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
 	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0))
+	# One framing for the four 3D cards: the tallest bridge's.
+	var top := INF
+	for d in designs:
+		for j in d.get("joints", []):
+			top = minf(top, float(j[1]) - 15.0)
 	for k in 4:
+		if strips[k].card is View3D:
+			strips[k].card.frame_top = top if top < INF else NAN
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 	running = [false, false, false, false]
 	stars = []

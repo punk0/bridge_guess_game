@@ -38,7 +38,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 7: joints on a 1/1024 grid, so the saved design is exactly the one labelled.
 ## 8: a snapped push piece's halves hold their length when pulled (they used to
 ##    go slack and stretch, their loose ends falling free).
-const LABEL_VERSION := 8
+## 9: each test's vehicle starts with its front wheel 70 before the bridge
+##    (out of view), not its rear wheel 52 before.
+const LABEL_VERSION := 9
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
