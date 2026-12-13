@@ -7,3 +7,4 @@ native/build/
 native/build.log
 native/build-*/
 native/build-*.log
+/build/
