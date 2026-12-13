@@ -526,11 +526,12 @@ func _sync_vehicle() -> void:
 			w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
 
 
-## The models (assets/vehicles/kenney_car_kit, CC0) for the simulation's
+## The models (assets/vehicles/kenney_car_kit, CC0; built ones from
+## tools/make_vehicles.gd, sharing its parts) for the simulation's
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
 const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "delivery", bus = "delivery-flat"}
+	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "delivery-flat"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
@@ -546,7 +547,8 @@ var _vehicles: Array = []
 
 func _build_vehicle(key: String) -> Dictionary:
 	var v: Dictionary = sim.VEHICLES[key]
-	var root: Node3D = (load(KIT % MODELS.get(key, "sedan")) as PackedScene).instantiate()
+	var model: String = MODELS.get(key, "sedan")
+	var root: Node3D = (load(model if model.begins_with("res://") else KIT % model) as PackedScene).instantiate()
 	var wheels := []
 	var front := []
 	var back := []

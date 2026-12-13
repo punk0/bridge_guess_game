@@ -504,8 +504,16 @@ JavaScript numbers, so a faithful port should match closely.
    which also stops the labeller copying a "fell before the first vehicle" result to
    other loads when something still got across. Single vehicles give exactly the results
    they did (prototype comparison, and a sample of Brook re-run on old and new code).
-   Placeholder models until a bus and a tanker are found: tanker the green box van, bus
-   the flatbed tractor unit (delivery-flat).
+   **Models that fit the Car Kit (2026-12-13):** a new vehicle must look like the Car Kit
+   (chunky body 1.5 wide, grey-blue wheels with light hubs, flat colours, no texture
+   detail). The downloaded CC-BY "Truck Tank" (KolosStudios, Poly Pizza) did not: army
+   green, rusty, black octagonal wheels, three thin axles. So the tanker is built by
+   `tools/make_vehicles.gd` from the kit's flatbed carrying a flattened steel drum in the
+   kit's greys (assets/vehicles/built/tanker.tscn); nothing of the download ships. The bus
+   is still the placeholder delivery-flat: Quaternius's CC0 Public Transport pack (bus,
+   school bus) is on Google Drive, which refused downloads ("quota exceeded") on
+   2026-12-13. Quaternius's CC0 Cars pack (7 cars) is there too. `tools/model_lineup.gd`
+   renders models side by side at the same width for checking a new one against the kit.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.
