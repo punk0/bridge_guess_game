@@ -12,9 +12,8 @@ extends Control
 ## world/real_bridge.gd, as in the world picture), and each frame it is
 ## placed between its two joints, stretched to its length now. Pieces that
 ## snap become two halves, built when the simulation adds them. Joints turn
-## with the first piece still attached to them. The vehicle is the world
-## picture's pickup, sized to the simulation's vehicle and coloured like the
-## 2D drawing (style_test/scenario_card.gd).
+## with the first piece still attached to them. Vehicles are Kenney Car Kit
+## models with their wheels on the simulation's wheel points.
 ##
 ## Same properties as the 2D drawing, so the strip can hold either: data
 ## (the scenario), design, sim; `sync()` after each simulation frame.
@@ -23,7 +22,6 @@ const SceneView := preload("res://world/scene_view.gd")
 const RealBridge := preload("res://world/real_bridge.gd")
 const Hills := preload("res://world/hills_faceted.gd")
 const Builder := preload("res://sim/design_builder.gd")
-const Card := preload("res://style_test/scenario_card.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
 const U := 0.01               # one simulation unit, in 3D units
@@ -61,7 +59,6 @@ var _rest: PackedFloat64Array = PackedFloat64Array()   # per piece: built length
 var _joints: Array = []       # [node, joint index, rest position, [piece, rest angle] ...]
 var _vehicle: Node3D
 var _vehicle_key := ""
-var _vehicle_r := 0.045        # the model's wheel radius after scaling
 
 
 func _init() -> void:
@@ -461,23 +458,54 @@ func _sync_vehicle() -> void:
 	if _vehicle == null:
 		return
 	var d := w1 - w0
-	var up := Vector3(-d.y, d.x, 0).normalized()
-	var mid := (w0 + w1) / 2.0 - up * _vehicle_r + Vector3(0, ROAD_TOP, 0)
-	var keep := _vehicle.basis.get_scale()
-	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)) * Basis.from_scale(keep), mid)
+	_vehicle.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 + Vector3(0, ROAD_TOP, 0))
+	# Wheels roll with the distance driven.
+	var spin: float = sim.wx[0] / sim.veh.r if sim.vi >= 0 and not sim.veh.is_empty() else 0.0
+	for w in _wheels:
+		w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
 
 
-## The world picture's pickup, stretched to the vehicle's wheelbase and
-## sized to its wheels, in the vehicle's colour.
+## The models (assets/vehicles/kenney_car_kit, CC0) for the simulation's
+## vehicles, lightest to heaviest. Players see tests by number, not vehicle
+## names, so a model only has to look its weight.
+const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "delivery",
+	tanker = "garbage-truck", bus = "firetruck"}
+const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
+
+
+## A vehicle model, scaled so its wheels are the simulation's wheel size and
+## turned to drive along +x. Its wheels are moved to the simulation's
+## wheelbase (the body keeps its length), so they sit exactly on the two wheel
+## points; `_wheels` keeps them for turning.
+var _wheels: Array = []        # [node, rest basis]
+
+
 func _build_vehicle(key: String) -> Node3D:
 	var v: Dictionary = sim.VEHICLES[key]
-	var colour: Color = Card.VEHICLE_COLOURS.get(key, Color("D9482B"))
-	var node := _capture(func():
-		_model._vpos = Vector3.ZERO
-		_model._vehicle_pickup(colour.to_html(false)))
-	# The pickup's wheels are 0.18 apart with radius 0.045.
-	var sx: float = v.wb * U / 0.18
-	var sy: float = v.r * U / 0.045
-	node.scale = Vector3(sx, sy, maxf(sy, 1.0))
-	_vehicle_r = v.r * U
+	var root: Node3D = (load(KIT % MODELS.get(key, "sedan")) as PackedScene).instantiate()
+	_wheels = []
+	var front := []
+	var back := []
+	for c in root.find_children("wheel-*", "Node3D", true, false):
+		var n := String(c.name)
+		if n.begins_with("wheel-front"):
+			front.append(c)
+		elif n.begins_with("wheel-back-"):
+			back.append(c)
+	# Model units: the rear wheels' radius is their centre height.
+	var r_model: float = back[0].position.y if not back.is_empty() else 0.3
+	var k: float = v.r * U / r_model
+	var mid_z: float = (front[0].position.z + back[0].position.z) / 2.0
+	var half_wb: float = v.wb * U / k / 2.0
+	for c in front:
+		c.position.z = mid_z + half_wb
+	for c in back:
+		c.position.z = mid_z - half_wb
+	for c in front + back:
+		_wheels.append([c, c.basis])
+	var turn := Basis(Vector3.UP, PI / 2.0)
+	root.transform = Transform3D(turn.scaled(Vector3(k, k, k)), turn * (Vector3(0, -r_model, -mid_z) * k))
+	var node := Node3D.new()
+	node.add_child(root)
+	_bridge.add_child(node)
 	return node

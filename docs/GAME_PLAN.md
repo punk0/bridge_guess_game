@@ -487,6 +487,14 @@ JavaScript numbers, so a faithful port should match closely.
    **Tests by number (2026-12-13):** the level screen names tests, not vehicles: the
    load row shows Test 1, Test 2, Test 3 with a star each, and the strips say "Test 2",
    "Broke in test 2", "Passed all three tests".
+   **Vehicles from the Car Kit (2026-12-13):** `world/level_view.gd` uses Kenney Car Kit
+   models: car sedan, pickup truck (Kenney's pickup), van van, tractor tractor, truck
+   delivery (box truck), tanker garbage-truck, bus firetruck. Each is scaled so its rear
+   wheels are the simulation's wheel size; its wheels are moved to the simulation's
+   wheelbase so they sit on the two wheel points, and they turn as it drives.
+   **Re-test paused (2026-12-13):** at the user's request, no more labelling until the
+   physics is settled. Brook is at labels version 3 (no star changed); the other nine
+   scenarios are still version 2, from before terrain collision. Work is on level 1.
    **No level names (2026-12-13):** the header says "Level 1 of 30" only. Scenario names
    stay in `world/scenarios.gd` for the data files and tools; players never see them.
 4. **The game screen. First version done 2026-12-12** (`game/level_screen.tscn`, now the
