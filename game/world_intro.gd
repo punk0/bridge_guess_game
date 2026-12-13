@@ -51,7 +51,16 @@ func _ready() -> void:
 	margin.add_child(page)
 
 	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
 	page.add_child(top)
+	var back := Button.new()
+	back.text = "‹ Worlds"
+	back.flat = true
+	back.add_theme_font_size_override("font_size", 15)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		back.add_theme_color_override(c, SOFT)
+	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_select.tscn"))
+	top.add_child(back)
 	top.add_child(_label("World 1", 15, SOFT))
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
