@@ -499,7 +499,7 @@ JavaScript numbers, so a faithful port should match closely.
    arches, Toy room plastic-beam (Meccano-like) camelback truss, Mountain jungle rope
    suspension, Workbench plaster arch, Urban cable-stayed, Wasteland chain
    cable-stayed, Space carbon fibre truss (seen from higher up, so the dark tubes are
-   against lit ground, not the black sky). None is a design from the levels. The
+   against lit ground, not the black sky, and drawn a little lighter: 5C6570). None is a design from the levels. The
    camelback is a new picture design, `bow` in `workbench_model.gd`.
    **Tile pictures without a bridge (tried 2026-12-13, not chosen).** For Green hills:
    the open gap with the pickup waiting, the farmhouse, the sheep field. The bridge

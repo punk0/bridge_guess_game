@@ -44,6 +44,8 @@ static func style(key: String, distance: float) -> Dictionary:
 			# Carbon fibre is nearly black: seen from higher up, the bridge is
 			# against lit ground instead of the black sky, with more fill light.
 			s.merge({pitch = 30.0, ambient = 0.6, sun_dir = Vector3(-0.3, -0.8, -0.5)}, true)
+			# And the tubes a little lighter than the real carbon colour.
+			s.piece_colors = {"33373D": Color("5C6570")}
 	if not s.is_empty():
 		s.distance = distance
 	if key in RELIT and not "oldlight" in OS.get_cmdline_user_args():
