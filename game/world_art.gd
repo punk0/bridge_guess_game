@@ -12,15 +12,19 @@ const FOCUS_Y := 64.0
 const DARK_SHADER := """
 shader_type canvas_item;
 uniform float amount = 1.0;
+uniform float pop = 0.0;
 void fragment() {
 	vec4 c = COLOR * texture(TEXTURE, UV);
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	vec3 lively = mix(vec3(l), c.rgb, 1.0 + 0.2 * pop);
+	lively = clamp((lively - 0.5) * (1.0 + 0.08 * pop) + 0.5, 0.0, 1.0);
 	vec3 dark = vec3(0.075, 0.09, 0.12) + l * vec3(0.13, 0.15, 0.19);
-	COLOR = vec4(mix(c.rgb, dark, amount), c.a);
+	COLOR = vec4(mix(lively, dark, amount), c.a);
 }
 """
 
 static var _dark: ShaderMaterial
+static var _pop: ShaderMaterial
 
 var world := "hills"
 var locked := false:
@@ -36,6 +40,16 @@ static func dark_material() -> ShaderMaterial:
 		_dark.shader = Shader.new()
 		_dark.shader.code = DARK_SHADER
 	return _dark
+
+
+## The same shader with no darkening and a little more colour and contrast,
+## so the pictures of open worlds stand out on the screen.
+static func pop_material() -> ShaderMaterial:
+	if _pop == null:
+		_pop = dark_material().duplicate()
+		_pop.set_shader_parameter("amount", 0.0)
+		_pop.set_shader_parameter("pop", 1.0)
+	return _pop
 
 
 func _ready() -> void:

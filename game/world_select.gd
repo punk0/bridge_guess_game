@@ -23,13 +23,16 @@ const BG := Color("E3E8E4")
 const INK := Color("1E2328")
 const SOFT := Color("5A636B")
 const GOOD := Color("2E7D4F")
-const GOLD := Color("E8A92B")
+const GOLD := Color("FFB81C")
+const GOLD_EDGE := Color("C97A00")
 const LOCKED_TILE := Color("D3D9D5")
 
 const PIC_H := 98.0
 ## The camera is a little closer than in the style test's strips, so the
 ## bridge fills the tile's narrower picture.
 const DISTANCE := 7.6
+
+static var _bold: FontVariation
 
 ## Rendered pictures by world key, kept while the app runs: {size, tex}.
 static var _cache := {}
@@ -137,8 +140,8 @@ func _header() -> VBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	pill.add_child(row)
-	row.add_child(_label("★", 20, GOLD))
-	row.add_child(_label(str(Progress.grand_total()), 20, Color.WHITE))
+	row.add_child(_star(22))
+	row.add_child(_label(str(Progress.grand_total()), 22, Color.WHITE, true))
 	top.add_child(pill)
 
 	var nx := _next_locked()
@@ -147,10 +150,15 @@ func _header() -> VBoxContainer:
 		var prev: int = Worlds.LIST[nx - 1].unlock
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 10)
-		line.add_child(_label("%d more ★ to open %s" % [w.unlock - Progress.grand_total(), w.name], 13, SOFT))
+		var need := HBoxContainer.new()
+		need.add_theme_constant_override("separation", 4)
+		need.add_child(_label("%d more" % (w.unlock - Progress.grand_total()), 13, INK, true))
+		need.add_child(_star(13))
+		need.add_child(_label("to open world %d" % (nx + 1), 13, SOFT))
+		line.add_child(need)
 		var bar := Bar.new()
 		bar.value = float(Progress.grand_total() - prev) / float(w.unlock - prev)
-		bar.custom_minimum_size = Vector2(0, 6)
+		bar.custom_minimum_size = Vector2(0, 8)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(bar)
@@ -180,9 +188,10 @@ func _run_banner(run: Dictionary) -> PanelContainer:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 0)
 	text.add_child(line)
-	line.add_child(_label("%s · Level %d · " % [w.name, run.level], 16, INK))
-	line.add_child(_label("★", 16, GOLD))
-	line.add_child(_label(" %d" % run.stars, 16, INK))
+	line.add_theme_constant_override("separation", 4)
+	line.add_child(_label("%s · Level %d ·" % [w.name, run.level], 16, INK))
+	line.add_child(_star(16))
+	line.add_child(_label("%d" % run.stars, 16, INK, true))
 	var b := Button.new()
 	b.text = "Continue"
 	b.custom_minimum_size = Vector2(112, 44)
@@ -207,6 +216,10 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := _box(Color.WHITE if open else LOCKED_TILE, 14, 6, 6)
+	if open:
+		sb.shadow_color = Color(0.1, 0.18, 0.14, 0.16)
+		sb.shadow_size = 7
+		sb.shadow_offset = Vector2(0, 3)
 	if not run.is_empty() and run.world == i:
 		sb.border_color = GOOD
 		sb.set_border_width_all(2)
@@ -227,6 +240,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	var fx: ShaderMaterial = null
 	if i in _fresh:
 		fx = Art.dark_material().duplicate()
+		fx.set_shader_parameter("pop", 1.0)
 		_unlock_fx[i] = {mat = fx}
 	_picture(i, pic, open, fx)
 	if not open or fx != null:
@@ -260,18 +274,25 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	name_row.add_theme_constant_override("separation", 6)
 	text.add_child(name_row)
 	name_row.add_child(_label(str(i + 1), 15, SOFT))
-	name_row.add_child(_label(w.name, 15, INK if open else SOFT))
+	name_row.add_child(_label(w.name if open else "Locked", 15, INK if open else SOFT, open))
 	if not open:
-		text.add_child(_label("Opens at ★ %d" % w.unlock, 13, SOFT))
+		var need := HBoxContainer.new()
+		need.add_theme_constant_override("separation", 4)
+		need.add_child(_label("Opens at", 13, SOFT))
+		need.add_child(_star(13, true))
+		need.add_child(_label(str(w.unlock), 13, SOFT))
+		text.add_child(need)
 	elif best == 0:
 		text.add_child(_label("Not played yet", 13, SOFT))
 	else:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		row.add_child(_label("★", 13, GOLD))
-		row.add_child(_label("%d of %d" % [best, Worlds.STARS_PER_WORLD], 13, INK))
+		row.add_theme_constant_override("separation", 5)
+		row.add_child(_star(17))
+		row.add_child(_label(str(best), 17, INK, true))
+		var of := _label("of %d" % Worlds.STARS_PER_WORLD, 13, SOFT)
+		row.add_child(of)
 		if best >= Worlds.STARS_PER_WORLD:
-			row.add_child(_label("· Perfect", 13, GOLD.darkened(0.15)))
+			row.add_child(_label("Perfect", 13, GOLD_EDGE, true))
 		text.add_child(row)
 	return tile
 
@@ -281,7 +302,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) -> void:
 	var w: Dictionary = Worlds.LIST[i]
 	var style := _style(w.key)
-	var mat: ShaderMaterial = fx if fx != null else (null if open else Art.dark_material())
+	var mat: ShaderMaterial = fx if fx != null else (Art.pop_material() if open else Art.dark_material())
 	if style.is_empty():
 		var art := Art.new()
 		art.world = w.key
@@ -411,7 +432,7 @@ func _open_world(i: int) -> void:
 	var w: Dictionary = Worlds.LIST[i]
 	if not Progress.unlocked(i):
 		_shake(_tiles[i])
-		_show_toast("%s opens at ★ %d. You have ★ %d." % [w.name, w.unlock, Progress.grand_total()])
+		_show_toast("World %d opens at ★ %d. You have ★ %d." % [i + 1, w.unlock, Progress.grand_total()])
 	elif w.key != "hills":
 		_show_toast("%s is coming soon." % w.name)
 	else:
@@ -469,9 +490,26 @@ func _box(col: Color, radius: int, pad_x: int, pad_y: int) -> StyleBoxFlat:
 	return sb
 
 
-func _label(text: String, px: int, col: Color) -> Label:
+## A star icon `px` high; `muted` draws it grey (for locked worlds).
+func _star(px: int, muted := false) -> Control:
+	var s := Star.new()
+	s.custom_minimum_size = Vector2(px, px) * 1.1
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if muted:
+		s.fill = Color("9AA39E")
+		s.edge = Color("7E8782")
+	return s
+
+
+func _label(text: String, px: int, col: Color, bold := false) -> Label:
 	var l := Label.new()
 	l.text = text
+	if bold:
+		if _bold == null:
+			_bold = FontVariation.new()
+			_bold.base_font = ThemeDB.fallback_font
+			_bold.variation_embolden = 0.7
+		l.add_theme_font_override("font", _bold)
 	l.add_theme_font_size_override("font_size", px)
 	l.add_theme_color_override("font_color", col)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -489,7 +527,7 @@ class Bar extends Control:
 		draw_style_box(back, Rect2(Vector2.ZERO, size))
 		var w := maxf(size.y, size.x * clampf(value, 0.0, 1.0))
 		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("E8A92B")
+		fill.bg_color = Color("FFB81C")
 		fill.set_corner_radius_all(r)
 		draw_style_box(fill, Rect2(Vector2.ZERO, Vector2(w, size.y)))
 
@@ -511,3 +549,24 @@ class Lock extends Control:
 		sb.set_corner_radius_all(int(w * 0.14))
 		draw_style_box(sb, body)
 		draw_circle(body.get_center() + Vector2(0, -h * 0.03), w * 0.09, Color(0, 0, 0, 0.55), true, -1.0, true)
+
+
+## A five-pointed star: bright gold with a darker edge and a small highlight.
+class Star extends Control:
+	var fill := Color("FFB81C")
+	var edge := Color("C97A00")
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var c := size / 2.0 + Vector2(0, size.y * 0.04)
+		var r := minf(size.x, size.y) * 0.5
+		var pts := PackedVector2Array()
+		for k in 10:
+			var a := -PI / 2.0 + PI * float(k) / 5.0
+			var rr := r if k % 2 == 0 else r * 0.47
+			pts.append(c + Vector2(cos(a), sin(a)) * rr)
+		draw_colored_polygon(pts, fill)
+		var loop := pts.duplicate()
+		loop.append(pts[0])
+		draw_polyline(loop, edge, maxf(1.0, r * 0.13), true)
+		draw_circle(c + Vector2(-r * 0.16, -r * 0.2), r * 0.15, Color(1, 1, 1, 0.45), true, -1.0, true)

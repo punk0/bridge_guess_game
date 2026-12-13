@@ -472,18 +472,23 @@ JavaScript numbers, so a faithful port should match closely.
    three mockups (3D cards in a list, 2D drawings in a grid, 3D samples in a grid; the
    mockups are `style_test/select_2d.tscn` and `style_test/select_3d.tscn`, with `grid`
    for the third). A two-column grid of the eight worlds: each tile has a picture, the
-   world's number and name, and its best run ("★ 71 of 90", "Not played yet", or
-   "Opens at ★ 172" when locked). On top: "Worlds", the total of every world's best run,
+   world's number and name, and its best run ("★ 71 of 90", "Not played yet"). A locked
+   world shows only its number, "Locked" and "Opens at ★ 172": its name stays hidden
+   until it opens (decided 2026-12-13), in the tiles, the header and the messages. On top: "Worlds", the total of every world's best run,
    and a bar with the stars still needed for the next world; under it, the open run (if
    any) with Continue. Locked worlds are dark silhouettes with a padlock; tapping one
    shakes it and says how many stars it needs. A world that opened since the screen was
    last shown unlocks in front of the player (the picture lightens, the lock pops, and a
-   message names it). A perfect world adds "· Perfect". Pictures are stills of each
+   message names it). A perfect world adds "Perfect". To make the screen livelier
+   (2026-12-13): stars are drawn bright gold icons with a darker edge, star counts and
+   open world names are bold, open tiles cast a soft shadow, and open pictures get a
+   little more colour and contrast. Pictures are stills of each
    world's 3D set (`world/scene_view.gd`, shared with the style test), rendered once at
    the tile's pixel size, one at a time, then cached for the session, so no 3D runs while
    the screen is open. Worlds without a 3D set yet (Urban, Industrial, Mountain jungle)
    use flat 2D drawings (`game/world_art.gd`). The world order after Workbench is a
-   placeholder (`game/worlds.gd`). Until the run rules of `rules.md` are built
+   placeholder, to be decided later (`game/worlds.gd`); Toy room and Workbench must not
+   be next to each other (decided 2026-12-13). Until the run rules of `rules.md` are built
    (milestone 6), a world's best run is the sum of its best result per level, and the
    open run is the next level in Green hills; other worlds say "coming soon".
    **Give little away (decided 2026-12-12):** during the test only the picked bridge
