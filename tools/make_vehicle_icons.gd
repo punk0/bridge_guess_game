@@ -80,7 +80,38 @@ func _save() -> void:
 	for k in shots:
 		var used: Rect2i = shots[k].get_used_rect()
 		box = used if box.size == Vector2i.ZERO else box.merge(used)
-	box = box.grow(2).intersection(Rect2i(0, 0, W, H))
+	box = box.grow(OUTLINE_PX + 1).intersection(Rect2i(0, 0, W, H))
 	for k in shots:
-		shots[k].get_region(box).save_png("res://assets/vehicles/icons/%s.png" % k)
+		_outlined(shots[k].get_region(box)).save_png("res://assets/vehicles/icons/%s.png" % k)
 		print("icon ", k, " ", box.size)
+
+
+## A thin dark outline around the vehicle, so a white one shows on a pale chip.
+const OUTLINE := Color(0.12, 0.14, 0.16, 0.55)
+const OUTLINE_PX := 2
+
+
+func _outlined(img: Image) -> Image:
+	img.convert(Image.FORMAT_RGBA8)
+	var w := img.get_width()
+	var h := img.get_height()
+	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var a := img.get_pixel(x, y).a
+			if a >= 0.99:
+				continue
+			# The most covered pixel within reach.
+			var near := 0.0
+			for dy in range(-OUTLINE_PX, OUTLINE_PX + 1):
+				for dx in range(-OUTLINE_PX, OUTLINE_PX + 1):
+					if dx * dx + dy * dy > OUTLINE_PX * OUTLINE_PX + 1:
+						continue
+					var px := x + dx
+					var py := y + dy
+					if px >= 0 and py >= 0 and px < w and py < h:
+						near = maxf(near, img.get_pixel(px, py).a)
+			out.set_pixel(x, y, Color(OUTLINE, OUTLINE.a * near))
+	# The vehicle over its outline.
+	out.blend_rect(img, Rect2i(0, 0, w, h), Vector2i.ZERO)
+	return out

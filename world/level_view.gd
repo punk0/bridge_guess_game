@@ -99,7 +99,8 @@ func _aim() -> void:
 	var yaw := deg_to_rad(8.0)
 	var pitch := deg_to_rad(9.0)
 	var fov := 30.0
-	var width := (length + 150.0) * U
+	# The gap and a little bank either side: close enough to see the joints.
+	var width := (length + 80.0) * U
 	var height := (bottom - top) * U
 	# Fit the wider of the two at the strip's aspect (the camera keeps width).
 	var need := maxf(width, height * size.x / size.y)

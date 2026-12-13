@@ -66,10 +66,17 @@ static func options(designs: Array, slot: int, tier: int) -> Array:
 ## A round for a tier: {load (index into Loads.HILLS), slot, ids (four, in
 ## the order shown), stars (theirs, same order), clash (true when two of the
 ## four are alike: no load could avoid it)}. {} if the pool cannot make one.
+## For checking the screens (level screen arg `load=N`): only this load (an
+## index into Loads.HILLS) is drawn, when the pool can make a round with it.
+static var force_load := -1
+
+
 static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
 	var designs: Array = pool.designs
 	var z := _looks_z(designs)
 	var candidates := slots(pool.loads, tier)
+	if force_load >= 0 and pool.loads.has(force_load):
+		candidates = [pool.loads.find(force_load)]
 	# Try loads in random order until one has all four star counts, without two
 	# bridges alike; failing that, the first load that has all four.
 	var fallback := {}

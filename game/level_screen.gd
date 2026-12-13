@@ -97,7 +97,7 @@ var _replays: Label
 
 
 func _ready() -> void:
-	var opts := {level = "", seed = "", pick = "", then = ""}
+	var opts := {level = "", seed = "", pick = "", then = "", load = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
@@ -110,6 +110,8 @@ func _ready() -> void:
 			_3d = false
 	_grey = ShaderMaterial.new()
 	_grey.shader = OUT
+	if opts.load != "":
+		Draw.force_load = int(opts.load)
 	if opts.seed != "":
 		rng.seed = int(opts.seed)
 	else:
@@ -237,6 +239,7 @@ func watch_again() -> void:
 		strips[k].card.material = null
 		strips[k].set_sim(_new_sim(designs[k]))
 		strips[k].status.text = ""
+		strips[k].has_result = false
 	running = [true, true, true, true]
 	_wait = 0.0
 	_set_state("run")
@@ -246,6 +249,7 @@ func watch_again() -> void:
 func rerun(k: int) -> void:
 	strips[k].set_sim(_new_sim(designs[k]))
 	strips[k].status.text = ""
+	strips[k].has_result = false
 	running[k] = true
 
 
@@ -416,7 +420,8 @@ func _set_state(s: String) -> void:
 	# reddening would tell which bridge holds best before the end.
 	for k in 4:
 		var show: bool = s == "result" or (s == "run" and (k == picked or not stars.is_empty()))
-		strips[k].gauge.visible = show
+		# The gauge while the test runs; the result takes its place.
+		strips[k].gauge.visible = s == "run" and (k == picked or not stars.is_empty()) and not strips[k].has_result
 		strips[k].card.tint = show
 	_again.visible = s == "result"
 	var offer := Run.replay_offer(run) if s == "result" else ""
@@ -453,6 +458,9 @@ func _show_result(k: int) -> void:
 	var n: int = s.survived()
 	var text := "%s  %s" % [_stars_text(n), _reason(s, n)]
 	strips[k].status.text = text
+	# The line shows the result now, instead of the gauge.
+	strips[k].has_result = true
+	strips[k].gauge.visible = false
 	# On the blue, the green text of a full result is lighter than the green frames.
 	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
 
@@ -474,7 +482,7 @@ func _show_summary() -> void:
 		_prompt.text += "   ·   Level keeps %s" % _stars_text(int(run.stars))
 	var best_k := stars.find(stars.max())
 	for k in 4:
-		strips[k].name_label.text = designs[k].name
+		strips[k].show_name(designs[k].name)
 		if k == picked:
 			strips[k].highlight(_colour(mine))
 			strips[k].show_tag("Your pick", _colour(mine))
@@ -686,6 +694,7 @@ func _build_load_row() -> void:
 		c.queue_free()
 	_chips = []
 	_chip_stars = []
+	var icon_h := _icon_height()
 	for i in steps.size():
 		if i > 0:
 			_load_row.add_child(_label("›", 16, SOFT))
@@ -700,11 +709,11 @@ func _build_load_row() -> void:
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
 		var cars := HBoxContainer.new()
-		cars.add_theme_constant_override("separation", -2)
+		cars.add_theme_constant_override("separation", -3)
 		row.add_child(cars)
 		var entry := String(steps[i])
 		for key in entry.get_slice(" ", 0).split("+"):
-			cars.add_child(_vehicle_icon(key))
+			cars.add_child(_vehicle_icon(key, icon_h))
 		var star := _label("☆", 22, SOFT)
 		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(star)
@@ -725,7 +734,39 @@ const ICON_H := 30.0
 static var _icons := {}
 
 
-func _vehicle_icon(key: String) -> TextureRect:
+func _vehicle_icon(key: String, h := ICON_H) -> TextureRect:
+	_icon(key)
+	var t: AtlasTexture = _icons[key]
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(h * t.get_width() / t.get_height(), h)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## The icons' height: ICON_H, or less when a load's vehicles would not fit
+## across the bar (three chips, one of them a pair of trucks).
+func _icon_height() -> float:
+	const BAR := 350.0           # the bar's inside width
+	const PER_CHIP := 60.0       # number, star, padding and gaps
+	const ARROW := 20.0
+	var icons := 0.0             # their width at height 1
+	var fixed := ARROW * (steps.size() - 1)
+	for entry: String in steps:
+		fixed += PER_CHIP
+		if entry.ends_with(" stop"):
+			fixed += 30.0
+		var keys := entry.get_slice(" ", 0).split("+")
+		fixed -= 3.0 * (keys.size() - 1)
+		for key in keys:
+			var t: AtlasTexture = _icon(key)
+			icons += float(t.get_width()) / t.get_height()
+	return clampf((BAR - fixed) / icons, 18.0, ICON_H)
+
+
+func _icon(key: String) -> AtlasTexture:
 	if not _icons.has(key):
 		var tex: Texture2D = load("res://assets/vehicles/icons/%s.png" % key)
 		var used := tex.get_image().get_used_rect()
@@ -733,14 +774,7 @@ func _vehicle_icon(key: String) -> TextureRect:
 		at.atlas = tex
 		at.region = Rect2(used.position.x, 0, used.size.x, tex.get_height())
 		_icons[key] = at
-	var t: AtlasTexture = _icons[key]
-	var r := TextureRect.new()
-	r.texture = t
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	r.custom_minimum_size = Vector2(ICON_H * t.get_width() / t.get_height(), ICON_H)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
+	return _icons[key]
 
 
 ## Highlights the vehicle on the bridges now.
