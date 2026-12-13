@@ -562,6 +562,13 @@ JavaScript numbers, so a faithful port should match closely.
    "Watch again" is a round ↻ button on the pick's card (bottom right of its view);
    the footer keeps two buttons, "Replay · …" and "Next level". Replay stays in the
    footer: it deals four new bridges, so it is about the level, not that bridge.
+   Later: the grey fades in over 1.2 s. "Watch again" is a white pill with a play mark
+   and the words; the replay button is now "Try again · free / watch ad", and the
+   header and world screen say "Retries" / "free retry" (the code still says replay).
+   Vehicles: once a vehicle has failed it lands without bouncing (its contacts and axles
+   near critically damped; `calm_landing`, off only in tools/test_sim.gd). It changes
+   nothing before the failure: Brook every 8th design (1,710 runs) gives identical
+   labels with old and new code.
    **Opening camera move (2026-12-13):** at level start each strip's camera swings down
    from high over the valley to its side view of the gap in 2.4 s, the strips 0.15 s
    apart.

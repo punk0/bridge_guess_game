@@ -342,7 +342,7 @@ func _run_road(w: Dictionary) -> Control:
 	road.stars = _played_stars()
 	road.custom_minimum_size = Vector2(0, 124)
 	col.add_child(road)
-	var rule := UI.label("Reach the ★ on each flag to go on. Each flag you pass earns a free replay.", 13, UI.PAPER_SOFT)
+	var rule := UI.label("Reach the ★ on each flag to go on. Each flag you pass earns a free retry.", 13, UI.PAPER_SOFT)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(rule)
 	return col
@@ -387,7 +387,7 @@ func _metro_run(w: Dictionary) -> Control:
 	metro.over = _report == "ended"
 	metro.custom_minimum_size = Vector2(0, 122 if metro.compact else 192)
 	col.add_child(metro)
-	var lines := ["Reach each ★ target to go on. Each one you pass gives a free replay."]
+	var lines := ["Reach each ★ target to go on. Each one you pass gives a free retry."]
 	if _report != "":
 		lines = _report_lines()
 	for i in lines.size():
@@ -471,7 +471,7 @@ func _report_lines() -> Array:
 	if _report == "checkpoint":
 		var free := int(run.settings.free_replays)
 		var t := Run.target(run)
-		out.append("+%d free replay%s earned (you hold %d). %s" % [free, "" if free == 1 else "s", int(run.free),
+		out.append("+%d free retr%s earned (you hold %d). %s" % [free, "y" if free == 1 else "ies", int(run.free),
 			"Last stretch: no more targets." if t.is_empty() else "Next target: ★ %d by level %d." % [t.stars, t.level]])
 	else:
 		var short := Worlds.STARS_PER_WORLD - score

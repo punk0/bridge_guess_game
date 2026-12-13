@@ -140,6 +140,9 @@ var t := 0.0
 var done := false
 var result := ""              # the current vehicle's: "", "held" or "failed"
 var results: Array = []       # one per vehicle that set off
+## A failed vehicle lands without bouncing (see _vehicle_forces). Off only to
+## compare with the prototype (tools/test_sim.gd); results never depend on it.
+var calm_landing := true
 var breaks := 0
 var peak := 0.0
 var first_break_t := -1.0
@@ -589,6 +592,11 @@ func _vehicle_forces() -> void:
 	for k in nw:
 		wfx[k] = 0.0
 		wfy[k] = wm[k] * G
+	# Once the vehicle has failed (its result is settled) it lands dead, without
+	# bouncing on the wreckage: its contacts and axles are near critically damped.
+	# Before that nothing changes, so no result can.
+	var dead := calm_landing and result == "failed"
+	var axle_d := 400.0 if dead else 40.0
 	# Axle links.
 	for j in group.size():
 		var wb: float = group[j].wb
@@ -599,19 +607,20 @@ func _vehicle_forces() -> void:
 		var length := sqrt(dx * dx + dy * dy)
 		var ux := dx / length
 		var uy := dy / length
-		var f := 90000.0 * (length - wb) / wb * 10.0 / 10.0 + 40.0 * ((wvx[k1] - wvx[k0]) * ux + (wvy[k1] - wvy[k0]) * uy)
+		var f := 90000.0 * (length - wb) / wb * 10.0 / 10.0 + axle_d * ((wvx[k1] - wvx[k0]) * ux + (wvy[k1] - wvy[k0]) * uy)
 		wfx[k0] += f * ux
 		wfy[k0] += f * uy
 		wfx[k1] -= f * ux
 		wfy[k1] -= f * uy
 	for k in nw:
 		var r: float = wr[k]
+		var cd := 1.8 * sqrt(KC * wm[k]) if dead else CD
 		# Banks: the road on either side of the gap.
 		var on_bank := wx[k] < gap_left or wx[k] > gap_right
 		var ground := gap_ly if wx[k] < gap_left else gap_ry
 		if on_bank and wy[k] + r > ground and wy[k] < ground + r:
 			var pen := wy[k] + r - ground
-			var nf := KC * pen - CD * wvy[k]
+			var nf := KC * pen - cd * wvy[k]
 			if nf < 0.0:
 				nf = 0.0
 			wfy[k] -= nf
@@ -650,7 +659,7 @@ func _vehicle_forces() -> void:
 			var svx := nvx[a] + (nvx[b] - nvx[a]) * tt
 			var svy := nvy[a] + (nvy[b] - nvy[a]) * tt
 			var vn := (wvx[k] - svx) * nnx + (wvy[k] - svy) * nny
-			var big_n := KC * (r - d) - CD * vn
+			var big_n := KC * (r - d) - cd * vn
 			if big_n < 0.0:
 				big_n = 0.0
 			var el := sqrt(el2)

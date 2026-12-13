@@ -115,12 +115,12 @@ func _init() -> void:
 
 	# Watch the test again: a round button on the bridge's corner.
 	watch_button = WatchAgain.new()
-	watch_button.custom_minimum_size = Vector2(44, 44)
-	watch_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	watch_button.offset_left = -52
-	watch_button.offset_top = -52
+	var pill: Vector2 = watch_button.pill_size()
+	watch_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	watch_button.offset_right = -8
-	watch_button.offset_bottom = -8
+	watch_button.offset_bottom = -6
+	watch_button.offset_left = -8 - pill.x
+	watch_button.offset_top = -6 - pill.y
 	watch_button.visible = false
 	_stage.add_child(watch_button)
 
@@ -262,28 +262,37 @@ class LetterBadge extends Control:
 			letter, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
 
 
-## A round white button with a circling arrow: watch the test again.
+## Watch the test again: a white pill with a play mark and the words, so it
+## reads as watching, not as trying again.
 class WatchAgain extends Button:
+	const INK := Color("2E7D4F")
 	func _init() -> void:
 		flat = true
 		focus_mode = Control.FOCUS_NONE
-		tooltip_text = "Watch again"
 		button_down.connect(queue_redraw)
 		button_up.connect(queue_redraw)
+	func pill_size() -> Vector2:
+		var font: Font = UI._bold()
+		return Vector2(font.get_string_size("Watch again", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 52, 38)
 	func _draw() -> void:
-		var c := size / 2.0
-		var r := minf(size.x, size.y) / 2.0 - 1.0
 		var down := is_pressed()
 		var o := Vector2(0, 2) if down else Vector2.ZERO
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color.WHITE
+		box.set_corner_radius_all(int(size.y / 2.0))
+		box.anti_aliasing = true
 		if not down:
-			draw_circle(c + Vector2(0, 3), r, Color(0, 0, 0, 0.25), true, -1.0, true)
-		draw_circle(c + o, r, Color.WHITE, true, -1.0, true)
-		var ink := Color("2E7D4F")
-		var a := r * 0.48
-		# Most of a circle, then an arrowhead at its end.
-		draw_arc(c + o, a, deg_to_rad(-60), deg_to_rad(230), 24, ink, 3.2, true)
-		var end := c + o + Vector2.from_angle(deg_to_rad(-60)) * a
-		var tangent := Vector2.from_angle(deg_to_rad(-60 + 90))
-		var side := Vector2.from_angle(deg_to_rad(-60))
-		var tip := end - tangent * 5.5
-		draw_colored_polygon(PackedVector2Array([tip, end + side * 5.0 + tangent * 2.0, end - side * 5.0 + tangent * 2.0]), ink)
+			box.shadow_color = Color(0, 0, 0, 0.28)
+			box.shadow_size = 3
+			box.shadow_offset = Vector2(0, 2)
+		draw_style_box(box, Rect2(o, size - Vector2(0, 2)))
+		var h := size.y - 2.0
+		# The play mark in a green circle.
+		var c := o + Vector2(h / 2.0 + 2.0, h / 2.0)
+		draw_circle(c, h / 2.0 - 5.0, INK, true, -1.0, true)
+		var s := (h / 2.0 - 5.0) * 0.5
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color.WHITE)
+		var font: Font = UI._bold()
+		var px := 15
+		draw_string(font, o + Vector2(h + 4.0, h / 2.0 + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
+			"Watch again", HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)

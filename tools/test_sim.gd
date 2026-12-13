@@ -15,6 +15,8 @@ func _init() -> void:
 	var started := Time.get_ticks_msec()
 	for e: Dictionary in ref:
 		var s = Designs.build(e.design)
+		# The prototype has no calm landing (it only changes things after a failure).
+		s.calm_landing = false
 		s.start([e.vehicle])
 		var steps := 0
 		while not s.done:

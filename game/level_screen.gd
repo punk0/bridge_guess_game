@@ -52,6 +52,8 @@ const UI := preload("res://game/ui_kit.gd")
 
 ## How long the screen waits after the last bridge finishes before the results.
 const RESULT_PAUSE := 0.8
+## Seconds for a collapsed bridge to fade to grey.
+const GREY_FADE := 1.2
 
 var levels: Array = Levels.hills()
 var level_i := 0
@@ -71,7 +73,6 @@ var _pools := {}
 ## Simulation time at which each vehicle (by index) set off in the test, so
 ## replays start every vehicle exactly when it started the first time.
 var _releases := {}
-var _grey: ShaderMaterial
 var _auto := false
 var _quit_after := -1.0
 ## The pick's result is in the run (it is recorded once, as soon as it is known).
@@ -117,8 +118,6 @@ func _ready() -> void:
 			_bp = true
 		elif a == "2d":
 			_3d = false
-	_grey = ShaderMaterial.new()
-	_grey.shader = OUT
 	_steps_arg = opts.steps
 	if opts.load != "":
 		Draw.force_load = int(opts.load)
@@ -289,7 +288,7 @@ func _process(delta: float) -> void:
 			strips[k].status.text = _live_text(s)
 			strips[k].status.add_theme_color_override("font_color", SOFT)
 	_release_passes()
-	_grey_out()
+	_grey_out(delta)
 	if state == "run":
 		_update_chips()
 		# The result as soon as the pick is done: the others finish behind it,
@@ -423,10 +422,22 @@ func _release_passes() -> void:
 
 ## A bridge goes grey once it has collapsed, so the eye goes to the bridges
 ## still in the test; it stays grey in the result.
-func _grey_out() -> void:
+func _grey_out(delta := 0.0) -> void:
 	for st in strips:
 		var out: bool = st.sim.done and st.sim.survived() < steps.size()
-		st.card.material = _grey if out else null
+		if not out:
+			st.card.material = null
+			continue
+		var m := st.card.material as ShaderMaterial
+		if m == null:
+			m = ShaderMaterial.new()
+			m.shader = OUT
+			m.set_shader_parameter("amount", 0.0)
+			st.card.material = m
+		var a: float = m.get_shader_parameter("amount")
+		# Fades in (delta 0: at once, as when coming back to a result).
+		a = 1.0 if delta <= 0.0 else minf(1.0, a + delta / GREY_FADE)
+		m.set_shader_parameter("amount", a)
 
 
 func _set_state(s: String) -> void:
@@ -438,7 +449,7 @@ func _set_state(s: String) -> void:
 		for st in strips:
 			st.card.material = null
 	else:
-		_grey_out()
+		_grey_out(1.0 / 60.0)
 	_start.visible = s == "choose"
 	_start.disabled = picked < 0
 	# During the test only the pick shows how loaded it is: the others' gauges and
@@ -454,7 +465,8 @@ func _set_state(s: String) -> void:
 	var offer := Run.replay_offer(run) if s == "result" else ""
 	_replay.visible = offer != ""
 	_replay.disabled = offer == "ad" and not Ads.available()
-	_replay.text = "Replay · free" if offer == "free" else ("Replay · watch ad" if Ads.available() else "No ad available")
+	# "Try again": four new bridges for the level; the better result counts.
+	_replay.text = "Try again · free" if offer == "free" else ("Try again · watch ad" if Ads.available() else "No ad available")
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
@@ -590,7 +602,7 @@ func _update_run_info() -> void:
 	var t := Run.target(run)
 	_need.text = "Last stretch: no more targets" if t.is_empty() \
 		else "Need ★ %d by level %d" % [t.stars, t.level]
-	_replays.text = "Replays: %d free · %d ad" % [int(run.free), Run.ads_left(run)]
+	_replays.text = "Retries: %d free · %d ad" % [int(run.free), Run.ads_left(run)]
 
 
 # --- Building ---------------------------------------------------------------
@@ -695,7 +707,7 @@ func _build_ui() -> void:
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
 	buttons.add_child(_start)
-	_replay = _chunky("Replay", false)
+	_replay = _chunky("Try again", false)
 	_replay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_replay.pressed.connect(_on_replay)
 	buttons.add_child(_replay)
