@@ -320,6 +320,55 @@ func _merge_static() -> void:
 	for mi in done:
 		mi.get_parent().remove_child(mi)
 		mi.queue_free()
+	_make_merged(groups, _model)
+
+
+## A bridge part (a piece or a joint, moved and stretched as one): its plain
+## meshes joined into one per look, in the part's own space.
+func _merge_part(part: Node3D) -> void:
+	var groups := {}
+	var done: Array = []
+	for mi: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.get_script() != null or not mi.visible:
+			continue
+		var xf := Transform3D.IDENTITY
+		var at: Node = mi
+		while at != part:
+			xf = (at as Node3D).transform * xf
+			at = at.get_parent()
+		var parts := []
+		for si in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(si)
+			var look := _plain_look(mat)
+			var tris: bool = mi.mesh is PrimitiveMesh or (mi.mesh is ArrayMesh \
+				and (mi.mesh as ArrayMesh).surface_get_primitive_type(si) == Mesh.PRIMITIVE_TRIANGLES)
+			if look == "" or not tris:
+				parts = []
+				break
+			parts.append([si, mat, look])
+		if parts.is_empty():
+			continue
+		for pt in parts:
+			var key := "%s|%d|%d" % [pt[2], mi.cast_shadow, mi.layers]
+			if not groups.has(key):
+				groups[key] = {mat = pt[1], shadow = mi.cast_shadow, layers = mi.layers,
+					v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
+			_append(groups[key], mi.mesh.surface_get_arrays(pt[0]), xf, pt[1])
+		done.append(mi)
+	if done.size() < 2:
+		return
+	for mi in done:
+		mi.get_parent().remove_child(mi)
+		mi.queue_free()
+	_make_merged(groups, part)
+
+
+## One mesh per group, its colours in the vertices, added to `into`. Meshes
+## of one look share a material.
+static var _merged_mats := {}
+
+
+func _make_merged(groups: Dictionary, into: Node3D) -> void:
 	for key in groups:
 		var g: Dictionary = groups[key]
 		var arr := []
@@ -330,16 +379,20 @@ func _merge_static() -> void:
 		arr[Mesh.ARRAY_INDEX] = g.i
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		var mat: StandardMaterial3D = (g.mat as StandardMaterial3D).duplicate()
-		mat.albedo_color = Color.WHITE
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
+		var look := _plain_look(g.mat)
+		var mat: StandardMaterial3D = _merged_mats.get(look)
+		if mat == null:
+			mat = (g.mat as StandardMaterial3D).duplicate()
+			mat.albedo_color = Color.WHITE
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = true
+			_merged_mats[look] = mat
 		var out := MeshInstance3D.new()
 		out.mesh = mesh
 		out.material_override = mat
 		out.cast_shadow = g.shadow
 		out.layers = g.layers
-		_model.add_child(out)
+		into.add_child(out)
 
 
 ## A mesh's place in _model's space, or null if it sits somewhere it must
@@ -620,6 +673,8 @@ func _capture(build: Callable) -> Node3D:
 	for c in added:
 		_model.remove_child(c)
 		node.add_child(c)
+	if merge_static:
+		_merge_part(node)
 	return node
 
 

@@ -611,6 +611,10 @@ JavaScript numbers, so a faithful port should match closely.
      the next comes in. Brook re-labelled v11 (pool the same 40 designs). Other
      scenarios still on older labels.
    - Picked card's border thicker again (FRAME_OUT + 6).
+   - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
+     into one, still moved and stretched as before; merged meshes of one look share
+     a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a
+     frame, 46-58 fps (was 42-44). Picture unchanged (mean difference 0.1/255).
 
    Stretching posts fixed, labels v8 (2026-12-13): a snapped push piece's two halves
    kept the push rule (slack when pulled) and can never break, so a half hanging from

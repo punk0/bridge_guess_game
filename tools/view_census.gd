@@ -62,6 +62,15 @@ func _process(_delta: float) -> bool:
 			var m = n.material_override if n.material_override else (n.mesh.surface_get_material(0) if n.mesh else null)
 			mats[m] = true
 	print("geometry nodes: %d (%d cast shadows); scene materials: %d" % [total, shadows, mats.size()])
+	var bm: Array = _view._bridge.find_children("*", "MeshInstance3D", true, false)
+	var bmats := {}
+	var plain := 0
+	for mi: MeshInstance3D in bm:
+		bmats[mi.get_active_material(0)] = true
+		if _view._plain_look(mi.get_active_material(0)) != "":
+			plain += 1
+	print("bridge: %d parts (pieces, joints, vehicles), %d meshes (%d plain), %d materials" % [
+		_view._bridge.get_child_count(), bm.size(), plain, bmats.size()])
 	for k in counts:
 		print("  %s: %d" % [k, counts[k]])
 	for vp in _view.find_children("*", "SubViewport", true, false):
