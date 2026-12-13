@@ -591,6 +591,14 @@ JavaScript numbers, so a faithful port should match closely.
    is about 95x faster (230 -> 2.4 ms on the desktop); in the game the physics went
    from 1.16 to 0.10 ms a frame. Building it:
        cmake -S native -B native/build -DCMAKE_BUILD_TYPE=Release && cmake --build native/build -j
+   Phones use the Compatibility renderer (OpenGL ES 3; project setting
+   rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)
+   Vulkan was below Godot's minimum: grey cards flickered (every other frame without
+   their material) and it ran 17-30 fps, capped at 30; Compatibility runs 52-60 fps in
+   a test and 60 otherwise. It lights the same scene brighter, so SceneView.gl scales
+   the sun (0.65) and ambient (0.3) there, tuned against Mobile renders of levels 1-2.
+   Phone timing: debug builds log a line every 2 s (game/perf_log.gd, adb logcat -s godot).
+
    Android (arm64, Android 7.0 / API 24 up), with the NDK in ~/Android/Sdk/ndk:
        cmake -S native -B native/build-android-template_release -G Ninja \
          -DCMAKE_TOOLCHAIN_FILE=<ndk>/build/cmake/android.toolchain.cmake \

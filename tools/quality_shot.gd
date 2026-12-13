@@ -7,6 +7,8 @@ func _init():
 	var out := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.trim_prefix("out=")
+		elif a.begins_with("gl."):
+			(load("res://world/scene_view.gd") as GDScript).get("gl")[a.get_slice("=", 0).trim_prefix("gl.")] = float(a.get_slice("=", 1))
 		elif a.begins_with("q."):
 			var key := a.get_slice("=", 0).trim_prefix("q.")
 			var val := a.get_slice("=", 1)

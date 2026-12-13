@@ -116,6 +116,17 @@ static func outdoor(extra: Dictionary) -> Dictionary:
 ## Builds `style` in a new SubViewport under `parent`, with a TextureRect
 ## showing it. `design_key` is the bridge used when the style names none.
 ## Returns {vp, model, rect, style}; the caller sizes the viewport.
+## The Compatibility renderer (OpenGL ES; used on phones, where Vulkan drivers
+## are often too old) lights the same scene brighter: these scale the sun,
+## the ambient light and the exposure there, to keep the look of the Mobile
+## renderer. Tuned with tools/quality_shot.gd against Mobile renders.
+static var gl := {sun = 0.65, ambient = 0.3, exposure = 1.0}
+
+
+static func _gl() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
 static func make(style: Dictionary, parent: Control, design_key := "truss") -> Dictionary:
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
@@ -128,7 +139,9 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 	env.background_color = style.bg
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = style.get("ambient_color", Color.WHITE)
-	env.ambient_light_energy = style.ambient
+	env.ambient_light_energy = style.ambient * (float(gl.ambient) if _gl() else 1.0)
+	if _gl():
+		env.tonemap_exposure = float(gl.exposure)
 	if style.has("fog_begin"):
 		env.fog_enabled = true
 		env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -138,7 +151,7 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 		env.fog_density = 0.9
 		env.fog_sun_scatter = 0.0
 	if style.has("exposure"):
-		env.tonemap_exposure = style.exposure
+		env.tonemap_exposure = style.exposure * (float(gl.exposure) if _gl() else 1.0)
 	if style.has("saturation"):
 		env.adjustment_enabled = true
 		env.adjustment_saturation = style.saturation
@@ -213,7 +226,7 @@ static func make(style: Dictionary, parent: Control, design_key := "truss") -> D
 	if style.sun > 0.0:
 		var sun := DirectionalLight3D.new()
 		sun.transform = Transform3D(Basis.looking_at(style.get("sun_dir", Vector3(0.55, -1.0, -0.6))), Vector3.ZERO)
-		sun.light_energy = style.sun
+		sun.light_energy = style.sun * (float(gl.sun) if _gl() else 1.0)
 		sun.light_color = style.get("sun_color", Color.WHITE)
 		sun.shadow_enabled = style.shadows
 		sun.directional_shadow_max_distance = style.get("shadow_distance", 16.0)
