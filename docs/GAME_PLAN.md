@@ -679,7 +679,7 @@ only, no daily puzzle, the phone's own backup for saves, a summary after every r
 Still open there: a no-ads purchase, synced saves, the end of the game, and the target
 age.
 
-- Vehicles for the Industrial and Mountain jungle worlds, and the order of the worlds.
+- Vehicles for the Industrial and Mountain jungle worlds.
 - Names: the game, the worlds, the vehicles.
 
 ## 10. Working rules for this project
