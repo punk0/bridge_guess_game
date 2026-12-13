@@ -187,7 +187,9 @@ starting a new one goes straight to the new run.) It shows:
 - the run's **longest streak of 3-star picks** (a replay's result counts for its level);
 - for a failed checkpoint, the target that was missed.
 
-From the summary the player can start a new run or go to the world select screen.
+From the summary the player can restart (a new run) or go to the world select screen.
+The button that starts a new run in the same world is called **Restart**, and it always
+asks for confirmation first.
 
 ## 8. Not decided yet
 

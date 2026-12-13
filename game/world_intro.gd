@@ -17,12 +17,12 @@ extends Control
 ## level's result; and under it are the stars per ten levels and, for a
 ## checkpoint, the free replay earned and the next target, or for a finished
 ## run how far it was from 90, its longest 3-star streak and the best run.
-## The buttons are then Continue, or New run and Worlds.
+## The buttons are then Continue, or Restart and Worlds.
 ##
 ## Args (for screenshots and tests): track=3,2,3,... sets the stars of the
 ## levels played so far (an open run), full / compact force the materials
 ## view, other=2,12 says another world (number, stars) holds the open run,
-## confirm presses the second button (New run) to show its confirmation,
+## confirm presses Restart to show its confirmation,
 ## btn=gold draws the main button gold instead of green, look=game|soft|paper|flat
 ## picks the button look (ui_kit.gd), scroll=N scrolls down,
 ## report=pass|pass2|fail|complete|best shows a made-up run's score.
@@ -611,8 +611,10 @@ func _footer() -> Control:
 	var other := _other_run()
 	var go: Button
 	if _report == "ended":
-		go = UI.chunky("New run", _btn_colour)
-		go.pressed.connect(_new_run)
+		go = UI.chunky("Restart", _btn_colour)
+		go.name = "Second"
+		go.pressed.connect(_ask.bind("Restart %s?" % Worlds.LIST[Progress.world].name,
+			"A new run starts at level 1 with new bridges.", "Restart", _new_run))
 		box.add_child(go)
 		var worlds := UI.button("Worlds", false)
 		worlds.pressed.connect(_to_worlds)
@@ -621,11 +623,11 @@ func _footer() -> Control:
 		go = UI.chunky("Continue  ·  Level %d" % here.level, _btn_colour)
 		go.pressed.connect(_play)
 		box.add_child(go)
-		var fresh := UI.button("New run", false)
+		var fresh := UI.button("Restart", false)
 		fresh.name = "Second"
-		fresh.pressed.connect(_ask.bind("End this run?",
-			"Its ★ %d count as its score. A new run starts at level 1 with new bridges." % here.stars,
-			"New run", _new_run))
+		fresh.pressed.connect(_ask.bind("Restart this run?",
+			"This run ends here and its ★ %d count as its score. You start again at level 1 with new bridges." % here.stars,
+			"Restart", _new_run))
 		box.add_child(fresh)
 	elif not other.is_empty():
 		var ow: Dictionary = Worlds.LIST[other.world]
