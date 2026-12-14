@@ -24,6 +24,10 @@ const FELL_CHANCE := [0.35, 0.2, 0.1]
 ## same pattern at another height (a taller truss, a higher arch) counts as the
 ## same shape: telling those apart is too easy for a hard level.
 const SAME_SHAPE := 0.5
+## A bridge with a piece left out is easy to read: common in a world's first
+## levels, rarer as it goes on. Its weight when picked is multiplied by
+## MISSING_LATE ^ progress (progress 0 at the first level, 1 at the last).
+const MISSING_LATE := 0.05
 
 
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
@@ -74,7 +78,8 @@ static func options(designs: Array, slot: int, tier: int) -> Array:
 static var force_load := -1
 
 
-static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dictionary:
+## `progress`: how far into the world, 0 (first level) to 1 (last).
+static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progress := 0.0) -> Dictionary:
 	var designs: Array = pool.designs
 	var z := _looks_z(designs)
 	var candidates := slots(pool.loads, tier)
@@ -83,10 +88,20 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 	# Try loads in random order until one has all four star counts, without two
 	# bridges alike; failing that, the first load that has all four.
 	var fallback := {}
-	while not candidates.is_empty():
-		var slot: int = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
+	# Later in a world, loads whose round would need a missing-piece bridge (a
+	# star count with nothing else) are put off, the later the more often:
+	# tried only when no other load makes a round.
+	var put_off := []
+	while not candidates.is_empty() or not put_off.is_empty():
+		var later := candidates.is_empty()
+		var slot: int = put_off.pop_front() if later \
+			else candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
 		var opts := options(designs, slot, tier)
 		if opts.any(func(o): return o.is_empty()):
+			continue
+		if not later and opts.any(func(o): return o.all(func(d): return d.get("variant", "") == "missing piece")) \
+				and rng.randf() < progress:
+			put_off.append(slot)
 			continue
 		var shapes := {}
 		for d in designs:
@@ -115,7 +130,7 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 				if apart.is_empty():
 					apart = opts[s]
 					clashes += 1
-				pick[s] = _choose(apart, s, tier, z, rng, slot)
+				pick[s] = _choose(apart, s, tier, z, rng, slot, progress)
 			var score := _families(pick) - 10 * clashes
 			if score > best_score:
 				best_score = score
@@ -149,7 +164,8 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator) -> Dic
 ## 0 the tier's own test, 1 the exact-shape test (the same pattern at another
 ## height is allowed), 2 only the four designs themselves are left out.
 ## Returns the round with `loosened` (0 to 2), or {} if even that fails.
-static func draw_replay(pool: Dictionary, tier: int, rng: RandomNumberGenerator, shown: Array) -> Dictionary:
+static func draw_replay(pool: Dictionary, tier: int, rng: RandomNumberGenerator, shown: Array,
+		progress := 0.0) -> Dictionary:
 	var bays := int(pool.get("bays", 0))
 	for step in 3:
 		var left: Array
@@ -161,7 +177,7 @@ static func draw_replay(pool: Dictionary, tier: int, rng: RandomNumberGenerator,
 				left = pool.designs.filter(func(d): return not d.id in ids)
 		var part := pool.duplicate()
 		part.designs = left
-		var round := draw(part, tier, rng)
+		var round := draw(part, tier, rng, progress)
 		if not round.is_empty() and (step == 2 or not round.get("clash", false)):
 			round.loosened = step
 			return round
@@ -185,7 +201,7 @@ static func without(designs: Array, shown: Array, bays: int, pattern: bool) -> A
 ## strong as they are; hard tiers favour ones that look stronger or weaker
 ## than they are, and unusual variants.
 static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: RandomNumberGenerator,
-		slot: int) -> Dictionary:
+		slot: int, progress := 0.0) -> Dictionary:
 	var usable := list
 	# A bridge that falls on its own is an obvious 0: only in some rounds.
 	if stars == 0 and rng.randf() > FELL_CHANCE[tier - 1]:
@@ -201,7 +217,9 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 		if tier == 1:
 			w = exp(-1.5 * surprise)
 		elif tier == 3:
-			w = exp(1.5 * surprise) * (2.0 if d.get("variant", "") != "" else 1.0)
+			w = exp(1.5 * surprise) * (2.0 if not d.get("variant", "") in ["", "missing piece"] else 1.0)
+		if d.get("variant", "") == "missing piece":
+			w *= pow(MISSING_LATE, clampf(progress, 0.0, 1.0))
 		# Higher tiers want the four bridges closer in what they can carry: results
 		# near the edge (a small margin: a little more or less weight would change
 		# the stars), and holders that come close to breaking.

@@ -817,6 +817,12 @@ JavaScript numbers, so a faithful port should match closely.
      10 gap fillers and twins: 45-49). Left: Brook tier 1 Car, Van, Car+Car has one
      2-star candidate; Wide river's undealt load. Full candidate files no longer go in
      the APK (export excludes them by name; the game reads only the pools).
+   - **Missing-piece bridges rarer as a world goes on (2026-12-14).** They make the
+     puzzle easier. `Draw.draw(..., progress)` (level index / last index): their pick
+     weight x 0.05^progress, and a load that would need one (a star count with nothing
+     else) is put off with chance = progress, tried only if no other load works. Per
+     round: about 1.1 at level 1, 1.0 at Rock in the river tier 3 (level 15, its pool is
+     40% missing-piece), 0.05-0.2 at the end of a world (fewer kinds of load there).
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

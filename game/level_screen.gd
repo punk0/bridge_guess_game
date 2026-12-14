@@ -193,7 +193,7 @@ func _enter() -> void:
 	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
 	if run.stage == "deal":
-		Run.set_round(run, _deal(lv.tier))
+		Run.set_round(run, _deal(lv.tier, float(level_i) / maxf(1.0, levels.size() - 1.0)))
 		Progress.commit()
 	steps = run.round.steps
 	if _steps_arg != "":
@@ -265,13 +265,14 @@ const SNAP_SOUND := {deck = "snap_deck", beam = "snap_timber", cable = "snap_cab
 	light = "snap_timber", strong = "snap_steel", pull = "snap_cable", push = "snap_stone"}
 
 
-func _deal(tier: int) -> Dictionary:
+## `progress`: how far into the world, 0 to 1 (missing-piece bridges get rarer).
+func _deal(tier: int, progress: float) -> Dictionary:
 	var pool := _pool(sc)
 	var round := {}
 	if run.replayed and not run.before.is_empty():
-		round = Draw.draw_replay(pool, tier, rng, run.before)
+		round = Draw.draw_replay(pool, tier, rng, run.before, progress)
 	if round.is_empty():
-		round = Draw.draw(pool, tier, rng)
+		round = Draw.draw(pool, tier, rng, progress)
 	if _ids_arg != "":
 		# For testing: chosen designs (four ids from the pool).
 		round = round.duplicate()
