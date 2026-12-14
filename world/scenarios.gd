@@ -48,6 +48,8 @@ const HILLS := [
 		entry = 210,
 		idea = "The standard crossing: banks to pin to, and cliff faces below for struts or an arch.",
 		bays = 6, rise = 0.0, water = 105.0, picture = true, pairs = true,
+		# Its own valley (world/hills_mill.gd), the river turning left upstream.
+		look = "mill", bend = -0.2,
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],

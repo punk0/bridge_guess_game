@@ -494,8 +494,14 @@ func _ptri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> v
 
 ## A building with a pitched roof. Returns its frame: origin on the floor
 ## at the centre, x along the ridge, z out of the front wall.
-func gable(at: Vector2, w: float, d: float, wall_h: float, pitch: float, yaw: float, wall: String, roof: String, base_key := "A89F94") -> Transform3D:
+## floor_y: the floor's height, with no stone base (a building standing in
+## water, say); by default the floor sits on the ground and the base follows it.
+func gable(at: Vector2, w: float, d: float, wall_h: float, pitch: float, yaw: float, wall: String, roof: String, base_key := "A89F94", floor_y := NAN) -> Transform3D:
 	var bs := Basis(Vector3.UP, yaw)
+	if not is_nan(floor_y):
+		var own := Transform3D(bs, Vector3(at.x, floor_y, at.y))
+		_gable_walls(own, w, d, wall_h, pitch, yaw, wall, roof)
+		return own
 	var ymin := 99.0
 	var ymax := -99.0
 	for cx in [-0.5, 0.5]:
@@ -511,6 +517,12 @@ func gable(at: Vector2, w: float, d: float, wall_h: float, pitch: float, yaw: fl
 	# Stone base down into the slope, walls, then the gable ends.
 	var base_h := fl - (ymin - 0.12)
 	box(Vector3(w + 0.03, base_h, d + 0.03), fr * Vector3(0, 0.02 - base_h / 2.0, 0), base_key, yaw)
+	_gable_walls(fr, w, d, wall_h, pitch, yaw, wall, roof)
+	return fr
+
+
+func _gable_walls(fr: Transform3D, w: float, d: float, wall_h: float, pitch: float, yaw: float, wall: String, roof: String) -> void:
+	var bs := fr.basis
 	box(Vector3(w, wall_h, d), fr * Vector3(0, wall_h / 2.0, 0), wall, yaw)
 	var tri := [Vector2(-d / 2.0, 0), Vector2(d / 2.0, 0), Vector2(0, pitch)]
 	prism(tri, w, Transform3D(bs * Basis(Vector3.UP, PI / 2.0), fr * Vector3(0, wall_h, 0)), wall)
@@ -524,7 +536,6 @@ func gable(at: Vector2, w: float, d: float, wall_h: float, pitch: float, yaw: fl
 		var rb := Basis(Vector3.RIGHT, n, Vector3.RIGHT.cross(n))
 		m._box(Vector3(w + 0.14, 0.036, slope + 0.1), Transform3D(bs * rb, fr * centre), roof)
 	box(Vector3(w + 0.15, 0.03, 0.05), fr * Vector3(0, wall_h + pitch + 0.02, 0), roof, yaw)
-	return fr
 
 
 ## A window with a white frame, glass, a sill and optional shutters, on the

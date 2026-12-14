@@ -1,0 +1,105 @@
+extends SceneTree
+## Large stills of a picture scenario's 3D valley, for judging its look: the
+## card's view, the opening move's start, and a free view from high up.
+## Run: godot --path . --rendering-method gl_compatibility --script
+##   res://tools/valley_shot.gd -- scenario=1 out=/abs/prefix [w=1400 h=560]
+##   [cam=yaw,pitch,dist,x,y,z] (degrees; a free view instead of the three)
+##   [look=<name or none>] [bend=<b>] (another valley for the scenario, to compare)
+const View3D := preload("res://world/level_view.gd")
+const Scenarios := preload("res://world/scenarios.gd")
+const Builder := preload("res://sim/design_builder.gd")
+
+var _v
+var _out := ""
+var _cam := ""
+var _look := ""
+var _bend := ""
+var _frames := 0
+var _shots := []
+
+
+func _initialize() -> void:
+	var si := 0
+	var w := 1400
+	var hh := 560
+	for a in OS.get_cmdline_user_args():
+		var kv := a.split("=", true, 1)
+		match kv[0]:
+			"scenario": si = int(kv[1])
+			"out": _out = kv[1]
+			"w": w = int(kv[1])
+			"h": hh = int(kv[1])
+			"cam": _cam = kv[1]
+			"look": _look = kv[1]
+			"bend": _bend = kv[1]
+	View3D.use_baked = false
+	View3D.quality.on_demand = false    # drawn every frame, so camera moves show
+	var sc: Dictionary = Scenarios.HILLS[si].duplicate()
+	if _look != "":
+		sc.look = "" if _look == "none" else _look
+	if _bend != "":
+		sc.bend = float(_bend)
+	var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://designs/hills/%s_pool.json" % String(sc.name).to_lower().replace(" ", "_")))
+	root.size = Vector2i(w, hh)
+	_v = View3D.new()
+	_v.size = Vector2(w, hh)
+	root.add_child(_v)
+	_v.data = sc
+	_v.design = pool.designs[0]
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames == 1:
+		_v.sim = Builder.build(_v.data, _v.design)
+		_v._fit()    # its size was set before it was ready
+		return false
+	if _frames == 4:
+		_v._intro_on = false    # no opening move
+		# The valley's size: joined meshes and their triangles, other nodes.
+		var cached: Dictionary = View3D._ground_cache[View3D.valley_key(_v.data, _v._hills.bend)]
+		var tris := 0
+		for j in cached.joined:
+			var mesh: Mesh = j[0]
+			for si in mesh.get_surface_count():
+				var arr := mesh.surface_get_arrays(si)
+				var idx = arr[Mesh.ARRAY_INDEX]
+				tris += (idx.size() if idx != null and idx.size() > 0 else arr[Mesh.ARRAY_VERTEX].size()) / 3
+		print("valley %s: %d joined meshes, %d triangles, %d other nodes" % [_v.data.name, cached.joined.size(), tris, cached.others.size()])
+		if _cam != "":
+			var c := _cam.split(",")
+			var cam: Camera3D = (_v._view.vp as SubViewport).get_camera_3d()
+			var yaw := deg_to_rad(float(c[0]))
+			var pitch := deg_to_rad(float(c[1]))
+			var target := Vector3(float(c[3]), float(c[4]), float(c[5]))
+			var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(c[2])
+			cam.far = 80.0
+			cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+			_v._culled_for = "free"
+			_shots = ["free"]
+		else:
+			_v._place_camera(1.0)
+			_shots = ["card", "intro"]
+		return false
+	if _frames < 12:
+		return false
+	if _shots.is_empty():
+		return true
+	var name: String = _shots.pop_front()
+	# What the card drew: its view, its shadows, and the water's reflection.
+	var vp: SubViewport = _v._view.vp
+	var line := "%s drew: view %d tris, shadow %d" % [name,
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+		vp.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)]
+	var rv = _v._model.get("_refl_vp")
+	if rv:
+		line += ", reflection %d" % (rv as SubViewport).get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+	print(line)
+	_v._view.vp.get_texture().get_image().save_png("%s_%s.png" % [_out, name])
+	print("saved %s_%s.png" % [_out, name])
+	if not _shots.is_empty():
+		_v._place_camera(0.0)
+		_v._cull_reflection()
+		_frames = 5
+	return false

@@ -721,6 +721,26 @@ JavaScript numbers, so a faithful port should match closely.
      dealable at every tier (3,000 deals per tier: no empty, clash or identical shapes).
      The generator saves each scenario's entry and re-tests when it changes (a changed
      entry once reused old labels). Phone: level 2 plays, 43-60 fps in a test.
+   - **Mill river's own valley (2026-12-14).** Level 2 was drawn in Brook's valley;
+     it now has its own (world/hills_mill.gd, the scenario's `look = "mill"`), so the
+     first two levels look like different places. Same ground, road and furniture
+     code; other noise for the hills, and the river turns left upstream (`bend` -0.2).
+     Seen in the cards: a stone watermill built into the left bank at the water
+     (three floors, slate roof, quoins, a hoist and sack, a MILL board) with its wheel
+     facing the bridge and turning in the river; a weir across the river with white
+     water; swans and cygnets; an angler on a little platform under the right bank;
+     dry-stone walls behind the road; an orchard; a bench, bin and lamp; a milestone.
+     Further back (the opening move): the miller's cottage and a cart of sacks, a
+     village of four cottages (slate, tile and thatch, gardens with picket fences), a
+     church with a tower, spire, clock and yard, hedged fields in a patchwork, cows,
+     poplars along the river, copper beeches, a red pillar box, a red canoe.
+     tools/valley_shot.gd takes large stills of a valley (card, opening, free views)
+     and prints its triangles per pass. Same bridge, same card: 152k triangles drawn
+     (view, shadow, reflection) against 147.5k in Brook's valley; the whole valley is
+     128k (Brook 123k); small things (foam, apples, fences) cast no shadow. Phone in a
+     test, all four cards running: 38-41 fps, then 51-52 (this deal's bridges were
+     bigger than the last test's). Baked into world/baked/mill_river_valley.scn
+     (Brook's bake comes out the same, mesh for mesh).
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
