@@ -478,28 +478,32 @@ func _road() -> void:
 
 
 func _roadside() -> void:
+	# The roadside things near the bridge were placed for a gap of half 1.5:
+	# they keep their distances from the gap's edge, whatever its width.
+	var o := half - 1.5
 	for side in [-1.0, 1.0]:
 		# Guard rails leading onto the bridge: a W-beam on posts, flared away
 		# from the road and down into the ground at the far end.
 		for z in [-0.31, 0.31]:
-			var px := 1.72
-			while px < 2.6:
+			var px := 1.72 + o
+			while px < 2.6 + o:
 				box(Vector3(0.025, 0.1, 0.025), g(side * px, z) + Vector3(0, 0.05, 0), "8A9196")
 				px += 0.25
-			var x0: float = 1.64 if _abutment_kind() != "concrete" else 1.58
-			var rail_mid := Vector3(side * (x0 + 2.62) / 2.0, TOP + 0.08, z)
-			box(Vector3(2.62 - x0, 0.013, 0.014), rail_mid + Vector3(0, 0.011, 0), "C3C8CC")
-			box(Vector3(2.62 - x0, 0.013, 0.014), rail_mid - Vector3(0, 0.011, 0), "C3C8CC")
-			box(Vector3(2.62 - x0, 0.01, 0.01), rail_mid, "99A0A6")
-			var a := Vector3(side * 2.62, TOP + 0.08, z)
-			var b := g(side * 2.95, z * 1.25) + Vector3(0, 0.02, 0)
+			var x0: float = (1.64 if _abutment_kind() != "concrete" else 1.58) + o
+			var x1 := 2.62 + o
+			var rail_mid := Vector3(side * (x0 + x1) / 2.0, TOP + 0.08, z)
+			box(Vector3(x1 - x0, 0.013, 0.014), rail_mid + Vector3(0, 0.011, 0), "C3C8CC")
+			box(Vector3(x1 - x0, 0.013, 0.014), rail_mid - Vector3(0, 0.011, 0), "C3C8CC")
+			box(Vector3(x1 - x0, 0.01, 0.01), rail_mid, "99A0A6")
+			var a := Vector3(side * x1, TOP + 0.08, z)
+			var b := g(side * (2.95 + o), z * 1.25) + Vector3(0, 0.02, 0)
 			var d := b - a
 			var basis := Basis(d.normalized(), Vector3.UP.cross(d).cross(d).normalized() * -1.0, Vector3.ZERO)
 			basis.z = basis.x.cross(basis.y).normalized()
 			m._box(Vector3(d.length(), 0.034, 0.014), Transform3D(basis, (a + b) / 2.0), "C3C8CC")
 			cyl(0.022, 0.04, b + Vector3(0, 0.01, 0), "C3C8CC", 8)
 		# White marker posts along the road.
-		var px2 := 2.9
+		var px2 := 2.9 + o
 		while px2 < 8.8:
 			for z in [-0.34, 0.34]:
 				var p := g(side * px2, z)
@@ -529,11 +533,11 @@ func _roadside() -> void:
 				beam(tops[i] + Vector3(0, 0.02, dz), tops[i + 1] + Vector3(0, 0.02, dz), 0.004, "3A3F44", 4)
 
 	# Weight limit sign before the bridge, for traffic from the left.
-	_round_sign(Vector3(1.98, 0, 0.47), Vector3(0.3, 0, 0.95), "5t")
+	_round_sign(Vector3(1.98 + o, 0, 0.47), Vector3(0.3, 0, 0.95), "5t")
 	# Narrow bridge warning on the far side.
-	_triangle_sign(Vector3(-2.2, 0, -0.47), Vector3(-0.2, 0, 0.98))
+	_triangle_sign(Vector3(-2.2 - o, 0, -0.47), Vector3(-0.2, 0, 0.98))
 	# A wooden signpost at the left with two arrow boards.
-	var sp := g(-2.62, -0.8)
+	var sp := g(-2.62 - o, -0.8)
 	box(Vector3(0.035, 0.74, 0.035), sp + Vector3(0, 0.37, 0), "8B6A48")
 	box(Vector3(0.045, 0.02, 0.045), sp + Vector3(0, 0.75, 0), "7A5A3E")
 	var boards := [[signpost_labels[0], 0.64, -1.0, 0.42], [signpost_labels[1], 0.53, 1.0, 0.36]]
