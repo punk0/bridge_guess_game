@@ -278,8 +278,6 @@ func pick(k: int) -> void:
 			strips[j].highlight(PICK)
 		else:
 			strips[j].set_border(LINE, 1 if _bp else 2)
-		# The others step back while choosing.
-		strips[j].modulate = Color.WHITE if j == k else Color(1, 1, 1, 0.62)
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", PICK)
 	Sfx.play("pick")

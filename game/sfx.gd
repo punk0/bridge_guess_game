@@ -13,7 +13,7 @@ const SOUNDS := {
 	star = ["star"],
 	fail = ["fail"],
 	all_passed = ["all_passed"],
-	fall = ["fall_0", "fall_1", "fall_2"],
+	fall = ["fall"],
 	snap_timber = ["snap_timber_0", "snap_timber_1", "snap_timber_2"],
 	snap_steel = ["snap_steel_0", "snap_steel_1", "snap_steel_2"],
 	snap_cable = ["snap_cable_0", "snap_cable_1", "snap_cable_2"],
@@ -27,8 +27,8 @@ const SOUNDS := {
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
-	all_passed = -4.0, fall = -4.0, snap_timber = -6.0, snap_steel = -9.0,
-	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -6.0, splash = -6.0, splash_big = -3.0,
+	all_passed = -4.0, fall = -6.0, snap_timber = -6.0, snap_steel = -9.0,
+	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
 	creak = -8.0}
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -17.0

@@ -6,13 +6,15 @@
 | `assets/vehicles/quaternius_public_transport/` | Public Transport Pack (FBX, Feb 2017) | Quaternius | CC0 1.0 | https://quaternius.com/packs/publictransport.html |
 | `assets/vehicles/quaternius_cars/` | Cars Pack (FBX, Nov 2018) | Quaternius | CC0 1.0 | https://quaternius.com/packs/cars.html |
 | `assets/sounds/` (tap, pick, start, star, fail, all_passed) | Interface Sounds 1.0, UI Audio 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/interface-sounds, https://kenney.nl/assets/ui-audio |
-| `assets/sounds/` (snap_*, fall_*) | Impact Sounds 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/impact-sounds |
+| `assets/sounds/` (snap_steel, snap_cable, snap_stone) | Impact Sounds 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/impact-sounds |
 | `assets/sounds/` (splash_0 to 2, splash_big_1) | 40 CC0 water / splash / slime SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
 | `assets/sounds/` (splash_3, splash_4) | 6 Short water splashes (from pdsounds.org, cut by qubodup) | ezwa | CC0 1.0 | https://opengameart.org/content/6-short-water-splashes |
 | `assets/sounds/` (splash_big_0) | Ocean splash | Thimras | CC0 1.0 | https://opengameart.org/content/ocean-splash |
 | `assets/sounds/` (creak_0) | Tree Creaking (by Department64) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking |
 | `assets/sounds/` (creak_1, creak_2) | 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | `assets/sounds/` (engine_light, engine_heavy) | racing car engine sound loops (from a pdsounds.org recording) | domasx2 | CC0 1.0 (some page comments question the source; the uploader says it is public domain) | https://opengameart.org/content/racing-car-engine-sound-loops |
+| `assets/sounds/` (snap_timber, snap_deck) | 35 wooden cracks/hits/destructions | Independent.nu | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions |
+| `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -23,14 +25,13 @@ army-green tanker); Green hills uses the tanker built from Car Kit parts instead
 
 Sounds: renamed copies of the pack files, which are kept outside the project (in
 `../sound_packs/`). tap = UI Audio click2; pick = select_004; start = confirmation_001;
-star = glass_002; fail = error_005; all_passed = confirmation_002; snap_timber =
-impactWood_medium; snap_steel = impactMetal_heavy; snap_cable = impactTin_medium;
-snap_stone = impactMining; snap_deck = impactPlank_medium; fall = impactSoft_heavy
-(000 to 002 as _0 to _2).
+star = glass_002; fail = error_005; all_passed = confirmation_002; snap_steel =
+impactMetal_heavy; snap_cable = impactTin_medium;
+snap_stone = impactMining (000 to 002 as _0 to _2).
 
 OpenGameArt sounds, converted to mono OGG: splash_0 = splash_06, splash_1 = splash_08,
 splash_2 = splash_10, splash_big_1 = splash_04 (rubberduck); splash_3 = water_splash-02,
 splash_4 = water_splash-05 (ezwa); splash_big_0 = cannon_miss; creak_0 = tree_creak 0.42
 to 1.90 s, 8 dB louder; creak_1 = wood_squeak_01, creak_2 = wood_squeak_02; engine_light
-= loop_1, engine_heavy = loop_0. Downloaded too, not used yet: Independent.nu's 35 wooden
-cracks/hits/destructions and qubodup's crash (both CC0), in `../sound_packs/oga/`.
+= loop_1, engine_heavy = loop_0. snap_timber_0 to 2 = crack05, 09, 10 and snap_deck_0 to 2 = impactwood07,
+11, 14 (Independent.nu), cut to their first 0.8 to 0.9 s with a fade; fall = qubodup-crash.
