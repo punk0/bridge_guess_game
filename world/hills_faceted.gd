@@ -8,6 +8,7 @@ var far_step := 0.32          # and further out
 var z_step := 0.22            # along the river, near the bridge
 var far_z_step := 0.3         # and from 6 back
 var jitter := 0.18            # how far grid points wander, as a share of the spacing
+var near_z := 5.4             # how far toward the camera the ground reaches
 
 
 func build() -> void:
@@ -66,7 +67,7 @@ func _terrain() -> void:
 		xs = keep
 	var zs := []
 	var z := z_start
-	while z <= 5.4:
+	while z <= near_z:
 		zs.append(z)
 		z += far_z_step if z < -6.0 else z_step
 	for side in [-1.0, 1.0]:

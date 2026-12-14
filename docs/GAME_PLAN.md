@@ -823,6 +823,23 @@ JavaScript numbers, so a faithful port should match closely.
      else) is put off with chance = progress, tried only if no other load works. Per
      round: about 1.1 at level 1, 1.0 at Rock in the river tier 3 (level 15, its pool is
      40% missing-piece), 0.05-0.2 at the end of a world (fewer kinds of load there).
+   - **Up the valley: labels v13 and its own valley, a Dales village in autumn
+     (2026-12-14).** Picture, pairs, the four vehicles; entry 265 -> 280 (the new pool's
+     tallest bridge shows 265 of road). 1,402 candidates, 45-design pool, every load
+     dealable at every tier, deals clean. Picture valleys take a climbing road:
+     hills_smooth `lift` (from the scenario's rise) raises the right bank's ground from
+     road height up, less down the bank, not at the water; `top_at(side)` for the road,
+     rails, bridge ends and abutments. hills_faceted `near_z`: ground reaches nearer the
+     camera (the raised bank showed the near edge). world/hills_dales.gd (`look =
+     "dales"`, bend 0.12): pale limestone gorge in beds (steep faces, darker wet at the
+     water), no built abutments (the user: just a rock face), autumn woods and larches,
+     dry-stone field walls down to the road, field barns, a gritstone terrace with chimney
+     smoke, the pub (The Packhorse) with benches and a red phone box, a church with a
+     battlemented tower, a cricket match and pavilion on the green, sheep, a walker and
+     dog at a stile, leaves floating on the river, bushes on the ledges, a heron. A stone
+     railway viaduct was tried: out of sight at the valley's head, and behind the bridges
+     its piers read as bridge members; left out (code kept, not built). Crisp autumn
+     light. Card 54k triangles. Phone, four cards in a test: 44-46 fps, then 53-58.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

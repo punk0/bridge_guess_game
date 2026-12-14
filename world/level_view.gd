@@ -23,7 +23,7 @@ const RealBridge := preload("res://world/real_bridge.gd")
 const Hills := preload("res://world/hills_faceted.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
 const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
-	rock = preload("res://world/hills_rock.gd")}
+	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -436,6 +436,8 @@ func _build_ground() -> void:
 		_hills.water_y = -data.water * U
 		_hills.bed_y = -bed * U
 		_hills.flush = true
+		# A road that climbs across the gap: the right bank higher.
+		_hills.lift = -float(data.get("rise", 0.0)) * U
 		# Rocks standing in the river (their outline the simulation's).
 		_hills.piers = []
 		for p: Dictionary in data.get("piers", []):

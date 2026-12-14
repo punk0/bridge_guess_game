@@ -106,9 +106,9 @@ func _colour(xs: float, z: float) -> Color:
 ## The abutments in dressed stone: concrete was the colour of the crag around
 ## it, and its seams looked like scratches in the rock.
 func _flush_abutments() -> void:
-	var top := TOP - 0.012
 	var bottom := bed_y - 0.05
 	for side in [-1.0, 1.0]:
+		var top := top_at(side) - 0.012
 		box(Vector3(0.45, top - bottom, 0.74), Vector3(side * (half + 0.225), (top + bottom) / 2.0, 0), "9E9687")
 		box(Vector3(0.05, 0.03, 0.78), Vector3(side * (half + 0.02), top - 0.01, 0), "CFC8B6")
 		_stone_face(Vector3(side * half, bottom, -0.37), Vector3(0, 0, 1), 0.74, top - bottom - 0.025, Vector3(-side, 0, 0))

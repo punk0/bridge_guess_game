@@ -89,10 +89,16 @@ const HILLS := [
 	},
 	{
 		name = "Up the valley",
-		entry = 265,
+		entry = 280,
 		idea = "The road climbs one bay. The low end carries more of the load, and arches lean.",
-		bays = 6, rise = -50.0, water = 110.0,
+		bays = 6, rise = -50.0, water = 110.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
+		# Its own valley (world/hills_dales.gd): a Dales village in autumn.
+		look = "dales", bend = 0.12,
+		# Crisp autumn morning: a low warm sun from the left, a clear sky.
+		light = {sun_color = Color("FFDDA8"), sun = 1.45, sun_dir = Vector3(0.5, -0.52, -0.69),
+			ambient_color = Color("C8C6DA"), bg = Color("E4E6E4"), sky_top = Color("76A6DA")},
 		anchors = [[-50, 0, "bank"], [350, -50, "bank"], [0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
 	},
 	{

@@ -231,7 +231,26 @@ func across(xs: float, z: float) -> float:
 ## With close_valley a hill rises across the far end of the valley.
 func h(xs: float, z: float) -> float:
 	var d := _rx(xs, z)
-	return maxf(_h_open(d, z), _closing(d, z))
+	return _lifted(d, maxf(_h_open(d, z), _closing(d, z)))
+
+
+## How much higher the right bank's road is than the left's (a scenario whose
+## road climbs across the gap). The ground there is raised: fully from road
+## height up, less and less down the bank, not at all at the water.
+var lift := 0.0
+
+
+## The road's height on the side of xs.
+func top_at(xs: float) -> float:
+	return TOP + (lift if xs > 0.0 else 0.0)
+
+
+func _lifted(d: float, y: float) -> float:
+	# Eased across the river's middle, where a hill may span it.
+	var side := smoothstep(-0.3, 0.3, d)
+	if lift == 0.0 or side <= 0.0:
+		return y
+	return y + lift * side * clampf((y - water_y) / (TOP - water_y), 0.0, 1.0)
 
 
 ## The hill across the far end of the valley (see close_valley), or -INF. In
@@ -467,15 +486,16 @@ func label(text: String, pos: Vector3, facing: Vector3, size := 48, col := Color
 func _road() -> void:
 	for side in [-1.0, 1.0]:
 		var cx: float = side * (half + 3.85)
-		box(Vector3(7.7, 0.012, 0.5), Vector3(cx, TOP - 0.002, 0), "5F6469", 0.0, false)
+		var top := top_at(side)
+		box(Vector3(7.7, 0.012, 0.5), Vector3(cx, top - 0.002, 0), "5F6469", 0.0, false)
 		# Soft verges either side of the asphalt.
-		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, TOP - 0.004, 0.28), "B8B29A", 0.0, false)
-		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, TOP - 0.004, -0.28), "B8B29A", 0.0, false)
+		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, top - 0.004, 0.28), "B8B29A", 0.0, false)
+		box(Vector3(7.7, 0.008, 0.06), Vector3(cx, top - 0.004, -0.28), "B8B29A", 0.0, false)
 		for z in [-0.215, 0.215]:
-			box(Vector3(7.7, 0.003, 0.018), Vector3(cx, TOP + 0.005, z), "F2F2EC", 0.0, false)
+			box(Vector3(7.7, 0.003, 0.018), Vector3(cx, top + 0.005, z), "F2F2EC", 0.0, false)
 		var dx := half + 0.25
 		while dx < 9.0:
-			box(Vector3(0.18, 0.003, 0.018), Vector3(side * dx, TOP + 0.005, 0), "F2F2EC", 0.0, false)
+			box(Vector3(0.18, 0.003, 0.018), Vector3(side * dx, top + 0.005, 0), "F2F2EC", 0.0, false)
 			dx += 0.4
 
 
@@ -493,11 +513,11 @@ func _roadside() -> void:
 				px += 0.25
 			var x0: float = (1.64 if _abutment_kind() != "concrete" else 1.58) + o
 			var x1 := 2.62 + o
-			var rail_mid := Vector3(side * (x0 + x1) / 2.0, TOP + 0.08, z)
+			var rail_mid := Vector3(side * (x0 + x1) / 2.0, top_at(side) + 0.08, z)
 			box(Vector3(x1 - x0, 0.013, 0.014), rail_mid + Vector3(0, 0.011, 0), "C3C8CC")
 			box(Vector3(x1 - x0, 0.013, 0.014), rail_mid - Vector3(0, 0.011, 0), "C3C8CC")
 			box(Vector3(x1 - x0, 0.01, 0.01), rail_mid, "99A0A6")
-			var a := Vector3(side * x1, TOP + 0.08, z)
+			var a := Vector3(side * x1, top_at(side) + 0.08, z)
 			var b := g(side * (2.95 + o), z * 1.25) + Vector3(0, 0.02, 0)
 			var d := b - a
 			var basis := Basis(d.normalized(), Vector3.UP.cross(d).cross(d).normalized() * -1.0, Vector3.ZERO)
@@ -1096,9 +1116,9 @@ func _abutments() -> void:
 ## Concrete abutments whose faces stand at the road ends, from the road
 ## down to the river bed: what the simulation's rock bank is.
 func _flush_abutments() -> void:
-	var top := TOP - 0.012
 	var bottom := bed_y - 0.05
 	for side in [-1.0, 1.0]:
+		var top := top_at(side) - 0.012
 		box(Vector3(0.45, top - bottom, 0.74), Vector3(side * (half + 0.225), (top + bottom) / 2.0, 0), "C4C6C2")
 		box(Vector3(0.03, 0.02, 0.76), Vector3(side * (half + 0.015), top - 0.008, 0), "A9ACA8")
 		for z in [-0.37, 0.37]:
@@ -1144,7 +1164,7 @@ func _bridge_ends() -> void:
 	var kind := _abutment_kind()
 	for side in [-1.0, 1.0]:
 		for z in [-0.31, 0.31]:
-			var p := Vector3(side * (half + 0.1), TOP, z)
+			var p := Vector3(side * (half + 0.1), top_at(side), z)
 			if kind in ["stone", "arch"]:
 				box(Vector3(0.075, 0.15, 0.075), p + Vector3(0, 0.075, 0), "B7AF9F")
 				box(Vector3(0.095, 0.022, 0.095), p + Vector3(0, 0.16, 0), "CFC8B6")
