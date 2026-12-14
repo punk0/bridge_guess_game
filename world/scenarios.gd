@@ -50,6 +50,9 @@ const HILLS := [
 		bays = 6, rise = 0.0, water = 105.0, picture = true, pairs = true,
 		# Its own valley (world/hills_mill.gd), the river turning left upstream.
 		look = "mill", bend = -0.2,
+		# Late afternoon: a lower, warmer sun, longer shadows, a golden haze.
+		light = {sun_color = Color("FFC48A"), sun = 1.5, sun_dir = Vector3(-0.72, -0.55, -0.3),
+			ambient_color = Color("B8B6E2"), bg = Color("F0E2C6"), sky_top = Color("86AEDC")},
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],

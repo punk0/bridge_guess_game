@@ -55,6 +55,9 @@ func _process(_delta: float) -> bool:
 			var c: Node = n.duplicate()
 			out.add_child(c)
 			c.owner = out
+			# Nodes with children of their own (a mill wheel): those too.
+			for d in c.find_children("*", "", true, false):
+				d.owner = out
 		var ps := PackedScene.new()
 		ps.pack(out)
 		var path: String = View3D.baked_path(v.data)

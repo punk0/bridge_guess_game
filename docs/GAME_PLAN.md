@@ -741,6 +741,20 @@ JavaScript numbers, so a faithful port should match closely.
      test, all four cards running: 38-41 fps, then 51-52 (this deal's bridges were
      bigger than the last test's). Baked into world/baked/mill_river_valley.scn
      (Brook's bake comes out the same, mesh for mesh).
+   - **Mill river: turning wheel, own light; both valleys: river round the bend
+     (2026-12-14).** The wheel is one joined mesh on its own node (meta `spin`, axis
+     and radians a second), kept out of the valley's merge; LevelView.sync turns it
+     by the test's clock, so it turns in a card running a test and stands still in
+     the others (drawn on demand, as before). A scenario's `light` (sun, sun_color,
+     sun_dir, ambient, ambient_color, bg, sky_top) goes over the card's style when
+     the ground is built: Mill river has a low warm late-afternoon sun, a golden
+     haze and slightly more golden grass and greener water. The far end: the river's
+     channel ran on past the flat water and met the closing hill as pale walls; the
+     closing hill now slopes down into the channel, and a plain water strip
+     (_bend_water, under the reflecting water, not reflected) follows the river round
+     its bend. VALLEY_VERSION 3, both valleys re-baked. Phone in a test, four cards
+     running: 38-39 fps, then 45-51 (the lower sun's longer shadows add a little
+     to Mill river's shadow pass: 55k against 48k).
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

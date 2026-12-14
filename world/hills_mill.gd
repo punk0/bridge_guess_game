@@ -18,6 +18,10 @@ const HEDGE := ["4C8F38", "58A043", "467F33"]
 const POPLAR := ["4E8C3A", "5C9B42"]
 const BEECH := ["7B3F45", "8C4A50", "6E3940"]
 const MILL_WATER := "5AAFC6"
+## Its grass: a touch more golden than Brook's (late summer, low sun).
+const M_GRASS_A := Color("93C356")
+const M_GRASS_B := Color("7DAE45")
+const M_MEADOW := Color("BBD46A")
 ## Field colours of the patchwork on the hills ("": plain grass).
 const FIELDS := ["", "A9D46B", "C9D36C", "DCC77C", "7FB34C", "", "B9CF6A", "E2CD86"]
 const FIELD_ANGLE := 0.3
@@ -50,6 +54,7 @@ func build() -> void:
 	_terrain()
 	if not no_water:
 		m.callv("_water", water_args())
+		_bend_water()
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -84,7 +89,7 @@ func _bit(size: Vector3, pos: Vector3, key: String, rot := Basis()) -> void:
 
 func water_args() -> Array:
 	var a := super.water_args()
-	a[2] = Color("4AA9BC")
+	a[2] = Color("46A8B2")
 	return a
 
 
@@ -98,8 +103,8 @@ func _colour(xs: float, z: float) -> Color:
 	var x := absf(xs)
 	var n2 := noise.get_noise_2d(xs * 1.6 + 50.0, z * 1.6)
 	var n3 := noise.get_noise_2d(xs * 0.9 - 80.0, z * 0.9)
-	var g := GRASS_A.lerp(GRASS_B, clampf(0.5 + n2 * 1.6, 0.0, 1.0))
-	g = g.lerp(MEADOW, smoothstep(0.15, 0.4, n3))
+	var g := M_GRASS_A.lerp(M_GRASS_B, clampf(0.5 + n2 * 1.6, 0.0, 1.0))
+	g = g.lerp(M_MEADOW, smoothstep(0.15, 0.4, n3))
 	var back := _field_mask(xs, z)
 	if back > 0.0:
 		var f := _field(wx, z)
@@ -262,7 +267,21 @@ func _mill() -> void:
 	# behind it, and white water where it dips in.
 	var c: Vector3 = fr * Vector3(-ex - 0.1, water_y + 0.17 - base, 0.27)
 	box(Vector3(0.012, 0.5, 0.5), fr * Vector3(-ex - 0.006, 0.3, 0.16), "7E786C", yaw, false)
+	# The wheel on a node of its own, which the cards turn during a test
+	# (LevelView: "spin" is its axis and speed in radians a second).
+	var before: int = m.get_child_count()
 	_wheel(c)
+	var spinner := Node3D.new()
+	spinner.name = "MillWheel"
+	spinner.position = c
+	spinner.set_meta("spin", Vector4(0, 0, 1, 0.9))
+	m.add_child(spinner)
+	for n: Node in m.get_children().slice(before, m.get_child_count() - 1):
+		var mi := n as Node3D
+		var xf := mi.transform
+		m.remove_child(mi)
+		spinner.add_child(mi)
+		mi.transform = Transform3D(Basis(), -c) * xf
 	for k in 9:
 		_bit(Vector3(rng.randf_range(0.08, 0.15), 0.03, rng.randf_range(0.06, 0.1)),
 			Vector3(c.x + rng.randf_range(-0.32, 0.32), water_y + 0.012, c.z + rng.randf_range(-0.05, 0.16)), "F2FAFC")

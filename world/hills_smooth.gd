@@ -46,6 +46,7 @@ func build() -> void:
 	_terrain()
 	if not no_water:
 		m.callv("_water", water_args())
+		_bend_water()
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -58,6 +59,42 @@ func build() -> void:
 	_scatter()
 	_foreground()
 	_shore()
+
+
+## The river round its bend, past where the reflecting water (a flat
+## rectangle along the straight part) reaches: a plain strip along the
+## river's centre line, a little under that water, hidden by the banks at its
+## edges. Not in the reflection (layer 2, as the water).
+func _bend_water() -> void:
+	if bend == 0.0:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y := water_y - 0.004
+	var w := half + 0.1
+	var z := -4.0
+	while z > -21.0:
+		var z2 := z - 0.5
+		var a := Vector3(centre(z) - w * _stretch(z), y, z)
+		var b := Vector3(centre(z) + w * _stretch(z), y, z)
+		var c := Vector3(centre(z2) + w * _stretch(z2), y, z2)
+		var d := Vector3(centre(z2) - w * _stretch(z2), y, z2)
+		for v in [a, c, b, a, d, c]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+		z = z2
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m._mat(water_args()[2].to_html(false))
+	mi.layers = 2
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(mi)
+
+
+## How much wider than across the river a line along x is, where it bends.
+func _stretch(z: float) -> float:
+	var slope := 2.0 * bend * maxf(0.0, -BEND_FROM - z)
+	return sqrt(1.0 + slope * slope)
 
 
 ## The water's size, place and colour, for the model's _water.
@@ -98,7 +135,9 @@ func _closing(xs: float, z: float) -> float:
 	var land := 1.0
 	if bend != 0.0:
 		land = smoothstep(half - 0.2, half + 1.2, across(xs, z))
-	return TOP + c * c * (4.2 + 1.0 * n) * land
+	# Where the river cuts through, the hill slopes down into its channel (it
+	# used to stand at road height there: a flat wall across the river).
+	return lerpf(bed_y - 0.2, TOP + c * c * (4.2 + 1.0 * n), land)
 
 
 ## How sharply the river turns upstream of the bridge (0: straight; positive

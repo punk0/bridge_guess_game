@@ -420,6 +420,8 @@ func _on_picture(pts: PackedVector3Array, view: Transform3D, aspect: float, tan_
 # ------------------------------------------------------------------ ground
 
 func _build_ground() -> void:
+	_spinners.clear()
+	_apply_light()
 	for c in _model.get_children():
 		if c != _bridge:
 			c.queue_free()
@@ -452,9 +454,15 @@ func _build_ground() -> void:
 			_ground_from_cache(_ground_cache[key])
 		else:
 			_hills.build()
+			for c in _model.get_children():
+				if c.has_meta("spin"):
+					_merge_part(c)
 			_merge_static()
 			_ground_cache[key] = _ground_to_cache()
 		_ground_built = true
+		for c in _model.get_children():
+			if c.has_meta("spin") and not c.is_queued_for_deletion():
+				_spinners.append(c)
 		_cull_reflection()
 		return
 	var rng := RandomNumberGenerator.new()
@@ -617,7 +625,7 @@ func _split_cells(arr: Array, xf: Transform3D) -> Dictionary:
 ## joining settings and VALLEY_VERSION. Raise VALLEY_VERSION whenever the
 ## valley's look changes (world/hills_*.gd, the settings above), and bake
 ## again: godot --path . --script res://tools/bake_valleys.gd
-const VALLEY_VERSION := 2
+const VALLEY_VERSION := 3
 const BAKED := "res://world/baked/%s_valley.scn"
 ## Off while baking (tools/bake_valleys.gd), which must build afresh.
 static var use_baked := true
@@ -774,7 +782,8 @@ func _local_xf(n: Node3D) -> Variant:
 	var xf := Transform3D.IDENTITY
 	var at: Node = n
 	while at != _model:
-		if at == null or at == _bridge or at is SubViewport or (at is Node3D and not at.visible):
+		if at == null or at == _bridge or at is SubViewport or (at is Node3D and not at.visible) \
+				or at.has_meta("spin"):
 			return null
 		if at is Node3D:
 			xf = (at as Node3D).transform * xf
@@ -1096,11 +1105,42 @@ func _angle(i: int) -> float:
 	return atan2(-(sim.ny[b] - sim.ny[a]), sim.nx[b] - sim.nx[a])
 
 
+## A scenario's own light (its `light`: any of sun, sun_color, sun_dir,
+## ambient, ambient_color, bg, sky_top), over the card's style.
+func _apply_light() -> void:
+	var l: Dictionary = (_view.style as Dictionary).duplicate()
+	l.merge(data.get("light", {}), true)
+	for n in (_view.vp as SubViewport).get_children():
+		if n is WorldEnvironment:
+			var env: Environment = (n as WorldEnvironment).environment
+			env.background_color = l.bg
+			env.fog_light_color = l.bg
+			env.ambient_light_color = l.ambient_color
+			env.ambient_light_energy = l.ambient * (float(SceneView.gl.ambient) if SceneView._gl() else 1.0)
+			if env.sky and env.sky.sky_material is ShaderMaterial:
+				(env.sky.sky_material as ShaderMaterial).set_shader_parameter("horizon", l.bg)
+				(env.sky.sky_material as ShaderMaterial).set_shader_parameter("top", l.sky_top)
+		elif n is DirectionalLight3D:
+			var sun := n as DirectionalLight3D
+			sun.light_color = l.sun_color
+			sun.light_energy = l.sun * (float(SceneView.gl.sun) if SceneView._gl() else 1.0)
+			sun.transform = Transform3D(Basis.looking_at(l.sun_dir), Vector3.ZERO)
+
+
+## Scenery that turns while the card runs a test (a mill wheel): nodes with a
+## "spin" meta, Vector4(axis x, y, z, radians a second), turned by the test's
+## clock, so a replay turns them the same.
+var _spinners: Array = []
+
+
 ## Places everything where the simulation has it now.
 func sync() -> void:
 	_redraw()
 	if sim == null or _bridge == null:
 		return
+	for sp: Node3D in _spinners:
+		var s: Vector4 = sp.get_meta("spin")
+		sp.basis = Basis(Vector3(s.x, s.y, s.z), float(sim.t) * s.w)
 	# Halves of snapped pieces, added since the last frame.
 	_in_test = true
 	while _pieces.size() < sim.ba.size():
