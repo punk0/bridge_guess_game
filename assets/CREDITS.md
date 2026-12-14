@@ -22,6 +22,8 @@
 | `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
 | `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
 | `assets/music/menu_course_2` (menu music) | Apple Cider Juiced: Course 2 (loop) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider-juiced |
+| `assets/music/shepherd_dog` (Green hills music) | Shepherd Dog (Day 13) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/shepherd-dog-day-13 |
+| `assets/music/gone_fishin` (Green hills music) | Gone Fishin' (from Just for the Halibut) | Memoraphile (posted by You're Perfect Studio) | CC0 1.0 | https://opengameart.org/content/gone-fishin |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -48,3 +50,6 @@ loudest moments, at 1.5, 7.8, 13.2 and 19.6 s), peaks at -1 dB.
 Music: re-encoded to Ogg (q2), matched to -18 dB mean loudness; looped whole.
 Engines: each published loop used whole, its last 0.1-0.15 s crossfaded into its
 start (the files clicked where they wrapped), mono, -12 dB mean.
+Composers to name on the credits screen: Zane Little Music (Apple Cider, Shepherd Dog,
+Course 2), Memoraphile (Gone Fishin'), cynicmusic / The Cynic Project (Happy Lullaby,
+when used).
