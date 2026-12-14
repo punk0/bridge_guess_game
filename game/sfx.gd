@@ -44,7 +44,7 @@ const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
-const ENGINE_KIND_DB := {light = -7.0, heavy = 0.0, toy = 0.0}
+const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
 const ENGINE_KIND_PITCH := {light = 0.72, heavy = 1.0, toy = 1.0}
