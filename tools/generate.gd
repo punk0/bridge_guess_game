@@ -46,6 +46,12 @@ const LABEL_VERSION := 11
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
+## After the main choice: designs added where a load, star count and tier still
+## has fewer than two (so every load can make a round, with a choice), and
+## material twins: designs of a shape already in the pool, in other materials,
+## whose results differ (asked 2026-12-14; the draw keeps twins apart).
+const GAP_EXTRA := 5
+const TWINS := 5
 
 
 func _init() -> void:
@@ -256,7 +262,118 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 		if best.is_empty() or (best_fills == 0.0 and pool.size() >= POOL_MIN):
 			break
 		add.call(best)
+	var by_id := {}
+	for d in designs:
+		by_id[d.id] = d
+	var bays := 0
+	for sc: Dictionary in Scenarios.HILLS:
+		if sc.name == data.scenario:
+			bays = sc.bays
+	_add_gap_fillers(data, designs, review, pool, by_id, families)
+	_add_twins(designs, review, pool, by_id, bays)
 	return pool
+
+
+## Whether an arch passes too often to join now: players already find arches
+## strong, so the extra designs leave out arches that carry most loads.
+static func _strong_arch(d: Dictionary) -> bool:
+	if d.family != "arch":
+		return false
+	var passes := 0
+	for lab in d.labels:
+		if int(lab.stars) == 3:
+			passes += 1
+	return passes > d.labels.size() / 4
+
+
+## GAP_EXTRA designs, one at a time: the one that most fills the loads, star
+## counts and tiers with fewer than two designs that the draw can use (with
+## none counting most), then the family least in the pool.
+static func _add_gap_fillers(data: Dictionary, designs: Array, review: Dictionary, pool: Array,
+		by_id: Dictionary, families: Dictionary) -> void:
+	for n in GAP_EXTRA:
+		var cur: Array = pool.map(func(id): return by_id[id])
+		var need := {}
+		for tier in [1, 2, 3]:
+			for slot in Draw.slots(data.loads, tier):
+				var opts: Array = Draw.options(cur, slot, tier)
+				for st in 4:
+					if opts[st].size() < 2:
+						need[[tier, slot, st]] = 2 - opts[st].size()
+		if need.is_empty():
+			return
+		var best: Dictionary = {}
+		var best_score := 0.0
+		for d in designs:
+			if d.id in pool or review.get(d.id, "") == "rejected" or _strong_arch(d):
+				continue
+			var score := 0.0
+			for k in need:
+				var lab: Dictionary = d.labels[k[1]]
+				if int(lab.stars) == k[2] and (Draw.qualifies(lab, k[0]) \
+						or (k[0] < 3 and Draw.qualifies(lab, k[0] + 1))):
+					score += 3.0 if need[k] == 2 else 1.0
+			if score <= 0.0:
+				continue
+			score += 1.0 / (1.0 + families.get(d.family, 0))
+			if score > best_score:
+				best_score = score
+				best = d
+		if best.is_empty():
+			return
+		pool.append(best.id)
+		families[best.family] = families.get(best.family, 0) + 1
+
+
+## TWINS designs: for shapes in the pool, the same shape in other materials
+## with the most loads where one holds and the other does not. A twin whose
+## result goes against its looks (the one that looks stronger fails) counts
+## extra; one twin per pattern, and a twin must be usable in some round.
+static func _add_twins(designs: Array, review: Dictionary, pool: Array, by_id: Dictionary, bays: int) -> void:
+	var tiers := {}
+	var cands := []
+	for id in pool:
+		var p: Dictionary = by_id[id]
+		var shape := Draw.shape(p, bays)
+		for d in designs:
+			if d.id in pool or review.get(d.id, "") == "rejected" or _strong_arch(d):
+				continue
+			if d.family != p.family or Draw.similarity(shape, Draw.shape(d, bays)) < 1.0:
+				continue
+			var usable := false
+			var flips := 0
+			var mine := 0
+			var theirs := 0
+			for k in d.labels.size():
+				var a: Dictionary = p.labels[k]
+				var b: Dictionary = d.labels[k]
+				if (int(a.stars) == 3) != (int(b.stars) == 3):
+					flips += 1
+				mine += int(a.stars)
+				theirs += int(b.stars)
+				if Draw.qualifies(b, 3):
+					usable = true
+			if not usable or flips == 0:
+				continue
+			var score := float(flips)
+			# Against its looks: the stronger-looking of the two scores less.
+			if (float(d.looks) > float(p.looks)) == (theirs < mine):
+				score += 4.0
+			cands.append([score, d, p.id])
+	cands.sort_custom(func(x, y): return x[0] > y[0])
+	# One twin per pattern: the same truss at another height is not a new pair.
+	var used := []
+	var added := 0
+	for c in cands:
+		if added >= TWINS:
+			break
+		var d: Dictionary = c[1]
+		var pattern := Draw.shape(d, bays, true)
+		if d.id in pool or used.any(func(u): return Draw.similarity(u, pattern) >= 1.0):
+			continue
+		pool.append(d.id)
+		used.append(pattern)
+		added += 1
 
 
 ## Writes the full file and the pool file, and reports the coverage.
