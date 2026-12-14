@@ -184,8 +184,12 @@ func _ready() -> void:
 func _enter() -> void:
 	# A new level (or the same again): the background back if a loss hushed it.
 	Sfx.ambience("ambience_hills")
-	Sfx.music_for_level()
 	level_i = Run.level(run)
+	var stage := 0
+	for c in run.settings.checkpoint_levels:
+		if level_i >= int(c):
+			stage += 1
+	Sfx.music_for_level(String(Worlds.LIST[int(run.world)].key), stage)
 	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
 	if run.stage == "deal":

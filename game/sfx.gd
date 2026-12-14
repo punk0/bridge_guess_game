@@ -35,10 +35,13 @@ const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -26.0
 const AMBIENCE_FADE := 1.2
-## Music, under the events and over the background. Apple Cider for the
-## levels; happy_lullaby is kept for a later screen (end of the game or credits).
+## Music, under the events and over the background. Each world has a song for
+## each stage of its run (levels 1-10, 11-20, 21-30, split at the checkpoints),
+## the menus have their own; happy_lullaby is kept for a later screen (end of
+## the game or credits).
 const MUSIC_DIR := "res://assets/music/"
-const LEVEL_MUSIC := "apple_cider"
+const WORLD_MUSIC := {hills = ["apple_cider", "apple_cider", "apple_cider"]}
+const MENU_MUSIC := ""
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
@@ -121,10 +124,19 @@ static func ambience(name: String) -> void:
 		_me._set_ambience(name)
 
 
-## The music for a level opening (it carries on from level to level).
-static func music_for_level() -> void:
+## The music for a level opening: its world's song for the stage the run is
+## in (it carries on from level to level, and changes at a checkpoint).
+static func music_for_level(world_key: String, stage: int) -> void:
+	if not _me:
+		return
+	var songs: Array = WORLD_MUSIC.get(world_key, WORLD_MUSIC.hills)
+	_me._set_music(songs[clampi(stage, 0, songs.size() - 1)])
+
+
+## The menus' music (Worlds, a world's intro and its score screens).
+static func music_for_menu() -> void:
 	if _me:
-		_me._set_music(LEVEL_MUSIC)
+		_me._set_music(MENU_MUSIC)
 
 
 ## Music off ("") or on, fading.

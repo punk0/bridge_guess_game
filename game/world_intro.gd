@@ -28,6 +28,7 @@ extends Control
 ## report=pass|pass2|fail|complete|best shows a made-up run's score.
 
 const Worlds := preload("res://game/worlds.gd")
+const Sfx := preload("res://game/sfx.gd")
 const Progress := preload("res://game/progress.gd")
 const Run := preload("res://game/run.gd")
 const Pictures := preload("res://game/world_pictures.gd")
@@ -78,6 +79,7 @@ var _report := ""
 
 func _ready() -> void:
 	Progress.load_save()
+	Sfx.music_for_menu()
 	_read_args()
 	if Progress.report_pending():
 		# A checkpoint was reached or the run has ended: this is its score screen.

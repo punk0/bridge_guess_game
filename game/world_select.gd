@@ -17,6 +17,7 @@ extends Control
 const SceneView := preload("res://world/scene_view.gd")
 const Art := preload("res://game/world_art.gd")
 const Worlds := preload("res://game/worlds.gd")
+const Sfx := preload("res://game/sfx.gd")
 const Progress := preload("res://game/progress.gd")
 const Levels := preload("res://world/levels.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
@@ -59,6 +60,7 @@ var _unlock_fx := {}          # world index -> {mat, lock}
 
 func _ready() -> void:
 	Progress.load_save()
+	Sfx.music_for_menu()
 	_read_args()
 	if Progress.report_pending():
 		# A checkpoint's score or a run's summary is still to be seen: the
