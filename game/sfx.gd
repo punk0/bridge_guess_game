@@ -45,6 +45,10 @@ const MUSIC_FADE := 1.5
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
 const ENGINE_KIND_DB := {light = -4.0, heavy = 0.0, toy = 0.0}
+## Each loop's pitch, and how much it rises from idle to driving speed (the car
+## loop is pitched down and revs less: it sounded too high and too revvy).
+const ENGINE_KIND_PITCH := {light = 0.8, heavy = 1.0, toy = 1.0}
+const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
@@ -225,7 +229,9 @@ func _set_engine(key: String, speed: float) -> void:
 		_engine.volume_db = ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0))
 		_engine.play()
 	# Idles low when stopped, revs a little with speed.
-	var want: float = ENGINE[key][1] * (0.72 + 0.32 * clampf(speed, 0.0, 1.2))
+	var rev: float = ENGINE_KIND_REV.get(kind, 0.32)
+	var want: float = ENGINE[key][1] * float(ENGINE_KIND_PITCH.get(kind, 1.0)) \
+			* (1.04 - rev + rev * clampf(speed, 0.0, 1.2))
 	_engine.pitch_scale = lerpf(_engine.pitch_scale, want, 0.15)
 
 
