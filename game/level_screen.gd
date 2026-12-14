@@ -117,8 +117,6 @@ var _replays: Label
 
 
 func _ready() -> void:
-	# Green hills: birds over the river, under everything else.
-	Sfx.ambience("ambience_hills")
 	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
@@ -180,6 +178,8 @@ func _ready() -> void:
 ## Shows the run's current level, at whatever stage it was left: its bridges
 ## (dealt now if it has none yet), or the result of a pick already made.
 func _enter() -> void:
+	# A new level (or the same again): the background back if a loss hushed it.
+	Sfx.ambience("ambience_hills")
 	level_i = Run.level(run)
 	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
@@ -245,6 +245,10 @@ var _heard_results := 0
 var _snap_quiet := 0.0
 var _creak_step := 0          # strain levels passed (CREAK_AT), so each creaks once
 var _creak_quiet := 0.0
+## After the followed bridge loses its vehicle: the fail, the crash and the
+## splash are heard, then everything goes quiet (the background fades too).
+const AFTER_LOSS := 0.6
+var _loss_t := -1.0
 ## Strain (share of breaking) at which the followed bridge creaks, louder each.
 const CREAK_AT := [0.55, 0.7, 0.85]
 const CREAK_DB := [-10.0, -5.0, 0.0]
@@ -375,6 +379,8 @@ func _hear(k: int) -> void:
 	_heard_breaks = strips[k].sim.bbroken.duplicate()
 	_heard_results = strips[k].sim.results.size()
 	_creak_step = 0
+	_loss_t = -1.0
+	Sfx.ambience("ambience_hills")
 
 
 ## The heard bridge's sounds for this frame: pieces snapping (by material, at
@@ -384,6 +390,12 @@ const SNAP_GAP := 0.07
 func _sounds(delta: float) -> void:
 	_snap_quiet = maxf(0.0, _snap_quiet - delta)
 	_creak_quiet = maxf(0.0, _creak_quiet - delta)
+	if _loss_t >= 0.0:
+		_loss_t += delta
+		if _loss_t > AFTER_LOSS:
+			_loss_t = -1.0
+			_heard = -1
+			Sfx.ambience("")
 	if _heard < 0:
 		Sfx.engine("")
 		return
@@ -419,6 +431,8 @@ func _sounds(delta: float) -> void:
 		else:
 			Sfx.play("fail")
 			Sfx.play("fall", randf_range(0.9, 1.05))
+			if _loss_t < 0.0:
+				_loss_t = 0.0
 	if s.done:
 		_heard = -1
 
