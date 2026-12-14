@@ -338,6 +338,19 @@ it was steel, rope where it was a cable). They join the pool like any other desi
 are labelled by the simulation. Being material swaps, the rule above keeps two of the
 same shape out of one round, so they meet the player in different rounds.
 
+**Rule (asked 2026-12-14): in harder levels, arches must not be the strongest designs.**
+Players notice arches are strong and start picking the arch without reading the bridges.
+Brook now: 3 of its 7 arches pass every test set, and in the hardest sets (19, 20, 26,
+27) only 5-6 of the 40 designs pass, 2-3 of them arches; the other 4 arches always fail.
+So, from the middle levels on:
+- deal failing arches as decoys (in Brook, the 4 that always fail), and in a round
+  with a passing arch, at least one other family that does as well or better;
+- each pool needs strong designs from other families (trusses, braces, hybrids) that
+  beat its arches on the hard test sets, and arches with flaws (thin ribs, light
+  material, rope hangers) that break under the heavy loads;
+- check it per pool: in the hardest sets, arches at most a fair share of the designs
+  that pass, and never the only family that passes.
+
 Designs are made once, offline, and shipped as data. Nothing is generated on the device.
 
 1. **AI proposes designs** as data: a list of joints and a list of pieces, using only the
