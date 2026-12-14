@@ -107,6 +107,8 @@ func _terrain() -> void:
 	mat.roughness = 1.0
 	mat.metallic_specular = 0.0
 	mi.material_override = mat
+	# Cut into squares when joined (LevelView._merge_static).
+	mi.set_meta("terrain", true)
 	m.add_child(mi)
 
 

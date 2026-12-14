@@ -56,7 +56,7 @@ var tint := true
 ## scale of the screen's pixels, anti-aliasing, the water reflection's size and
 ## anti-aliasing, and the sun's shadows.
 static var quality := {scale = 1.0, max_scale = 2.0, msaa = Viewport.MSAA_4X, refl_scale = 0.5,
-	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 2, shadows = true, on_demand = true,
+	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 1, shadows = true, on_demand = true,
 	shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL, shadow_distance = 12.0}
 
 var _view: Dictionary
@@ -199,12 +199,212 @@ func _place_camera(u: float) -> void:
 	if _shot.is_empty():
 		return
 	var cam := (_view.vp as SubViewport).get_camera_3d()
+	cam.transform = _camera_at(u)
+	_cull_reflection()
+
+
+## The camera's place part way (0 to 1) through the opening move.
+func _camera_at(u: float) -> Transform3D:
 	var yaw: float = lerpf(deg_to_rad(34.0), _shot.yaw, u)
 	var pitch: float = lerpf(deg_to_rad(30.0), _shot.pitch, u)
 	var dist: float = _shot.dist * lerpf(1.55, 1.0, u)
 	var target: Vector3 = _shot.target + Vector3(0, lerpf(-0.25, 0.0, u), lerpf(-1.2, 0.0, u))
 	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
-	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+	return Transform3D(Basis.looking_at(target - pos), pos)
+
+
+## The water's reflection draws the valley again, every frame: ground that
+## can never show in the water leaves its layer. Something shows in the water
+## where its mirror image (flipped through the water's surface) falls on the
+## water in the picture; that is checked from points along the opening move
+## and at the end, with boxes around each joined mesh (so it errs on the side
+## of keeping). What lies wholly under the water never shows.
+var _culled_for := ""
+static var _cull_cache := {}
+
+
+func _cull_reflection() -> void:
+	if _model == null or _model.get("_refl_vp") == null or _shot.is_empty() or not _ground_built \
+			or _flag("noreflcull"):
+		return
+	var vp := _view.vp as SubViewport
+	var cam := vp.get_camera_3d()
+	var key := "%s|%s|%s|%s" % [valley_key(data, _hills.bend), _shot, vp.size, cam.fov]
+	if key == _culled_for:
+		return
+	_culled_for = key
+	var t0 := Time.get_ticks_usec()
+	var water_y: float = _model._water_y
+	var aspect := float(vp.size.x) / maxf(1.0, float(vp.size.y))
+	var tan_half := tan(deg_to_rad(cam.fov) / 2.0)
+	var to_world: Transform3D = cam.get_parent().global_transform if cam.get_parent() is Node3D else Transform3D()
+	var model_xf: Transform3D = _model.global_transform
+	# The meshes to sort: the joined ground and anything else standing still.
+	var meshes: Array = []
+	var water: MeshInstance3D = null
+	for c in _model.get_children():
+		if c is MeshInstance3D:
+			var sm = (c as MeshInstance3D).material_override
+			if sm is ShaderMaterial and (sm as ShaderMaterial).get_shader_parameter("refl") != null:
+				water = c
+			elif c.layers == 1 or c.layers == UNDER_WATER_LAYER:
+				meshes.append(c)
+	if water == null:
+		return
+	# The level's cards share their ground and framing: one works it out.
+	if _cull_cache.has(key) and (_cull_cache[key] as PackedByteArray).size() == meshes.size():
+		var shows: PackedByteArray = _cull_cache[key]
+		for k in meshes.size():
+			meshes[k].layers = 1 if shows[k] else UNDER_WATER_LAYER
+		return
+	var waabb: AABB = water.transform * water.get_aabb()
+	var river := _river_strips(waabb, water_y)
+	var views: Array = []
+	for u in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		var view: Transform3D = (to_world * _camera_at(u)).affine_inverse()
+		# The river's surface on the picture: a polygon per strip across it,
+		# cut at the camera, with its bounding box for a quick first test.
+		var polys := []
+		for q: PackedVector3Array in river:
+			var world_q := PackedVector3Array()
+			for p in q:
+				world_q.append(model_xf * p)
+			var pts := _on_picture(_clip_near(world_q, view, cam.near), view, aspect, tan_half)
+			if pts.size() >= 3:
+				polys.append([pts, _rect(pts)])
+		views.append([view, polys])
+	var kept := 0
+	var tris := [0, 0]
+	var shows := PackedByteArray()
+	for mi: MeshInstance3D in meshes:
+		var box: AABB = mi.transform * mi.get_aabb()
+		var show := false
+		if box.end.y > water_y:
+			# The box above the surface, flipped through it.
+			var lo := maxf(box.position.y, water_y)
+			var mirror := AABB(Vector3(box.position.x, 2.0 * water_y - box.end.y, box.position.z),
+				Vector3(box.size.x, box.end.y - lo, box.size.z))
+			var corners := PackedVector3Array()
+			for k in 8:
+				corners.append(mirror.get_endpoint(k))
+			for c in corners.size():
+				corners[c] = model_xf * corners[c]
+			for v in views:
+				var pts := _on_picture(_clip_hull(corners, v[0], cam.near), v[0], aspect, tan_half)
+				if pts.size() < 3:
+					continue
+				var hull := Geometry2D.convex_hull(pts)
+				var r := _rect(pts)
+				for wp in v[1]:
+					if r.intersects(wp[1]) and not Geometry2D.intersect_polygons(hull, wp[0]).is_empty():
+						show = true
+						break
+				if show:
+					break
+		mi.layers = 1 if show else UNDER_WATER_LAYER
+		shows.append(1 if show else 0)
+		if show:
+			kept += 1
+		if OS.is_debug_build() and _flag("cullstats"):
+			var n := 0
+			for si in mi.mesh.get_surface_count():
+				n += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			tris[0 if show else 1] += n
+	_cull_cache[key] = shows
+	if OS.is_debug_build() and _flag("cullstats"):
+		print("level_view: reflection keeps %d of %d meshes, %dk of %dk triangles (%.1f ms)" % [
+			kept, meshes.size(), tris[0] / 1000, (tris[0] + tris[1]) / 1000, (Time.get_ticks_usec() - t0) / 1000.0])
+
+
+## The river's open water as strips across it (in the model's space): where
+## the ground is below the water's surface, a little wider. Kept per valley.
+static var _river_cache := {}
+
+
+func _river_strips(waabb: AABB, water_y: float) -> Array:
+	var key := "%s|%s|%s" % [data.name, _hills.bend, waabb]
+	if _river_cache.has(key):
+		return _river_cache[key]
+	var rows := []
+	var z := waabb.position.z
+	while z <= waabb.end.z + 0.001:
+		var lo := INF
+		var hi := -INF
+		var x := waabb.position.x
+		while x <= waabb.end.x:
+			if _hills.h(x, z) < water_y:
+				lo = minf(lo, x)
+				hi = maxf(hi, x)
+			x += 0.1
+		rows.append([z, lo - 0.4, hi + 0.4])
+		z += 0.5
+	var strips := []
+	for k in rows.size() - 1:
+		var a: Array = rows[k]
+		var b: Array = rows[k + 1]
+		if is_inf(a[1]) or is_inf(b[1]):
+			continue
+		strips.append(PackedVector3Array([Vector3(a[1], water_y, a[0]), Vector3(a[2], water_y, a[0]),
+			Vector3(b[2], water_y, b[0]), Vector3(b[1], water_y, b[0])]))
+	_river_cache[key] = strips
+	return strips
+
+
+static func _rect(pts: PackedVector2Array) -> Rect2:
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		r = r.expand(p)
+	return r
+
+
+## Points in front of the camera's near plane (in camera space, z < -near);
+## for a box, its corners behind are left out (the box is cut there: the
+## part behind the camera is not in the picture).
+func _clip_hull(pts: PackedVector3Array, view: Transform3D, near: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var inside := []
+	for p in pts:
+		inside.append((view * p).z < -near)
+	if not inside.has(false):
+		return pts
+	# Cut each corner-to-corner segment that crosses the near plane.
+	for a in pts.size():
+		var pa: Vector3 = view * pts[a]
+		if inside[a]:
+			out.append(pts[a])
+		for b in range(a + 1, pts.size()):
+			if inside[a] != inside[b]:
+				var pb: Vector3 = view * pts[b]
+				var t := (-near - 0.001 - pa.z) / (pb.z - pa.z)
+				out.append(pts[a].lerp(pts[b], t))
+	return out
+
+
+## A polygon cut to the part in front of the camera's near plane, in order.
+func _clip_near(poly: PackedVector3Array, view: Transform3D, near: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for k in poly.size():
+		var a: Vector3 = poly[k]
+		var b: Vector3 = poly[(k + 1) % poly.size()]
+		var za := (view * a).z
+		var zb := (view * b).z
+		if za < -near:
+			out.append(a)
+		if (za < -near) != (zb < -near):
+			out.append(a.lerp(b, (-near - 0.001 - za) / (zb - za)))
+	return out
+
+
+## Points (world) on the picture, in -1..1 (y up); the camera keeps width.
+func _on_picture(pts: PackedVector3Array, view: Transform3D, aspect: float, tan_half: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in pts:
+		var c: Vector3 = view * p
+		var d := -c.z
+		if d <= 0.0:
+			continue
+		out.append(Vector2(c.x / (d * tan_half), c.y / (d * tan_half / aspect)))
+	return out
 
 
 # ------------------------------------------------------------------ ground
@@ -244,6 +444,7 @@ func _build_ground() -> void:
 			_merge_static()
 			_ground_cache[key] = _ground_to_cache()
 		_ground_built = true
+		_cull_reflection()
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -296,6 +497,12 @@ static var bend_test := NAN
 static var merge_cell := 2.0
 
 
+## A phone experiment flag (see game/perf_log.gd), in debug builds only.
+static func _flag(name: String) -> bool:
+	return OS.is_debug_build() and FileAccess.file_exists("user://perf_flags.txt") \
+		and name in FileAccess.get_file_as_string("user://perf_flags.txt").split("\n")
+
+
 func _merge_static() -> void:
 	if OS.is_debug_build() and FileAccess.file_exists("user://perf_flags.txt"):
 		# Phone experiments (see game/perf_log.gd): "nomerge", or "cell:<width>".
@@ -330,6 +537,19 @@ func _merge_static() -> void:
 		if merge_cell > 0.0:
 			var at: Vector3 = (xf as Transform3D) * mi.mesh.get_aabb().get_center()
 			cell = "%d,%d" % [floori(at.x / merge_cell), floori(at.z / merge_cell)]
+		if mi.has_meta("terrain") and merge_cell > 0.0:
+			# The ground is one big mesh: cut into the same squares, so what
+			# the reflection (or the shadow) never sees can be left out.
+			for part in parts:
+				var cells := _split_cells(mi.mesh.surface_get_arrays(part[0]), xf)
+				for c in cells:
+					var key := "%s|%d|%d|%s" % [part[2], mi.cast_shadow, mi.layers, c]
+					if not groups.has(key):
+						groups[key] = {mat = part[1], shadow = mi.cast_shadow, layers = mi.layers,
+							v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
+					_append(groups[key], cells[c], xf, part[1])
+			done.append(mi)
+			continue
 		for part in parts:
 			var key := "%s|%d|%d|%s" % [part[2], mi.cast_shadow, mi.layers, cell]
 			if not groups.has(key):
@@ -343,12 +563,53 @@ func _merge_static() -> void:
 	_make_merged(groups, _model)
 
 
+## A mesh's triangles sorted into merge_cell squares (by their middle, in
+## the model's space), each square's as its own arrays.
+func _split_cells(arr: Array, xf: Transform3D) -> Dictionary:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms = arr[Mesh.ARRAY_NORMAL]
+	var cols = arr[Mesh.ARRAY_COLOR]
+	var idx = arr[Mesh.ARRAY_INDEX]
+	var tri: PackedInt32Array = idx if idx != null and (idx as PackedInt32Array).size() > 0 else PackedInt32Array(range(verts.size()))
+	var has_n: bool = norms != null and (norms as PackedVector3Array).size() == verts.size()
+	var has_c: bool = cols != null and (cols as PackedColorArray).size() == verts.size()
+	var out := {}
+	var remap := {}
+	for k in range(0, tri.size() - 2, 3):
+		var mid: Vector3 = xf * ((verts[tri[k]] + verts[tri[k + 1]] + verts[tri[k + 2]]) / 3.0)
+		var c := "%d,%d" % [floori(mid.x / merge_cell), floori(mid.z / merge_cell)]
+		if not out.has(c):
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+			a[Mesh.ARRAY_NORMAL] = PackedVector3Array() if has_n else null
+			a[Mesh.ARRAY_COLOR] = PackedColorArray() if has_c else null
+			a[Mesh.ARRAY_INDEX] = PackedInt32Array()
+			out[c] = a
+			remap[c] = {}
+		var a: Array = out[c]
+		var r: Dictionary = remap[c]
+		for j in 3:
+			var v: int = tri[k + j]
+			if not r.has(v):
+				r[v] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				a[Mesh.ARRAY_VERTEX].append(verts[v])
+				if has_n:
+					a[Mesh.ARRAY_NORMAL].append(norms[v])
+				if has_c:
+					a[Mesh.ARRAY_COLOR].append(cols[v])
+			a[Mesh.ARRAY_INDEX].append(r[v])
+	return out
+
+
 ## What a baked valley must match to be used: the scenario, the bend, the
 ## joining settings and VALLEY_VERSION. Raise VALLEY_VERSION whenever the
 ## valley's look changes (world/hills_*.gd, the settings above), and bake
 ## again: godot --path . --script res://tools/bake_valleys.gd
-const VALLEY_VERSION := 1
+const VALLEY_VERSION := 2
 const BAKED := "res://world/baked/%s_valley.scn"
+## Off while baking (tools/bake_valleys.gd), which must build afresh.
+static var use_baked := true
 
 
 static func valley_key(sc: Dictionary, bend: float) -> String:
@@ -363,7 +624,7 @@ static func baked_path(sc: Dictionary) -> String:
 ## is none or it was baked for other settings.
 static func load_baked(sc: Dictionary, key: String) -> Dictionary:
 	var path := baked_path(sc)
-	if not ResourceLoader.exists(path):
+	if not use_baked or not ResourceLoader.exists(path):
 		return {}
 	var root: Node = (load(path) as PackedScene).instantiate()
 	if root.get_meta("key", "") != key:

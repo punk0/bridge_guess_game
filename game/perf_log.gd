@@ -13,7 +13,7 @@ extends Node
 ##   scale:<k>     the 3D cards drawn at k times their resolution
 ##   msaa:<n>      the 3D cards' antialiasing: 0, 2 or 4 samples
 ##   shsize:<px>   the sun's shadow map size (project setting: 2048)
-##   reflevery:<n> the water reflections redrawn every nth frame of a card (2)
+##   reflevery:<n> the water reflections redrawn every nth frame of a card (1)
 ##   reflscale:<k> the reflections' resolution, times the card's (0.5)
 ##   noshadow      the sun casts no shadows in the 3D cards
 ##   norefl        the water reflections are no longer redrawn

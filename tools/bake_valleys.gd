@@ -12,6 +12,7 @@ var _frames := 0
 
 
 func _initialize() -> void:
+	View3D.use_baked = false
 	for sc: Dictionary in Scenarios.HILLS:
 		if not sc.get("picture", false):
 			continue
