@@ -24,6 +24,7 @@ const SOUNDS := {
 	creak = ["creak_0", "creak_1", "creak_2"],
 	engine_light = ["engine_light"],
 	engine_heavy = ["engine_heavy"],
+	engine_toy = ["engine_toy"],
 	ambience_hills = ["ambience_hills"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
@@ -47,7 +48,7 @@ const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
 const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
-	tractor = ["heavy", 0.7]}
+	tractor = ["heavy", 0.7], toycar = ["toy", 1.0]}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")
@@ -78,7 +79,7 @@ func _ready() -> void:
 		for f in SOUNDS[name]:
 			list.append(load(DIR + f + ".ogg"))
 		_streams[name] = list
-	for kind in ["engine_light", "engine_heavy", "ambience_hills"]:
+	for kind in ["engine_light", "engine_heavy", "engine_toy", "ambience_hills"]:
 		for st in _streams[kind]:
 			st.loop = true
 	_engine = AudioStreamPlayer.new()

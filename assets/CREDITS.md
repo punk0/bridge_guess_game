@@ -12,7 +12,9 @@
 | `assets/sounds/` (splash_big_0) | Ocean splash | Thimras | CC0 1.0 | https://opengameart.org/content/ocean-splash |
 | `assets/sounds/` (creak_0) | Tree Creaking (by Department64) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking |
 | `assets/sounds/` (creak_1, creak_2) | 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| `assets/sounds/` (engine_light, engine_heavy) | racing car engine sound loops (from a pdsounds.org recording) | domasx2 | CC0 1.0 (some page comments question the source; the uploader says it is public domain) | https://opengameart.org/content/racing-car-engine-sound-loops |
+| `assets/sounds/engine_light` (cars, pickups, vans) | Car Engine Loop (engine-loop-1-normalized) | qubodup | CC BY 3.0 (**credit required**) | https://opengameart.org/content/car-engine-loop-96khz-4s |
+| `assets/sounds/engine_heavy` (trucks, buses, tankers, tractors) | Engine loop (heavy vehicle/tank) | Nayckron | CC BY 3.0 (**credit required**) | https://opengameart.org/content/engine-loop-heavy-vehicletank |
+| `assets/sounds/engine_toy` (the Toy room's toy car) | Toy car motor loop | qubodup | CC BY 3.0 (**credit required**) | https://opengameart.org/content/toy-car-motor-loop |
 | `assets/sounds/` (snap_timber, snap_deck) | 35 wooden cracks/hits/destructions | Independent.nu | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions |
 | `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
 | `assets/sounds/ambience_hills` (birds) | Ambient Bird Sounds | isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds |
@@ -36,10 +38,12 @@ snap_stone = impactMining (000 to 002 as _0 to _2).
 OpenGameArt sounds, converted to mono OGG: splash_0 = splash_06, splash_1 = splash_08,
 splash_2 = splash_10, splash_big_1 = splash_04 (rubberduck); splash_3 = water_splash-02,
 splash_4 = water_splash-05 (ezwa); splash_big_0 = cannon_miss; creak_0 = tree_creak 0.42
-to 1.90 s, 8 dB louder; creak_1 = wood_squeak_01, creak_2 = wood_squeak_02; engine_light
-= loop_1, engine_heavy = loop_0. snap_timber_0 to 2 = crack05, 09, 10 and snap_deck_0 to 2 = impactwood07,
+to 1.90 s, 8 dB louder; creak_1 = wood_squeak_01, creak_2 = wood_squeak_02; 
+snap_timber_0 to 2 = crack05, 09, 10 and snap_deck_0 to 2 = impactwood07,
 11, 14 (Independent.nu), cut to their first 0.8 to 0.9 s with a fade; fall = qubodup-crash.
 ambience_hills: a 24 s loop of rubberduck's water_flowing (tiled with 0.25 s
 crossfades) with four bird calls from isaiah658's recording (1.4 s around four of its
 loudest moments, at 1.5, 7.8, 13.2 and 19.6 s), peaks at -1 dB.
 Music: re-encoded to Ogg (q2), matched to -18 dB mean loudness; looped whole.
+Engines: each published loop used whole, its last 0.1-0.15 s crossfaded into its
+start (the files clicked where they wrapped), mono, -12 dB mean.
