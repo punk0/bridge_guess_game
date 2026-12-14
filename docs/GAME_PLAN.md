@@ -778,6 +778,22 @@ JavaScript numbers, so a faithful port should match closely.
      ploughed and green fields, an oast house; a hot-air balloon. A spring-morning light
      from the left. Valley 105k triangles (Mill 127k); a card draws 60k + 50k + 51k.
      Phone, four cards in a test: 39-41 fps, then 45-52.
+   - **Rock in the river: Brook's setup, labels v12, and its own valley, a Highland glen
+     (2026-12-14).** Picture, pairs and Brook's vehicles; entry stays 175 (cards show 145
+     of road). 908 candidates, 41-design pool, 2 minutes on 15 cores; every load can make
+     a round at every tier; 3,000 deals per tier: no empty, clash or identical shapes.
+     The cards' valley never drew piers: a scenario's piers now reach the valley
+     (`piers`, model units) and hills_smooth `_rock_stack` draws each as a rock: across
+     the bridge (|z| < 0.42) inside the simulation's outline, a rounded hump whose crest is
+     the anchor at the outline's top, sides near straight down, a skirt of fallen rock at
+     the water; up- and downstream lower, wider, in ledges. world/hills_rock.gd
+     (`look = "rock"`, bend -0.25): steep ground is grey crag (`_face_colour` by slope),
+     heather and bracken on the hills, white water round the rock and over rocks upstream,
+     a waterfall from a burn down the sunlit left bank, a ruined tower house, Scots pines,
+     birches, rowans and gorse, Highland cattle, a stag, an eagle, a whitewashed croft
+     with smoke and a peat stack, a walker, a kayaker below the bridge. Cool misty light
+     (`light` may now set fog_begin and fog_end). Valley 100k triangles. Phone, four cards
+     in a test: 38-39 fps, then higher.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

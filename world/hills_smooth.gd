@@ -51,6 +51,7 @@ func build() -> void:
 	_abutments()
 	_bridge_ends()
 	_roadside()
+	_piers()
 	_farm()
 	_sheep_field()
 	_turbine(Vector3(-1.4, 0, -9.6))
@@ -95,6 +96,114 @@ func _bend_water() -> void:
 func _stretch(z: float) -> float:
 	var slope := 2.0 * bend * maxf(0.0, -BEND_FROM - z)
 	return sqrt(1.0 + slope * slope)
+
+
+## A rock standing in the river for each pier.
+func _piers() -> void:
+	for p: Dictionary in piers:
+		_rock_stack(p.x, p.top, p.hw)
+
+
+## A rock under a pier anchor. Across the bridge (|z| < STACK_CORE) it stays
+## inside the simulation's outline (a flat top 0.8 hw either side, sides near
+## straight down): a rounded hump whose crest is the anchor, at the outline's
+## top; a skirt of fallen rock at the waterline. Up- and downstream it falls
+## to the water in ledges, a little wider.
+const STACK_CORE := 0.42
+
+
+func _rock_stack(cx: float, top: float, hw: float) -> void:
+	var a0 := 0.8 * hw
+	var xs := [-a0 - 0.004, -a0, a0, a0 + 0.004]
+	var x := -0.66
+	while x <= 0.661:
+		if absf(absf(x) - a0) > 0.012:
+			xs.append(x)
+		x += 0.04
+	xs.sort()
+	var zs := []
+	var z := -1.9
+	while z <= 1.21:
+		zs.append(z)
+		z += 0.06
+	for e in [-STACK_CORE, STACK_CORE]:
+		zs.append(e)
+	zs.sort()
+	var grid := []
+	for zz: float in zs:
+		var row := []
+		for xx: float in xs:
+			row.append(Vector3(cx + xx, _stack_h(xx, zz, top, a0), zz))
+		grid.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shade := RandomNumberGenerator.new()
+	shade.seed = 31
+	for j in zs.size() - 1:
+		for i in xs.size() - 1:
+			var a: Vector3 = grid[j][i]
+			var b: Vector3 = grid[j][i + 1]
+			var c: Vector3 = grid[j + 1][i + 1]
+			var d: Vector3 = grid[j + 1][i]
+			if maxf(maxf(a.y, b.y), maxf(c.y, d.y)) < water_y - 0.04:
+				continue
+			_rock_tri(st, a, b, c, top, shade)
+			_rock_tri(st, a, c, d, top, shade)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mi.material_override = mat
+	m.add_child(mi)
+
+
+func _stack_h(xx: float, z: float, top: float, a0: float) -> float:
+	var core := absf(z) <= STACK_CORE + 0.001
+	var n := noise.get_noise_2d(xx * 6.0 + 40.0, z * 6.0)
+	# Rounded, never above the anchor; bumpy away from it.
+	var crown := top - 1.8 * xx * xx - 0.35 * z * z - 0.035 * absf(n) * smoothstep(0.0, 0.12, absf(xx) + absf(z))
+	if z < -0.35:
+		crown -= snappedf((-0.35 - z) * 0.8, 0.09)
+	elif z > 0.35:
+		crown -= (z - 0.35) * 1.5
+	var a := a0
+	if not core:
+		a = a0 + 0.14 * smoothstep(0.42, 1.0, -z) + 0.05 * n
+	var dx := absf(xx) - a
+	var y := crown
+	if dx > 0.0:
+		y = crown - dx * (30.0 if core else 4.0)
+	# Fallen rock at the waterline.
+	y = maxf(y, water_y + 0.05 - maxf(0.0, dx - 0.04) * 1.3 + 0.03 * n)
+	return maxf(y, water_y - 0.2)
+
+
+## One face of a rock: grey, darker and wet near the water, moss on flat tops.
+func _rock_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, top: float, shade: RandomNumberGenerator) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length() < 1e-9:
+		return
+	n = n.normalized()
+	if n.y < 0.0:
+		var t := b
+		b = c
+		c = t
+		n = -n
+	var mid := (a + b + c) / 3.0
+	var col := Color(["8F9390", "A3A6A2", "8A8E8B", "9A9C96"][shade.randi() % 4])
+	if mid.y < water_y + 0.12:
+		col = col.lerp(Color("5E625F"), 0.55)
+	if n.y > 0.85 and mid.y > water_y + 0.15:
+		col = col.lerp(Color("7E9A5A") if mid.y > top - 0.03 else Color("A4A48C"), 0.7)
+	var k := 1.0 + shade.randf_range(-0.04, 0.04)
+	col = Color(col.r * k, col.g * k, col.b * k)
+	for v in [a, c, b]:
+		st.set_normal(n)
+		st.set_color(col)
+		st.add_vertex(v)
 
 
 ## The water's size, place and colour, for the model's _water.
@@ -165,6 +274,11 @@ func _rx(xs: float, z: float) -> float:
 ## The 3D cards look straight up the river: without the hill at the far end
 ## the valley opened onto the hazy sky, a bright gap with hard hill edges.
 var close_valley := false
+
+
+## Rocks standing in the river, in model units: {x, top (y), hw (half the
+## foot's width)}, from the scenario's piers.
+var piers := []
 
 
 func _h_open(xs: float, z: float) -> float:

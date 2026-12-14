@@ -22,7 +22,8 @@ const SceneView := preload("res://world/scene_view.gd")
 const RealBridge := preload("res://world/real_bridge.gd")
 const Hills := preload("res://world/hills_faceted.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
-const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd")}
+const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
+	rock = preload("res://world/hills_rock.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -435,6 +436,10 @@ func _build_ground() -> void:
 		_hills.water_y = -data.water * U
 		_hills.bed_y = -bed * U
 		_hills.flush = true
+		# Rocks standing in the river (their outline the simulation's).
+		_hills.piers = []
+		for p: Dictionary in data.get("piers", []):
+			_hills.piers.append({x = float(p.x) * U - _hills.half, top = -float(p.top) * U, hw = float(p.w) / 2.0 * U})
 		_hills.close_valley = true
 		_hills.x_start = 0.0     # the hill runs right across the river
 		# The river turns right upstream (or as the scenario's `bend` says),
@@ -1106,7 +1111,8 @@ func _angle(i: int) -> float:
 
 
 ## A scenario's own light (its `light`: any of sun, sun_color, sun_dir,
-## ambient, ambient_color, bg, sky_top), over the card's style.
+## ambient, ambient_color, bg, sky_top, fog_begin and fog_end), over the
+## card's style.
 func _apply_light() -> void:
 	var l: Dictionary = (_view.style as Dictionary).duplicate()
 	l.merge(data.get("light", {}), true)
@@ -1117,6 +1123,9 @@ func _apply_light() -> void:
 			env.fog_light_color = l.bg
 			env.ambient_light_color = l.ambient_color
 			env.ambient_light_energy = l.ambient * (float(SceneView.gl.ambient) if SceneView._gl() else 1.0)
+			if l.has("fog_begin"):
+				env.fog_depth_begin = l.fog_begin
+				env.fog_depth_end = l.fog_end
 			if env.sky and env.sky.sky_material is ShaderMaterial:
 				(env.sky.sky_material as ShaderMaterial).set_shader_parameter("horizon", l.bg)
 				(env.sky.sky_material as ShaderMaterial).set_shader_parameter("top", l.sky_top)
