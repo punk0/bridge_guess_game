@@ -808,6 +808,15 @@ JavaScript numbers, so a faithful port should match closely.
      river and Rock in the river re-run: every load dealable at every tier except one on
      Wide river (Van stopping halfway, Van+Van, Truck+Truck: none of the 649 candidates
      passes all three); 3,000 deals per tier clean. The scenarios not yet on v12 need re-running too.
+   - **Thin 2-star spots filled (2026-12-14).** Bridges that carried the first two
+     vehicles nearly always carried the third, so some loads had one 2-star bridge.
+     One-piece-missing variants now at every other piece (was two positions):
+     candidates Brook 1,071, Mill 1,417, Wide 1,753, Rock 3,333. The draw borrows the
+     next tier's bridges when fewer than two are clear enough (was: only when none; a
+     new clear bridge crowded out several). POOL_MIN 40 (pool fills to 40, plus up to
+     10 gap fillers and twins: 45-49). Left: Brook tier 1 Car, Van, Car+Car has one
+     2-star candidate; Wide river's undealt load. Full candidate files no longer go in
+     the APK (export excludes them by name; the game reads only the pools).
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

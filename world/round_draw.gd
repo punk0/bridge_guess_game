@@ -55,9 +55,12 @@ static func options(designs: Array, slot: int, tier: int) -> Array:
 		var lab: Dictionary = d.labels[slot]
 		if qualifies(lab, tier):
 			out[int(lab.stars)].append(d)
+	# Fewer than two clear enough for this tier: the next tier's too, so one
+	# bridge is not the only choice (and a new clear one does not crowd out
+	# the several the next tier had).
 	if tier < 3:
 		for s in 4:
-			if out[s].is_empty():
+			if out[s].size() < 2:
 				out[s] = designs.filter(func(d): return int(d.labels[slot].stars) == s \
 					and qualifies(d.labels[slot], tier + 1))
 	return out

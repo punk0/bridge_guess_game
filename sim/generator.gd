@@ -132,8 +132,14 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			roles[p[2]] = true
 		if roles.has("pull") or (roles.has("push") and base.family != "arch"):
 			continue
+		# Every other piece, not just two: each a little weaker in its own way,
+		# so some land between two loads (2 stars were scarce where the third
+		# step is not much heavier than the second).
 		var n: int = base.pieces.size()
-		for i in [n / 2, 1]:
+		var at := {n / 2: true}
+		for i in range(1, n, 2):
+			at[i] = true
+		for i in at:
 			var flawed: Dictionary = base.duplicate(true)
 			flawed.pieces.remove_at(i)
 			flawed.name += ", one piece missing"

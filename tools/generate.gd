@@ -45,8 +45,8 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 12: a vehicle's time to cross also allows for its distance at its speed
 ##     (slow tractors timed out on the Mill river's longer approach and span).
 const LABEL_VERSION := 13  # 13: tractor speed 55
-const POOL_MIN := 30
-const POOL_MAX := 40
+const POOL_MIN := 40      # fill up: more designs, more different rounds
+const POOL_MAX := 40      # plus up to GAP_EXTRA and TWINS: 50 at most
 const WANT := 3               # designs wanted per load, star count and tier
 ## After the main choice: designs added where a load, star count and tier still
 ## has fewer than two (so every load can make a round, with a choice), and
