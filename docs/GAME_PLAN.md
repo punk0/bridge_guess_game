@@ -77,6 +77,21 @@ built first and is the most polished world; the others come later.
 jungle, Workbench, Urban, Wasteland, Space (`game/worlds.gd`). The stars needed to
 unlock a world and its checkpoint targets go with its position, not with the world.
 
+**Idea, not decided (2026-12-14): the same places at another time.** The Wasteland
+could reuse some of the Green hills scenarios as the same place later in time, in its
+own look: the same valley, river bend and banks, even the same buildings, now
+run-down (the farmhouse roofless, the fences broken, the river dried to puddles, the
+old bridge's abutments still standing). Industrial and Urban could do the same, as
+the place in an earlier or a later age (the brook with a mill and a canal, then built
+up with embankment walls and street lamps). A player would recognise a place across
+worlds, which gives the worlds a story without words. It also saves work: the
+scenario's landform, gap and banks carry over, and the world restyles the ground,
+scenery and buildings. This would go further than the note in section 4 that
+scenarios are reused "sparingly": decide how many places carry over per world (a
+few recognisable ones, most still the world's own) before building those worlds.
+Keep in mind: each world has its own materials and vehicles, so a carried-over
+place gets its own pool of designs and labels.
+
 **Workbench and tutorial (decided 2026-12-12).** The Workbench stays as a world: a
 model-testing lab (fifth in the order below). The tutorial is not a world: it uses the blueprint look (white line
 on blue), introducing each role's rule once, with no stars. A classroom challenge
