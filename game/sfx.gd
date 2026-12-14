@@ -47,7 +47,7 @@ const ENGINE_DB := -13.0 - 4.0
 const ENGINE_KIND_DB := {light = -4.0, heavy = 0.0, toy = 0.0}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
-const ENGINE_KIND_PITCH := {light = 0.8, heavy = 1.0, toy = 1.0}
+const ENGINE_KIND_PITCH := {light = 0.7, heavy = 1.0, toy = 1.0}
 const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
