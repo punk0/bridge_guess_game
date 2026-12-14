@@ -34,8 +34,17 @@ const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -22.0
 const AMBIENCE_FADE := 1.2
+## Music, under the events and over the background. While trying the four
+## tracks, each level takes the next one (TRY_MUSIC); then keep one.
+const MUSIC_DIR := "res://assets/music/"
+const MUSIC := ["apple_cider", "etirwer", "happy_lullaby", "town_theme"]
+const MUSIC_DB := -14.0
+const MUSIC_FADE := 1.5
+const TRY_MUSIC := true
 ## The engine loop, quieter than the events over it.
-const ENGINE_DB := -17.0
+const ENGINE_DB := -17.0 - 4.0
+## All the effects (not the music or the background) this much quieter.
+const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
 const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
@@ -54,6 +63,11 @@ var _engine_fade: Tween
 var _ambience: AudioStreamPlayer
 var _ambience_want := ""      # the background the screen asked for, kept while sound is off
 var _ambience_fade: Tween
+var _music: AudioStreamPlayer
+var _music_streams := {}
+var _music_want := ""
+var _music_fade: Tween
+var _music_turn := -1
 var _next := 0
 
 
@@ -73,6 +87,8 @@ func _ready() -> void:
 	add_child(_engine)
 	_ambience = AudioStreamPlayer.new()
 	add_child(_ambience)
+	_music = AudioStreamPlayer.new()
+	add_child(_music)
 	for i in PLAYERS:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -100,14 +116,65 @@ static func ambience(name: String) -> void:
 		_me._set_ambience(name)
 
 
-## After the sound switch: everything stops, or the background comes back.
+## The music for a level opening: while trying, the next of MUSIC each time.
+static func music_for_level() -> void:
+	if not _me:
+		return
+	var turn: int = _me._music_turn
+	if TRY_MUSIC or turn < 0:
+		turn = (turn + 1) % MUSIC.size()
+	_me._music_turn = turn
+	_me._set_music(MUSIC[turn])
+
+
+## Music off ("") or on, fading.
+static func music(name: String) -> void:
+	if _me:
+		_me._set_music(name)
+
+
+## After the sound switch: everything stops, or the background and music come back.
 static func sound_changed() -> void:
 	if not _me:
 		return
 	if Progress.sound:
 		_me._set_ambience(_me._ambience_want)
+		_me._set_music(_me._music_want)
 	else:
 		_me._stop_all()
+		for p in [_me._ambience, _me._music]:
+			p.stop()
+		for t in [_me._ambience_fade, _me._music_fade]:
+			if t:
+				t.kill()
+
+
+func _set_music(name: String) -> void:
+	_music_want = name
+	if _music_fade:
+		_music_fade.kill()
+	_music_fade = create_tween()
+	if name == "" or not Progress.sound:
+		if _music.playing:
+			_music_fade.tween_property(_music, "volume_db", -60.0, MUSIC_FADE)
+			_music_fade.tween_callback(_music.stop)
+		return
+	if not _music_streams.has(name):
+		var st: AudioStream = load(MUSIC_DIR + name + ".ogg")
+		st.loop = true
+		_music_streams[name] = st
+	var st: AudioStream = _music_streams[name]
+	if _music.stream != st or not _music.playing:
+		if _music.playing:
+			# Another track: the old one dips out quickly first.
+			_music_fade.tween_property(_music, "volume_db", -60.0, 0.4)
+		_music_fade.tween_callback(func():
+			_music.stream = st
+			_music.volume_db = -60.0
+			_music.play()
+			if _log:
+				print("sfx %.2f music %s" % [Time.get_ticks_msec() / 1000.0, name]))
+	_music_fade.tween_property(_music, "volume_db", MUSIC_DB, MUSIC_FADE)
 
 
 func _set_ambience(name: String) -> void:
@@ -187,16 +254,13 @@ func _play(name: String, pitch: float, db: float) -> void:
 	var list: Array = _streams[name]
 	p.stream = list[randi() % list.size()]
 	p.pitch_scale = pitch
-	p.volume_db = LEVEL.get(name, 0.0) + db
+	p.volume_db = LEVEL.get(name, 0.0) + db + SFX_DB
 	p.play()
 
 
 func _stop_all() -> void:
 	_engine_kind = ""
 	_engine.stop()
-	if _ambience_fade:
-		_ambience_fade.kill()
-	_ambience.stop()
 	for p in _players:
 		p.stop()
 

@@ -180,6 +180,7 @@ func _ready() -> void:
 func _enter() -> void:
 	# A new level (or the same again): the background back if a loss hushed it.
 	Sfx.ambience("ambience_hills")
+	Sfx.music_for_level()
 	level_i = Run.level(run)
 	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
@@ -477,6 +478,7 @@ func _exit_tree() -> void:
 	_rest(false)
 	Sfx.engine("")
 	Sfx.ambience("")
+	Sfx.music("")
 
 
 ## For game/perf_log.gd's timing line.
