@@ -43,6 +43,8 @@ const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
+## Each engine loop's own level on top of that (the car loop is the brightest).
+const ENGINE_KIND_DB := {light = -4.0, heavy = 0.0, toy = 0.0}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
@@ -220,7 +222,7 @@ func _set_engine(key: String, speed: float) -> void:
 			print("sfx %.2f engine %s (%s)" % [Time.get_ticks_msec() / 1000.0, kind, key])
 		_engine_kind = kind
 		_engine.stream = _streams["engine_" + kind][0]
-		_engine.volume_db = ENGINE_DB
+		_engine.volume_db = ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0))
 		_engine.play()
 	# Idles low when stopped, revs a little with speed.
 	var want: float = ENGINE[key][1] * (0.72 + 0.32 * clampf(speed, 0.0, 1.2))
