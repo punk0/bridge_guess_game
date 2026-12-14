@@ -33,6 +33,9 @@ const GOLD_EDGE := Color("C97A00")
 const LOCKED_TILE := Color("D3D9D5")
 
 const PIC_H := 98.0
+## The pictures may get this much shorter so the whole page fits the screen
+## (Pixel 5: about 5 points each; a shorter screen scrolls at full size).
+const PIC_MIN_H := 82.0
 ## The camera is a little closer than in the style test's strips, so the
 ## bridge fills the tile's narrower picture.
 const DISTANCE := 7.6
@@ -48,6 +51,10 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween
 var _tiles: Array = []
+var _pics: Array = []
+var _scroll: ScrollContainer
+var _page_box: MarginContainer
+var _fitted := false
 var _blueprint := true
 ## Colours that depend on the background: text on the page, locked tiles.
 var _page_ink := INK
@@ -127,11 +134,26 @@ func _ready() -> void:
 		var tile := _tile(i, run)
 		_tiles.append(tile)
 		grid.add_child(tile)
+	_scroll = scroll
+	_page_box = margin
 
 	_make_toast()
 	_render_next.call_deferred()
 	if not _fresh.is_empty():
 		_play_unlocks.call_deferred()
+
+
+## A page a little taller than the screen: the pictures shorter, so the last
+## row is not cut off. One much taller keeps them and scrolls.
+## Measured once laid out, before the pictures are drawn at their size.
+func _fit_page() -> void:
+	var over := _page_box.size.y - _scroll.size.y
+	var rows := ceili(_pics.size() / 2.0)
+	if over <= 0.0 or rows == 0 or over > rows * (PIC_H - PIC_MIN_H):
+		return
+	var h := floorf(PIC_H - over / rows)
+	for pic in _pics:
+		pic.custom_minimum_size.y = h
 
 
 func _read_args() -> void:
@@ -267,6 +289,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	pic.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.custom_minimum_size = Vector2(0, PIC_H)
+	_pics.append(pic)
 	col.add_child(pic)
 	var fx: ShaderMaterial = null
 	if i in _fresh:
@@ -368,6 +391,11 @@ func _render_next() -> void:
 	if _rendering:
 		return
 	_rendering = true
+	if not _fitted:
+		_fitted = true
+		await get_tree().process_frame
+		_fit_page()
+		await get_tree().process_frame
 	while not _queue.is_empty():
 		var job: Dictionary = _queue.pop_front()
 		var rect: TextureRect = job.rect
