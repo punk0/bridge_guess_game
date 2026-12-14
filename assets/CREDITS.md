@@ -21,6 +21,7 @@
 | `assets/sounds/ambience_hills` (water) | 30 CC0 SFX loops (water_flowing) | rubberduck | CC0 1.0 | https://opengameart.org/content/30-cc0-sfx-loops |
 | `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
 | `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
+| `assets/music/menu_course_2` (menu music) | Apple Cider Juiced: Course 2 (loop) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider-juiced |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.

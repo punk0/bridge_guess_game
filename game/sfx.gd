@@ -41,7 +41,7 @@ const AMBIENCE_FADE := 1.2
 ## the game or credits).
 const MUSIC_DIR := "res://assets/music/"
 const WORLD_MUSIC := {hills = ["apple_cider", "apple_cider", "apple_cider"]}
-const MENU_MUSIC := ""
+const MENU_MUSIC := "menu_course_2"
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
