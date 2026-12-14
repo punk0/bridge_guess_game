@@ -146,9 +146,10 @@ func _set_music(name: String) -> void:
 	_music_want = name
 	if _music_fade:
 		_music_fade.kill()
-	_music_fade = create_tween()
+		_music_fade = null
 	if name == "" or not Progress.sound:
 		if _music.playing:
+			_music_fade = create_tween()
 			_music_fade.tween_property(_music, "volume_db", -60.0, MUSIC_FADE)
 			_music_fade.tween_callback(_music.stop)
 		return
@@ -157,6 +158,7 @@ func _set_music(name: String) -> void:
 		st.loop = true
 		_music_streams[name] = st
 	var st: AudioStream = _music_streams[name]
+	_music_fade = create_tween()
 	if _music.stream != st or not _music.playing:
 		if _music.playing:
 			# Another track: the old one dips out quickly first.
@@ -174,13 +176,15 @@ func _set_ambience(name: String) -> void:
 	_ambience_want = name
 	if _ambience_fade:
 		_ambience_fade.kill()
-	_ambience_fade = create_tween()
+		_ambience_fade = null
 	if name == "" or not Progress.sound or not _streams.has(name):
 		if _ambience.playing:
+			_ambience_fade = create_tween()
 			_ambience_fade.tween_property(_ambience, "volume_db", -60.0, AMBIENCE_FADE)
 			_ambience_fade.tween_callback(_ambience.stop)
 		return
 	var st: AudioStream = _streams[name][0]
+	_ambience_fade = create_tween()
 	if _ambience.stream != st or not _ambience.playing:
 		_ambience.stream = st
 		_ambience.volume_db = -60.0

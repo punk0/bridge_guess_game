@@ -150,6 +150,10 @@ func _ready() -> void:
 	elif Progress.run.is_empty():
 		Progress.start_run(Progress.world)
 	run = Progress.run
+	# Coming back to a level whose result was already shown: a new round, as
+	# if Next level had been pressed (normally done on leaving, see _exit_tree).
+	if opts.level == "":
+		_move_on_from_result()
 	if run.stage in ["checkpoint", "ended"]:
 		_to_report.call_deferred()
 		return
@@ -475,6 +479,10 @@ func _busy() -> bool:
 
 
 func _exit_tree() -> void:
+	# Leaving with a result on screen: the run moves on now, so it opens on a
+	# new round (and the Continue buttons show the level it opens on).
+	if Progress.saving and run:
+		_move_on_from_result()
 	_rest(false)
 	Sfx.engine("")
 	Sfx.ambience("")
@@ -605,6 +613,18 @@ func _do_then() -> void:
 		_on_replay()
 	elif what == "next":
 		_advance()
+
+
+## A run left at its result: on to the next round, kept (or, while
+## REPEAT_LEVEL is on, a new deal of the same level).
+func _move_on_from_result() -> void:
+	if run.stage != "result":
+		return
+	if REPEAT_LEVEL:
+		Run.redeal(run)
+	else:
+		Run.advance(run)
+	Progress.commit()
 
 
 ## On from the result: the next level, or the checkpoint or summary screen.
