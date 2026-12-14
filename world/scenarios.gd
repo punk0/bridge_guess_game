@@ -118,9 +118,15 @@ const HILLS := [
 	},
 	{
 		name = "Under the power line",
-		entry = 175,
+		entry = 225,
 		idea = "A power line runs low over the road: the bridge has to work from below.",
-		bays = 6, rise = 0.0, water = 130.0,
+		bays = 6, rise = 0.0, water = 130.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
+		# Its own valley (world/hills_power.gd): a hydro valley on a spring evening.
+		look = "power", bend = 0.15,
+		# A spring evening: a low rose-gold sun from the right, a lavender sky.
+		light = {sun_color = Color("FFBE8E"), sun = 1.5, sun_dir = Vector3(-0.66, -0.48, -0.58), ambient = 0.6,
+			ambient_color = Color("C9BEDF"), bg = Color("F4DCC8"), sky_top = Color("7E92D4")},
 		left = {kind = "rock", bottom = 165.0}, right = {kind = "rock", bottom = 165.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 55, "face"], [0, 105, "face"],
 			[300, 55, "face"], [300, 105, "face"]],

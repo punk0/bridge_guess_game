@@ -24,7 +24,7 @@ const Hills := preload("res://world/hills_faceted.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
 const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
 	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
-	canal = preload("res://world/hills_canal.gd")}
+	canal = preload("res://world/hills_canal.gd"), power = preload("res://world/hills_power.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -144,6 +144,9 @@ func _aim() -> void:
 	var top := minf(-60.0, data.rise - 60.0)
 	for j in design.get("joints", []):
 		top = minf(top, j[1] - 15.0)
+	# A power line over the road (world/hills_power.gd): in the picture too.
+	if data.has("power_line"):
+		top = minf(top, float(data.power_line) - 30.0)
 	# The level's four cards share one framing (their tallest bridge), so
 	# the cars, banks and bridges stand at the same places in all four.
 	if not is_nan(frame_top):

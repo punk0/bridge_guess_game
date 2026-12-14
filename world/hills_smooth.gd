@@ -12,6 +12,7 @@ var x_start := 0.55           # nearest column of ground to the centre line
 var z_start := -22.0          # furthest row of ground
 var rng := RandomNumberGenerator.new()
 var fence_rails := true       # post-and-rail fence behind the road
+var phone_poles := true       # telephone poles behind the road
 var signpost_labels := ["Hill Farm", "River"]
 ## The gap, for building the valley around a level's bridge (world/level_view.gd).
 ## half: half the span (the road ends at -half and half); water_y, bed_y: the
@@ -545,7 +546,7 @@ func _roadside() -> void:
 			fx += 0.45
 		# Telephone poles with wires.
 		var tops := []
-		for tx in [3.1, 5.3, 7.5]:
+		for tx in ([3.1, 5.3, 7.5] if phone_poles else []):
 			var p := g(side * tx, -0.85)
 			cyl(0.022, 1.15, p + Vector3(0, 0.575, 0), "7A5A3E", 8)
 			box(Vector3(0.03, 0.025, 0.32), p + Vector3(0, 1.08, 0), "7A5A3E")

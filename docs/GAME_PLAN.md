@@ -862,6 +862,26 @@ JavaScript numbers, so a faithful port should match closely.
      baskets and sunshades, a brick terrace, the lock-keeper's cottage; hedged wheat and
      hay fields with bales, willows, cows, swans, ducks. Bright midsummer light, ambient
      0.62 (the shaded left wall was a heavy brown). Card 62k triangles.
+   - **Under the power line: labels v13 and its own valley, a hydro valley on a spring
+     evening (2026-12-14).** Picture, pairs, the four vehicles; entry 175 -> 225 (210
+     shown: the card framing now reaches up to the power line, `power_line` - 30, so the
+     wires show over the deck). 794 candidates (640 dropped for entering the line's
+     space), 45-design pool in 4 families: truss below 21, arch 20, knee braces 3, deck
+     only 1 (everything works from below, the mirror of the Barge channel). Every load
+     dealable at all three tiers; tier 1's "car, tractor, car+van" has one 2-star design
+     (borrows from tier 2). 3,000 deals per tier clean. world/hills_power.gd (`look =
+     "power"`, bend 0.15): blue-grey slate gorge with quartz and lichen, no built
+     abutments; the line on wooden H-poles along the road (three wires on glazed
+     insulators, sagging over the gap), a pole transformer and a brick substation kiosk,
+     a bucket truck in a lay-by with a lineman up at a pole; a curved concrete dam at
+     the head of the gorge (out of the cards' sight round the bend: closer, it filled
+     their background as a pale wall) with a spillway and a reservoir behind, the power
+     station at its foot fed by two penstocks, its switchyard and steel pylons going
+     over the hill, an outfall pouring into the gorge; a stone chapel (Salem 1868) and
+     whitewashed cottages with lit windows, street lamps; rapeseed and green fields,
+     blossom, bluebells, gorse, ewes with lambs, horses in a paddock, a couple on a bench,
+     a heron. Rose-gold evening light. hills_smooth `phone_poles` switch (the roadside
+     telephone poles left out here). Card 63k triangles.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
