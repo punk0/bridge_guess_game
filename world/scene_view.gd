@@ -102,7 +102,7 @@ static func wasteland(extra: Dictionary) -> Dictionary:
 ## The green hills with one of its four bridge materials. `design` fixes
 ## the bridge shape for the strip; the Model button does not change it.
 static func hills(extra: Dictionary) -> Dictionary:
-	var out := outdoor({scene = "hills", bg = Color("DCE9EE"), sky_top = Color("80B2E2"), steel = Color("A8432F")})
+	var out := outdoor({scene = "hills", bg = Color("B4D8F4"), sky_top = Color("4F92E0"), steel = Color("A8432F")})
 	out.merge(extra, true)
 	return out
 

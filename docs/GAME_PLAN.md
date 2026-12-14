@@ -1276,10 +1276,13 @@ JavaScript numbers, so a faithful port should match closely.
 
 - **Home and Settings (built 2026-12-14: `game/home.gd`, `settings.gd`, `credits.gd`;
   Home is the first screen).** Still open: the game's name (Home says "Bridge Guess"
-  for now), the background (a tap on the name switches between the full-screen 3D
-  valley and the blueprint paper with a framed picture, to compare; keep one), How to
+  for now), How to
   play (a toast for now), and the ad choices and privacy rows (toasts until ads and the
   policy exist). Music and sound buttons stay on Home, Worlds and the world screen too.
+  Background (chosen 2026-12-14): a level's valley full screen, the name and buttons
+  over it. For now the brook with an all-timber Warren truss above the deck
+  (`home.gd` SCENE and BRIDGE). **To do:** a scene from the last played world, once
+  a second world is playable (each world then needs its own Home scene and bridge).
   The plan as it was: A home screen before Worlds:
   the game's name (not chosen yet) and a one-line promise, one still 3D picture, one big
   green button, then Worlds, How to play and Settings. The big button reads "Continue"

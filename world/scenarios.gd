@@ -31,6 +31,12 @@ extends RefCounted
 ## Names are for the data files and tools (designs/hills/<name>.json); players
 ## only see level numbers.
 
+## The Green hills sky, the same blue in every valley (asked 14 December
+## 2026; each valley had its own pale haze): the horizon and fog colour, and
+## the colour high overhead. Each valley keeps its own sun and shade.
+const SKY_HORIZON := Color("B4D8F4")
+const SKY_TOP := Color("4F92E0")
+
 const BAY := 50.0
 
 const HILLS := [
@@ -52,7 +58,7 @@ const HILLS := [
 		look = "mill", bend = -0.2,
 		# Late afternoon: a lower, warmer sun, longer shadows, a golden haze.
 		light = {sun_color = Color("FFC48A"), sun = 1.5, sun_dir = Vector3(-0.72, -0.55, -0.3),
-			ambient_color = Color("B8B6E2"), bg = Color("F0E2C6"), sky_top = Color("86AEDC")},
+			ambient_color = Color("B8B6E2"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],
@@ -66,7 +72,7 @@ const HILLS := [
 		look = "farm", bend = 0.15,
 		# A spring morning: the sun lower, from the left, a fresh cool haze.
 		light = {sun_color = Color("FFF0D4"), sun = 1.4, sun_dir = Vector3(0.62, -0.62, -0.48),
-			ambient_color = Color("C2D6F2"), bg = Color("E2EEF0"), sky_top = Color("76B2EA")},
+			ambient_color = Color("C2D6F2"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
@@ -84,7 +90,7 @@ const HILLS := [
 		look = "rock", bend = -0.25,
 		# Cool and misty: a high soft sun, more light from the sky, closer haze.
 		light = {sun_color = Color("F2F4FF"), sun = 1.2, sun_dir = Vector3(-0.35, -0.9, -0.3), ambient = 0.65,
-			ambient_color = Color("C4CEDE"), bg = Color("CCD7E0"), sky_top = Color("86A4C8"), fog_begin = 12.0, fog_end = 31.0},
+			ambient_color = Color("C4CEDE"), bg = SKY_HORIZON, sky_top = SKY_TOP, fog_begin = 12.0, fog_end = 31.0},
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 100, "pier"]],
 	},
 	{
@@ -98,7 +104,7 @@ const HILLS := [
 		look = "dales", bend = 0.12,
 		# Crisp autumn morning: a low warm sun from the left, a clear sky.
 		light = {sun_color = Color("FFDDA8"), sun = 1.45, sun_dir = Vector3(0.5, -0.52, -0.69),
-			ambient_color = Color("C8C6DA"), bg = Color("E4E6E4"), sky_top = Color("76A6DA")},
+			ambient_color = Color("C8C6DA"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		anchors = [[-50, 0, "bank"], [350, -50, "bank"], [0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
 	},
 	{
@@ -111,7 +117,7 @@ const HILLS := [
 		look = "canal", bend = -0.08,
 		# Bright midsummer: a high warm sun from the left, a deep blue sky.
 		light = {sun_color = Color("FFF2D8"), sun = 1.45, sun_dir = Vector3(0.32, -0.76, -0.56), ambient = 0.62,
-			ambient_color = Color("D2D4EA"), bg = Color("DCEAF4"), sky_top = Color("5C9CE4")},
+			ambient_color = Color("D2D4EA"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 58, "face"], [350, 58, "face"]],
 		keep_clear = [{rect = Rect2(75, 8, 200, 97), label = "Barges"}],
@@ -126,7 +132,7 @@ const HILLS := [
 		look = "power", bend = 0.15,
 		# A spring evening: a low rose-gold sun from the right, a lavender sky.
 		light = {sun_color = Color("FFBE8E"), sun = 1.5, sun_dir = Vector3(-0.66, -0.48, -0.58), ambient = 0.6,
-			ambient_color = Color("C9BEDF"), bg = Color("F4DCC8"), sky_top = Color("7E92D4")},
+			ambient_color = Color("C9BEDF"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		left = {kind = "rock", bottom = 165.0}, right = {kind = "rock", bottom = 165.0},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 55, "face"], [0, 105, "face"],
 			[300, 55, "face"], [300, 105, "face"]],
