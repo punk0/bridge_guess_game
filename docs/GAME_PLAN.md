@@ -1099,6 +1099,13 @@ JavaScript numbers, so a faithful port should match closely.
 
 ## 9. Still open (ask before deciding)
 
+- **Credits screen (to build, asked 2026-12-14).** Credit Kenney (vehicles: Car Kit;
+  sounds: Interface Sounds, UI Audio, Impact Sounds) and every other source in
+  `assets/CREDITS.md`: Quaternius, and KolosStudios' Truck Tank (CC BY 3.0, credit
+  required) if the wasteland uses it. Kenney and Quaternius are CC0 and need no credit,
+  but get one anyway. Keep `assets/CREDITS.md` the one list: every new asset or sound is
+  added there when it joins the game, and the screen is made from it.
+
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
 only, no daily puzzle, the phone's own backup for saves, a summary after every run.
