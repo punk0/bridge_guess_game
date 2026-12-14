@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="bridge_guess_game"
-run/main_scene="res://game/world_select.tscn"
+run/main_scene="res://game/home.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 config/quit_on_go_back=false

@@ -5,6 +5,7 @@ extends SceneTree
 ##   res://tools/valley_shot.gd -- scenario=1 out=/abs/prefix [w=1400 h=560]
 ##   [cam=yaw,pitch,dist,x,y,z] (degrees; a free view instead of the three)
 ##   [look=<name or none>] [bend=<b>] (another valley for the scenario, to compare)
+##   [rel=yaw,pitch,dist_k[,lift]] (LevelView.look_from: the home screen's view)
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")
@@ -14,6 +15,7 @@ var _out := ""
 var _cam := ""
 var _look := ""
 var _bend := ""
+var _rel := ""
 var _frames := 0
 var _shots := []
 
@@ -32,6 +34,7 @@ func _initialize() -> void:
 			"cam": _cam = kv[1]
 			"look": _look = kv[1]
 			"bend": _bend = kv[1]
+			"rel": _rel = kv[1]
 	View3D.use_baked = false
 	View3D.quality.on_demand = false    # drawn every frame, so camera moves show
 	var sc: Dictionary = Scenarios.HILLS[si].duplicate()
@@ -67,7 +70,13 @@ func _process(_delta: float) -> bool:
 				var idx = arr[Mesh.ARRAY_INDEX]
 				tris += (idx.size() if idx != null and idx.size() > 0 else arr[Mesh.ARRAY_VERTEX].size()) / 3
 		print("valley %s: %d joined meshes, %d triangles, %d other nodes" % [_v.data.name, cached.joined.size(), tris, cached.others.size()])
-		if _cam != "":
+		if _rel != "":
+			# rel=yaw,pitch,dist_k[,lift]: look_from (the home screen's view).
+			var r := _rel.split(",")
+			_v._place_camera(1.0)
+			_v.look_from(float(r[0]), float(r[1]), float(r[2]), float(r[3]) if r.size() > 3 else 0.0)
+			_shots = ["rel"]
+		elif _cam != "":
 			var c := _cam.split(",")
 			var cam: Camera3D = (_v._view.vp as SubViewport).get_camera_3d()
 			var yaw := deg_to_rad(float(c[0]))

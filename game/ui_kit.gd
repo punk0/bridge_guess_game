@@ -256,6 +256,8 @@ class Chunky extends Button:
 	var caption := ""
 	var look := "game"
 	var px := 23
+	## A smaller second line under the caption ("flat" look only).
+	var sub := ""
 	const LIP := 6.0
 	static var _font: FontVariation
 	func _init() -> void:
@@ -317,7 +319,18 @@ class Chunky extends Button:
 				sh.shadow_offset = Vector2(0, 3)
 				draw_style_box(sh, r2)
 			draw_style_box(_box(BUTTON_GREEN.darkened(0.08) if down else BUTTON_GREEN, 14), r2)
-			_text(r2, Color.WHITE, calm_px)
+			if sub == "":
+				_text(r2, Color.WHITE, calm_px)
+				return
+			var cap_px := px
+			var sub_px := maxi(12, int(px * 0.6))
+			var f := _font_bold()
+			var both := f.get_height(cap_px) + f.get_height(sub_px) - 4.0
+			var top_y := r2.get_center().y - both / 2.0
+			_text(Rect2(0, top_y, size.x, f.get_height(cap_px)), Color.WHITE, cap_px)
+			var sw := ThemeDB.fallback_font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px).x
+			draw_string(ThemeDB.fallback_font, Vector2((size.x - sw) / 2.0, top_y + f.get_height(cap_px) - 4.0 + ThemeDB.fallback_font.get_ascent(sub_px)),
+				sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, Color(1, 1, 1, 0.85))
 			return
 		var h := size.y - LIP
 		var drop := LIP - 1.5 if down else 0.0
@@ -373,6 +386,41 @@ static func open_level(from: Node) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	from.get_tree().change_scene_to_file("res://game/level_screen.tscn")
+
+
+## A short message near the bottom of `on` that fades after two seconds.
+static func toast(on: Control, text: String) -> void:
+	var t: PanelContainer = on.get_node_or_null("Toast")
+	if t == null:
+		t = PanelContainer.new()
+		t.name = "Toast"
+		t.add_theme_stylebox_override("panel", box(INK, 16, 16, 10))
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.z_index = 10
+		t.add_child(label("", 15, Color.WHITE))
+		on.add_child(t)
+	(t.get_child(0) as Label).text = text
+	t.modulate.a = 0.0
+	t.reset_size()
+	t.position = Vector2((on.size.x - t.size.x) / 2.0, on.size.y - t.size.y - 28.0)
+	if t.has_meta("tween"):
+		(t.get_meta("tween") as Tween).kill()
+	var tw := t.create_tween()
+	t.set_meta("tween", tw)
+	tw.tween_property(t, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(1.8)
+	tw.tween_property(t, "modulate:a", 0.0, 0.3)
+
+
+## A screen's top row for the menu's inner screens: "‹" and a title.
+static func screen_header(title: String, on_back: Callable) -> HBoxContainer:
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	top.add_child(back_button(on_back))
+	var l := label(title, 30, PAPER_INK, true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(l)
+	return top
 
 
 ## The Music and Sounds switches, side by side, for a screen's top row.

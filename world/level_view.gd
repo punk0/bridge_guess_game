@@ -227,6 +227,24 @@ func _place_camera(u: float) -> void:
 	_cull_reflection()
 
 
+## A still view of the valley from (yaw, pitch in degrees) at `dist_k` times
+## the card's distance, aimed `lift` above the card's target: for a picture of
+## the level in another shape than a card (the home screen's background).
+func look_from(yaw_deg: float, pitch_deg: float, dist_k: float, lift := 0.0) -> void:
+	if _shot.is_empty():
+		return
+	_intro_on = false
+	var yaw := deg_to_rad(yaw_deg)
+	var pitch := deg_to_rad(pitch_deg)
+	var target: Vector3 = _shot.target + Vector3(0, lift, 0)
+	var pos: Vector3 = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(_shot.dist) * dist_k
+	var cam := (_view.vp as SubViewport).get_camera_3d()
+	cam.far = 80.0
+	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+	_culled_for = "free"
+	_redraw()
+
+
 ## The camera's place part way (0 to 1) through the opening move.
 func _camera_at(u: float) -> Transform3D:
 	var yaw: float = lerpf(deg_to_rad(34.0), _shot.yaw, u)

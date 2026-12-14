@@ -65,10 +65,14 @@ var _fresh: Array = []        # worlds opened since last time, to animate
 var _unlock_fx := {}          # world index -> {mat, lock}
 
 
-## The phone's Back button: on the first screen it closes the game.
+## The phone's Back button: to the home screen.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		get_tree().quit()
+		_home()
+
+
+func _home() -> void:
+	get_tree().change_scene_to_file("res://game/home.tscn")
 
 
 func _ready() -> void:
@@ -176,10 +180,9 @@ func _header() -> VBoxContainer:
 	box.add_theme_constant_override("separation", 8)
 	var top := HBoxContainer.new()
 	box.add_child(top)
-	# Back to the home menu (to come; until then it says so).
-	# "‹" alone, as on the level screen: "‹ Home" did not fit beside the
-	# title, music, sound and a three-digit star count.
-	top.add_child(UI.back_button(func(): _show_toast("The home menu is coming soon.")))
+	# Back to the home screen. "‹" alone, as on the level screen: "‹ Home"
+	# did not fit beside the title, music, sound and a three-digit star count.
+	top.add_child(UI.back_button(_home))
 	var titles := VBoxContainer.new()
 	# Taps beside "‹" go to it (BackButton), not to the title.
 	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
