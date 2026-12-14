@@ -70,6 +70,9 @@ const VEHICLES := {
 ## Game mode's spawn_front (see there).
 const SPAWN_FRONT := 70.0
 const STOP_TIME := 2.0
+## The time a vehicle has to cross, beyond driving its distance at its speed
+## (set off from standstill, slowed by a sagging deck); see _time_limit.
+const TIME_SLACK := 4.0
 const FOLLOW := 34.0          # a pair: gap between the first's rear wheel and the second's front wheel, past their radii
 const FAIL_PAUSE := 1.6       # seconds after a vehicle fails before the run ends
 const KC := 26000.0           # tyre contact stiffness
@@ -145,6 +148,7 @@ var group_keys: Array = []
 var nw := 2                   # wheels on the road
 var g_speed := 0.0            # the step's driving speed
 var g_extra := 0.0            # a pair: how much further back the second vehicle starts
+var g_travel := 0.0           # how far the last wheel drives until it is across
 var v_start := 0.0            # when the current vehicle set off
 var stops := false            # the current vehicle stops halfway
 var stop_t := -1.0            # when it stopped; -2 once it has driven on
@@ -387,6 +391,7 @@ func _next_vehicle() -> void:
 			var gap: float = group[j - 1].r + FOLLOW + v.r + v.wb
 			rear -= gap
 			g_extra += gap
+		g_travel = gap_right + 14.0 - rear
 		var half: float = v.mass * mass_scale / 2.0
 		for k in [2 * j, 2 * j + 1]:
 			wx[k] = rear + (v.wb if k == 2 * j + 1 else 0.0)
@@ -607,9 +612,14 @@ func release() -> void:
 		_next_vehicle()
 
 
+## 13 s (plus the pair's extra length) was set on the Brook; a slow vehicle on a
+## longer approach and span ran out of time on a bridge that held (a van and
+## tractor pair on the Mill river: 592 to drive at 40). So also: the distance its
+## last wheel has to drive at its speed, plus TIME_SLACK.
 func _time_limit() -> float:
-	var limit := 13.0 + STOP_TIME if stops else 13.0
-	return limit + g_extra / g_speed
+	var stop := STOP_TIME if stops else 0.0
+	var old := 13.0 + stop + g_extra / g_speed
+	return maxf(old, g_travel / g_speed + TIME_SLACK + stop)
 
 
 ## Both wheels well below the road and barely moving for a second, other than
@@ -853,7 +863,7 @@ func fell_on_its_own() -> bool:
 ## Everything the stepping needs: the constants, the gap, the built bridge.
 func _native_params(settle: bool) -> Dictionary:
 	var p := {
-		DT = DT, G = G, SUB = SUB, PART = PART, STOP_TIME = STOP_TIME, FOLLOW = FOLLOW,
+		DT = DT, G = G, SUB = SUB, PART = PART, STOP_TIME = STOP_TIME, TIME_SLACK = TIME_SLACK, FOLLOW = FOLLOW,
 		FAIL_PAUSE = FAIL_PAUSE, CORNER_R = CORNER_R, KC = KC, CD = CD, KG = KG, CG = CG,
 		TYRE_ZETA = TYRE_ZETA, TYRE_CAP = TYRE_CAP, DECK = DECK,
 		EA = PackedFloat64Array(EA), DENS = PackedFloat64Array(DENS),
@@ -896,6 +906,7 @@ func _pull() -> void:
 	nw = st.nw
 	g_speed = st.g_speed
 	g_extra = st.g_extra
+	g_travel = st.g_travel
 	v_start = st.v_start
 	stops = st.stops
 	stop_t = st.stop_t

@@ -42,7 +42,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ##    (out of view), not its rear wheel 52 before.
 ## 10: the start is per scenario (its `entry`, out of view on the widest cards).
 ## 11: the first test's waits near the bridge (52) and sets off from standstill.
-const LABEL_VERSION := 11
+## 12: a vehicle's time to cross also allows for its distance at its speed
+##     (slow tractors timed out on the Mill river's longer approach and span).
+const LABEL_VERSION := 12
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier
@@ -101,6 +103,7 @@ func _init() -> void:
 		loads = loads,
 		load_steps = loads.map(func(li): return Loads.HILLS[li].steps),
 		label_version = LABEL_VERSION,
+		entry = sc.get("entry", 0),
 		candidates = designs.size(),
 		dropped = gen.dropped,
 		designs = designs,
@@ -115,7 +118,7 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 	var k := int(spec.get_slice("/", 0))
 	var n := int(spec.get_slice("/", 1))
 	var designs: Array = Gen.candidates(sc).designs
-	var cache := _cached_labels(slug)
+	var cache := _cached_labels(slug, sc)
 	var out := {}
 	for i in range(k, designs.size(), n):
 		var d: Dictionary = designs[i]
@@ -161,12 +164,15 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 
 ## Labels from the last run, by design id and then by load ("car,van stop,truck"),
 ## so a run after the loads change only tests the new ones.
-static func _cached_labels(slug: String) -> Dictionary:
+## Not when the scenario's `entry` changed: where a vehicle starts changes results.
+static func _cached_labels(slug: String, sc: Dictionary) -> Dictionary:
 	var path := "res://designs/hills/%s.json" % slug
 	if not FileAccess.file_exists(path):
 		return {}
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not saved.has("load_steps") or saved.get("label_version", 1) != LABEL_VERSION:
+		return {}
+	if int(saved.get("entry", -1)) != int(sc.get("entry", 0)):
 		return {}
 	var out := {}
 	for d: Dictionary in saved.designs:

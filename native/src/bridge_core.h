@@ -42,7 +42,7 @@ private:
 	};
 
 	// Constants, from bridge_sim.gd.
-	double DT = 0, G = 0, PART = 0, STOP_TIME = 0, FOLLOW = 0, FAIL_PAUSE = 0, CORNER_R = 0;
+	double DT = 0, G = 0, PART = 0, STOP_TIME = 0, TIME_SLACK = 0, FOLLOW = 0, FAIL_PAUSE = 0, CORNER_R = 0;
 	double KC = 0, CD = 0, KG = 0, CG = 0, TYRE_ZETA = 0, TYRE_CAP = 0;
 	int SUB = 10;
 	int DECK = 0;
@@ -74,7 +74,7 @@ private:
 	int vi = -1;
 	std::vector<Vehicle> group;
 	int nw = 2;
-	double g_speed = 0, g_extra = 0, v_start = 0;
+	double g_speed = 0, g_extra = 0, g_travel = 0, v_start = 0;
 	bool stops = false;
 	double stop_t = -1.0;
 	std::vector<double> wx, wy, wvx, wvy, wm, wfx, wfy, wr;

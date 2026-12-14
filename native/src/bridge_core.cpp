@@ -78,6 +78,7 @@ void BridgeCore::setup(const Dictionary &p) {
 	SUB = p["SUB"];
 	PART = p["PART"];
 	STOP_TIME = p["STOP_TIME"];
+	TIME_SLACK = p["TIME_SLACK"];
 	FOLLOW = p["FOLLOW"];
 	FAIL_PAUSE = p["FAIL_PAUSE"];
 	CORNER_R = p["CORNER_R"];
@@ -191,6 +192,7 @@ Dictionary BridgeCore::get_state() const {
 	d["nw"] = nw;
 	d["g_speed"] = g_speed;
 	d["g_extra"] = g_extra;
+	d["g_travel"] = g_travel;
 	d["v_start"] = v_start;
 	d["stops"] = stops;
 	d["stop_t"] = stop_t;
@@ -317,6 +319,7 @@ void BridgeCore::_next_vehicle() {
 			rear -= gap;
 			g_extra += gap;
 		}
+		g_travel = gap_right + 14.0 - rear;
 		double half = v.mass * mass_scale / 2.0;
 		for (int k = 2 * (int)j; k <= 2 * (int)j + 1; k++) {
 			wx[k] = rear + (k == 2 * (int)j + 1 ? v.wb : 0.0);
@@ -558,9 +561,15 @@ void BridgeCore::release() {
 	}
 }
 
+// 13 s (plus the pair's extra length) was set on the Brook; a slow vehicle on a
+// longer approach and span ran out of time on a bridge that held (a van and
+// tractor pair on the Mill river: 592 to drive at 40). So also: the distance its
+// last wheel has to drive at its speed, plus TIME_SLACK.
 double BridgeCore::_time_limit() const {
-	double limit = stops ? 13.0 + STOP_TIME : 13.0;
-	return limit + g_extra / g_speed;
+	double stop = stops ? STOP_TIME : 0.0;
+	double old = 13.0 + stop + g_extra / g_speed;
+	double by_distance = g_travel / g_speed + TIME_SLACK + stop;
+	return by_distance > old ? by_distance : old;
 }
 
 bool BridgeCore::_stuck() {

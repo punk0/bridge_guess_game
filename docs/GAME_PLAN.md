@@ -707,6 +707,20 @@ JavaScript numbers, so a faithful port should match closely.
      Vehicles that got across drive on out of view in the 3D card (view only) while
      the next comes in. Brook re-labelled v11 (pool the same 40 designs). Other
      scenarios still on older labels.
+   - **Labels v12 (2026-12-14), Mill river brought up to Brook's setup.** A vehicle's
+     time to cross was 13 s (plus a pair's extra length): a van+tractor pair (speed 40)
+     on the Mill river needs about 15 s just to drive its 592, so it failed on bridges
+     that held (no Mill river design passed "van, car+car, van+tractor"); a lone
+     tractor would time out on every wider river. The limit is now also the distance
+     the last wheel drives at its speed plus TIME_SLACK (4 s), whichever is longer
+     (sim/bridge_sim.gd and native/; both arm64 libraries rebuilt, no fused
+     multiply-adds; test_native 0 differences on Brook and Mill river). Brook: 13,661
+     runs re-checked, 0 different; same 50-design pool. Mill river: the valley picture,
+     pairs and Brook's vehicles (car, van, tractor, truck); entry 210 (its new pool's
+     tallest bridge shows 196 of road); 687 candidates, 42-design pool, every load
+     dealable at every tier (3,000 deals per tier: no empty, clash or identical shapes).
+     The generator saves each scenario's entry and re-tests when it changes (a changed
+     entry once reused old labels). Phone: level 2 plays, 43-60 fps in a test.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
