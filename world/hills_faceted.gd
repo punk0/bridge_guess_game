@@ -9,6 +9,14 @@ var z_step := 0.22            # along the river, near the bridge
 var far_z_step := 0.3         # and from 6 back
 var jitter := 0.18            # how far grid points wander, as a share of the spacing
 var near_z := 5.4             # how far toward the camera the ground reaches
+## Past the valley's sides (|x| from SHOULDER_FROM to SHOULDER_TO) the ground
+## eases down to road height in a few wide columns, so the hills end in a
+## rounded shoulder rather than a corner cut against the sky (seen on the
+## home screen, whose view is wider than a card's).
+const SHOULDER_FROM := 7.0
+const SHOULDER_TO := 17.0
+## The finer columns end here; wide ones carry the ground to SHOULDER_TO.
+const FINE_TO := 9.6
 
 
 func build() -> void:
@@ -51,9 +59,11 @@ func _terrain() -> void:
 	while x < 2.4:
 		xs.append(x)
 		x += near_step
-	while x <= 9.6:
+	while x <= FINE_TO:
 		xs.append(x)
 		x += far_step
+	for k in 7:
+		xs.append(lerpf(FINE_TO, SHOULDER_TO, (k + 1) / 7.0))
 	if flush:
 		# Columns just inside and at the road end, so the bank can drop
 		# straight down there.
@@ -111,6 +121,14 @@ func _terrain() -> void:
 	# Cut into squares when joined (LevelView._merge_static).
 	mi.set_meta("terrain", true)
 	m.add_child(mi)
+
+
+## The ground's height, eased down to road height past the valley's sides
+## (so trees and rocks there stand on the ground that is drawn).
+func h(xs: float, z: float) -> float:
+	var y: float = super(xs, z)
+	var t := smoothstep(SHOULDER_FROM, SHOULDER_TO, absf(xs))
+	return lerpf(y, minf(y, top_at(xs) - 0.004), t)
 
 
 ## The colour of one ground face, from its centre and its normal.

@@ -663,7 +663,7 @@ func _split_cells(arr: Array, xf: Transform3D) -> Dictionary:
 ## joining settings and VALLEY_VERSION. Raise VALLEY_VERSION whenever the
 ## valley's look changes (world/hills_*.gd, the settings above), and bake
 ## again: godot --path . --script res://tools/bake_valleys.gd
-const VALLEY_VERSION := 4
+const VALLEY_VERSION := 8
 const BAKED := "res://world/baked/%s_valley.scn"
 ## Off while baking (tools/bake_valleys.gd), which must build afresh.
 static var use_baked := true

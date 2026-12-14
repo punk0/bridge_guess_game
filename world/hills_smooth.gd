@@ -1114,23 +1114,12 @@ func _abutments() -> void:
 			box(Vector3(0.08, 0.03, 0.52), Vector3(side * 1.47, seat + 0.015, 0), "7A5233")
 
 
-## Concrete abutments whose faces stand at the road ends, from the road
-## down to the river bed: what the simulation's rock bank is.
+## No built abutments (as in the other valleys): the bank under each bridge
+## end is the valley's own ground, dropping straight down there. The concrete
+## that stood here was hidden by that ground, but its seams showed through
+## as thin lines across the bank.
 func _flush_abutments() -> void:
-	var bottom := bed_y - 0.05
-	for side in [-1.0, 1.0]:
-		var top := top_at(side) - 0.012
-		box(Vector3(0.45, top - bottom, 0.74), Vector3(side * (half + 0.225), (top + bottom) / 2.0, 0), "C4C6C2")
-		box(Vector3(0.03, 0.02, 0.76), Vector3(side * (half + 0.015), top - 0.008, 0), "A9ACA8")
-		for z in [-0.37, 0.37]:
-			# Wing walls holding back the bank, stepping down away from the road.
-			box(Vector3(0.6, top - bottom + 0.03, 0.06), Vector3(side * (half + 0.3), bottom + (top - bottom + 0.03) / 2.0, z), "C4C6C2")
-			box(Vector3(0.62, 0.02, 0.08), Vector3(side * (half + 0.3), top + 0.025, z), "A9ACA8")
-		# Seams in the poured concrete.
-		var y := bottom + 0.12
-		while y < top - 0.05:
-			box(Vector3(0.004, 0.004, 0.74), Vector3(side * (half - 0.001), y, 0), "AEB1AD", 0.0, false)
-			y += 0.12
+	pass
 
 
 ## Coursed stone blocks on a wall face. `origin` is the bottom start corner,
