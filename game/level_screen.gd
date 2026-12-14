@@ -26,6 +26,7 @@ const Draw := preload("res://world/round_draw.gd")
 const Levels := preload("res://world/levels.gd")
 const View3D := preload("res://world/level_view.gd")
 const Builder := preload("res://sim/design_builder.gd")
+const Sim := preload("res://sim/bridge_sim.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 const Progress := preload("res://game/progress.gd")
@@ -75,6 +76,15 @@ var _pools := {}
 ## Simulation time at which each vehicle (by index) set off in the test, so
 ## replays start every vehicle exactly when it started the first time.
 var _releases := {}
+## The tests run at the simulation's own speed whatever the frame rate: each
+## frame steps the time that has passed (Sim.DT a step), not a fixed amount.
+## Vehicles are still released only on 1/60 s ticks (Sim.SUB steps), as when
+## every frame was one tick, so the results are the same at any frame rate.
+## _phase: per strip, steps into its current tick. A long stall is not caught
+## up beyond MAX_CATCH_UP seconds (the test slows rather than jumps).
+const MAX_CATCH_UP := 0.1
+var _sim_time := 0.0
+var _phase: Array = [0, 0, 0, 0]
 var _auto := false
 var _quit_after := -1.0
 ## The last frame's time in the simulation and the 3D cards' redraw, in
@@ -313,6 +323,7 @@ func start_test() -> void:
 	Run.pick(run, picked)
 	Progress.commit()
 	running = [true, true, true, true]
+	_clock_start()
 	_wait = 0.0
 	_hear(picked)
 	Sfx.play("start")
@@ -329,6 +340,7 @@ func watch_again() -> void:
 		strips[k].status.visible = false
 		strips[k].has_result = false
 	running = [true, true, true, true]
+	_clock_start()
 	_wait = 0.0
 	_hear(picked)
 	_replaying = true
@@ -363,6 +375,7 @@ func rerun(k: int) -> void:
 	strips[k].status.visible = false
 	strips[k].has_result = false
 	running[k] = true
+	_phase[k] = 0
 	_hear(k)
 
 
@@ -509,14 +522,14 @@ func _process_inner(delta: float) -> void:
 	perf_sim_usec = 0
 	perf_refresh_usec = 0
 	_sounds(delta)
+	var ts := Time.get_ticks_usec()
+	_step_tests(delta)
+	perf_sim_usec = Time.get_ticks_usec() - ts
 	for k in 4:
 		if not running[k]:
 			continue
 		var s = strips[k].sim
-		var ts := Time.get_ticks_usec()
-		s.frame()
 		var tr := Time.get_ticks_usec()
-		perf_sim_usec += tr - ts
 		strips[k].refresh()
 		perf_refresh_usec += Time.get_ticks_usec() - tr
 		if s.done:
@@ -530,7 +543,6 @@ func _process_inner(delta: float) -> void:
 			if strips[k].status.get_theme_color("font_color") != SOFT:
 				strips[k].status.add_theme_color_override("font_color", SOFT)
 	var tg := Time.get_ticks_usec()
-	_release_passes()
 	_grey_out(delta)
 	perf_grey_usec = Time.get_ticks_usec() - tg
 	if state == "run" or running.has(true):
@@ -550,6 +562,39 @@ func _process_inner(delta: float) -> void:
 		_quit_after -= delta
 		if _quit_after < 0.0:
 			get_tree().quit()
+
+
+func _clock_start() -> void:
+	_sim_time = 0.0
+	_phase = [0, 0, 0, 0]
+
+
+## Steps the running simulations by the real time since the last frame, in
+## chunks that end on every running strip's 1/60 s ticks, and releases waiting
+## vehicles at those ends (see _release_passes).
+func _step_tests(delta: float) -> void:
+	if not running.has(true):
+		return
+	_sim_time = minf(_sim_time + delta, MAX_CATCH_UP)
+	var due := floori((_sim_time + 1e-9) / Sim.DT)
+	_sim_time -= due * Sim.DT
+	while due > 0:
+		var chunk := due
+		for k in 4:
+			if running[k] and not strips[k].sim.done:
+				chunk = mini(chunk, Sim.SUB - int(_phase[k]))
+		for k in 4:
+			if running[k]:
+				strips[k].sim.run(chunk)
+				_phase[k] = (int(_phase[k]) + chunk) % Sim.SUB
+		due -= chunk
+		# Only on a tick (a frame's last chunk may end inside one).
+		var on_tick := true
+		for k in 4:
+			if running[k] and not strips[k].sim.done and int(_phase[k]) != 0:
+				on_tick = false
+		if on_tick:
+			_release_passes()
 
 
 func _finish() -> void:

@@ -67,7 +67,7 @@ var tint := true
 ## What the bridge cards spend on drawing (tools/perf.gd sets these to compare):
 ## scale of the screen's pixels, anti-aliasing, the water reflection's size and
 ## anti-aliasing, and the sun's shadows.
-static var quality := {scale = 1.0, max_scale = 2.0, msaa = Viewport.MSAA_4X, refl_scale = 0.5,
+static var quality := {scale = 1.0, max_scale = 1.8, msaa = Viewport.MSAA_4X, refl_scale = 0.5,
 	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 1, shadows = true, on_demand = true,
 	shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL, shadow_distance = 12.0}
 
@@ -119,7 +119,9 @@ func _fit() -> void:
 	if size.x < 2.0 or size.y < 2.0:
 		return
 	var k := get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 1.0
-	# On dense phone screens (up to 3x) no more than max_scale pixels a point.
+	# On dense phone screens (up to 3x) no more than max_scale pixels a point:
+	# 1.8, about the Sony's own density (the Pixel 5's 2.77 drew at 2.0 and
+	# ran four cards in a test at 32-33 fps; at 1.8, 34-36, the same look).
 	k = minf(k, float(quality.max_scale)) * float(quality.scale)
 	(_view.vp as SubViewport).size = Vector2i(roundi(size.x * k), roundi(size.y * k))
 	_aim()
