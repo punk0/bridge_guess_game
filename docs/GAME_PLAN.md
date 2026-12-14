@@ -658,6 +658,13 @@ JavaScript numbers, so a faithful port should match closely.
      a shorter shadow distance cuts off the shadow under the bridge. FXAA and the
      soft shadow filter quality do nothing in the Compatibility renderer. Godot
      can't antialias some objects only. Rejected: cards not picked drawn at 30 fps.
+   - Water reflections: redrawn every 2nd frame of a card (was 4th; the lag showed).
+     Sony, four bridges up: every 4th 49, every 2nd 47-48, every frame 40 fps; the
+     reflection's resolution makes no difference (it is the valley drawn again).
+     To afford every frame: keep what can never show in the water (the land in
+     front of the river, most of the terrain mesh) out of the reflection's layer.
+     Sunken pieces and vehicles leave the reflection (no clip plane: they showed
+     mirrored above the surface, "further away" in the water).
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a

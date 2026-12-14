@@ -13,6 +13,8 @@ extends Node
 ##   scale:<k>     the 3D cards drawn at k times their resolution
 ##   msaa:<n>      the 3D cards' antialiasing: 0, 2 or 4 samples
 ##   shsize:<px>   the sun's shadow map size (project setting: 2048)
+##   reflevery:<n> the water reflections redrawn every nth frame of a card (2)
+##   reflscale:<k> the reflections' resolution, times the card's (0.5)
 ##   noshadow      the sun casts no shadows in the 3D cards
 ##   norefl        the water reflections are no longer redrawn
 ## Write it on the phone with
@@ -130,6 +132,14 @@ func _apply_flags() -> void:
 					(v as SubViewport).msaa_3d = m
 		elif line.begins_with("shsize:"):
 			RenderingServer.directional_shadow_atlas_set_size(int(line.trim_prefix("shsize:")), true)
+		elif line.begins_with("reflevery:"):
+			for m in scene.find_children("*", "", true, false):
+				if m.get("_refl_vp") != null:
+					m._style.refl_every = int(line.trim_prefix("reflevery:"))
+		elif line.begins_with("reflscale:"):
+			for m in scene.find_children("*", "", true, false):
+				if m.get("_refl_vp") != null:
+					m._style.refl_scale = float(line.trim_prefix("reflscale:"))
 		elif line == "noshadow":
 			for l in scene.find_children("*", "DirectionalLight3D", true, false):
 				(l as DirectionalLight3D).shadow_enabled = false

@@ -56,7 +56,7 @@ var tint := true
 ## scale of the screen's pixels, anti-aliasing, the water reflection's size and
 ## anti-aliasing, and the sun's shadows.
 static var quality := {scale = 1.0, max_scale = 2.0, msaa = Viewport.MSAA_4X, refl_scale = 0.5,
-	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 4, shadows = true, on_demand = true,
+	refl_msaa = Viewport.MSAA_DISABLED, refl_every = 2, shadows = true, on_demand = true,
 	shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL, shadow_distance = 12.0}
 
 var _view: Dictionary
@@ -844,6 +844,7 @@ func sync() -> void:
 		var d := b - a
 		var stretch := d.length() / _rest[i] if _rest[i] > 0.0 else 1.0
 		node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)) * Basis.from_scale(Vector3(stretch, 1, 1)), a)
+		_reflect(node, (a.y + b.y) / 2.0)
 	for jt in _joints:
 		var node: Node3D = jt[0]
 		var j: int = jt[1]
@@ -853,7 +854,30 @@ func sync() -> void:
 				turn = _angle(ref[0]) - ref[1]
 				break
 		node.transform = Transform3D(Basis(Vector3.BACK, turn), _p(sim.nx[j], sim.ny[j]))
+		_reflect(node, node.position.y)
 	_sync_vehicle()
+
+
+## The water's mirror camera has no clipping plane: whatever lies under the
+## water would show in it, mirrored the same distance above the surface (a
+## sunken piece looks like a reflection further off). So what has sunk, its
+## centre below the surface, leaves the reflection's layer (1) for layer 3,
+## which only the card's own camera draws.
+const UNDER_WATER_LAYER := 4
+
+
+func _reflect(node: Node3D, centre_y: float) -> void:
+	if _model._refl_vp == null:
+		return
+	var above: bool = centre_y > _model._water_y
+	if node.get_meta("above", true) == above:
+		return
+	node.set_meta("above", above)
+	var all: Array = node.find_children("*", "VisualInstance3D", true, false)
+	if node is VisualInstance3D:
+		all.append(node)
+	for vi: VisualInstance3D in all:
+		vi.layers = 1 if above else UNDER_WATER_LAYER
 
 
 func _sync_vehicle() -> void:
@@ -908,6 +932,8 @@ func _sync_vehicle() -> void:
 		var up := Vector3(-d.y, d.x, 0).normalized()
 		var r: float = sim.VEHICLES[v.key].r * U
 		v.node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 - up * r + Vector3(0, ROAD_TOP, 0))
+		# Its middle is about a wheel's radius above the wheels' bottom.
+		_reflect(v.node, v.node.position.y + r)
 		# Wheels roll with the distance driven.
 		var spin: float = spin_x * U / v.wheel_r
 		for w in v.wheels:
