@@ -232,6 +232,9 @@ static func _bold() -> FontVariation:
 ## cards on the page, green text) and "flat" (one flat colour with a soft
 ## shadow, like the cards).
 static var default_look := "flat"
+## The green of the game's buttons (the "flat" look), also for what goes with
+## them, such as the run's chip on its world card.
+const BUTTON_GREEN := Color("2E9E5B")
 
 
 static func chunky(text: String, colour := "green", look := "") -> Chunky:
@@ -313,7 +316,7 @@ class Chunky extends Button:
 				sh.shadow_size = 8
 				sh.shadow_offset = Vector2(0, 3)
 				draw_style_box(sh, r2)
-			draw_style_box(_box(Color("2E9E5B").darkened(0.08) if down else Color("2E9E5B"), 14), r2)
+			draw_style_box(_box(BUTTON_GREEN.darkened(0.08) if down else BUTTON_GREEN, 14), r2)
 			_text(r2, Color.WHITE, calm_px)
 			return
 		var h := size.y - LIP

@@ -275,7 +275,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 		sb.shadow_size = 7
 		sb.shadow_offset = Vector2(0, 3)
 	if not run.is_empty() and run.world == i:
-		sb.border_color = GOOD
+		sb.border_color = UI.BUTTON_GREEN
 		sb.set_border_width_all(2)
 	tile.add_theme_stylebox_override("panel", sb)
 	tile.gui_input.connect(_on_tile_input.bind(i))
@@ -307,7 +307,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 		if fx != null:
 			_unlock_fx[i].lock = lock
 	var tag := ""
-	var tag_col := GOOD
+	var tag_col := UI.BUTTON_GREEN
 	if not run.is_empty() and run.world == i:
 		tag = "Level %d" % run.level
 	elif open and best == 0:
@@ -317,7 +317,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 		var t := PanelContainer.new()
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.add_theme_stylebox_override("panel", UI.box(tag_col, 8, 7, 2))
-		t.add_child(UI.label(tag, 12, Color.WHITE if tag_col == GOOD else INK))
+		t.add_child(UI.label(tag, 12, Color.WHITE if tag_col == UI.BUTTON_GREEN else INK))
 		pic.add_child(t)
 		t.position = Vector2(6, 6)
 
