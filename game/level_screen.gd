@@ -1181,12 +1181,10 @@ func _build_header() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 10)
 	col.add_child(head)
-	var back := UI.button("‹", false)
-	back.custom_minimum_size = Vector2(28, 44)
-	back.add_theme_font_size_override("font_size", 30)
-	back.pressed.connect(_back)
-	head.add_child(back)
+	head.add_child(UI.back_button(_back))
 	var titles := VBoxContainer.new()
+	# Taps beside "‹" go to it (BackButton), not to the title.
+	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	titles.add_theme_constant_override("separation", -3)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER

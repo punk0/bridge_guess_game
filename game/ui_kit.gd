@@ -198,8 +198,8 @@ class StarMark extends Control:
 
 ## A big green button, or a flat white text button when `primary` is false
 ## (for use on blueprint paper).
-static func button(text: String, primary := true) -> Button:
-	var b := Button.new()
+static func button(text: String, primary := true, into: Button = null) -> Button:
+	var b := into if into else Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 52 if primary else 40)
 	b.add_theme_font_size_override("font_size", 17 if primary else 15)
@@ -506,4 +506,23 @@ static func top_hole(node: Node) -> Dictionary:
 		var k := 1.0 / maxf(scale, 0.01)
 		return {side = side, left = r.position.x * k, right = r.end.x * k, bottom = r.end.y * k}
 	return {}
+
+
+## The "‹" back button at the top left of a screen. It answers taps a little
+## around it too (BackButton), so it is easy to hit without moving anything.
+static func back_button(on_press: Callable) -> Button:
+	var b: Button = button("‹", false, BackButton.new())
+	b.add_theme_font_size_override("font_size", 30)
+	b.custom_minimum_size = Vector2(28, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(on_press)
+	return b
+
+
+class BackButton extends Button:
+	## How far past its edges a tap still counts: left, up, right, down.
+	const REACH := [12.0, 10.0, 24.0, 10.0]
+	func _has_point(p: Vector2) -> bool:
+		return Rect2(-REACH[0], -REACH[1], size.x + REACH[0] + REACH[2],
+			size.y + REACH[1] + REACH[3]).has_point(p)
 

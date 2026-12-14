@@ -179,13 +179,10 @@ func _header() -> VBoxContainer:
 	# Back to the home menu (to come; until then it says so).
 	# "‹" alone, as on the level screen: "‹ Home" did not fit beside the
 	# title, music, sound and a three-digit star count.
-	var back := UI.button("‹", false)
-	back.add_theme_font_size_override("font_size", 30)
-	back.custom_minimum_size = Vector2(28, 44)
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(func(): _show_toast("The home menu is coming soon."))
-	top.add_child(back)
+	top.add_child(UI.back_button(func(): _show_toast("The home menu is coming soon.")))
 	var titles := VBoxContainer.new()
+	# Taps beside "‹" go to it (BackButton), not to the title.
+	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	titles.add_theme_constant_override("separation", -2)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(titles)

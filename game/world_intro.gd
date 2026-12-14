@@ -214,12 +214,11 @@ static func tech_font() -> FontVariation:
 
 func _top_row() -> HBoxContainer:
 	var top := HBoxContainer.new()
-	var back := UI.button("‹  Worlds", false)
-	back.custom_minimum_size = Vector2(0, 36)
-	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	back.pressed.connect(_to_worlds)
-	top.add_child(back)
+	# "‹" alone, as on Worlds and the level screen.
+	top.add_child(UI.back_button(_to_worlds))
 	var gap := Control.new()
+	# Taps beside "‹" go to it (BackButton), not to the space after it.
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(gap)
 	var pill := PanelContainer.new()
@@ -559,7 +558,7 @@ func _demo_report(kind: String) -> void:
 ## cleared, and a run at a checkpoint moves on (so world select does not send
 ## the player back here).
 ## The phone's Back button: closes an open question, else back to Worlds (as
-## the "‹ Worlds" button). Not while the level is opening.
+## the "‹" button). Not while the level is opening.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or has_meta("opening"):
 		return
