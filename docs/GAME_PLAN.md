@@ -1274,6 +1274,16 @@ JavaScript numbers, so a faithful port should match closely.
 
 ## 9. Still open (ask before deciding)
 
+- **Home and Settings (planned 2026-12-14, not built).** A home screen before Worlds:
+  the game's name (not chosen yet) and a one-line promise, one still 3D picture, one big
+  green button, then Worlds, How to play and Settings. The big button reads "Continue"
+  with "world · level · stars" under it while a run is open, else "Play" with the world
+  it goes to (Green hills on first launch, which opens its world screen and Start run).
+  The phone's Back on Home closes the game; Back on Worlds and its "‹" go to Home.
+  Settings holds language, music, sound, ad choices (the consent tool, rules.md
+  section 6), the privacy policy, and credits (the credits screen above). Home shows
+  none of these again. Open: whether Worlds and the world screen keep their quick music
+  and sound buttons; the language row waits until a second language exists.
 - **Credits screen (to build, asked 2026-12-14).** Credit Kenney (vehicles: Car Kit;
   sounds: Interface Sounds, UI Audio, Impact Sounds) and every other source in
   `assets/CREDITS.md`: Quaternius, and KolosStudios' Truck Tank (CC BY 3.0, credit
