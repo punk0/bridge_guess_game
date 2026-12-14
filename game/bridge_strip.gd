@@ -42,6 +42,7 @@ var _stage: Control
 ## On the picked card after the test: watch it again, and try the level again
 ## (its text set by the level screen: free, an ad, or none left).
 var watch_button: Pill
+var share_button: Pill
 var try_button: Pill
 var _chip_box: StyleBoxFlat
 ## Its result is on the line (the gauge no longer shows).
@@ -144,24 +145,33 @@ func _init() -> void:
 	_stage.add_child(card)
 	_stage.add_child(pad)
 
-	# After the test, on the pick: try again and watch again, bottom right.
+	# After the test, on the pick: share, try again and watch again, in a row
+	# across the middle of the picture (the view matters less by then).
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
 	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	acts.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	acts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	acts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	acts.offset_right = -8
-	acts.offset_bottom = -6
-	acts.offset_left = -8
-	acts.offset_top = -6
+	acts.set_anchors_preset(Control.PRESET_CENTER)
+	acts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	acts.grow_vertical = Control.GROW_DIRECTION_BOTH
+	# A little below the middle, clear of the name tag at the top.
+	acts.offset_top = 12
+	acts.offset_bottom = 12
 	_stage.add_child(acts)
+	_acts = acts
+	acts.resized.connect(fit_actions)
+	_stage.resized.connect(fit_actions)
+	share_button = Pill.new("share", "Share", Color("6D4AB8"))
+	share_button.visible = false
+	acts.add_child(share_button)
 	try_button = Pill.new("retry", "Try again", Color("2F5FA8"))
 	try_button.visible = false
 	acts.add_child(try_button)
 	watch_button = Pill.new("play", "Watch again", Color("2E7D4F"))
 	watch_button.visible = false
 	acts.add_child(watch_button)
+	for b in [share_button, try_button, watch_button]:
+		b.words_changed.connect(fit_actions)
+		b.visibility_changed.connect(fit_actions)
 
 	# The frame, drawn over the bridge.
 	_frame = Panel.new()
@@ -173,6 +183,68 @@ func _init() -> void:
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_frame)
 	set_border(LINE, 2)
+
+
+var _acts: HBoxContainer
+var _flash: PanelContainer
+
+
+## The buttons across the card, fitted to its width: their words get smaller
+## (down to 12 px) when they are too long, as they may be in other languages,
+## and as a last resort buttons show their icon alone, from the left.
+func fit_actions() -> void:
+	if _acts == null or _stage == null or _stage.size.x < 10.0:
+		return
+	var shown: Array = _acts.get_children().filter(func(b): return b.visible)
+	if shown.is_empty():
+		return
+	var room := _stage.size.x - 16.0 - 8.0 * (shown.size() - 1)
+	for p in range(Pill.PX, 11, -1):
+		var total := 0.0
+		for b in shown:
+			total += b.width_at(p, true)
+		if total <= room:
+			for b in shown:
+				b.set_fit(p, true)
+			return
+	# Still too wide at the smallest size: icons alone, from the left.
+	var with_words: Array = shown.duplicate()
+	for b in shown:
+		var total := 0.0
+		for o in shown:
+			total += o.width_at(12, o in with_words)
+		if total <= room:
+			break
+		with_words.erase(b)
+	for b in shown:
+		b.set_fit(12, b in with_words)
+
+
+## A short message over the card for a moment (as "coming soon").
+func flash(text: String) -> void:
+	if _flash == null:
+		_flash = PanelContainer.new()
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.1, 0.12, 0.15, 0.85)
+		box.set_corner_radius_all(14)
+		box.content_margin_left = 14
+		box.content_margin_right = 14
+		box.content_margin_top = 5
+		box.content_margin_bottom = 5
+		_flash.add_theme_stylebox_override("panel", box)
+		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flash.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_flash.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_flash.offset_top = 46
+		_flash.add_child(UI.label("", 14, Color.WHITE, true))
+		_stage.add_child(_flash)
+	(_flash.get_child(0) as Label).text = text
+	_flash.visible = true
+	_flash.modulate.a = 1.0
+	var tw := _flash.create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(_flash, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(func(): _flash.visible = false)
 
 
 ## The bridge's name on the line, before the test.
@@ -335,8 +407,20 @@ class LetterBadge extends Control:
 class Pill extends Button:
 	var kind := "play"
 	var words := ""
+	## A small tag on the icon (try again's "AD" when it costs an ad), or "".
+	var badge := "":
+		set(v):
+			badge = v
+			queue_redraw()
 	var ink := Color("2E7D4F")
-	const PX := 15
+	const PX := 16
+	const H := 42.0
+	## The words' size, smaller when the row is short of room (fit_row), and
+	## whether they show at all (an icon alone as the last resort).
+	var px := PX
+	var show_words := true
+	## Emitted when the words change, so the row fits itself again.
+	signal words_changed
 
 	func _init(k := "play", w := "", colour := Color("2E7D4F")) -> void:
 		kind = k
@@ -351,8 +435,23 @@ class Pill extends Button:
 	func set_words(w: String) -> void:
 		words = w
 		var font: Font = UI._bold()
-		custom_minimum_size = Vector2(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x + 52, 38)
+		custom_minimum_size = Vector2(width_at(px, show_words), H)
 		modulate.a = 0.5 if disabled else 1.0
+		queue_redraw()
+		words_changed.emit()
+
+	## The pill's width with its words at size `p` (or the icon alone).
+	func width_at(p: int, with_words: bool) -> float:
+		if not with_words or words == "":
+			return H
+		return UI._bold().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, p).x + H + 14.0
+
+	func set_fit(p: int, with_words: bool) -> void:
+		if p == px and with_words == show_words:
+			return
+		px = p
+		show_words = with_words
+		custom_minimum_size = Vector2(width_at(px, show_words), H)
 		queue_redraw()
 
 	func _draw() -> void:
@@ -375,6 +474,15 @@ class Pill extends Button:
 		if kind == "play":
 			var s := r * 0.5
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color.WHITE)
+		elif kind == "share":
+			# Three linked dots: one left, two right.
+			var a := c + Vector2(-r * 0.36, 0)
+			var b := c + Vector2(r * 0.34, -r * 0.4)
+			var d := c + Vector2(r * 0.34, r * 0.4)
+			draw_line(a, b, Color.WHITE, 1.8, true)
+			draw_line(a, d, Color.WHITE, 1.8, true)
+			for p in [a, b, d]:
+				draw_circle(p, r * 0.2, Color.WHITE, true, -1.0, true)
 		else:
 			# A circular arrow.
 			var ar := r * 0.5
@@ -382,5 +490,21 @@ class Pill extends Button:
 			var tip := c + Vector2(cos(deg_to_rad(-60.0)), sin(deg_to_rad(-60.0))) * ar
 			draw_colored_polygon(PackedVector2Array([tip + Vector2(-4.2, -1.6), tip + Vector2(2.4, -3.4), tip + Vector2(1.4, 3.2)]), Color.WHITE)
 		var font: Font = UI._bold()
-		draw_string(font, o + Vector2(h + 4.0, h / 2.0 + (font.get_ascent(PX) - font.get_descent(PX)) / 2.0),
-			words, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, ink)
+		if show_words:
+			draw_string(font, o + Vector2(h + 3.0, h / 2.0 + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
+				words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
+		if badge != "":
+			# On the icon's lower right (the arrow's head is at its top right).
+			var bp := 9
+			var bw := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bp).x + 6.0
+			var bc := c + Vector2(r * 0.7, r * 0.85)
+			var tag := Rect2(bc - Vector2(bw / 2.0, 6.0), Vector2(bw, 12.0))
+			var tb := StyleBoxFlat.new()
+			tb.bg_color = Color("FFB81C")
+			tb.set_corner_radius_all(6)
+			tb.border_color = Color.WHITE
+			tb.set_border_width_all(1)
+			tb.anti_aliasing = true
+			draw_style_box(tb, tag)
+			draw_string(font, Vector2(tag.position.x + 3.0, bc.y + (font.get_ascent(bp) - font.get_descent(bp)) / 2.0),
+				badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bp, Color("2A2F36"))

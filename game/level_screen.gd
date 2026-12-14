@@ -487,6 +487,12 @@ func _to_report() -> void:
 
 
 ## The replay button: a free replay if one is held, else a rewarded ad.
+## Share the test as a clip (docs/GAME_PLAN.md, "Sharing a test as a clip"):
+## not built yet, so the card says so for a moment.
+func _on_share(k: int) -> void:
+	strips[k].flash("Sharing clips is coming soon")
+
+
 func _on_replay() -> void:
 	match Run.replay_offer(run):
 		"free":
@@ -562,9 +568,10 @@ func _set_state(s: String) -> void:
 		# The gauge while the test runs; the result takes its place.
 		strips[k].gauge.visible = s == "run" and (k == picked or not stars.is_empty()) and not strips[k].has_result
 		strips[k].card.tint = show
-	# Watch again: a button on the pick's card.
+	# Share and watch again: buttons on the pick's card.
 	for k in 4:
 		strips[k].watch_button.visible = s == "result" and k == picked
+		strips[k].share_button.visible = s == "result" and k == picked
 	var offer := Run.replay_offer(run) if s == "result" else ""
 	# "Try again", on the pick's card: four new bridges for the level; the
 	# better result counts.
@@ -572,7 +579,10 @@ func _set_state(s: String) -> void:
 		var tb: Button = strips[k].try_button
 		tb.visible = s == "result" and k == picked and offer != ""
 		tb.disabled = offer == "ad" and not Ads.available()
-		tb.set_words("Try again · free" if offer == "free" else ("Try again · watch ad" if Ads.available() else "No ad available"))
+		# An "AD" tag on its icon when it costs an ad; greyed when none is
+		# available (the retries line under the cards says how many are left).
+		tb.set_words("Try again")
+		tb.badge = "AD" if offer == "ad" else ""
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
@@ -787,6 +797,7 @@ func _build_ui() -> void:
 		st.tapped.connect(_on_strip.bind(k))
 		st.watch_button.pressed.connect(watch_again)
 		st.try_button.pressed.connect(_on_replay)
+		st.share_button.pressed.connect(_on_share.bind(k))
 		_strip_box.add_child(st)
 		if _bp:
 			st.use_blueprint()
