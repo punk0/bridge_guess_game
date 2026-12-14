@@ -1276,13 +1276,21 @@ JavaScript numbers, so a faithful port should match closely.
 
 - **Home and Settings (built 2026-12-14: `game/home.gd`, `settings.gd`, `credits.gd`;
   Home is the first screen).** Still open: the game's name (Home says "Bridge Guess"
-  for now), How to
-  play (a toast for now), and the ad choices and privacy rows (toasts until ads and the
-  policy exist). Music and sound buttons stay on Home, Worlds and the world screen too.
+  for now), and the ad choices and privacy rows (toasts until ads and the
+  policy exist). How to play (built 2026-12-14, `game/how_to_play.gd`): six blueprint
+  sheets, one idea each (pick a bridge; three tests; one bridge of each result; the
+  materials; a run of 30 with its two targets and free retries; worlds opening with
+  stars), turned by Next or a swipe; Back and the last sheet's "Got it" go home. It
+  borrows the world screen's sheet title, material cells and tests drawing. Open:
+  whether a first-time player sees it before level 1, and the per-role tutorial above. Music and sound buttons stay on Home, Worlds and the world screen too.
   Background (chosen 2026-12-14): a level's valley full screen, the name and buttons
   over it. For now the brook with an all-timber Warren truss above the deck
-  (`home.gd` SCENE and BRIDGE). **To do:** a scene from the last played world, once
-  a second world is playable (each world then needs its own Home scene and bridge).
+  (`home.gd` SCENE and BRIDGE), rendered beforehand into `assets/home/hills.webp` by
+  `tools/render_home_bg.gd` (run it again when the valley, light or bridge change, and
+  check `home.gd` BRIDGE_CROP). The same picture cropped around the bridge is Green
+  hills' tile on Worlds and its world screen picture. **To do:** a scene from the last
+  played world, once a second world is playable (each world then needs its own
+  picture, bridge and crop).
   The plan as it was: A home screen before Worlds:
   the game's name (not chosen yet) and a one-line promise, one still 3D picture, one big
   green button, then Worlds, How to play and Settings. The big button reads "Continue"

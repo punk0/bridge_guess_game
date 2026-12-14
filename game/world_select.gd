@@ -23,6 +23,7 @@ const Levels := preload("res://world/levels.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const UI := preload("res://game/ui_kit.gd")
+const Home := preload("res://game/home.gd")
 
 const BG := Color("E3E8E4")
 const INK := Color("1E2328")
@@ -369,6 +370,17 @@ func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) ->
 		holder.add_child(art)
 		art.material = mat
 		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		return
+	if w.key == "hills":
+		# Green hills: the home screen's picture, cropped around its bridge.
+		var thumb := TextureRect.new()
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thumb.material = mat
+		thumb.texture = Home.thumbnail()
+		holder.add_child(thumb)
+		thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		return
 	var under := ColorRect.new()
 	under.color = style.bg

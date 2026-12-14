@@ -2,22 +2,25 @@ extends Control
 ## The home screen, the game's first screen: its name, a picture of a level,
 ## one big green button (Continue the open run, or Play), then Worlds, How to
 ## play and Settings. Music and sound switches at the top, as on Worlds.
-## The phone's Back here closes the game. The level's valley fills the
+## The phone's Back here closes the game. A level's valley fills the
 ## screen, the name and buttons over it (chosen over blueprint paper with a
-## framed picture, 14 December 2026).
+## framed picture, 14 December 2026): a picture rendered beforehand by
+## tools/render_home_bg.gd, so the screen shows at once with no 3D running.
 
 const UI := preload("res://game/ui_kit.gd")
-const Blueprint := preload("res://game/blueprint_bg.gd")
 const Progress := preload("res://game/progress.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Sfx := preload("res://game/sfx.gd")
-const View3D := preload("res://world/level_view.gd")
-const Scenarios := preload("res://world/scenarios.gd")
-const Builder := preload("res://sim/design_builder.gd")
 
 const NAME := "Bridge Guess"         # until the game has its name
 const TAGLINE := "Pick the bridge that holds"
 const INK := Color("1E2328")
+## The picture, and what tools/render_home_bg.gd renders into it.
+const PICTURE := "res://assets/home/hills.webp"
+## The part of the picture around the bridge: the world's thumbnail on
+## Worlds and the world screen's stand-in (in the picture's pixels; measure
+## again if the picture is rendered anew).
+const BRIDGE_CROP := Rect2(54, 620, 1260, 630)
 ## The camera for the full-screen valley: yaw and pitch (degrees), distance
 ## (times the level card's), and how far above the card's target it aims.
 const VIEW_3D := [22.0, 23.0, 1.2, -0.5]
@@ -25,7 +28,14 @@ const VIEW_3D := [22.0, 23.0, 1.2, -0.5]
 ## Warren truss above the deck.
 const SCENE := 0
 const BRIDGE := "brook-0214f4d9"
-var _view: Control
+
+
+## The picture cropped around the bridge (BRIDGE_CROP).
+static func thumbnail() -> Texture2D:
+	var t := AtlasTexture.new()
+	t.atlas = load(PICTURE)
+	t.region = BRIDGE_CROP
+	return t
 
 
 func _notification(what: int) -> void:
@@ -47,14 +57,15 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	# Blueprint paper under the valley until it is drawn and fades in.
-	var bp := Blueprint.new()
-	bp.drawings = false
-	bp.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bp)
-	_view = _make_view()
-	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_view)
+	# The picture covers the screen: the full height on narrow phones (the
+	# sides cut), the full width on wider ones (top and bottom cut).
+	var pic := TextureRect.new()
+	pic.texture = load(PICTURE)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(pic)
 	var shade := Shade.new()
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
@@ -76,7 +87,6 @@ func _build() -> void:
 	page.add_child(_title())
 	page.add_child(_grow())
 	_buttons(page)
-	_show_view.call_deferred()
 
 
 func _top_row() -> HBoxContainer:
@@ -131,48 +141,6 @@ func _buttons(page: VBoxContainer) -> void:
 		page.add_child(b)
 
 
-# --- The level picture ----------------------------------------------------------
-
-func _pool_path(i: int) -> String:
-	return "res://designs/hills/%s_pool.json" % String(Scenarios.HILLS[i].name).to_lower().replace(" ", "_")
-
-
-func _make_view() -> Control:
-	var v := View3D.new()
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.modulate.a = 0.0
-	return v
-
-
-## Builds the bridge, frames it and fades the picture in once it is drawn.
-func _show_view() -> void:
-	var v = _view
-	if v == null:
-		return
-	await get_tree().process_frame
-	if not is_instance_valid(v):
-		return
-	# Its level only now that it has a size and its camera (setting it
-	# earlier aims a camera that is not there yet).
-	var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_pool_path(SCENE)))
-	v.data = Scenarios.HILLS[SCENE]
-	v.design = pool.designs[0]
-	for d in pool.designs:
-		if d.id == BRIDGE:
-			v.design = d
-	v.sim = Builder.build(v.data, v.design)
-	v._fit()
-	for i in 3:
-		await get_tree().process_frame
-	if not is_instance_valid(v):
-		return
-	v._place_camera(1.0)
-	v.look_from(VIEW_3D[0], VIEW_3D[1], VIEW_3D[2], VIEW_3D[3])
-	await RenderingServer.frame_post_draw
-	if is_instance_valid(v):
-		v.create_tween().tween_property(v, "modulate:a", 1.0, 0.35)
-
-
 # --- Actions ---------------------------------------------------------------------
 
 func _continue(run: Dictionary) -> void:
@@ -195,7 +163,7 @@ func _to_worlds() -> void:
 
 
 func _how_to_play() -> void:
-	UI.toast(self, "How to play is coming soon.")
+	get_tree().change_scene_to_file("res://game/how_to_play.tscn")
 
 
 func _to_settings() -> void:

@@ -34,6 +34,7 @@ const Run := preload("res://game/run.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const UI := preload("res://game/ui_kit.gd")
+const Home := preload("res://game/home.gd")
 
 const HERO_H := 168.0
 const HERO_DISTANCE := 7.6
@@ -271,11 +272,13 @@ func _hero(w: Dictionary) -> Control:
 	# The first time in a session the picture takes a second to build: until
 	# then, the world's tile picture (already made for the world select),
 	# cropped to fill the frame.
-	if Pictures.cached("hero3:" + w.key) == null and Pictures.cached("tile:" + w.key) != null:
+	# Green hills' tile is the home screen's picture, cropped.
+	var tile: Texture2D = Home.thumbnail() if w.key == "hills" else Pictures.cached("tile:" + w.key)
+	if Pictures.cached("hero3:" + w.key) == null and tile != null:
 		var stand_in := TextureRect.new()
 		stand_in.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		stand_in.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		stand_in.texture = Pictures.cached("tile:" + w.key)
+		stand_in.texture = tile
 		hero.add_child(stand_in)
 		stand_in.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hero_rect = TextureRect.new()
@@ -339,6 +342,10 @@ func _hero(w: Dictionary) -> Control:
 
 
 func _render_hero(w: Dictionary) -> void:
+	if w.key == "hills":
+		# Green hills: the home screen's picture, cropped around its bridge
+		# (the stand-in above already shows it); nothing to render.
+		return
 	var style := _hero_style(w.key)
 	if style.is_empty():
 		var art := preload("res://game/world_art.gd").new()
