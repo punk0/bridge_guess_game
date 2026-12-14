@@ -251,16 +251,11 @@ func _run_banner(run: Dictionary) -> PanelContainer:
 	line.add_child(UI.label("%s · Level %d ·" % [w.name, run.level], 16, INK))
 	line.add_child(UI.star(16))
 	line.add_child(UI.label("%d" % run.stars, 16, INK, true))
-	var b := Button.new()
-	b.text = "Continue"
-	b.custom_minimum_size = Vector2(112, 44)
-	b.add_theme_font_size_override("font_size", 16)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb := UI.box(GOOD.darkened(0.12) if st == "pressed" else GOOD, 12, 0, 0)
-		sb.draw_center = st != "focus"
-		b.add_theme_stylebox_override(st, sb)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
+	# The game's green button, as on the world screen, a size smaller.
+	var b := UI.chunky("Continue")
+	b.px = 18
+	b.custom_minimum_size = Vector2(124, 50)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_continue.bind(run))
 	row.add_child(b)
 	return p

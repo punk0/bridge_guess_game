@@ -720,16 +720,7 @@ func _footer() -> Control:
 		go.pressed.connect(_new_run)
 		box.add_child(go)
 	foot.pad = pad
-	_breathe.call_deferred(go)
 	return foot
-
-
-## A slow, small pulse on the main button, so the eye goes to it.
-func _breathe(b: Control) -> void:
-	b.pivot_offset = b.size / 2.0
-	var t := b.create_tween().set_loops()
-	t.tween_property(b, "scale", Vector2(1.025, 1.025), 0.9).set_trans(Tween.TRANS_SINE)
-	t.tween_property(b, "scale", Vector2.ONE, 0.9).set_trans(Tween.TRANS_SINE)
 
 
 ## An open run in another world, or {}.
