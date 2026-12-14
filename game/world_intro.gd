@@ -147,6 +147,8 @@ func _ready() -> void:
 		_fill_materials(w)
 	_visited[w.key] = true
 
+	_let_drags_through(page)
+
 	var footer := _footer()
 	add_child(footer)
 	_render_hero.call_deferred(w)
@@ -157,6 +159,17 @@ func _ready() -> void:
 		var second := footer.find_child("Second", true, false) as Button
 		if second:
 			second.pressed.emit()
+
+
+
+
+## A drag that starts anywhere on the page scrolls it: every part that is not
+## a button passes touches on to the scroll, instead of keeping them.
+func _let_drags_through(n: Node) -> void:
+	for c in n.get_children():
+		if c is Control and c.mouse_filter == Control.MOUSE_FILTER_STOP and not c is BaseButton:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+		_let_drags_through(c)
 
 
 func _scroll_later(scroll: ScrollContainer, to: int) -> void:
@@ -618,6 +631,7 @@ func _fill_materials(w: Dictionary) -> void:
 	var line := UI.label("Each test is heavier than the last. Every test your bridge passes is a star.", 13, UI.PAPER_SOFT)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_materials_box.add_child(line)
+	_let_drags_through(_materials_box)
 
 
 ## Later visits and open runs: the four materials in one row; tap to open them.
@@ -626,9 +640,15 @@ func _folded_row(w: Dictionary) -> Control:
 	row.roles = MATERIALS.get(w.key, MATERIALS.hills).map(func(m): return m[0])
 	row.font = tech_font()
 	row.custom_minimum_size = Vector2(0, 48)
+	# Opens on a tap: let go where the finger came down (a drag scrolls).
+	var down := [Vector2.INF]
 	row.gui_input.connect(func(e: InputEvent):
-		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
-				or (e is InputEventScreenTouch and e.pressed):
+		if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
+			return
+		if e.pressed:
+			down[0] = e.global_position
+		elif down[0] != Vector2.INF and e.global_position.distance_to(down[0]) < 12.0:
+			down[0] = Vector2.INF
 			_fill_materials(w)
 			_show_bottom())
 	return row
@@ -1091,7 +1111,7 @@ class FoldedRow extends Control:
 	var roles: Array = []
 	var font: Font
 	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_filter = Control.MOUSE_FILTER_PASS
 	func _draw() -> void:
 		Intro._sheet_frame(self, Rect2(Vector2.ZERO, size))
 		var y := size.y / 2.0
