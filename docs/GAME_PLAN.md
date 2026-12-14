@@ -1107,6 +1107,17 @@ age.
 
 - Vehicles for the Industrial and Mountain jungle worlds.
 - Names: the game, the worlds, the vehicles.
+  Game name candidates, checked by web search on 2026-12-14 (not a full trademark
+  search):
+  - Taken or too close: "Truss Me!" (an iPad truss-building game); "Will It Hold?"
+    (the tagline of BoomBit's "Build a Bridge!"); "Cross Fingers" (a Mobigame puzzle
+    game, too close to "Crossing Fingers"); "Snap Judge" and "SnapJudge" (quiz apps)
+    and the radio show "Snap Judgment", too close to "Snap Judgement".
+  - Free but leaning to poker: "Hold or Fold" (no app or live US trademark by that
+    name, an itch.io prototype only; the App Store groups "Hold 'em or fold 'em" with
+    casino apps, so the name may read as gambling).
+  - Free as far as searched: "Span or Snap", "Trussworthy". Avoid "bridge" in the
+    name: searches fill with the card game.
 
 ## 10. Working rules for this project
 
