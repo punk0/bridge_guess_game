@@ -132,6 +132,7 @@ static func pick(s: Dictionary, k: int) -> void:
 	assert(s.stage == "choose" and k >= 0 and k < 4)
 	s.pick = k
 	s.stage = "picked"
+	s.erase("test_ticks")
 
 
 ## The test's result: the stars the picked bridge earned in the simulation.

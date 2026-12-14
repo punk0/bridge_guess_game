@@ -76,6 +76,9 @@ var _pools := {}
 ## Simulation time at which each vehicle (by index) set off in the test, so
 ## replays start every vehicle exactly when it started the first time.
 var _releases := {}
+## Sim steps (Sim.DT) into the first test, for pausing it when the screen is
+## left and carrying on from there when it comes back (run.test_ticks).
+var _test_sub := 0
 ## The tests run at the simulation's own speed whatever the frame rate: each
 ## frame steps the time that has passed (Sim.DT a step), not a fixed amount.
 ## Vehicles are still released only on 1/60 s ticks (Sim.SUB steps), as when
@@ -224,8 +227,10 @@ func _enter() -> void:
 			strips[k].card.frame_top = top if top < INF else NAN
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 		# The opening camera move every time the level starts, also when the
-		# ground was kept from the last deal (a restart).
+		# ground was kept from the last deal (a restart); none when it comes
+		# back after the pick.
 		if strips[k].card is View3D:
+			strips[k].card.skip_intro = run.stage != "choose"
 			strips[k].card.start_intro()
 	running = [false, false, false, false]
 	stars = []
@@ -234,6 +239,11 @@ func _enter() -> void:
 	picked = -1
 	if run.stage == "choose":
 		_set_state("choose")
+	elif run.stage == "picked" and run.has("test_ticks"):
+		# Left during the test: on from where it was.
+		picked = int(run.pick)
+		_mark_pick(picked)
+		_resume_test(int(run.test_ticks))
 	else:
 		# The pick was made before the app closed: straight to its result.
 		picked = int(run.pick)
@@ -301,6 +311,15 @@ func pick(k: int) -> void:
 	if state != "choose" or k < 0 or k > 3:
 		return
 	picked = k
+	_mark_pick(k)
+	Sfx.play("pick")
+	_start.disabled = false
+	_start.text = "Start the test"
+	_start.queue_redraw()
+
+
+## The pick outlined and tagged, the others a step back.
+func _mark_pick(k: int) -> void:
 	for j in 4:
 		if j == k:
 			strips[j].highlight(PICK)
@@ -311,10 +330,6 @@ func pick(k: int) -> void:
 		strips[j].modulate = Color.WHITE if j == k else Color(1, 1, 1, PICK_DIM)
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", PICK)
-	Sfx.play("pick")
-	_start.disabled = false
-	_start.text = "Start the test"
-	_start.queue_redraw()
 
 
 func start_test() -> void:
@@ -489,6 +504,7 @@ func _exit_tree() -> void:
 	# Leaving with a result on screen: the run moves on now, so it opens on a
 	# new round (and the Continue buttons show the level it opens on).
 	if Progress.saving and run:
+		_save_test_time()
 		_move_on_from_result()
 	_rest(false)
 	Sfx.engine("")
@@ -553,7 +569,39 @@ func _process_inner(delta: float) -> void:
 			get_tree().quit()
 
 
+## The test from `ticks` (1/60 s) in: run up to there unseen (the simulation
+## is deterministic, so this is where it was), then on live.
+func _resume_test(ticks: int) -> void:
+	_fast_forward(ticks)
+	for k in 4:
+		var view = strips[k].card
+		if view is View3D:
+			view.splashes = false
+		strips[k].refresh()
+		if view is View3D:
+			view.splashes = true
+		running[k] = not strips[k].sim.done
+		if not running[k]:
+			_show_result(k)
+	_grey_out()
+	_clock_start()
+	_test_sub = ticks * Sim.SUB
+	_wait = 0.0
+	if running[picked]:
+		_hear(picked)
+	_set_state("run")
+
+
+## Leaving during the first test (or the app closing): how far it got, so it
+## carries on from there.
+func _save_test_time() -> void:
+	if Progress.saving and run and run.stage == "picked" and state == "run" and not _replaying:
+		run.test_ticks = _test_sub / Sim.SUB
+		Progress.commit()
+
+
 func _clock_start() -> void:
+	_test_sub = 0
 	_sim_time = 0.0
 	_phase = [0, 0, 0, 0]
 
@@ -576,6 +624,7 @@ func _step_tests(delta: float) -> void:
 			if running[k]:
 				strips[k].sim.run(chunk)
 				_phase[k] = (int(_phase[k]) + chunk) % Sim.SUB
+		_test_sub += chunk
 		due -= chunk
 		# The first test: only on a tick (a frame's last chunk may end inside
 		# one). A replay releases each vehicle at its recorded time, which is
@@ -615,9 +664,10 @@ func _record() -> void:
 
 
 ## Runs the whole test at once, without showing it: for a run left after its
-## pick, which comes back at the result.
-func _fast_forward() -> void:
-	for guard in 200000:
+## pick, which comes back at the result. With `ticks`, only that far (1/60 s
+## steps), the results not shown.
+func _fast_forward(ticks := -1) -> void:
+	for guard in (ticks if ticks >= 0 else 200000):
 		var any := false
 		for st in strips:
 			if not st.sim.done:
@@ -634,6 +684,8 @@ func _fast_forward() -> void:
 				if st.sim.waiting:
 					_releases[st.sim.vi + 1] = st.sim.t
 					st.sim.release()
+	if ticks >= 0:
+		return
 	stars = []
 	for k in 4:
 		var view = strips[k].card
@@ -1090,6 +1142,10 @@ func _back() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+		# The app put away or closed mid-test: if it is closed for good, the
+		# test carries on from here when it opens again.
+		_save_test_time()
 
 
 ## The header, on blueprint paper as the world screen is: back, the world's

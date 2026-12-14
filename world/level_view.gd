@@ -180,9 +180,16 @@ var intro_delay := 0.0
 var _intro_on := false
 var _intro_t := 0.0            # seconds into the move (negative: still waiting)
 var _shot := {}
+## No opening move: the camera starts at the strip's view (a level reopened
+## after its pick).
+var skip_intro := false
 
 
 func start_intro() -> void:
+	if skip_intro:
+		_intro_on = false
+		_place_camera(1.0)
+		return
 	_intro_t = -intro_delay
 	_intro_on = true
 	set_process(true)
