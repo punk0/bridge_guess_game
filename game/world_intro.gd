@@ -63,6 +63,7 @@ static var _tech_font: FontVariation
 var _studio: Control
 var _hero_rect: TextureRect
 var _materials_box: VBoxContainer
+var _scroll: ScrollContainer
 var _force := ""
 var _other := {}
 var _btn_colour := "green"
@@ -96,8 +97,19 @@ func _ready() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	# A slim bar at the right while the page is taller than the screen, so the
+	# part under the buttons reads as there to scroll to.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var bar := scroll.get_v_scroll_bar()
+	bar.custom_minimum_size.x = 4
+	bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
+	for state in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		var g := UI.box(Color(1, 1, 1, 0.35), 2, 0, 0)
+		g.content_margin_left = 0
+		g.content_margin_right = 0
+		bar.add_theme_stylebox_override(state, g)
 	add_child(scroll)
+	_scroll = scroll
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -122,7 +134,9 @@ func _ready() -> void:
 	_materials_box = VBoxContainer.new()
 	_materials_box.add_theme_constant_override("separation", 8)
 	page.add_child(_materials_box)
-	var folded := _visited.has(w.key) or _report != ""
+	# Folded once seen, after a checkpoint or a run's end, and while a run is
+	# open here (the run's map then takes the room).
+	var folded := _visited.has(w.key) or _report != "" or not _run_here().is_empty()
 	if _force != "":
 		folded = _force == "compact"
 	if _report == "ended":
@@ -606,7 +620,7 @@ func _fill_materials(w: Dictionary) -> void:
 	_materials_box.add_child(line)
 
 
-## Later visits: the four materials in one row; tap to open them.
+## Later visits and open runs: the four materials in one row; tap to open them.
 func _folded_row(w: Dictionary) -> Control:
 	var row := FoldedRow.new()
 	row.roles = MATERIALS.get(w.key, MATERIALS.hills).map(func(m): return m[0])
@@ -615,8 +629,20 @@ func _folded_row(w: Dictionary) -> Control:
 	row.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) \
 				or (e is InputEventScreenTouch and e.pressed):
-			_fill_materials(w))
+			_fill_materials(w)
+			_show_bottom())
 	return row
+
+
+## After the materials open: down to the end of the page (the tests), smoothly.
+func _show_bottom() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar := _scroll.get_v_scroll_bar()
+	var to := bar.max_value - bar.page
+	if to > _scroll.scroll_vertical:
+		create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
+			.tween_property(_scroll, "scroll_vertical", int(to), 0.45)
 
 
 # --- Buttons, fixed at the bottom ---------------------------------------------------------
