@@ -107,7 +107,7 @@ func _ready() -> void:
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 14)
-	margin.add_theme_constant_override("margin_top", 18 + _safe_top())
+	margin.add_theme_constant_override("margin_top", UI.top_clear(self, 18))
 	margin.add_theme_constant_override("margin_bottom", 16)
 	scroll.add_child(margin)
 	var page := VBoxContainer.new()
@@ -145,13 +145,6 @@ func _read_args() -> void:
 		elif a.begins_with("run="):
 			var p := a.substr(4).split(",")
 			Progress.demo_run = {world = int(p[0]) - 1, level = int(p[1]), stars = int(p[2])}
-
-
-## The top inset of the phone's safe area (notch, status bar), in screen units.
-func _safe_top() -> int:
-	var safe := DisplayServer.get_display_safe_area()
-	var scale := get_viewport().get_final_transform().get_scale().y
-	return int(maxf(0.0, float(safe.position.y)) / maxf(scale, 0.01))
 
 
 # --- Header and run banner ------------------------------------------------------

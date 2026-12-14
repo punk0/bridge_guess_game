@@ -216,6 +216,7 @@ func _enter() -> void:
 	_title.text = String(Worlds.LIST[int(run.world)].name).to_upper()
 	# Levels have numbers, not names: scenario names are for the data files only.
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
+	_fit_title()
 	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0))
 	# One framing for the four 3D cards: the tallest bridge's.
 	var top := INF
@@ -1162,7 +1163,7 @@ func _build_header() -> Control:
 	var pad := MarginContainer.new()
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
-	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_top", UI.top_clear(self, 8))
 	pad.add_theme_constant_override("margin_bottom", 10)
 	band.add_child(pad)
 	var col := VBoxContainer.new()
@@ -1181,10 +1182,16 @@ func _build_header() -> Control:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(titles)
-	_title = UI.label("", 24, UI.PAPER_INK, true)
+	_title = UI.label("", TITLE_PX, UI.PAPER_INK, true)
+	# A long world name never pushes back or the stars off the screen: it
+	# gets smaller to fit (_fit_title), and past that ends in "…".
+	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	titles.add_child(_title)
 	_subtitle = UI.label("", 12, UI.PAPER_SOFT, true)
+	_subtitle.clip_text = true
 	titles.add_child(_subtitle)
+	titles.resized.connect(_fit_title)
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 5))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1194,9 +1201,24 @@ func _build_header() -> Control:
 	row.add_child(UI.star(18))
 	_total = UI.label("", 18, Color.WHITE, true)
 	row.add_child(_total)
-	head.add_child(UI.audio_switches())
+	# Music and sound are switched on the world screens (more room here).
 	head.add_child(pill)
 	return band
+
+
+## The level's top line: the world's name as large as fits, from TITLE_PX down
+## to TITLE_MIN_PX.
+const TITLE_PX := 24
+const TITLE_MIN_PX := 16
+func _fit_title() -> void:
+	var room := _title.get_parent_control().size.x
+	if room <= 0.0:
+		return
+	var font := _title.get_theme_font("font")
+	var px := TITLE_PX
+	while px > TITLE_MIN_PX and font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room - 2.0:
+		px -= 1
+	_title.add_theme_font_size_override("font_size", px)
 
 
 func _build_load_row(into: HBoxContainer, icon_h: float) -> void:

@@ -467,3 +467,23 @@ static func warm_fonts() -> void:
 	var line := TextLine.new()
 	line.add_string("★ · ‹ › – ✓ ✗ … ±", ThemeDB.fallback_font, 16)
 	line.get_size()
+
+
+## Gap under the phone's camera hole (or notch).
+const HOLE_GAP := 6
+
+## The top margin for a screen: `base`, or more where the phone's camera hole
+## (or notch) would cover the top row: down to just under the hole, plus a
+## small gap. Only the hole: the status bar is hidden (immersive mode), so the
+## rest of the strip Android keeps "safe" is free. In screen units.
+static func top_clear(node: Node, base: int) -> int:
+	var scale := node.get_viewport().get_final_transform().get_scale().y
+	var bottom := 0.0
+	for r: Rect2 in DisplayServer.get_display_cutouts():
+		# One at the top edge (not a corner of a landscape screen's side).
+		if r.position.y < r.size.y:
+			bottom = maxf(bottom, r.end.y)
+	if bottom <= 0.0:
+		return base
+	return maxi(base, ceili(bottom / maxf(scale, 0.01)) + HOLE_GAP)
+

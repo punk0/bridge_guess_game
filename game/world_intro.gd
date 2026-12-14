@@ -115,7 +115,7 @@ func _ready() -> void:
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 14)
-	margin.add_theme_constant_override("margin_top", 10 + _safe_top())
+	margin.add_theme_constant_override("margin_top", UI.top_clear(self, 10))
 	margin.add_theme_constant_override("margin_bottom", 130)
 	scroll.add_child(margin)
 	var page := VBoxContainer.new()
@@ -198,12 +198,6 @@ func _read_args() -> void:
 			UI.default_look = a.substr(5)
 		elif a.begins_with("btn="):
 			_btn_colour = a.substr(4)
-
-
-func _safe_top() -> int:
-	var safe := DisplayServer.get_display_safe_area()
-	var scale := get_viewport().get_final_transform().get_scale().y
-	return int(maxf(0.0, float(safe.position.y)) / maxf(scale, 0.01))
 
 
 ## Letters for the blueprint drawings: a little bold, a little spaced.
