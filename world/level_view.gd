@@ -23,7 +23,8 @@ const RealBridge := preload("res://world/real_bridge.gd")
 const Hills := preload("res://world/hills_faceted.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
 const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
-	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd")}
+	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
+	canal = preload("res://world/hills_canal.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -462,13 +463,13 @@ func _build_ground() -> void:
 		else:
 			_hills.build()
 			for c in _model.get_children():
-				if c.has_meta("spin"):
+				if c.has_meta("spin") or c.has_meta("glide"):
 					_merge_part(c)
 			_merge_static()
 			_ground_cache[key] = _ground_to_cache()
 		_ground_built = true
 		for c in _model.get_children():
-			if c.has_meta("spin") and not c.is_queued_for_deletion():
+			if (c.has_meta("spin") or c.has_meta("glide")) and not c.is_queued_for_deletion():
 				_spinners.append(c)
 		_cull_reflection()
 		return
@@ -791,7 +792,7 @@ func _local_xf(n: Node3D) -> Variant:
 	var at: Node = n
 	while at != _model:
 		if at == null or at == _bridge or at is SubViewport or (at is Node3D and not at.visible) \
-				or at.has_meta("spin"):
+				or at.has_meta("spin") or at.has_meta("glide"):
 			return null
 		if at is Node3D:
 			xf = (at as Node3D).transform * xf
@@ -1139,9 +1140,11 @@ func _apply_light() -> void:
 			sun.transform = Transform3D(Basis.looking_at(l.sun_dir), Vector3.ZERO)
 
 
-## Scenery that turns while the card runs a test (a mill wheel): nodes with a
-## "spin" meta, Vector4(axis x, y, z, radians a second), turned by the test's
-## clock, so a replay turns them the same.
+## Scenery that moves while the card runs a test, by the test's clock, so a
+## replay moves it the same: nodes with a "spin" meta, Vector4(axis x, y, z,
+## radians a second), turn (a mill wheel); nodes with a "glide" meta,
+## Vector4(velocity x, y, z, seconds), move from where they were built at that
+## velocity for that many seconds, then stop (a barge passing under the bridge).
 var _spinners: Array = []
 
 
@@ -1151,6 +1154,12 @@ func sync() -> void:
 	if sim == null or _bridge == null:
 		return
 	for sp: Node3D in _spinners:
+		if sp.has_meta("glide"):
+			var gl: Vector4 = sp.get_meta("glide")
+			if not sp.has_meta("glide_from"):
+				sp.set_meta("glide_from", sp.position)
+			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) * clampf(float(sim.t), 0.0, gl.w)
+			continue
 		var s: Vector4 = sp.get_meta("spin")
 		sp.basis = Basis(Vector3(s.x, s.y, s.z), float(sim.t) * s.w)
 	# Halves of snapped pieces, added since the last frame.

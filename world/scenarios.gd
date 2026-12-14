@@ -105,7 +105,13 @@ const HILLS := [
 		name = "Barge channel",
 		entry = 185,
 		idea = "Barges pass underneath: nothing may hang below the middle of the span.",
-		bays = 7, rise = 0.0, water = 105.0,
+		bays = 7, rise = 0.0, water = 105.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
+		# Its own valley (world/hills_canal.gd): a canal town in summer.
+		look = "canal", bend = -0.08,
+		# Bright midsummer: a high warm sun from the left, a deep blue sky.
+		light = {sun_color = Color("FFF2D8"), sun = 1.45, sun_dir = Vector3(0.32, -0.76, -0.56), ambient = 0.62,
+			ambient_color = Color("D2D4EA"), bg = Color("DCEAF4"), sky_top = Color("5C9CE4")},
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "rock", bottom = 140.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 58, "face"], [350, 58, "face"]],
 		keep_clear = [{rect = Rect2(75, 8, 200, 97), label = "Barges"}],

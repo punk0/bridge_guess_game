@@ -840,6 +840,28 @@ JavaScript numbers, so a faithful port should match closely.
      railway viaduct was tried: out of sight at the valley's head, and behind the bridges
      its piers read as bridge members; left out (code kept, not built). Crisp autumn
      light. Card 54k triangles. Phone, four cards in a test: 44-46 fps, then 53-58.
+   - **Rock in the river: no built abutments (2026-12-14).** As in the Dales, the user
+     wants a plain rock face under the bridge ends; the glen's stone blocks removed.
+   - **Barge channel: labels v13 and its own valley, a canal town in summer
+     (2026-12-14).** Picture, pairs, the four vehicles; entry stays 185 (171 shown).
+     658 candidates (980 dropped for entering the barges' space: arches, trusses below,
+     king posts and lens trusses cannot be built here), 45-design pool in 7 families,
+     27 s. Every load dealable at tiers 1 and 2; 18 of 19 at tier 3 (no candidate gives
+     "car+car (stops halfway), van+van (stops halfway), tractor+tractor" two stars).
+     Tier 1's "car, tractor, car+van" has one 2-star design (the draw borrows from tier
+     2). 3,000 deals per tier clean. LevelView "glide": scenery moved by a test's clock
+     (Vector4 velocity and seconds), as "spin" turns it. world/hills_canal.gd (`look =
+     "canal"`, bend -0.08): red sandstone cutting with ivy, no built abutments; a working
+     barge (Elsie May) waits behind the bridge and glides under it in every test, inside
+     the keep-clear space; a towpath at the foot of the right bank with moored
+     narrowboats, a horse and boy, a cyclist, an angler; a lock upstream with its gates
+     open (closed gates showed as a dark band under the deck, open leaves end-on as
+     posts under the bridge ends: both read as pieces below the deck, so only the
+     balance beams on the lock sides); a brick warehouse (Canal Carrying Co.) on a
+     cobbled wharf with a crane, a mill chimney; the pub (The Navigation) with hanging
+     baskets and sunshades, a brick terrace, the lock-keeper's cottage; hedged wheat and
+     hay fields with bales, willows, cows, swans, ducks. Bright midsummer light, ambient
+     0.62 (the shaded left wall was a heavy brown). Card 62k triangles.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
