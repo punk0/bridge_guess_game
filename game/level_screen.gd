@@ -56,7 +56,7 @@ const UI := preload("res://game/ui_kit.gd")
 ## How long the screen waits after the last bridge finishes before the results.
 const RESULT_PAUSE := 0.8
 ## Seconds for a collapsed bridge to fade to grey.
-const GREY_FADE := 1.2
+const GREY_FADE := 0.4
 
 var levels: Array = Levels.hills()
 var level_i := 0
@@ -588,12 +588,14 @@ func _step_tests(delta: float) -> void:
 				strips[k].sim.run(chunk)
 				_phase[k] = (int(_phase[k]) + chunk) % Sim.SUB
 		due -= chunk
-		# Only on a tick (a frame's last chunk may end inside one).
+		# The first test: only on a tick (a frame's last chunk may end inside
+		# one). Replays release each bridge at its recorded time, which is on
+		# its own tick: chunks end on every running bridge's ticks.
 		var on_tick := true
 		for k in 4:
 			if running[k] and not strips[k].sim.done and int(_phase[k]) != 0:
 				on_tick = false
-		if on_tick:
+		if on_tick or not stars.is_empty():
 			_release_passes()
 
 
@@ -1280,7 +1282,9 @@ func _chip_fill(on: bool) -> Color:
 func _on_strip(k: int) -> void:
 	if state == "choose":
 		pick(k)
-	elif state == "result":
+	elif state == "result" and not stars.is_empty():
+		# Once all four have finished: before that the others' vehicles are
+		# still released together, and one bridge started over would join in.
 		rerun(k)
 
 
