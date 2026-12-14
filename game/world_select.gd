@@ -158,8 +158,8 @@ func _header() -> VBoxContainer:
 	titles.add_theme_constant_override("separation", -2)
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(titles)
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	titles.add_child(UI.label("Worlds", 30, _page_ink, _blueprint))
-	titles.add_child(UI.label("Your best run in each world", 14, _page_soft))
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.box(INK, 18, 14, 6))
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
