@@ -44,6 +44,8 @@ var BAD := Color("B23A2E")
 var GOLD := Color("E0A21B")
 ## The picked bridge's frame: the world screen's bright button green.
 const PICK := Color("2E9E5B")
+## How far the bridges not picked fade while choosing (1: not at all).
+const PICK_DIM := 0.81
 
 ## A bridge that is out of the test, once the next vehicle sets off.
 const OUT := preload("res://game/greyscale.gdshader")
@@ -278,6 +280,9 @@ func pick(k: int) -> void:
 			strips[j].highlight(PICK)
 		else:
 			strips[j].set_border(LINE, 1 if _bp else 2)
+		# The others step back a little while choosing (half the 0.62 they
+		# had at first).
+		strips[j].modulate = Color.WHITE if j == k else Color(1, 1, 1, PICK_DIM)
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", PICK)
 	Sfx.play("pick")
