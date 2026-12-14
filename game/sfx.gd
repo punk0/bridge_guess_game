@@ -19,11 +19,23 @@ const SOUNDS := {
 	snap_cable = ["snap_cable_0", "snap_cable_1", "snap_cable_2"],
 	snap_stone = ["snap_stone_0", "snap_stone_1", "snap_stone_2"],
 	snap_deck = ["snap_deck_0", "snap_deck_1", "snap_deck_2"],
+	splash = ["splash_0", "splash_1", "splash_2", "splash_3", "splash_4"],
+	splash_big = ["splash_big_0", "splash_big_1"],
+	creak = ["creak_0", "creak_1", "creak_2"],
+	engine_light = ["engine_light"],
+	engine_heavy = ["engine_heavy"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
 	all_passed = -4.0, fall = -4.0, snap_timber = -6.0, snap_steel = -9.0,
-	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -6.0}
+	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -6.0, splash = -6.0, splash_big = -3.0,
+	creak = -8.0}
+## The engine loop, quieter than the events over it.
+const ENGINE_DB := -17.0
+## Engine loops per vehicle, and each one's pitch at its own driving speed.
+const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
+	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
+	tractor = ["heavy", 0.7]}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")
@@ -32,6 +44,9 @@ static var _me: Node = null
 var _log := false             # arg `sfxlog`: prints each sound played (for tests)
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
+var _engine: AudioStreamPlayer
+var _engine_kind := ""
+var _engine_fade: Tween
 var _next := 0
 
 
@@ -44,6 +59,11 @@ func _ready() -> void:
 		for f in SOUNDS[name]:
 			list.append(load(DIR + f + ".ogg"))
 		_streams[name] = list
+	for kind in ["engine_light", "engine_heavy"]:
+		for st in _streams[kind]:
+			st.loop = true
+	_engine = AudioStreamPlayer.new()
+	add_child(_engine)
 	for i in PLAYERS:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -62,6 +82,45 @@ static func play(name: String, pitch := 1.0, db := 0.0) -> void:
 static func stop_all() -> void:
 	if _me:
 		_me._stop_all()
+
+
+## The engine of the vehicle being followed: `key` its kind (car, van, ...),
+## `speed` its speed as a share of its driving speed; "" stops it (fading).
+static func engine(key: String, speed := 1.0) -> void:
+	if _me:
+		_me._set_engine(key, speed)
+
+
+func _set_engine(key: String, speed: float) -> void:
+	var kind: String = ENGINE[key][0] if key != "" and ENGINE.has(key) and Progress.sound else ""
+	if kind == "":
+		if _engine_kind != "":
+			if _log:
+				print("sfx %.2f engine off" % [Time.get_ticks_msec() / 1000.0])
+			_engine_kind = ""
+			_fade_engine()
+		return
+	if _engine_fade:
+		_engine_fade.kill()
+		_engine_fade = null
+	if kind != _engine_kind or not _engine.playing:
+		if _log:
+			print("sfx %.2f engine %s (%s)" % [Time.get_ticks_msec() / 1000.0, kind, key])
+		_engine_kind = kind
+		_engine.stream = _streams["engine_" + kind][0]
+		_engine.volume_db = ENGINE_DB
+		_engine.play()
+	# Idles low when stopped, revs a little with speed.
+	var want: float = ENGINE[key][1] * (0.72 + 0.32 * clampf(speed, 0.0, 1.2))
+	_engine.pitch_scale = lerpf(_engine.pitch_scale, want, 0.15)
+
+
+func _fade_engine() -> void:
+	if not _engine.playing:
+		return
+	_engine_fade = create_tween()
+	_engine_fade.tween_property(_engine, "volume_db", -45.0, 0.3)
+	_engine_fade.tween_callback(_engine.stop)
 
 
 func _play(name: String, pitch: float, db: float) -> void:
@@ -86,6 +145,8 @@ func _play(name: String, pitch: float, db: float) -> void:
 
 
 func _stop_all() -> void:
+	_engine_kind = ""
+	_engine.stop()
 	for p in _players:
 		p.stop()
 

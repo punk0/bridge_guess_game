@@ -239,6 +239,11 @@ var _replaying := false
 var _heard_breaks := PackedByteArray()
 var _heard_results := 0
 var _snap_quiet := 0.0
+var _creak_step := 0          # strain levels passed (CREAK_AT), so each creaks once
+var _creak_quiet := 0.0
+## Strain (share of breaking) at which the followed bridge creaks, louder each.
+const CREAK_AT := [0.55, 0.7, 0.85]
+const CREAK_DB := [-10.0, -5.0, 0.0]
 const SNAP_SOUND := {deck = "snap_deck", beam = "snap_timber", cable = "snap_cable",
 	light = "snap_timber", strong = "snap_steel", pull = "snap_cable", push = "snap_stone"}
 
@@ -345,7 +350,18 @@ func rerun(k: int) -> void:
 ## A splash on card k: heard only from the bridge being followed.
 func _on_splash(big: bool, k: int) -> void:
 	if k == _heard:
-		Sfx.play("splash", randf_range(0.9, 1.1) * (0.8 if big else 1.0), 2.0 if big else -4.0)
+		Sfx.play("splash_big" if big else "splash", randf_range(0.92, 1.08))
+
+
+## The engine of the vehicle on the followed bridge: from when it sets off
+## until it is lost or the test ends (one that got across fades as it goes).
+func _engine_sound(s) -> void:
+	if s.done or s.vi < 0 or s.result == "failed" or s.veh.is_empty():
+		Sfx.engine("")
+		return
+	var key: String = String(s.convoy[s.vi]).get_slice(" ", 0).get_slice("+", 0)
+	var top: float = float(s.VEHICLES[key].speed) if s.VEHICLES.has(key) else 70.0
+	Sfx.engine(key, absf(s.wvx[0]) / top)
 
 
 ## From now on, the sounds of bridge k's test.
@@ -353,6 +369,7 @@ func _hear(k: int) -> void:
 	_heard = k
 	_heard_breaks = strips[k].sim.bbroken.duplicate()
 	_heard_results = strips[k].sim.results.size()
+	_creak_step = 0
 
 
 ## The heard bridge's sounds for this frame: pieces snapping (by material, at
@@ -361,9 +378,21 @@ func _hear(k: int) -> void:
 const SNAP_GAP := 0.07
 func _sounds(delta: float) -> void:
 	_snap_quiet = maxf(0.0, _snap_quiet - delta)
+	_creak_quiet = maxf(0.0, _creak_quiet - delta)
 	if _heard < 0:
+		Sfx.engine("")
 		return
 	var s = strips[_heard].sim
+	_engine_sound(s)
+	# Creaks as the strain climbs; a level creaks again only after the strain
+	# has eased well below it.
+	var strain: float = strips[_heard].gauge.now
+	while _creak_step > 0 and strain < CREAK_AT[_creak_step - 1] - 0.12:
+		_creak_step -= 1
+	if _creak_step < CREAK_AT.size() and strain >= CREAK_AT[_creak_step] and _creak_quiet <= 0.0:
+		Sfx.play("creak", randf_range(0.85, 1.1), CREAK_DB[_creak_step])
+		_creak_step += 1
+		_creak_quiet = 0.35
 	var broke := -1
 	for i in mini(_heard_breaks.size(), s.bbroken.size()):
 		if s.bbroken[i] and not _heard_breaks[i]:
@@ -427,6 +456,7 @@ func _busy() -> bool:
 
 func _exit_tree() -> void:
 	_rest(false)
+	Sfx.stop_all()
 
 
 ## For game/perf_log.gd's timing line.
