@@ -58,6 +58,12 @@ var _fresh: Array = []        # worlds opened since last time, to animate
 var _unlock_fx := {}          # world index -> {mat, lock}
 
 
+## The phone's Back button: on the first screen it closes the game.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		get_tree().quit()
+
+
 func _ready() -> void:
 	UI.warm_fonts()
 	Progress.load_save()

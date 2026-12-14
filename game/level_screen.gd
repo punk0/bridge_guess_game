@@ -1082,6 +1082,16 @@ func _build_ui() -> void:
 	buttons.add_child(_next)
 
 
+## Back to the world's screen: the "‹" button and the phone's Back button.
+func _back() -> void:
+	get_tree().change_scene_to_file("res://game/world_intro.tscn")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
 ## The header, on blueprint paper as the world screen is: back, the world's
 ## name over the level's number, the run's stars in a
 ## dark pill. (The next target and the retries left show after the test, on
@@ -1108,7 +1118,7 @@ func _build_header() -> Control:
 	var back := UI.button("‹", false)
 	back.custom_minimum_size = Vector2(28, 44)
 	back.add_theme_font_size_override("font_size", 30)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://game/world_intro.tscn"))
+	back.pressed.connect(_back)
 	head.add_child(back)
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -3)

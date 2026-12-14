@@ -564,6 +564,18 @@ func _demo_report(kind: String) -> void:
 ## Back to world select. The score has then been seen: a finished run is
 ## cleared, and a run at a checkpoint moves on (so world select does not send
 ## the player back here).
+## The phone's Back button: closes an open question, else back to Worlds (as
+## the "‹ Worlds" button). Not while the level is opening.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or has_meta("opening"):
+		return
+	if _confirm:
+		_confirm.queue_free()
+		_confirm = null
+	else:
+		_to_worlds()
+
+
 func _to_worlds() -> void:
 	if _report == "checkpoint":
 		Run.resume(Progress.run)
