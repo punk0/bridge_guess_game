@@ -448,7 +448,7 @@ func _continue(run: Dictionary) -> void:
 	if Worlds.LIST[run.world].key != "hills":
 		_show_toast("%s is coming soon." % Worlds.LIST[run.world].name)
 		return
-	get_tree().change_scene_to_file("res://game/level_screen.tscn")
+	UI.open_level(self)
 
 
 func _shake(c: Control) -> void:

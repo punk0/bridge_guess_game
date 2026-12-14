@@ -669,7 +669,7 @@ func _play() -> void:
 	if _report == "checkpoint":
 		Run.resume(Progress.run)
 		Progress.commit()
-	get_tree().change_scene_to_file("res://game/level_screen.tscn")
+	UI.open_level(self)
 
 
 ## A new run in this world. Any open run ends first: its stars are its score.
