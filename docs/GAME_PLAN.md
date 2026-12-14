@@ -683,6 +683,11 @@ JavaScript numbers, so a faithful port should match closely.
      frame 46-48 fps (40 without the skipping), every 2nd frame 51-52.
      Sunken pieces and vehicles leave the reflection (no clip plane: they showed
      mirrored above the surface, "further away" in the water).
+   - Ruled out on the Sony (no gain): the cards already render at the screen's own
+     pixels (390-point layout on 720 px, no oversampling); the colour grade off
+     (slower, 39-41 fps); the reflections without the grade (40-41); materials
+     without the specular term (45-47 against 44-46, noise). Shadows and the second
+     drawing of the valley for the reflection are what remain, and both show.
    - Bridge parts merged too (_merge_part): each piece or joint's ~5 meshes joined
      into one, still moved and stretched as before; merged meshes of one look share
      a material. A Brook card: 339 -> 129 draws. Sony, test: ~1,650 -> 625 draws a

@@ -15,6 +15,9 @@ extends Node
 ##   shsize:<px>   the sun's shadow map size (project setting: 2048)
 ##   reflevery:<n> the water reflections redrawn every nth frame of a card (1)
 ##   reflscale:<k> the reflections' resolution, times the card's (0.5)
+##   nograde       the cards' colour grade (saturation, contrast, colour curve) off
+##   reflnograde   the reflections drawn without the colour grade
+##   nospec        materials without the specular light term
 ##   noshadow      the sun casts no shadows in the 3D cards
 ##   norefl        the water reflections are no longer redrawn
 ## Write it on the phone with
@@ -140,6 +143,21 @@ func _apply_flags() -> void:
 			for m in scene.find_children("*", "", true, false):
 				if m.get("_refl_vp") != null:
 					m._style.refl_scale = float(line.trim_prefix("reflscale:"))
+		elif line == "nograde":
+			for we: WorldEnvironment in scene.find_children("*", "WorldEnvironment", true, false):
+				we.environment.adjustment_enabled = false
+		elif line == "reflnograde":
+			for m in scene.find_children("*", "", true, false):
+				if m.get("_refl_cam") != null and m._refl_cam.environment == null:
+					var we: Array = m.get_viewport().find_children("*", "WorldEnvironment", true, false)
+					if not we.is_empty():
+						var env: Environment = we[0].environment.duplicate()
+						env.adjustment_enabled = false
+						m._refl_cam.environment = env
+		elif line == "nospec":
+			for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+				if mi.material_override is StandardMaterial3D:
+					(mi.material_override as StandardMaterial3D).specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		elif line == "noshadow":
 			for l in scene.find_children("*", "DirectionalLight3D", true, false):
 				(l as DirectionalLight3D).shadow_enabled = false
