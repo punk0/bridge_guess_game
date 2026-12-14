@@ -469,8 +469,10 @@ static func warm_fonts() -> void:
 	line.get_size()
 
 
-## Gap under the phone's camera hole (or notch).
-const HOLE_GAP := 6
+## Gap added under the phone's camera hole (or notch). None: the box Android
+## gives for a hole already reaches the status bar's height, below the hole
+## itself (Pixel 5: hole to 117 px, box to 136, about 7 points of gap).
+const HOLE_GAP := 0
 
 ## The top margin for a screen: `base`, or more where the phone's camera hole
 ## (or notch) would cover the top row: down to just under the hole, plus a
