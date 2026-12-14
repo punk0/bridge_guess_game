@@ -234,6 +234,8 @@ const REPEAT_LEVEL := true
 var _ids_arg := ""
 ## Sound follows one bridge: the pick while testing, or the one run again.
 var _heard := -1
+## Watching again: the bottom button stops the replay (back to the results).
+var _replaying := false
 var _heard_breaks := PackedByteArray()
 var _heard_results := 0
 var _snap_quiet := 0.0
@@ -305,7 +307,29 @@ func watch_again() -> void:
 	running = [true, true, true, true]
 	_wait = 0.0
 	_hear(picked)
+	_replaying = true
 	_set_state("run")
+
+
+## The bottom button: starts the test, or stops a replay.
+func _on_start_pressed() -> void:
+	if _replaying:
+		stop_replay()
+	else:
+		start_test()
+
+
+## Ends a replay at once: every bridge jumps to its end (the same as before:
+## the simulation is deterministic) and the results come back.
+func stop_replay() -> void:
+	if not _replaying:
+		return
+	_replaying = false
+	_heard = -1
+	Sfx.stop_all()
+	_fast_forward()
+	running = [false, false, false, false]
+	_set_state("result")
 
 
 ## One bridge again, after the results: the others keep their final state.
@@ -316,6 +340,12 @@ func rerun(k: int) -> void:
 	strips[k].has_result = false
 	running[k] = true
 	_hear(k)
+
+
+## A splash on card k: heard only from the bridge being followed.
+func _on_splash(big: bool, k: int) -> void:
+	if k == _heard:
+		Sfx.play("splash", randf_range(0.9, 1.1) * (0.8 if big else 1.0), 2.0 if big else -4.0)
 
 
 ## From now on, the sounds of bridge k's test.
@@ -407,7 +437,7 @@ func perf_text(_frames: int) -> String:
 func _process_inner(delta: float) -> void:
 	if state == "choose":
 		return
-	if state == "run":
+	if state == "run" and not _replaying:
 		var t := _test_text()
 		if _start.text != t:
 			_start.text = t
@@ -505,7 +535,12 @@ func _fast_forward() -> void:
 					st.sim.release()
 	stars = []
 	for k in 4:
+		var view = strips[k].card
+		if view is View3D:
+			view.splashes = false
 		strips[k].refresh()
+		if view is View3D:
+			view.splashes = true
 		stars.append(strips[k].sim.survived())
 		_show_result(k)
 
@@ -652,6 +687,11 @@ func _set_state(s: String) -> void:
 	_start.visible = s != "result"
 	_start.disabled = s == "run" or picked < 0
 	_start.text = _test_text() if s == "run" else ("Start the test" if picked >= 0 else ("Pick again" if run.replayed else "Pick a bridge"))
+	if s == "run" and _replaying:
+		_start.disabled = false
+		_start.text = "Stop replay"
+	if s != "run":
+		_replaying = false
 	match s:
 		"choose":
 			# The bridges' names, until the test begins.
@@ -858,6 +898,7 @@ func _build_ui() -> void:
 			st.use_blueprint()
 		if _3d:
 			st.use_3d()
+			st.card.splashed.connect(_on_splash.bind(k))
 		strips.append(st)
 
 	# Footer, the same height throughout so the cards keep theirs: a line (the
@@ -908,7 +949,7 @@ func _build_ui() -> void:
 	slot.add_child(buttons)
 	_start = _chunky("Start the test", true)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start.pressed.connect(start_test)
+	_start.pressed.connect(_on_start_pressed)
 	_start.set_meta("quiet", true)
 	buttons.add_child(_start)
 	# The result, where a second button would be: the pick's stars.

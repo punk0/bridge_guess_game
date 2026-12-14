@@ -65,10 +65,10 @@ static func stop_all() -> void:
 
 
 func _play(name: String, pitch: float, db: float) -> void:
+	if _log:
+		print("sfx %.2f frame %d %s x%.2f" % [Time.get_ticks_msec() / 1000.0, Engine.get_process_frames(), name, pitch])
 	if not Progress.sound or not _streams.has(name):
 		return
-	if _log:
-		print("sfx %.2f %s x%.2f" % [Time.get_ticks_msec() / 1000.0, name, pitch])
 	var p: AudioStreamPlayer = null
 	for i in PLAYERS:
 		var q := _players[(_next + i) % PLAYERS]

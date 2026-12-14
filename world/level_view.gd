@@ -25,6 +25,14 @@ const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
 const U := 0.01               # one simulation unit, in 3D units
+const Splash := preload("res://world/splash.gd")
+## Something fell into the water: `big` for a vehicle, else a piece.
+signal splashed(big: bool)
+## Off while a test is jumped to its end (nothing seen falling, no splash).
+var splashes := true
+## Pieces splash at most this often, in test time (a collapse would be a fountain).
+const SPLASH_GAP := 0.25
+var _last_splash_t := -100.0
 const ROAD_TOP := 0.015       # the road surface: the top of the deck
 const BACK := -9.0            # how far the ground runs along the river, behind
 const FRONT := 4.0            # and in front
@@ -1106,6 +1114,7 @@ func sync() -> void:
 		var stretch := d.length() / _rest[i] if _rest[i] > 0.0 else 1.0
 		node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)) * Basis.from_scale(Vector3(stretch, 1, 1)), a)
 		_reflect(node, (a.y + b.y) / 2.0)
+		_wet(node, (a + b) / 2.0, false)
 	for jt in _joints:
 		var node: Node3D = jt[0]
 		var j: int = jt[1]
@@ -1139,6 +1148,31 @@ func _reflect(node: Node3D, centre_y: float) -> void:
 		all.append(node)
 	for vi: VisualInstance3D in all:
 		vi.layers = 1 if above else UNDER_WATER_LAYER
+
+
+## A splash when `node` (its middle at `centre`) goes under the water. The
+## first look at a node only notes where it is: pieces built under the water,
+## or a test jumped to its end, do not splash.
+func _wet(node: Node3D, centre: Vector3, big: bool) -> void:
+	var under: bool = centre.y < _model._water_y
+	if not node.has_meta("under"):
+		node.set_meta("under", under)
+		return
+	if node.get_meta("under") == under:
+		return
+	node.set_meta("under", under)
+	if not under or not splashes:
+		return
+	if not big and sim.t - _last_splash_t < SPLASH_GAP:
+		return
+	_last_splash_t = sim.t
+	var sp = Splash.new()
+	sp.size = 2.5 if big else 1.0
+	# Placed before it joins: its droplets are thrown out in world space as
+	# soon as it is ready.
+	sp.position = Vector3(centre.x, _model._water_y, centre.z)
+	_bridge.get_parent().add_child(sp)
+	splashed.emit(big)
 
 
 func _sync_vehicle() -> void:
@@ -1195,6 +1229,7 @@ func _sync_vehicle() -> void:
 		v.node.transform = Transform3D(Basis(Vector3.BACK, atan2(d.y, d.x)), (w0 + w1) / 2.0 - up * r + Vector3(0, ROAD_TOP, 0))
 		# Its middle is about a wheel's radius above the wheels' bottom.
 		_reflect(v.node, v.node.position.y + r)
+		_wet(v.node, v.node.position + Vector3(0, r, 0), true)
 		# Wheels roll with the distance driven.
 		var spin: float = spin_x * U / v.wheel_r
 		for w in v.wheels:
