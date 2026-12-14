@@ -41,7 +41,7 @@ const LEVEL_MUSIC := "apple_cider"
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
-const ENGINE_DB := -17.0 - 4.0
+const ENGINE_DB := -13.0 - 4.0
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
