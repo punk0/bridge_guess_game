@@ -29,6 +29,7 @@ const Builder := preload("res://sim/design_builder.gd")
 const Strip := preload("res://game/bridge_strip.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 const Progress := preload("res://game/progress.gd")
+const Sfx := preload("res://game/sfx.gd")
 const Run := preload("res://game/run.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Ads := preload("res://game/ads.gd")
@@ -231,6 +232,13 @@ const REPEAT_LEVEL := true
 
 ## For testing: the `ids` argument, four design ids to deal instead of a draw.
 var _ids_arg := ""
+## Sound follows one bridge: the pick while testing, or the one run again.
+var _heard := -1
+var _heard_breaks := PackedByteArray()
+var _heard_results := 0
+var _snap_quiet := 0.0
+const SNAP_SOUND := {deck = "snap_deck", beam = "snap_timber", cable = "snap_cable",
+	light = "snap_timber", strong = "snap_steel", pull = "snap_cable", push = "snap_stone"}
 
 
 func _deal(tier: int) -> Dictionary:
@@ -267,6 +275,7 @@ func pick(k: int) -> void:
 		strips[j].modulate = Color.WHITE if j == k else Color(1, 1, 1, 0.62)
 		strips[j].tag.visible = false
 	strips[k].show_tag("Your pick", PICK)
+	Sfx.play("pick")
 	_start.disabled = false
 	_start.text = "Start the test"
 	_start.queue_redraw()
@@ -279,6 +288,8 @@ func start_test() -> void:
 	Progress.commit()
 	running = [true, true, true, true]
 	_wait = 0.0
+	_hear(picked)
+	Sfx.play("start")
 	_set_state("run")
 
 
@@ -293,6 +304,7 @@ func watch_again() -> void:
 		strips[k].has_result = false
 	running = [true, true, true, true]
 	_wait = 0.0
+	_hear(picked)
 	_set_state("run")
 
 
@@ -303,6 +315,48 @@ func rerun(k: int) -> void:
 	strips[k].status.visible = false
 	strips[k].has_result = false
 	running[k] = true
+	_hear(k)
+
+
+## From now on, the sounds of bridge k's test.
+func _hear(k: int) -> void:
+	_heard = k
+	_heard_breaks = strips[k].sim.bbroken.duplicate()
+	_heard_results = strips[k].sim.results.size()
+
+
+## The heard bridge's sounds for this frame: pieces snapping (by material, at
+## most one every SNAP_GAP seconds so a collapse does not roar), each vehicle
+## across (a chime, higher for each star) and a vehicle lost.
+const SNAP_GAP := 0.07
+func _sounds(delta: float) -> void:
+	_snap_quiet = maxf(0.0, _snap_quiet - delta)
+	if _heard < 0:
+		return
+	var s = strips[_heard].sim
+	var broke := -1
+	for i in mini(_heard_breaks.size(), s.bbroken.size()):
+		if s.bbroken[i] and not _heard_breaks[i]:
+			broke = i
+	if s.bbroken.size() != _heard_breaks.size() or broke >= 0:
+		_heard_breaks = s.bbroken.duplicate()
+	if broke >= 0 and _snap_quiet <= 0.0:
+		var type: String = s.TYPE_NAMES[s.btype[broke]]
+		Sfx.play(SNAP_SOUND.get(type, "snap_timber"), randf_range(0.9, 1.1))
+		_snap_quiet = SNAP_GAP
+	while _heard_results < s.results.size():
+		var r: String = s.results[_heard_results]
+		_heard_results += 1
+		if r == "held":
+			if _heard_results == steps.size():
+				Sfx.play("all_passed")
+			else:
+				Sfx.play("star", pow(1.12, _heard_results - 1))
+		else:
+			Sfx.play("fail")
+			Sfx.play("fall", randf_range(0.9, 1.05))
+	if s.done:
+		_heard = -1
 
 
 func _process(delta: float) -> void:
@@ -359,6 +413,7 @@ func _process_inner(delta: float) -> void:
 			_start.text = t
 	perf_sim_usec = 0
 	perf_refresh_usec = 0
+	_sounds(delta)
 	for k in 4:
 		if not running[k]:
 			continue
@@ -854,6 +909,7 @@ func _build_ui() -> void:
 	_start = _chunky("Start the test", true)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(start_test)
+	_start.set_meta("quiet", true)
 	buttons.add_child(_start)
 	# The result, where a second button would be: the pick's stars.
 	_result_box = PanelContainer.new()
@@ -918,8 +974,53 @@ func _build_header() -> Control:
 	row.add_child(UI.star(18))
 	_total = UI.label("", 18, Color.WHITE, true)
 	row.add_child(_total)
+	var sound := SoundSwitch.new()
+	sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(sound)
 	head.add_child(pill)
 	return band
+
+
+## Sound on or off: a dark round button like the star pill, with a speaker
+## (waves when on, a cross when off). Saved with the progress.
+class SoundSwitch extends Button:
+	const D := 36.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(D, D)
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		set_meta("quiet", true)
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		pressed.connect(_toggle)
+
+	func _toggle() -> void:
+		Progress.sound = not Progress.sound
+		Progress.save()
+		if Progress.sound:
+			Sfx.play("tap")
+		else:
+			Sfx.stop_all()
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		draw_circle(c, D / 2.0, UI.INK)
+		var w := Color.WHITE
+		var on := Progress.sound
+		var x := c.x - (4.0 if on else 3.0)
+		# The speaker: a small box and its cone.
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 7, c.y - 3.5), Vector2(x - 3, c.y - 3.5), Vector2(x + 2, c.y - 8),
+			Vector2(x + 2, c.y + 8), Vector2(x - 3, c.y + 3.5), Vector2(x - 7, c.y + 3.5)]), w)
+		if on:
+			for r in [5.5, 10.0]:
+				draw_arc(Vector2(x + 2, c.y), r, -0.9, 0.9, 12, w, 2.0, true)
+		else:
+			var o := Vector2(x + 9, c.y)
+			draw_line(o + Vector2(-3.5, -3.5), o + Vector2(3.5, 3.5), w, 2.2, true)
+			draw_line(o + Vector2(-3.5, 3.5), o + Vector2(3.5, -3.5), w, 2.2, true)
 
 
 func _build_load_row(into: HBoxContainer, icon_h: float) -> void:

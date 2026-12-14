@@ -16,6 +16,8 @@ static var best_runs: Array = []
 static var run: Dictionary = {}
 ## The world the player opened from world select (index into worlds.gd).
 static var world := 0
+## Sound on or off (the switch on the level screen).
+static var sound := true
 static var save_path := "user://save.json"
 ## Off for screenshots and tests that set up their own progress.
 static var saving := true
@@ -49,6 +51,7 @@ static func load_save() -> void:
 	for i in mini(saved.size(), best_runs.size()):
 		best_runs[i] = int(saved[i])
 	run = data.get("run", {})
+	sound = bool(data.get("sound", true))
 
 
 static func save() -> void:
@@ -56,7 +59,7 @@ static func save() -> void:
 		return
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run}))
+		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run, sound = sound}))
 
 
 ## After every step of the run: records a run that has just ended, and saves.
