@@ -59,7 +59,7 @@ const VEHICLES := {
 	# Green hills.
 	pickup = {name = "Pickup", mass = 15.0, wb = 26.0, r = 6.5, speed = 76.0},
 	bus = {name = "Bus", mass = 32.0, wb = 56.0, r = 7.5, speed = 60.0},
-	tractor = {name = "Tractor", mass = 22.0, wb = 18.0, r = 9.0, speed = 40.0},
+	tractor = {name = "Tractor", mass = 22.0, wb = 18.0, r = 9.0, speed = 55.0},  # 40 slowed the game down
 	tanker = {name = "Tanker", mass = 30.0, wb = 46.0, r = 7.5, speed = 58.0},
 }
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle

@@ -44,7 +44,7 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 11: the first test's waits near the bridge (52) and sets off from standstill.
 ## 12: a vehicle's time to cross also allows for its distance at its speed
 ##     (slow tractors timed out on the Mill river's longer approach and span).
-const LABEL_VERSION := 12
+const LABEL_VERSION := 13  # 13: tractor speed 55
 const POOL_MIN := 30
 const POOL_MAX := 40
 const WANT := 3               # designs wanted per load, star count and tier

@@ -803,6 +803,11 @@ JavaScript numbers, so a faithful port should match closely.
      baked valley's key carries the piers. The rock ends where it meets the water.
      The glen's abutments are dressed stone (concrete matched the crag; its seams
      looked like scratches). Rule for new scenarios: a middle anchor sits at the water.
+   - **Tractor speed 40 -> 55 (2026-12-14), labels v13.** The tractor slowed the game
+     down (a pair with it drives at its speed). Weight unchanged. Brook, Mill river, Wide
+     river and Rock in the river re-run: every load dealable at every tier except one on
+     Wide river (Van stopping halfway, Van+Van, Truck+Truck: no design passes exactly
+     two); 3,000 deals per tier clean. The scenarios not yet on v12 need re-running too.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
