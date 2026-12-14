@@ -1027,9 +1027,12 @@ func _update_chips() -> void:
 
 ## A test's chip: plain, or outlined and lit while its vehicle is on the bridges.
 func _chip_box(on: bool) -> StyleBoxFlat:
-	var b := _box(_chip_fill(true) if on else Color.TRANSPARENT, 10, 1, INK if on else Color.TRANSPARENT)
-	b.content_margin_left = 6
-	b.content_margin_right = 6
+	var b := _box(_chip_fill(true) if on else Color.TRANSPARENT, 12, 1, INK if on else Color.TRANSPARENT)
+	b.content_margin_left = 7
+	b.content_margin_right = 7
+	# Room above and below the car pictures, inside the outline.
+	b.content_margin_top = 4
+	b.content_margin_bottom = 4
 	return b
 
 
