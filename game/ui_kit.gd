@@ -489,3 +489,20 @@ static func top_clear(node: Node, base: int) -> int:
 		return base
 	return maxi(base, ceili(bottom / maxf(scale, 0.01)) + HOLE_GAP)
 
+
+## The camera hole (or notch) at the top of the screen, in screen units:
+## {side = "left", "right" or "center", left, right, bottom}, or {} if none.
+## (Android's box for it reaches out to the screen's edge on a corner hole,
+## and down to the status bar's height.)
+static func top_hole(node: Node) -> Dictionary:
+	var scale := node.get_viewport().get_final_transform().get_scale().y
+	var w := float(DisplayServer.screen_get_size().x)
+	for r: Rect2 in DisplayServer.get_display_cutouts():
+		if r.position.y >= r.size.y or w <= 0.0:
+			continue
+		var mid := r.get_center().x / w
+		var side := "left" if mid < 0.33 else ("right" if mid > 0.67 else "center")
+		var k := 1.0 / maxf(scale, 0.01)
+		return {side = side, left = r.position.x * k, right = r.end.x * k, bottom = r.end.y * k}
+	return {}
+

@@ -1163,7 +1163,16 @@ func _build_header() -> Control:
 	var pad := MarginContainer.new()
 	for side in ["left", "right"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
-	pad.add_theme_constant_override("margin_top", UI.top_clear(self, 8))
+	pad.add_theme_constant_override("margin_top", 8)
+	# The bar stays at the top, beside the camera hole: right of one in the
+	# left corner, left of one in the right corner. One in the middle is
+	# allowed to sit over the world's name.
+	var hole := UI.top_hole(self)
+	if hole.get("side") == "left":
+		pad.add_theme_constant_override("margin_left", maxi(10, ceili(hole.right)))
+	elif hole.get("side") == "right":
+		var width := get_viewport().get_visible_rect().size.x
+		pad.add_theme_constant_override("margin_right", maxi(10, ceili(width - hole.left)))
 	pad.add_theme_constant_override("margin_bottom", 10)
 	band.add_child(pad)
 	var col := VBoxContainer.new()
