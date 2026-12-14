@@ -133,20 +133,30 @@ static func music(name: String) -> void:
 		_me._set_music(name)
 
 
-## After the sound switch: everything stops, or the background and music come back.
+## After the Sounds switch: the effects and the background stop, or the
+## background comes back. The music has its own switch.
 static func sound_changed() -> void:
 	if not _me:
 		return
 	if Progress.sound:
 		_me._set_ambience(_me._ambience_want)
-		_me._set_music(_me._music_want)
 	else:
 		_me._stop_all()
-		for p in [_me._ambience, _me._music]:
-			p.stop()
-		for t in [_me._ambience_fade, _me._music_fade]:
-			if t:
-				t.kill()
+		_me._ambience.stop()
+		if _me._ambience_fade:
+			_me._ambience_fade.kill()
+
+
+## After the Music switch: the music stops at once, or fades back in.
+static func music_changed() -> void:
+	if not _me:
+		return
+	if Progress.music:
+		_me._set_music(_me._music_want)
+	else:
+		if _me._music_fade:
+			_me._music_fade.kill()
+		_me._music.stop()
 
 
 func _set_music(name: String) -> void:
@@ -154,7 +164,7 @@ func _set_music(name: String) -> void:
 	if _music_fade:
 		_music_fade.kill()
 		_music_fade = null
-	if name == "" or not Progress.sound:
+	if name == "" or not Progress.music:
 		if _music.playing:
 			_music_fade = create_tween()
 			_music_fade.tween_property(_music, "volume_db", -60.0, MUSIC_FADE)

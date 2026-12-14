@@ -1087,52 +1087,9 @@ func _build_header() -> Control:
 	row.add_child(UI.star(18))
 	_total = UI.label("", 18, Color.WHITE, true)
 	row.add_child(_total)
-	var sound := SoundSwitch.new()
-	sound.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(sound)
+	head.add_child(UI.audio_switches())
 	head.add_child(pill)
 	return band
-
-
-## Sound on or off: a dark round button like the star pill, with a speaker
-## (waves when on, a cross when off). Saved with the progress.
-class SoundSwitch extends Button:
-	const D := 36.0
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(D, D)
-		flat = true
-		focus_mode = Control.FOCUS_NONE
-		set_meta("quiet", true)
-		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
-			add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		pressed.connect(_toggle)
-
-	func _toggle() -> void:
-		Progress.sound = not Progress.sound
-		Progress.save()
-		Sfx.sound_changed()
-		if Progress.sound:
-			Sfx.play("tap")
-		queue_redraw()
-
-	func _draw() -> void:
-		var c := size / 2.0
-		draw_circle(c, D / 2.0, UI.INK)
-		var w := Color.WHITE
-		var on := Progress.sound
-		var x := c.x - (4.0 if on else 3.0)
-		# The speaker: a small box and its cone.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(x - 7, c.y - 3.5), Vector2(x - 3, c.y - 3.5), Vector2(x + 2, c.y - 8),
-			Vector2(x + 2, c.y + 8), Vector2(x - 3, c.y + 3.5), Vector2(x - 7, c.y + 3.5)]), w)
-		if on:
-			for r in [5.5, 10.0]:
-				draw_arc(Vector2(x + 2, c.y), r, -0.9, 0.9, 12, w, 2.0, true)
-		else:
-			var o := Vector2(x + 9, c.y)
-			draw_line(o + Vector2(-3.5, -3.5), o + Vector2(3.5, 3.5), w, 2.2, true)
-			draw_line(o + Vector2(-3.5, 3.5), o + Vector2(3.5, -3.5), w, 2.2, true)
 
 
 func _build_load_row(into: HBoxContainer, icon_h: float) -> void:

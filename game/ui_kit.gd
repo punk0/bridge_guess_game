@@ -370,3 +370,86 @@ static func open_level(from: Node) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	from.get_tree().change_scene_to_file("res://game/level_screen.tscn")
+
+
+## The Music and Sounds switches, side by side, for a screen's top row.
+static func audio_switches() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(AudioSwitch.new("music"))
+	row.add_child(AudioSwitch.new("sound"))
+	return row
+
+
+## Music or sounds on or off: a dark round button like the star pill, with a
+## note (music) or a speaker (sounds); waves when on, a slash or cross when off.
+## Saved with the progress.
+class AudioSwitch extends Button:
+	const D := 36.0
+	const _Progress := preload("res://game/progress.gd")
+	const _Sfx := preload("res://game/sfx.gd")
+	var kind := "sound"
+
+	func _init(k: String) -> void:
+		kind = k
+		custom_minimum_size = Vector2(D, D)
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+		tooltip_text = "Music" if kind == "music" else "Sounds"
+		set_meta("quiet", true)
+		for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		pressed.connect(_toggle)
+
+	func _on() -> bool:
+		return _Progress.music if kind == "music" else _Progress.sound
+
+	func _toggle() -> void:
+		if kind == "music":
+			_Progress.music = not _Progress.music
+			_Progress.save()
+			_Sfx.music_changed()
+		else:
+			_Progress.sound = not _Progress.sound
+			_Progress.save()
+			_Sfx.sound_changed()
+		if _Progress.sound:
+			_Sfx.play("tap")
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var on := _on()
+		draw_circle(c, D / 2.0, INK if on else INK.lerp(Color.WHITE, 0.25))
+		var w := Color.WHITE if on else Color(1, 1, 1, 0.75)
+		if kind == "music":
+			# Two beamed eighth notes.
+			var h1 := Vector2(c.x - 5.5, c.y + 6.5)
+			var h2 := Vector2(c.x + 5.0, c.y + 4.5)
+			for h in [h1, h2]:
+				draw_set_transform(h, -0.35, Vector2(1.25, 0.9))
+				draw_circle(Vector2.ZERO, 3.2, w)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var s1 := h1 + Vector2(3.4, -1.0)
+			var s2 := h2 + Vector2(3.4, -1.0)
+			draw_line(s1, s1 + Vector2(0, -12.5), w, 2.0, true)
+			draw_line(s2, s2 + Vector2(0, -12.5), w, 2.0, true)
+			draw_colored_polygon(PackedVector2Array([s1 + Vector2(-1, -12.5), s2 + Vector2(1, -14.5),
+				s2 + Vector2(1, -10.5), s1 + Vector2(-1, -8.5)]), w)
+			if not on:
+				draw_line(c + Vector2(-10, -10), c + Vector2(10, 10), INK.lerp(Color.WHITE, 0.25), 5.0, true)
+				draw_line(c + Vector2(-10, -10), c + Vector2(10, 10), w, 2.2, true)
+			return
+		var x := c.x - (4.0 if on else 3.0)
+		# The speaker: a small box and its cone.
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 7, c.y - 3.5), Vector2(x - 3, c.y - 3.5), Vector2(x + 2, c.y - 8),
+			Vector2(x + 2, c.y + 8), Vector2(x - 3, c.y + 3.5), Vector2(x - 7, c.y + 3.5)]), w)
+		if on:
+			for r in [5.5, 10.0]:
+				draw_arc(Vector2(x + 2, c.y), r, -0.9, 0.9, 12, w, 2.0, true)
+		else:
+			var o := Vector2(x + 9, c.y)
+			draw_line(o + Vector2(-3.5, -3.5), o + Vector2(3.5, 3.5), w, 2.2, true)
+			draw_line(o + Vector2(-3.5, 3.5), o + Vector2(3.5, -3.5), w, 2.2, true)

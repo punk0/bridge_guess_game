@@ -166,6 +166,10 @@ func _header() -> VBoxContainer:
 	pill.add_child(row)
 	row.add_child(UI.star(22))
 	row.add_child(UI.label(str(Progress.grand_total()), 22, Color.WHITE, true))
+	top.add_child(UI.audio_switches())
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(6, 0)
+	top.add_child(gap)
 	top.add_child(pill)
 
 	var nx := _next_locked()

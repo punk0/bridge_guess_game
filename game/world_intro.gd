@@ -213,6 +213,10 @@ func _top_row() -> HBoxContainer:
 		row.add_child(UI.star(16))
 		row.add_child(UI.label(str(best), 16, Color.WHITE, true))
 		row.add_child(UI.label("of %d" % Worlds.STARS_PER_WORLD, 13, UI.PAPER_SOFT))
+	top.add_child(UI.audio_switches())
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(6, 0)
+	top.add_child(gap2)
 	top.add_child(pill)
 	return top
 
