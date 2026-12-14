@@ -248,6 +248,16 @@ func _hero(w: Dictionary) -> Control:
 	under.color = style.get("bg", Color("2466B0"))
 	hero.add_child(under)
 	under.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The first time in a session the picture takes a second to build: until
+	# then, the world's tile picture (already made for the world select),
+	# cropped to fill the frame.
+	if Pictures.cached("hero3:" + w.key) == null and Pictures.cached("tile:" + w.key) != null:
+		var stand_in := TextureRect.new()
+		stand_in.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stand_in.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		stand_in.texture = Pictures.cached("tile:" + w.key)
+		hero.add_child(stand_in)
+		stand_in.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hero_rect = TextureRect.new()
 	_hero_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_rect.stretch_mode = TextureRect.STRETCH_SCALE
@@ -306,6 +316,8 @@ func _hero(w: Dictionary) -> Control:
 	return col
 
 
+
+
 func _render_hero(w: Dictionary) -> void:
 	var style := _hero_style(w.key)
 	if style.is_empty():
@@ -314,7 +326,15 @@ func _render_hero(w: Dictionary) -> void:
 		_hero_rect.add_child(art)
 		art.set_anchors_preset(Control.PRESET_FULL_RECT)
 		return
-	await get_tree().process_frame
+	# The screen drawn first (twice: on screen) so the tap that opened it is
+	# answered at once; the picture is built after.
+	if Pictures.cached("hero3:" + w.key) == null:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+	else:
+		await get_tree().process_frame
+	if not is_instance_valid(_hero_rect):
+		return
 	var px := Vector2i((_hero_rect.size * get_viewport().get_final_transform().get_scale()).round())
 	var old: ImageTexture = Pictures.cached("hero3:" + w.key)
 	var tex: ImageTexture = await Pictures.render(_studio, "hero3:" + w.key, style, px.max(Vector2i(2, 2)))
@@ -375,6 +395,7 @@ func _metro_run(w: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", 6)
 	var run := _run_here()
 	var head := HBoxContainer.new()
+
 	col.add_child(head)
 	var t := _sheet_title("Your run" if not run.is_empty() else "The run", "A")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL

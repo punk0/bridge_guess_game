@@ -59,6 +59,7 @@ var _unlock_fx := {}          # world index -> {mat, lock}
 
 
 func _ready() -> void:
+	UI.warm_fonts()
 	Progress.load_save()
 	Sfx.music_for_menu()
 	_read_args()

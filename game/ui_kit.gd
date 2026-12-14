@@ -453,3 +453,17 @@ class AudioSwitch extends Button:
 			var o := Vector2(x + 9, c.y)
 			draw_line(o + Vector2(-3.5, -3.5), o + Vector2(3.5, 3.5), w, 2.2, true)
 			draw_line(o + Vector2(-3.5, 3.5), o + Vector2(3.5, -3.5), w, 2.2, true)
+
+
+static var _fonts_warm := false
+
+## The characters the game's text uses that its font lacks (★ ✓ ‹ …) are found
+## in the phone's own fonts, and the first search takes ~0.4 s on a Pixel 5.
+## Done once, while the game is starting, not on the first screen to show a ★.
+static func warm_fonts() -> void:
+	if _fonts_warm:
+		return
+	_fonts_warm = true
+	var line := TextLine.new()
+	line.add_string("★ · ‹ › – ✓ ✗ … ±", ThemeDB.fallback_font, 16)
+	line.get_size()
