@@ -113,6 +113,50 @@ class Star extends Control:
 ## A star as text would be a font fallback search each time a label is made
 ## (the game's font has no star: 8 ms a label on a desktop, far more on a
 ## phone). This draws it: `full` filled, else an outline, in `colour`.
+## The yellow "AD" tag: on Try again's icon when a retry costs an ad, and
+## after the number of ad retries left under the cards, so the two read as one.
+
+
+static func ad_tag(px := 10) -> AdTag:
+	var t := AdTag.new()
+	t.px = px
+	t.custom_minimum_size = ad_tag_size(px)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+static func ad_tag_size(px: int) -> Vector2:
+	return Vector2(_bold().get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px * 0.7, px * 1.35)
+
+
+## Draws the tag centred on `centre` in `on`'s drawing.
+static func draw_ad_tag(on: CanvasItem, centre: Vector2, px: int) -> void:
+	AdTag.draw_on(on, centre, px)
+
+
+class AdTag extends Control:
+	var px := 10
+
+	func _draw() -> void:
+		draw_on(self, size / 2.0, px)
+
+	static func draw_on(on: CanvasItem, centre: Vector2, px: int) -> void:
+		var font: Font = load("res://game/ui_kit.gd")._bold()
+		var tw := font.get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var sz := Vector2(tw + px * 0.7, px * 1.35)
+		var tag := Rect2(centre - sz / 2.0, sz)
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("FFB81C")
+		box.set_corner_radius_all(int(sz.y / 2.0))
+		box.border_color = Color.WHITE
+		box.set_border_width_all(1)
+		box.anti_aliasing = true
+		on.draw_style_box(box, tag)
+		on.draw_string(font, Vector2(centre.x - tw / 2.0, centre.y + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
+			"AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("2A2F36"))
+
+
 static func star_mark(px: int, full: bool, colour: Color) -> StarMark:
 	var s := StarMark.new()
 	s.custom_minimum_size = Vector2(px, px)

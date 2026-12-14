@@ -495,16 +495,4 @@ class Pill extends Button:
 				words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
 		if badge != "":
 			# On the icon's lower right (the arrow's head is at its top right).
-			var bp := 9
-			var bw := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bp).x + 6.0
-			var bc := c + Vector2(r * 0.7, r * 0.85)
-			var tag := Rect2(bc - Vector2(bw / 2.0, 6.0), Vector2(bw, 12.0))
-			var tb := StyleBoxFlat.new()
-			tb.bg_color = Color("FFB81C")
-			tb.set_corner_radius_all(6)
-			tb.border_color = Color.WHITE
-			tb.set_border_width_all(1)
-			tb.anti_aliasing = true
-			draw_style_box(tb, tag)
-			draw_string(font, Vector2(tag.position.x + 3.0, bc.y + (font.get_ascent(bp) - font.get_descent(bp)) / 2.0),
-				badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bp, Color("2A2F36"))
+			UI.draw_ad_tag(self, c + Vector2(r * 0.7, r * 0.85), 9)

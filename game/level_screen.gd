@@ -740,7 +740,7 @@ func _update_run_info() -> void:
 	_need_rest.visible = not t.is_empty()
 	if not t.is_empty():
 		_need_rest.text = "%d by level %d" % [t.stars, t.level]
-	_replays.text = "Retries: %d free · %d ad" % [int(run.free), Run.ads_left(run)]
+	_replays.text = "Retries: %d free · %d" % [int(run.free), Run.ads_left(run)]
 
 
 # --- Building ---------------------------------------------------------------
@@ -834,13 +834,16 @@ func _build_ui() -> void:
 	line.add_child(_info_row)
 	_need = _label("", 14, SOFT)
 	_info_row.add_child(_need)
-	_need_star = UI.star_mark(13, true, SOFT)
+	# Golden, as the stars in the header and the result.
+	_need_star = UI.star(14)
 	_info_row.add_child(_need_star)
 	_need_rest = _label("", 14, SOFT)
 	_info_row.add_child(_need_rest)
 	_info_row.add_child(_label("·", 14, SOFT))
 	_replays = _label("", 14, SOFT)
 	_info_row.add_child(_replays)
+	# The ad retries: the same yellow tag as on Try again's icon.
+	_info_row.add_child(UI.ad_tag(10))
 	var slot := Control.new()
 	slot.custom_minimum_size = Vector2(0, 58)
 	foot.add_child(slot)
