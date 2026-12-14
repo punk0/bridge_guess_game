@@ -20,7 +20,7 @@ const TAGLINE := "Pick the bridge that holds"
 const INK := Color("1E2328")
 ## The camera for the full-screen valley: yaw and pitch (degrees), distance
 ## (times the level card's), and how far above the card's target it aims.
-const VIEW_3D := [22.0, 19.0, 1.2, -0.9]
+const VIEW_3D := [22.0, 23.0, 1.2, -0.5]
 ## The level on show: the brook (the first valley) with an all-timber
 ## Warren truss above the deck.
 const SCENE := 0
