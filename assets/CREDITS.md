@@ -53,3 +53,6 @@ start (the files clicked where they wrapped), mono, -12 dB mean.
 Composers to name on the credits screen: Zane Little Music (Apple Cider, Shepherd Dog,
 Course 2), Memoraphile (Gone Fishin'), cynicmusic / The Cynic Project (Happy Lullaby,
 when used).
+Shepherd Dog lengthened to 2:52: from 51.7 s it jumps back to 14.8 s (10 bars) three
+times, 60 ms crossfades, then the original ending. Gone Fishin' (a loop) lengthened to
+3:00: played through, then from the start again, fading out over the last 5 s.
