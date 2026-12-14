@@ -39,6 +39,8 @@ A world is played as a **run**.
 - There is **no quitting** a run (changed 13 December 2026; a Quit button was tried).
 - There is no "new bridges" button inside a run. "Watch again" for the test just played
   stays.
+- After the pick, tapping the cards does nothing (one bridge could be run again by
+  tapping it; removed 14 December 2026). "Watch again" replays all four.
 
 **Saving.** The run is saved at every step, so closing the app never gives a retry:
 

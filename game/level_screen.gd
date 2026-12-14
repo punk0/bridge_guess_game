@@ -368,17 +368,6 @@ func stop_replay() -> void:
 	_set_state("result")
 
 
-## One bridge again, after the results: the others keep their final state.
-func rerun(k: int) -> void:
-	strips[k].set_sim(_new_sim(designs[k]))
-	strips[k].status.text = ""
-	strips[k].status.visible = false
-	strips[k].has_result = false
-	running[k] = true
-	_phase[k] = 0
-	_hear(k)
-
-
 ## A splash on card k: heard only from the bridge being followed.
 func _on_splash(big: bool, k: int) -> void:
 	if k == _heard:
@@ -589,8 +578,8 @@ func _step_tests(delta: float) -> void:
 				_phase[k] = (int(_phase[k]) + chunk) % Sim.SUB
 		due -= chunk
 		# The first test: only on a tick (a frame's last chunk may end inside
-		# one). Replays release each bridge at its recorded time, which is on
-		# its own tick: chunks end on every running bridge's ticks.
+		# one). A replay releases each vehicle at its recorded time, which is
+		# on a tick.
 		var on_tick := true
 		for k in 4:
 			if running[k] and not strips[k].sim.done and int(_phase[k]) != 0:
@@ -1279,13 +1268,10 @@ func _chip_fill(on: bool) -> Color:
 	return Color("FFF4D6") if on else Color("F2F4F2")
 
 
+## Tapping a card picks it; after the pick, tapping the cards does nothing.
 func _on_strip(k: int) -> void:
 	if state == "choose":
 		pick(k)
-	elif state == "result" and not stars.is_empty():
-		# Once all four have finished: before that the others' vehicles are
-		# still released together, and one bridge started over would join in.
-		rerun(k)
 
 
 func _box(colour: Color, radius: int, pad: int, border := Color.TRANSPARENT) -> StyleBoxFlat:
