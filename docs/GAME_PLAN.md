@@ -1105,6 +1105,9 @@ JavaScript numbers, so a faithful port should match closely.
   required) if the wasteland uses it. Kenney and Quaternius are CC0 and need no credit,
   but get one anyway. Keep `assets/CREDITS.md` the one list: every new asset or sound is
   added there when it joins the game, and the screen is made from it.
+- **Music for another screen (asked 2026-12-14).** `assets/music/happy_lullaby.ogg`
+  (cynicmusic, CC0) is kept for the end of the game or the credits screen; play it with
+  `Sfx.music("happy_lullaby")`. The levels play Apple Cider.
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads

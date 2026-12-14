@@ -17,6 +17,8 @@
 | `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
 | `assets/sounds/ambience_hills` (birds) | Ambient Bird Sounds | isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds |
 | `assets/sounds/ambience_hills` (water) | 30 CC0 SFX loops (water_flowing) | rubberduck | CC0 1.0 | https://opengameart.org/content/30-cc0-sfx-loops |
+| `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
+| `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -40,3 +42,4 @@ to 1.90 s, 8 dB louder; creak_1 = wood_squeak_01, creak_2 = wood_squeak_02; engi
 ambience_hills: a 24 s loop of rubberduck's water_flowing (tiled with 0.25 s
 crossfades) with four bird calls from isaiah658's recording (1.4 s around four of its
 loudest moments, at 1.5, 7.8, 13.2 and 19.6 s), peaks at -1 dB.
+Music: re-encoded to Ogg (q2), matched to -18 dB mean loudness; looped whole.

@@ -32,15 +32,14 @@ const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0
 	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
 	creak = -8.0}
 ## The background (birds over the river), well under everything else.
-const AMBIENCE_DB := -22.0
+const AMBIENCE_DB := -26.0
 const AMBIENCE_FADE := 1.2
-## Music, under the events and over the background. While trying the four
-## tracks, each level takes the next one (TRY_MUSIC); then keep one.
+## Music, under the events and over the background. Apple Cider for the
+## levels; happy_lullaby is kept for a later screen (end of the game or credits).
 const MUSIC_DIR := "res://assets/music/"
-const MUSIC := ["apple_cider", "etirwer", "happy_lullaby", "town_theme"]
+const LEVEL_MUSIC := "apple_cider"
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
-const TRY_MUSIC := true
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -17.0 - 4.0
 ## All the effects (not the music or the background) this much quieter.
@@ -67,7 +66,6 @@ var _music: AudioStreamPlayer
 var _music_streams := {}
 var _music_want := ""
 var _music_fade: Tween
-var _music_turn := -1
 var _next := 0
 
 
@@ -116,15 +114,10 @@ static func ambience(name: String) -> void:
 		_me._set_ambience(name)
 
 
-## The music for a level opening: while trying, the next of MUSIC each time.
+## The music for a level opening (it carries on from level to level).
 static func music_for_level() -> void:
-	if not _me:
-		return
-	var turn: int = _me._music_turn
-	if TRY_MUSIC or turn < 0:
-		turn = (turn + 1) % MUSIC.size()
-	_me._music_turn = turn
-	_me._set_music(MUSIC[turn])
+	if _me:
+		_me._set_music(LEVEL_MUSIC)
 
 
 ## Music off ("") or on, fading.
