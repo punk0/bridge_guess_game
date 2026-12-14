@@ -121,6 +121,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			continue
 		for role in ["strong", "push"]:
 			raw.append(F.with_piers(sc, base, role))
+			raw.append(F.with_piers(sc, base, role, true))
 	# Flaws: one piece left out of otherwise sound trusses and arches.
 	for base in raw.duplicate():
 		if base.is_empty() or not base.family in ["truss above", "truss below", "arch"] \

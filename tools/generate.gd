@@ -104,6 +104,7 @@ func _init() -> void:
 		load_steps = loads.map(func(li): return Loads.HILLS[li].steps),
 		label_version = LABEL_VERSION,
 		entry = sc.get("entry", 0),
+		piers = JSON.stringify(sc.get("piers", [])),
 		candidates = designs.size(),
 		dropped = gen.dropped,
 		designs = designs,
@@ -173,6 +174,9 @@ static func _cached_labels(slug: String, sc: Dictionary) -> Dictionary:
 	if not saved.has("load_steps") or saved.get("label_version", 1) != LABEL_VERSION:
 		return {}
 	if int(saved.get("entry", -1)) != int(sc.get("entry", 0)):
+		return {}
+	# A rock in the river moved or reshaped: falling pieces and vehicles meet it.
+	if String(saved.get("piers", "[]")) != JSON.stringify(sc.get("piers", [])):
 		return {}
 	var out := {}
 	for d: Dictionary in saved.designs:

@@ -345,7 +345,10 @@ static func swap(design: Dictionary, i: int, role: String) -> Dictionary:
 
 
 ## Adds a post from every pier anchor up to the deck joint above it.
-static func with_piers(sc: Dictionary, design: Dictionary, role: String) -> Dictionary:
+## The design standing on the rock in the river too: a pillar from the rock up
+## to the deck joint above it; braced, also a strut to each deck joint either
+## side.
+static func with_piers(sc: Dictionary, design: Dictionary, role: String, braced := false) -> Dictionary:
 	if design.is_empty():
 		return design
 	var out := design.duplicate(true)
@@ -355,11 +358,15 @@ static func with_piers(sc: Dictionary, design: Dictionary, role: String) -> Dict
 			continue
 		var k := roundi(a[0] / 50.0)
 		out.joints.append([a[0], a[1]])
-		out.pieces.append([k, sc.bays + out.joints.size(), role])
+		var j: int = sc.bays + out.joints.size()
+		out.pieces.append([k, j, role])
+		if braced:
+			out.pieces.append([k - 1, j, role])
+			out.pieces.append([k + 1, j, role])
 		added = true
 	if not added:
 		return {}
-	out.name += " on the rock"
+	out.name += " on a braced pillar" if braced else " on a pillar"
 	return out
 
 

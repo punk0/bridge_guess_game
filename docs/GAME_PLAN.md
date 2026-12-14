@@ -794,6 +794,15 @@ JavaScript numbers, so a faithful port should match closely.
      with smoke and a peat stack, a walker, a kayaker below the bridge. Cool misty light
      (`light` may now set fog_begin and fog_end). Valley 100k triangles. Phone, four cards
      in a test: 38-39 fps, then higher.
+     **The rock lowered to just above the water (2026-12-14).** Real bridges build
+     pillars up from the river bed; a rock rising nearly to the road was unlikely. Pier
+     top 100 (water 115), w 60; anchor [200, 100]. Bridges on it stand on a pillar, or a
+     braced pillar (struts to the deck joints either side, `with_piers(..., braced)`).
+     1,299 candidates, 42-design pool (17 on pillars), every load dealable at every
+     tier; deals clean. Labels are re-tested when a scenario's piers change, and the
+     baked valley's key carries the piers. The rock ends where it meets the water.
+     The glen's abutments are dressed stone (concrete matched the crag; its seams
+     looked like scratches). Rule for new scenarios: a middle anchor sits at the water.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

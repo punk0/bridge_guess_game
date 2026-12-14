@@ -103,6 +103,22 @@ func _colour(xs: float, z: float) -> Color:
 	return g
 
 
+## The abutments in dressed stone: concrete was the colour of the crag around
+## it, and its seams looked like scratches in the rock.
+func _flush_abutments() -> void:
+	var top := TOP - 0.012
+	var bottom := bed_y - 0.05
+	for side in [-1.0, 1.0]:
+		box(Vector3(0.45, top - bottom, 0.74), Vector3(side * (half + 0.225), (top + bottom) / 2.0, 0), "9E9687")
+		box(Vector3(0.05, 0.03, 0.78), Vector3(side * (half + 0.02), top - 0.01, 0), "CFC8B6")
+		_stone_face(Vector3(side * half, bottom, -0.37), Vector3(0, 0, 1), 0.74, top - bottom - 0.025, Vector3(-side, 0, 0))
+		for z in [-0.37, 0.37]:
+			box(Vector3(0.6, top - bottom + 0.03, 0.06), Vector3(side * (half + 0.3), bottom + (top - bottom + 0.03) / 2.0, z), "9E9687")
+			box(Vector3(0.62, 0.02, 0.08), Vector3(side * (half + 0.3), top + 0.025, z), "CFC8B6")
+		# The near wing wall's outer face, which the cards see.
+		_stone_face(Vector3(side * half, bottom, 0.4), Vector3(side, 0, 0), 0.6, top - bottom + 0.015, Vector3(0, 0, 1))
+
+
 ## Steep ground is bare grey crag, the steeper the more.
 func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	var c := _colour(mid.x, mid.z)
@@ -123,16 +139,16 @@ func _rapids() -> void:
 			var a := rng.randf_range(-PI * 0.9, -PI * 0.1)
 			var r := rng.randf_range(0.28, 0.42)
 			_bit(Vector3(rng.randf_range(0.08, 0.16), 0.025, rng.randf_range(0.05, 0.09)),
-				Vector3(p.x + cos(a) * r * 0.9, water_y + 0.012, -1.75 + sin(a) * r * 0.5), FOAM)
+				Vector3(p.x + cos(a) * r * 0.9, water_y + 0.012, -0.6 + sin(a) * r * 0.5), FOAM)
 		for sg in [-1.0, 1.0]:
 			for k in 9:
 				var t := k / 8.0
-				_bit(Vector3(0.12, 0.02, 0.06), Vector3(p.x + sg * (0.3 + t * 0.55), water_y + 0.01, 0.9 + t * 1.1 + rng.randf_range(-0.05, 0.05)),
+				_bit(Vector3(0.12, 0.02, 0.06), Vector3(p.x + sg * (0.3 + t * 0.55), water_y + 0.01, 0.5 + t * 1.1 + rng.randf_range(-0.05, 0.05)),
 					FOAM if k % 2 == 0 else "CDEBF2", Basis(Vector3.UP, sg * 0.5))
 		for sg in [-1.0, 1.0]:
 			for k in 8:
 				_bit(Vector3(rng.randf_range(0.07, 0.13), 0.02, rng.randf_range(0.05, 0.08)),
-					Vector3(p.x + sg * rng.randf_range(0.3, 0.42), water_y + 0.012, rng.randf_range(-1.4, 0.8)), FOAM)
+					Vector3(p.x + sg * rng.randf_range(0.3, 0.42), water_y + 0.012, rng.randf_range(-0.55, 0.45)), FOAM)
 	# Rocks across the river upstream, white water over and below them.
 	for r in [[-0.9, -3.6, 0.22], [-0.35, -3.9, 0.16], [0.55, -3.5, 0.2], [1.05, -3.8, 0.15], [0.2, -5.6, 0.24], [-0.7, -6.2, 0.18], [0.9, -6.4, 0.2]]:
 		var p := Vector3(centre(r[1]) + r[0], water_y, r[1])

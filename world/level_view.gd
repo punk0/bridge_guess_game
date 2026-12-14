@@ -637,7 +637,8 @@ static var use_baked := true
 
 
 static func valley_key(sc: Dictionary, bend: float) -> String:
-	return "%s|%s|%s|%s|v%d" % [sc.name, bend, merge_static, merge_cell, VALLEY_VERSION]
+	return "%s|%s|%s|%s|%s|v%d" % [sc.name, bend, JSON.stringify(sc.get("piers", [])), merge_static, merge_cell,
+		VALLEY_VERSION]
 
 
 static func baked_path(sc: Dictionary) -> String:

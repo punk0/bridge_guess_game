@@ -176,8 +176,8 @@ func _stack_h(xx: float, z: float, top: float, a0: float) -> float:
 	var y := crown
 	if dx > 0.0:
 		y = crown - dx * (30.0 if core else 4.0)
-	# Fallen rock at the waterline.
-	y = maxf(y, water_y + 0.05 - maxf(0.0, dx - 0.04) * 1.3 + 0.03 * n)
+	# Fallen rock at the waterline, where the rock stands out of the water.
+	y = maxf(y, minf(crown, water_y + 0.05 - maxf(0.0, dx - 0.04) * 1.3 + 0.03 * n))
 	return maxf(y, water_y - 0.2)
 
 
@@ -194,9 +194,11 @@ func _rock_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, top: float, 
 		n = -n
 	var mid := (a + b + c) / 3.0
 	var col := Color(["8F9390", "A3A6A2", "8A8E8B", "9A9C96"][shade.randi() % 4])
-	if mid.y < water_y + 0.12:
+	# A low rock is wet only in a band at the water, dry and lichened on top.
+	var above := top - water_y
+	if mid.y < water_y + minf(0.12, above * 0.3):
 		col = col.lerp(Color("5E625F"), 0.55)
-	if n.y > 0.85 and mid.y > water_y + 0.15:
+	if n.y > 0.85 and mid.y > water_y + minf(0.15, above * 0.6):
 		col = col.lerp(Color("7E9A5A") if mid.y > top - 0.03 else Color("A4A48C"), 0.7)
 	var k := 1.0 + shade.randf_range(-0.04, 0.04)
 	col = Color(col.r * k, col.g * k, col.b * k)

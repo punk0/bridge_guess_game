@@ -78,13 +78,14 @@ const HILLS := [
 		bays = 8, rise = 0.0, water = 115.0, picture = true, pairs = true,
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
-		piers = [{x = 200.0, top = 30.0, w = 46.0}],
+		# A low rock just out of the water: bridges build a pillar up from it.
+		piers = [{x = 200.0, top = 100.0, w = 60.0}],
 		# Its own valley (world/hills_rock.gd): a Highland glen.
 		look = "rock", bend = -0.25,
 		# Cool and misty: a high soft sun, more light from the sky, closer haze.
 		light = {sun_color = Color("F2F4FF"), sun = 1.2, sun_dir = Vector3(-0.35, -0.9, -0.3), ambient = 0.65,
 			ambient_color = Color("C4CEDE"), bg = Color("CCD7E0"), sky_top = Color("86A4C8"), fog_begin = 12.0, fog_end = 31.0},
-		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 30, "pier"]],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"], [200, 100, "pier"]],
 	},
 	{
 		name = "Up the valley",
