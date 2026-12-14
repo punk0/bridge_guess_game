@@ -405,6 +405,69 @@ bridges with track. Listed in `assets/CREDITS.md`.
   one bridge each. Tapping a strip selects it. An optional full-screen view per bridge.
 - **Version control:** git, commit before and after each working session.
 
+### Sharing a test as a clip (planned 2026-12-14, not built)
+
+After a test, the pick's card has a Share button (beside Try again and Watch again; for
+now it says "coming soon"). It makes a short video of the test and opens the phone's
+share sheet, so the player can post it to TikTok, YouTube Shorts, Instagram Reels and
+similar sites, or send it to a friend.
+
+**What the clip shows.** Vertical 9:16, 720 x 1280, 30 fps, about 10-20 s:
+1. About 1.5 s: "Which bridge holds?" over the level's four bridges, the pick lit.
+2. The picked bridge's test, full height: the same 3D scene with a taller framing,
+   the three test chips with their stars filling, the collapse if it fails.
+3. About 2 s: an end card with the stars, the game's name and icon, and a line
+   inviting viewers to try it ("Can you pick the bridge that holds?").
+A failed test may be the most shared moment: keep collapses whole, not cut short.
+
+**How it is made: replayed, not recorded.** The simulation gives identical results on
+every run (Watch again already relies on it). So the clip does not record the screen:
+when Share is tapped, the game replays the pick's test in a separate SubViewport of
+its own size, one fixed step per frame, and reads each finished frame back. This
+gives a clean picture (no buttons, gauges or other cards), a steady 30 fps whatever
+the phone manages live, and needs no screen-recording permission. Screen recording
+(Android MediaProjection, iOS ReplayKit) was considered: it asks the player for
+permission every time, records the whole screen and the phone's own frame rate.
+
+**Encoding.** Godot has no video encoder for a running game (its Movie Maker mode only
+works from the command line), so each platform encodes:
+- Android: a small plugin (Kotlin, Godot's Android plugin system) with MediaCodec
+  (H.264) and MediaMuxer (MP4). Frames go in as images drawn onto the encoder's
+  input surface; the file is written to the app's cache folder.
+- iOS (when the iOS build is made): a plugin with AVAssetWriter.
+- Desktop (development only): the frames as PNG files, to review the clip's look.
+
+**Sharing.** Android: an ACTION_SEND intent with the file as video/mp4 through a
+FileProvider. iOS: the share sheet (UIActivityViewController). The phone's own share
+sheet lists the clip apps the player has. Neither needs a storage permission. The game
+uploads nothing and needs no account. The latest clip is kept, so sharing it again is
+instant; older ones are deleted.
+
+**Making it on the phone.** A progress overlay over the card ("Making your clip" with a
+bar and Cancel) while it renders. Reading 720 x 1280 frames back from the GPU may cost
+around 10-30 ms each on the Sony, so a 15 s clip would take about 5-15 s: measure first,
+and if it is too slow, render at 540 x 960 or hand the frames to the encoder without
+reading them back. Sound: none until the game has sounds; then the clip gets an audio
+track made from the test's events (snaps, creaks, the vehicle), mixed in the plugin.
+
+**Order of work.**
+1. The clip scene and the replay driver, desktop only, writing PNG frames: settle the
+   framing, the opening, the end card and the length.
+2. The Android plugin (encode and share) and the progress overlay; time it on the Sony.
+3. Sound in the clip, once the game has sounds.
+4. iOS, with the iOS build.
+
+**Ask before building:**
+- The game's name and icon for the end card and the corner of the clip (not decided).
+- A store link or a short line in the shared post's text (many apps ignore the text).
+- Whether the opening shows all four bridges (the guess) or only the pick.
+- No reward for sharing (stars, retries): app stores and the clip sites' own rules
+  discourage rewarded sharing, and it would add to the rules in section 8.
+
+**Other languages.** Button words may be longer than in English. The pick's button
+row already fits itself: smaller words (down to 12 px), then icons alone, from the
+left. Translations should still keep these words short.
+
 ## 6. The game screen (from the mockup)
 
 Portrait, 390 x 844 reference size, top to bottom:
