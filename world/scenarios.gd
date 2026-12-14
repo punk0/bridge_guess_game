@@ -62,6 +62,11 @@ const HILLS := [
 		entry = 175,
 		idea = "Twice the brook. A shallow bridge sags here: it needs depth, an arch or cables.",
 		bays = 8, rise = 0.0, water = 115.0, picture = true, pairs = true,
+		# Its own valley (world/hills_farm.gd): a farm on a water meadow.
+		look = "farm", bend = 0.15,
+		# A spring morning: the sun lower, from the left, a fresh cool haze.
+		light = {sun_color = Color("FFF0D4"), sun = 1.4, sun_dir = Vector3(0.62, -0.62, -0.48),
+			ambient_color = Color("C2D6F2"), bg = Color("E2EEF0"), sky_top = Color("76B2EA")},
 		vehicles = ["car", "van", "tractor", "truck"],
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],

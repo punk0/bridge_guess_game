@@ -764,6 +764,20 @@ JavaScript numbers, so a faithful port should match closely.
      tractor+tractor" two, at tier 3's margins, so those two are not dealt there (about
      2 million different rounds remain). 3,000 deals per tier: no empty, clash or
      identical shapes.
+   - **Wide river's own valley: a farm on a water meadow (2026-12-14).**
+     world/hills_farm.gd (`look = "farm"`, `bend` 0.15; built on hills_mill.gd's
+     helpers). Upstream of the bridge the left bank comes down to a meadow just above
+     the water (`_h_open`), so the farm shows behind the bridge in the cards: a black
+     tarred timber barn on a brick plinth with a grey roof (red bridges stand out
+     against it) and open threshing doors, a red-brick farmhouse, an open hay barn
+     full of bales, a tractor and trailer, hens, pigs, two horses in a paddock, a
+     washing line, a gravel lane down from the road through an open five-bar gate, a
+     landing stage with a rowing boat, and a windpump whose fan turns during a test
+     (the `spin` node, as the mill wheel). On the right bank: an egg stall, beehives, a
+     tractor ploughing with gulls, a scarecrow, straw bales, oaks. On the hills: rapeseed,
+     ploughed and green fields, an oast house; a hot-air balloon. A spring-morning light
+     from the left. Valley 105k triangles (Mill 127k); a card draws 60k + 50k + 51k.
+     Phone, four cards in a test: 39-41 fps, then 45-52.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

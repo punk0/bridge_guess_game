@@ -22,7 +22,7 @@ const SceneView := preload("res://world/scene_view.gd")
 const RealBridge := preload("res://world/real_bridge.gd")
 const Hills := preload("res://world/hills_faceted.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
-const LOOKS := {mill = preload("res://world/hills_mill.gd")}
+const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
