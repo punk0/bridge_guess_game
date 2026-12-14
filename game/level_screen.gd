@@ -117,6 +117,8 @@ var _replays: Label
 
 
 func _ready() -> void:
+	# Green hills: birds over the river, under everything else.
+	Sfx.ambience("ambience_hills")
 	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
@@ -459,7 +461,8 @@ func _busy() -> bool:
 
 func _exit_tree() -> void:
 	_rest(false)
-	Sfx.stop_all()
+	Sfx.engine("")
+	Sfx.ambience("")
 
 
 ## For game/perf_log.gd's timing line.
@@ -1072,10 +1075,9 @@ class SoundSwitch extends Button:
 	func _toggle() -> void:
 		Progress.sound = not Progress.sound
 		Progress.save()
+		Sfx.sound_changed()
 		if Progress.sound:
 			Sfx.play("tap")
-		else:
-			Sfx.stop_all()
 		queue_redraw()
 
 	func _draw() -> void:

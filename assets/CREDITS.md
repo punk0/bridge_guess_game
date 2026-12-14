@@ -15,6 +15,8 @@
 | `assets/sounds/` (engine_light, engine_heavy) | racing car engine sound loops (from a pdsounds.org recording) | domasx2 | CC0 1.0 (some page comments question the source; the uploader says it is public domain) | https://opengameart.org/content/racing-car-engine-sound-loops |
 | `assets/sounds/` (snap_timber, snap_deck) | 35 wooden cracks/hits/destructions | Independent.nu | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions |
 | `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
+| `assets/sounds/ambience_hills` (birds) | Ambient Bird Sounds | isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds |
+| `assets/sounds/ambience_hills` (water) | 30 CC0 SFX loops (water_flowing) | rubberduck | CC0 1.0 | https://opengameart.org/content/30-cc0-sfx-loops |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -35,3 +37,6 @@ splash_4 = water_splash-05 (ezwa); splash_big_0 = cannon_miss; creak_0 = tree_cr
 to 1.90 s, 8 dB louder; creak_1 = wood_squeak_01, creak_2 = wood_squeak_02; engine_light
 = loop_1, engine_heavy = loop_0. snap_timber_0 to 2 = crack05, 09, 10 and snap_deck_0 to 2 = impactwood07,
 11, 14 (Independent.nu), cut to their first 0.8 to 0.9 s with a fade; fall = qubodup-crash.
+ambience_hills: a 24 s loop of rubberduck's water_flowing (tiled with 0.25 s
+crossfades) with four bird calls from isaiah658's recording (1.4 s around four of its
+loudest moments, at 1.5, 7.8, 13.2 and 19.6 s), peaks at -1 dB.

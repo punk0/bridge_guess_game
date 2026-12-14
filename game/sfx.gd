@@ -24,12 +24,16 @@ const SOUNDS := {
 	creak = ["creak_0", "creak_1", "creak_2"],
 	engine_light = ["engine_light"],
 	engine_heavy = ["engine_heavy"],
+	ambience_hills = ["ambience_hills"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
 	all_passed = -4.0, fall = -6.0, snap_timber = -6.0, snap_steel = -9.0,
 	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
 	creak = -8.0}
+## The background (birds over the river), well under everything else.
+const AMBIENCE_DB := -22.0
+const AMBIENCE_FADE := 1.2
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -17.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
@@ -47,6 +51,9 @@ var _players: Array[AudioStreamPlayer] = []
 var _engine: AudioStreamPlayer
 var _engine_kind := ""
 var _engine_fade: Tween
+var _ambience: AudioStreamPlayer
+var _ambience_want := ""      # the background the screen asked for, kept while sound is off
+var _ambience_fade: Tween
 var _next := 0
 
 
@@ -59,11 +66,13 @@ func _ready() -> void:
 		for f in SOUNDS[name]:
 			list.append(load(DIR + f + ".ogg"))
 		_streams[name] = list
-	for kind in ["engine_light", "engine_heavy"]:
+	for kind in ["engine_light", "engine_heavy", "ambience_hills"]:
 		for st in _streams[kind]:
 			st.loop = true
 	_engine = AudioStreamPlayer.new()
 	add_child(_engine)
+	_ambience = AudioStreamPlayer.new()
+	add_child(_ambience)
 	for i in PLAYERS:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -82,6 +91,44 @@ static func play(name: String, pitch := 1.0, db := 0.0) -> void:
 static func stop_all() -> void:
 	if _me:
 		_me._stop_all()
+
+
+## The background loop for the screen (`name` from SOUNDS, "" for none),
+## fading in and out.
+static func ambience(name: String) -> void:
+	if _me:
+		_me._set_ambience(name)
+
+
+## After the sound switch: everything stops, or the background comes back.
+static func sound_changed() -> void:
+	if not _me:
+		return
+	if Progress.sound:
+		_me._set_ambience(_me._ambience_want)
+	else:
+		_me._stop_all()
+
+
+func _set_ambience(name: String) -> void:
+	_ambience_want = name
+	if _ambience_fade:
+		_ambience_fade.kill()
+	_ambience_fade = create_tween()
+	if name == "" or not Progress.sound or not _streams.has(name):
+		if _ambience.playing:
+			_ambience_fade.tween_property(_ambience, "volume_db", -60.0, AMBIENCE_FADE)
+			_ambience_fade.tween_callback(_ambience.stop)
+		return
+	var st: AudioStream = _streams[name][0]
+	if _ambience.stream != st or not _ambience.playing:
+		_ambience.stream = st
+		_ambience.volume_db = -60.0
+		# Each level starts somewhere else in the loop.
+		_ambience.play(randf() * st.get_length())
+		if _log:
+			print("sfx %.2f ambience %s" % [Time.get_ticks_msec() / 1000.0, name])
+	_ambience_fade.tween_property(_ambience, "volume_db", AMBIENCE_DB, AMBIENCE_FADE)
 
 
 ## The engine of the vehicle being followed: `key` its kind (car, van, ...),
@@ -147,6 +194,9 @@ func _play(name: String, pitch: float, db: float) -> void:
 func _stop_all() -> void:
 	_engine_kind = ""
 	_engine.stop()
+	if _ambience_fade:
+		_ambience_fade.kill()
+	_ambience.stop()
 	for p in _players:
 		p.stop()
 
