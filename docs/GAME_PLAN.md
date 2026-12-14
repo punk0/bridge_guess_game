@@ -755,6 +755,15 @@ JavaScript numbers, so a faithful port should match closely.
      its bend. VALLEY_VERSION 3, both valleys re-baked. Phone in a test, four cards
      running: 38-39 fps, then 45-51 (the lower sun's longer shadows add a little
      to Mill river's shadow pass: 55k against 48k).
+   - **Wide river brought up to Brook's setup, labels v12 (2026-12-14).** The valley
+     picture, pairs and Brook's vehicles; entry stays 175 (the new pool's tallest bridge
+     shows 145 of road). 649 candidates (126 dropped: 116 with a piece too long, 10
+     duplicates), 40-design pool, 42 s on 15 cores. Tiers 1 and 2: every load can make
+     a round. Tier 3: 17 of 19; no candidate at all gives "van (stops halfway), van+van,
+     truck+truck" three stars, or "car+car (stops halfway), van+van (stops halfway),
+     tractor+tractor" two, at tier 3's margins, so those two are not dealt there (about
+     2 million different rounds remain). 3,000 deals per tier: no empty, clash or
+     identical shapes.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
