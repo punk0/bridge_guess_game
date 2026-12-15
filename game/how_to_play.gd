@@ -16,15 +16,23 @@ const PAGES := [
 	{ref = "C", title = "One of each", draw = "each",
 		text = "Of the four bridges, one carries all three tests, one carries two, one carries one and one carries none. You get one pick."},
 	{ref = "D", title = "Read the materials", draw = "materials",
-		text = "Timber is light and steel is strong. Cables only pull and stone only pushes. Look at what each bridge is made of, and where."},
+		text = "Each world has its own four materials. A light one and a strong one take tension and compression; one takes only tension, one only compression. Look at what each bridge is made of, and where."},
 	{ref = "E", title = "A run of 30 levels", draw = "run",
 		text = "A world is a run of 30 levels. Reach the star target at levels 10 and 20 to go on. Each target you reach gives a free retry: four new bridges for a level."},
 	{ref = "F", title = "Open new worlds", draw = "worlds",
 		text = "Your best run in each world adds to your stars. More stars open new worlds."},
 ]
 
+## The four kinds of material, the same in every world whatever their names:
+## role, title, what it takes, its advantage.
+const ROLES := [
+	["light", "Light", "both", "Tension and compression"],
+	["strong", "Strong", "both", "Tension and compression"],
+	["pull", "Tension only", "tension", "Lightest"],
+	["push", "Compression only", "compression", "Strongest"],
+]
 ## The drawings' heights (points); the sheet shrinks them on short screens.
-const HEIGHTS := {pick = 330.0, each = 340.0, run = 290.0, worlds = 340.0}
+const HEIGHTS := {pick = 340.0, each = 340.0, run = 290.0, worlds = 340.0}
 
 var _i := 0
 var _sheet: VBoxContainer
@@ -155,13 +163,13 @@ func _drawing(kind: String) -> Control:
 			var box := CenterContainer.new()
 			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var grid := GridContainer.new()
-			grid.columns = 2
+			grid.columns = 1
 			grid.add_theme_constant_override("h_separation", 8)
 			grid.add_theme_constant_override("v_separation", 10)
 			grid.custom_minimum_size = Vector2(350, 0)
 			grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			box.add_child(grid)
-			for m in Intro.MATERIALS.hills:
+			for m in ROLES:
 				var cell := Intro.MaterialCell.new()
 				cell.role = m[0]
 				cell.title = m[1].to_upper()
@@ -239,23 +247,23 @@ class Sheet extends Control:
 	# --- A: four bridges, one picked -------------------------------------------
 
 	func _pick() -> void:
-		var area := _fit(Vector2(350, 330))
-		var gap := 10.0
-		var cw := (area.size.x - gap) / 2.0
-		var ch := (area.size.y - gap) / 2.0
+		var area := _fit(Vector2(350, 360))
+		var gap := 8.0
+		var rh := (area.size.y - gap * 3.0) / 4.0
 		var types := ["truss", "arch", "king", "suspension"]
 		for k in 4:
-			var r := Rect2(area.position + Vector2((k % 2) * (cw + gap), (k / 2) * (ch + gap)), Vector2(cw, ch))
+			var r := Rect2(area.position + Vector2(0, k * (rh + gap)), Vector2(area.size.x, rh))
 			Intro._sheet_frame(self, r)
-			_gap_bridge(r.grow(-8), types[k], false)
-			_letter(r.position + Vector2(16, 16), "ABCD"[k])
-			if k == 1:
+			var pic := Rect2(r.position + Vector2(34, 4), Vector2(r.size.x * 0.5, r.size.y - 8))
+			_gap_bridge(pic, types[k], false)
+			_letter(r.position + Vector2(16, r.size.y / 2.0), "ABCD"[k])
+			if k == 2:
 				# The pick: a green outline and a tick.
 				draw_rect(r.grow(3), PICK, false, 2.5)
-				var c := r.end - Vector2(16, 16)
-				draw_circle(c, 11, PICK, true, -1.0, true)
-				draw_polyline(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(-1.5, 4), c + Vector2(5, -4)]),
-					Color("1F5799"), 2.5, true)
+				var c := Vector2(r.end.x - 54.0, r.get_center().y)
+				draw_circle(c, 13, PICK, true, -1.0, true)
+				draw_polyline(PackedVector2Array([c + Vector2(-6, 0), c + Vector2(-1.5, 5), c + Vector2(6, -5)]),
+					Color("1F5799"), 2.8, true)
 
 	# --- C: one of each ----------------------------------------------------------
 

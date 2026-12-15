@@ -297,7 +297,22 @@ class Chunky extends Button:
 			modulate.a = alpha
 		var down := is_pressed() or get_draw_mode() == DRAW_PRESSED
 		var calm_px := mini(px, 20)
-		if look == "soft" or look == "paper":
+		if look == "paper":
+			# White, drawn like the "flat" green button: a flat face on a soft
+			# shadow, a little darker and lower while pressed.
+			var rp := Rect2(0, 4, size.x, size.y - 10)
+			if down:
+				rp.position.y += 2
+			else:
+				var shp := _box(Color(0.02, 0.08, 0.2, 0.0), 14)
+				shp.shadow_color = Color(0.02, 0.08, 0.2, 0.3)
+				shp.shadow_size = 8
+				shp.shadow_offset = Vector2(0, 3)
+				draw_style_box(shp, rp)
+			draw_style_box(_box(Color("E6EDF5") if down else Color.WHITE, 14), rp)
+			_text(rp, Color("2E7D4F"), calm_px)
+			return
+		if look == "soft":
 			# A flat face on a thin darker edge that it presses into.
 			var edge := 4.0
 			var hh := size.y - edge - 4.0

@@ -24,7 +24,8 @@ func _notification(what: int) -> void:
 func _ready() -> void:
 	Progress.load_save()
 	var bp := Blueprint.new()
-	bp.drawings = false
+	bp.scene = "building"
+	bp.sheet_name = "SETTINGS"
 	bp.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bp)
 	var margin := MarginContainer.new()
