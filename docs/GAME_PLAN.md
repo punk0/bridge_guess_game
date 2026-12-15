@@ -943,6 +943,12 @@ JavaScript numbers, so a faithful port should match closely.
      on the right; frosted grass, snow on the high ground, snowy pines, bare birches
      and holly (the shared scenery's trees and bushes swapped for these), frosted
      dry-stone walls, red deer, a yellow grit bin. A low pale-gold sun from the right.
+     **More snow and ice (asked 2026-12-15):** drifts and patches of lying snow off the
+     road, snow from lower down the hills, snow on the faces' rim, ledges and in
+     patches, ploughed snowbanks along the verges, snow on the inn's roof slopes and on
+     boulders, a snowman by the inn; wider ice shelves at the water's edges, floes on
+     the river, three times the icicles under the rim and frozen seeps down the face by
+     the bridge; the shared scenery's flower clumps turned into frosted tufts.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

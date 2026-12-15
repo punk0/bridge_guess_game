@@ -54,6 +54,7 @@ func build() -> void:
 	_bridge_ends()
 	_roadside()
 	_grit_bin()
+	_snowbanks()
 	_waterfall()
 	_tower()
 	_platform()
@@ -89,7 +90,11 @@ func _colour(xs: float, z: float) -> Color:
 	g = g.lerp(FROST, smoothstep(0.05, 0.4, n3) * 0.55)
 	var y := h(wx, z)
 	var sn := noise.get_noise_2d(wx * 1.3 + 300.0, z * 1.3)
-	g = g.lerp(SNOW, smoothstep(2.3, 3.2, y + 0.6 * sn) * 0.9)
+	g = g.lerp(SNOW, smoothstep(1.4, 2.4, y + 0.6 * sn) * 0.92)
+	# Lying snow in drifts and patches, not on the road's verges.
+	var drift := noise.get_noise_2d(wx * 1.4 - 210.0, z * 1.4 + 40.0)
+	var off_road := smoothstep(0.55, 0.85, absf(z))
+	g = g.lerp(SNOW, smoothstep(0.0, 0.25, drift) * 0.88 * off_road)
 	var a := across(xs, z) - half + 1.5
 	var hill := 0.0
 	if close_valley:
@@ -123,7 +128,13 @@ func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	var wet := smoothstep(water_y + 0.3, water_y + 0.04, mid.y)
 	stone = stone.lerp(Color("4A4C48"), wet * 0.65)
 	# Snow on the faces only right at the top.
-	stone = stone.lerp(SNOW, smoothstep(TOP - 0.06, TOP - 0.01, mid.y) * 0.5)
+	stone = stone.lerp(SNOW, smoothstep(TOP - 0.14, TOP - 0.02, mid.y) * 0.7)
+	# Snow caught on the ledges, where the face is less steep.
+	var ledge := smoothstep(0.35, 0.6, n.y) * smoothstep(water_y + 0.4, water_y + 0.8, mid.y)
+	stone = stone.lerp(SNOW, ledge * 0.75)
+	# Snow clinging to the face in patches and runs.
+	var dust := noise.get_noise_2d(mid.x * 5.0 + mid.z * 5.0 + 90.0, mid.y * 3.5)
+	stone = stone.lerp(SNOW, smoothstep(0.28, 0.42, dust) * 0.7 * smoothstep(water_y + 0.35, water_y + 0.7, mid.y))
 	return c.lerp(stone, face * 0.94)
 
 
@@ -135,6 +146,25 @@ func _flush_abutments() -> void:
 # ---------------------------------------------------------------- the road
 
 ## A yellow grit bin by the road on the right, for the icy mornings.
+func _snowbanks() -> void:
+	# Ploughed snow along the verges, outside the rails.
+	for side in [-1.0, 1.0]:
+		var x := half + 0.25
+		while x < 8.8:
+			for z in [-0.45, 0.45]:
+				var l := rng.randf_range(0.18, 0.3)
+				var p := g(side * x, z * rng.randf_range(0.97, 1.08))
+				sph(Vector3(l, rng.randf_range(0.04, 0.06), 0.09), p + Vector3(0, 0.01, 0), SNOW_K, 8)
+			x += 0.22
+	# A snowman by the inn, with a carrot nose and a scarf.
+	var sm := g(INN.x - 0.75, INN.y + 0.55)
+	sph(Vector3.ONE * 0.11, sm + Vector3(0, 0.09, 0), SNOW_K, 12)
+	sph(Vector3.ONE * 0.075, sm + Vector3(0, 0.25, 0), SNOW_K, 12)
+	cyl(0.06, 0.02, sm + Vector3(0, 0.2, 0), "C8302A", 10)
+	cyl(0.008, 0.04, sm + Vector3(0, 0.26, 0.085), "E07A1E", 5, 0.0, Basis(Vector3.RIGHT, PI / 2.0))
+	cyl(0.04, 0.05, sm + Vector3(0, 0.34, 0), "2E2A28", 8)
+
+
 func _grit_bin() -> void:
 	var p := g(half + 1.25, -0.5)
 	box(Vector3(0.14, 0.1, 0.1), p + Vector3(0, 0.05, 0), "E8C21E")
@@ -190,14 +220,25 @@ func _ice() -> void:
 	for side in [-1.0, 1.0]:
 		var z := -5.0
 		while z < 2.0:
-			if rng.randf() < 0.6:
+			if rng.randf() < 0.85:
 				var we := water_edge(side, z)
-				box(Vector3(0.12, 0.006, rng.randf_range(0.18, 0.35)), Vector3(we - side * 0.04, water_y + 0.004, z), ICE, rng.randf_range(-0.2, 0.2), false)
-			z += 0.3
-		for k in 10:
-			var zz := rng.randf_range(-1.1, -0.45) if k < 6 else rng.randf_range(0.45, 0.9)
+				var w := rng.randf_range(0.16, 0.32)
+				box(Vector3(w, 0.008, rng.randf_range(0.22, 0.4)), Vector3(we - side * (w / 2.0 - 0.04), water_y + 0.004, z), ICE, rng.randf_range(-0.15, 0.15), false)
+				box(Vector3(w * 0.6, 0.009, 0.15), Vector3(we - side * 0.03, water_y + 0.005, z + 0.05), "F2F8FA", 0.1, false)
+			z += 0.25
+		for k in 34:
+			var zz := rng.randf_range(-1.3, -0.4) if k < 22 else rng.randf_range(0.4, 1.1)
 			var x: float = side * (edge(side, zz) - 0.006)
-			cyl(0.008, rng.randf_range(0.05, 0.12), Vector3(x, TOP - 0.05, zz), ICE, 5, 0.0, Basis(Vector3.RIGHT, PI))
+			cyl(0.01, rng.randf_range(0.06, 0.2), Vector3(x, TOP - 0.06, zz), ICE, 5, 0.0, Basis(Vector3.RIGHT, PI))
+		# Frozen seeps down the face: long ice columns.
+		for zz in [-1.25, -0.7, 0.75]:
+			var x: float = side * (edge(side, zz) - 0.012)
+			cyl(0.022, 0.5, Vector3(x, TOP - 0.3, zz), "E6F2F6", 6, 0.008, Basis(Vector3.RIGHT, PI))
+	# Floes drifting on the river.
+	for k in 18:
+		var lz := rng.randf_range(-5.5, 2.5)
+		var lx := centre(lz) + rng.randf_range(-0.8, 0.8)
+		box(Vector3(rng.randf_range(0.05, 0.12), 0.008, rng.randf_range(0.04, 0.1)), Vector3(lx, water_y + 0.005, lz), ["F2F8FA", ICE][k % 2], rng.randf_range(0.0, PI), false)
 
 
 ## A ruined stone tower on the left rim: thick walls broken off at
@@ -277,8 +318,11 @@ func _inn() -> void:
 		_lit(fr, Vector3(wx, 0.11, 0.255), Vector2(0.09, 0.09))
 	box(Vector3(0.1, 0.2, 0.012), fr * Vector3(0.0, 0.1, 0.257), "5A2A22", -0.2, false)
 	box(Vector3(0.22, 0.02, 0.14), fr * Vector3(0.0, 0.22, 0.3), "4E565E", -0.2)
-	# Snow along the roof's ridge.
-	box(Vector3(1.12, 0.02, 0.1), fr * Vector3(0, 0.42 + 0.28, 0), SNOW_K, -0.2, false)
+	# Snow lying on both roof slopes.
+	for sgn in [-1.0, 1.0]:
+		var nrm := Vector3(0, 0.25, sgn * 0.28).normalized()
+		var centre := Vector3(0, 0.56, sgn * 0.125) + nrm * 0.014
+		m._box(Vector3(1.14, 0.022, 0.39), Transform3D(fr.basis * Basis(Vector3.RIGHT, nrm, Vector3.RIGHT.cross(nrm)), fr * centre), SNOW_K, false)
 	for cx in [-0.5, 0.5]:
 		var ch := fr * Vector3(cx, 0.72, 0)
 		box(Vector3(0.09, 0.18, 0.09), ch, "A39C8C", -0.2)
@@ -420,6 +464,7 @@ func _scatter() -> void:
 			_holly(p, s * 0.8)
 		elif k < 0.88:
 			boulder(p, s * 0.15, STONE_G[rng.randi() % 4])
+			sph(Vector3(0.13, 0.04, 0.12) * s, p + Vector3(0, 0.09 * s, 0), SNOW_K, 8)
 		else:
 			bush(p, s * 0.7)
 		placed += 1
@@ -436,3 +481,11 @@ func tree(p: Vector3, s: float) -> void:
 
 func bush(p: Vector3, s: float) -> void:
 	_holly(p, s * 0.9)
+
+
+## No flowers in December: tufts of frosted grass with a little snow.
+func flowers(p: Vector3, s: float) -> void:
+	for k in 3:
+		var q := p + Vector3(rng.randf_range(-0.05, 0.05), 0.0, rng.randf_range(-0.05, 0.05)) * s
+		sph(Vector3(0.05, 0.03, 0.05) * s, q + Vector3(0, 0.015, 0), ["A8B48C", "C8D2C0"][k % 2], 6)
+	sph(Vector3(0.06, 0.02, 0.05) * s, p + Vector3(0, 0.03 * s, 0), SNOW_K, 6)
