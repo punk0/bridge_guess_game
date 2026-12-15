@@ -908,6 +908,25 @@ JavaScript numbers, so a faithful port should match closely.
      line, a campsite with tents, a camper van and a fire. Bare rock only on the crag and
      the river's banks (every steep slope had turned grey). A June morning, sun from the
      right on the crag's face.
+   - **Soft banks: labels v13 and its own valley, a lowland river in October
+     (2026-12-15).** Picture, pairs, the four vehicles; entry stays 140 (126 shown on
+     the widest cards). 897 candidates, 45-design pool in 7 families: truss above 14,
+     truss below 10, queen post 6, bowstring 6, lens truss 6, hybrid 2, deck only 1
+     (only the road ends can be pinned). Every load dealable at all three tiers; the
+     thinnest spots have 2 designs (tier 1 "car, van, car+car" and "car, van,
+     car+van", tier 2 "car, van, car+car" and "van, car+van, van+van", two stars).
+     world/hills_soft.gd (`look = "soft"`, bend 0.12): both banks bare red earth that
+     slopes straight from the road's end to the river bed, 48 out at the bottom, as the
+     simulation's earth banks do (the first valley whose banks match an earth slope;
+     Crag and meadow's earth bank still drops sheer), with turf slumped to the water,
+     sand martin holes and roots under the grass; red and white barriers along the edge
+     and a "Bank slip" sign; a crack willow fallen into the river. Left: an apple
+     orchard being picked (ladders, pickers, bins, windfalls, a tractor with a trailer
+     of bins by the road). Right: an oast house (round brick kiln, tiled cone, white
+     cowl) with its weatherboarded barn and hop pockets, a brick cottage with pumpkins,
+     a black barn; autumn hedges, ploughed fields and stubble, trees in orange and gold,
+     willows by the river, pheasants, a rowing boat, ducks, leaves on the water. A
+     golden October afternoon, the sun from the left (the left bank in shade).
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a

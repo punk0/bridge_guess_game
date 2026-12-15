@@ -160,7 +160,14 @@ const HILLS := [
 		name = "Soft banks",
 		entry = 140,
 		idea = "Earth banks crumble: only the road ends can be pinned, nothing below them.",
-		bays = 6, rise = 0.0, water = 90.0,
+		bays = 6, rise = 0.0, water = 90.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
+		# Its own valley (world/hills_soft.gd): a lowland river in October,
+		# red earth banks slumping into it, orchards being picked, an oast house.
+		look = "soft", bend = 0.12,
+		# A golden October afternoon: a lower sun from the left, warm shade.
+		light = {sun_color = Color("FFD49A"), sun = 1.4, sun_dir = Vector3(0.55, -0.52, -0.65), ambient = 0.62,
+			ambient_color = Color("D6CCBC"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		left = {kind = "earth", bottom = 120.0}, right = {kind = "earth", bottom = 120.0},
 		anchors = [[0, 0, "bank"], [300, 0, "bank"]],
 	},
