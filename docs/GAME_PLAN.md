@@ -887,7 +887,7 @@ JavaScript numbers, so a faithful port should match closely.
      inside the tunnel). **Crag stays (asked 2026-12-15):** a family hung from the
      crag's two hooks (sim/families.gd `crag_stays`): cables fanning from the lower
      hook to the nearer deck joints and the higher one to the further, or both hooks
-     to every joint ("doubled"), out to 3-5 joints; also under a Warren truss, a Pratt
+     to every joint ("doubled", dropped 2026-12-15: plainly the stronger of the two when dealt together), out to 3-5 joints; also under a Warren truss, a Pratt
      truss below, a queen post and knee braces; cable to light swaps. Cables only: a
      rigid stay is longer than 125 past the first joint. Other scenarios get none (no
      hooks). 809 candidates, 45-design pool in 9 families, 8 hung from the crag; every
