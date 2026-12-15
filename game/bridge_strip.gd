@@ -62,7 +62,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# The bridge fills the card. Over its top edge: a chip with the letter, the
-	# stress gauge while the test runs and the name or the result; the tag
+	# stress gauge while a replay runs and the name or the result; the tag
 	# ("Your pick", "Best") on the right.
 	_stage = Control.new()
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,6 +145,33 @@ func _init() -> void:
 	_stage.add_child(card)
 	_stage.add_child(pad)
 
+	# After the test, at the bottom left: the highest stress it reached.
+	_most = PanelContainer.new()
+	_most.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var most_box: StyleBoxFlat = chip_box.duplicate()
+	most_box.set_corner_radius_all(10)
+	most_box.content_margin_left = 9
+	most_box.content_margin_right = 9
+	_most.add_theme_stylebox_override("panel", most_box)
+	var most_row := HBoxContainer.new()
+	most_row.add_theme_constant_override("separation", 6)
+	most_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_most.add_child(most_row)
+	_most_bar = Gauge.new()
+	_most_bar.custom_minimum_size = Vector2(44, 7)
+	_most_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_most_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	most_row.add_child(_most_bar)
+	_most_text = _label("", 12, INK)
+	most_row.add_child(_most_text)
+	_most.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_most.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_most.offset_left = 8
+	_most.offset_bottom = -8
+	_most.offset_top = -8
+	_most.visible = false
+	_stage.add_child(_most)
+
 	# After the test, on the pick: share, try again and watch again, in a row
 	# across the middle of the picture (the view matters less by then).
 	var acts := HBoxContainer.new()
@@ -186,6 +213,23 @@ func _init() -> void:
 
 
 var _acts: HBoxContainer
+var _most: PanelContainer
+var _most_bar: Control
+var _most_text: Label
+
+
+## The highest stress the bridge reached over its tests, as a share of
+## breaking (a bridge with a broken piece reached all of it). Only with the
+## results: during a test it would tell whether the next one holds.
+func show_most(on: bool) -> void:
+	_most.visible = on
+	if not on:
+		return
+	var f := 1.0 if sim.bbroken.has(1) else minf(sim.peak, 0.99)
+	_most_bar.now = f
+	_most_bar.peak = f
+	_most_bar.queue_redraw()
+	_most_text.text = "Max stress %d%%" % roundi(f * 100.0)
 var _flash: PanelContainer
 
 
@@ -308,6 +352,7 @@ func cover(letter: String) -> void:
 		_stage.move_child(_cover, card.get_index() + 1)
 	_cover.modulate.a = 1.0
 	_cover.visible = true
+	show_most(false)
 	show_name("")
 	show_stars(0, 0)
 	tag.visible = false

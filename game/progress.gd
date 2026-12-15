@@ -19,6 +19,8 @@ static var run: Dictionary = {}
 static var parked: Array = []
 ## The world the player opened from world select (index into worlds.gd).
 static var world := 0
+## The world whose level was played last: the menus play its music.
+static var last_world := 0
 ## Sound on or off (the switch on the level screen).
 static var sound := true      # effects and the background (birds, river)
 static var music := true
@@ -57,6 +59,7 @@ static func load_save() -> void:
 	run = data.get("run", {})
 	# (Saves from before 2026-12-15 have the one run only.)
 	parked = data.get("parked", [])
+	last_world = clampi(int(data.get("last_world", run.get("world", 0))), 0, Worlds.LIST.size() - 1)
 	sound = bool(data.get("sound", true))
 	music = bool(data.get("music", true))
 
@@ -66,7 +69,7 @@ static func save() -> void:
 		return
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run, parked = parked, sound = sound, music = music}))
+		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run, parked = parked, last_world = last_world, sound = sound, music = music}))
 
 
 ## After every step of the run: records a run that has just ended, and saves.
@@ -100,6 +103,13 @@ static func take_up(i: int) -> void:
 		parked.append(run)
 	run = next
 	save()
+
+
+## A level of world `i` is on screen: it is the one played last.
+static func played(i: int) -> void:
+	if last_world != i:
+		last_world = i
+		save()
 
 
 ## Starts a run in world `i`. One already open there ends first: its stars are

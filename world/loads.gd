@@ -9,7 +9,8 @@ extends RefCounted
 ## tier: the first level tier (1 easy, 2, 3 hard) that may draw the load.
 ## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32;
 ## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28;
-## toy_car 13, toy_van 19, toy_loader 22, toy_truck 28.
+## toy_car 13, toy_van 19, toy_loader 22, toy_truck 28; toy_engine 18, toy_coach 10,
+## toy_wagon 15 (a train is one group: "toy_engine+toy_wagon+toy_wagon", 48).
 
 const Scenarios := preload("res://world/scenarios.gd")
 
@@ -92,6 +93,26 @@ const ALL := [
 	{steps = ["toy_van", "toy_truck", "toy_van+toy_van"], tier = 3, pairs = true},
 	{steps = ["toy_van stop", "toy_truck", "toy_van+toy_van"], tier = 3, pairs = true},
 	{steps = ["toy_car", "toy_van", "toy_loader"], tier = 3, pairs = true},
+	# The Toy room's trains: an engine (18) pulling coaches (10) and brick wagons (15).
+	{steps = ["toy_engine", "toy_engine+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach", "toy_engine+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach+toy_coach", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_wagon", "toy_engine+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 1, pairs = true},
+	{steps = ["toy_engine+toy_coach", "toy_engine+toy_wagon", "toy_engine+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine+toy_coach", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine stop", "toy_engine+toy_wagon", "toy_engine+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach stop", "toy_engine+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine+toy_coach stop", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 2, pairs = true},
+	{steps = ["toy_engine+toy_coach", "toy_engine+toy_coach+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, pairs = true},
+	{steps = ["toy_engine+toy_wagon", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, pairs = true},
+	{steps = ["toy_engine stop", "toy_engine+toy_coach stop", "toy_engine+toy_wagon+toy_wagon stop"], tier = 3, pairs = true},
+	{steps = ["toy_engine+toy_coach+toy_coach", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, pairs = true},
+	{steps = ["toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, pairs = true},
+	{steps = ["toy_engine", "toy_engine+toy_coach", "toy_engine+toy_wagon"], tier = 3, pairs = true},
+	{steps = ["toy_engine+toy_coach stop", "toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon stop"], tier = 3, pairs = true},
 ]
 
 

@@ -220,6 +220,11 @@ func _a_run_in_each_world() -> void:
 	Progress._loaded = false
 	Progress.load_save()
 	_ok(int(Progress.run.world) == 1 and Progress.parked.is_empty() and Progress.best_runs[0] == 40, "a save from before keeps its run")
+	_ok(Progress.last_world == 1, "and the menus play the music of that run's world")
+	Progress.played(0)
+	Progress._loaded = false
+	Progress.load_save()
+	_ok(Progress.last_world == 0, "the world played last is saved")
 	Progress.saving = false
 
 

@@ -160,7 +160,8 @@ void BridgeCore::setup(const Dictionary &p) {
 		PackedStringArray names = parts[0].split("+");
 		for (int64_t j = 0; j < names.size(); j++) {
 			Dictionary v = vehicles[names[j]];
-			cs.vehicles.push_back({ double(v["mass"]), double(v["wb"]), double(v["r"]), double(v["speed"]) });
+			cs.vehicles.push_back({ double(v["mass"]), double(v["wb"]), double(v["r"]), double(v["speed"]),
+					double(v.get("follow", FOLLOW)) });
 		}
 		convoy.push_back(cs);
 	}
@@ -315,7 +316,7 @@ void BridgeCore::_next_vehicle() {
 	for (size_t j = 0; j < group.size(); j++) {
 		const Vehicle &v = group[j];
 		if (j > 0) {
-			double gap = group[j - 1].r + FOLLOW + v.r + v.wb;
+			double gap = group[j - 1].r + v.follow + v.r + v.wb;
 			rear -= gap;
 			g_extra += gap;
 		}

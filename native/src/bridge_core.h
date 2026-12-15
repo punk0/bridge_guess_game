@@ -34,7 +34,7 @@ protected:
 
 private:
 	struct Vehicle {
-		double mass, wb, r, speed;
+		double mass, wb, r, speed, follow;
 	};
 	struct ConvoyStep {
 		std::vector<Vehicle> vehicles;

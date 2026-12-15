@@ -9,7 +9,7 @@ extends "res://world/ind_base.gd"
 
 const PAINT := ["E0483A", "F5B82E", "3B82CC", "55B266", "8E62C4", "F07F5A"]
 const BEECH_WOOD := ["E2BA85", "DAB07A", "E8C492"]
-const PLANK := ["D9A76A", "D29E60", "DFB076", "CB9657", "D6A466"]
+const PLANK := ["C0905C", "B98853", "C79A68", "B07F4C", "BD8C58"]
 const CREAM := "FBF3DF"
 const WALL := "C9DDDB"
 const COVERS := ["C5453F", "2F6FAE", "E2A52F", "3F9466", "7C55A8", "D8693F", "2C8C93", "B83E6B"]
@@ -122,7 +122,7 @@ func h(_xs: float, _z: float) -> float:
 ## Floorboards from wall to front, each its own shade, with dark seams.
 func floor_boards(x0: float, x1: float, z0: float, z1: float, w := 0.46) -> void:
 	start()
-	flat(rect(Rect2(x0, z0, x1 - x0, z1 - z0)), bed_y - 0.004, Color("9C6C3A"))
+	flat(rect(Rect2(x0, z0, x1 - x0, z1 - z0)), bed_y - 0.004, Color("86603A"))
 	var z := z0
 	while z < z1:
 		var x := x0 - rng.randf_range(0.0, 2.2)
@@ -146,8 +146,8 @@ func floor_boards(x0: float, x1: float, z0: float, z1: float, w := 0.46) -> void
 
 
 ## The wall behind: plain below, a painted band and dots above, a skirting.
-func back_wall(z: float, x0 := -11.0, x1 := 11.0) -> void:
-	box(Vector3(x1 - x0, 9.0, 0.1), Vector3((x0 + x1) / 2.0, bed_y + 4.5, z - 0.05), WALL, 0.0, false)
+func back_wall(z: float, x0 := -11.0, x1 := 11.0, col := WALL) -> void:
+	box(Vector3(x1 - x0, 9.0, 0.1), Vector3((x0 + x1) / 2.0, bed_y + 4.5, z - 0.05), col, 0.0, false)
 	start()
 	bb(Vector3(x1 - x0, 0.52, 0.09), at(Vector3((x0 + x1) / 2.0, bed_y + 0.26, z + 0.04)), Color("FAF6EC"), 0.03)
 	bb(Vector3(x1 - x0, 0.07, 0.12), at(Vector3((x0 + x1) / 2.0, bed_y + 2.62, z + 0.05)), Color("FAF6EC"), 0.02)
@@ -156,7 +156,7 @@ func back_wall(z: float, x0 := -11.0, x1 := 11.0) -> void:
 	# Vertical boards up to the rail, small clouds and stars above it.
 	var x := x0
 	while x < x1:
-		quad(Vector3(x, bed_y + 0.5, z + 0.004), Vector3(0.018, 0, 0), Vector3(0, 2.1, 0), Vector3.BACK, Color("B4CCCB"))
+		quad(Vector3(x, bed_y + 0.5, z + 0.004), Vector3(0.018, 0, 0), Vector3(0, 2.1, 0), Vector3.BACK, Color(col).darkened(0.09))
 		x += 0.42
 	for k in 70:
 		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(2.9, 8.0))
@@ -208,7 +208,9 @@ func book_pile(face: float, side: float, len: float, deep: float, top: float, he
 		var c := Vector3(face + side * (l / 2.0 + off), y, rng.randf_range(-0.03, 0.03))
 		book(c, Vector3(l, hh - 0.002, d), 0.0, Color(cols[k]))
 		if k < titles.size() and titles[k] != "":
-			label(titles[k], Vector3(c.x, y + hh / 2.0, c.z + d / 2.0 + 0.008), Vector3.BACK, int(hh * 430.0), Color("FFF6DC"))
+			# As tall as the spine allows, and short of the gold bands.
+			var px := minf(hh * 430.0, l * 0.68 / (float(String(titles[k]).length()) * 0.66 * 0.0012))
+			label(titles[k], Vector3(c.x, y + hh / 2.0, c.z + d / 2.0 + 0.008), Vector3.BACK, int(px), Color("FFF6DC"))
 		y += hh
 
 
@@ -233,6 +235,141 @@ func toy_road(len := 7.7) -> void:
 			x += l
 			k += 1
 	done(true)
+
+
+## The toy railway along the banks, as on the bridge (real_bridge.gd
+## "toy_rail"): sleepers on a pale bed, two rails.
+func toy_rails(len := 8.2) -> void:
+	start()
+	for side in [-1.0, 1.0]:
+		var top := top_at(side)
+		var x := half
+		while x < half + len:
+			bb(Vector3(0.8 - 0.006, 0.016, 0.44), at(Vector3(side * (x + 0.4), top - 0.036, 0)), Color("E9DDC2"), 0.004)
+			x += 0.8
+		var k := 0
+		x = half + 0.036
+		while x < half + len:
+			bb(Vector3(0.036, 0.018, 0.45), at(Vector3(side * x, top - 0.022, 0)), Color(["B98650", "AD7B47", "C2905A"][k % 3]), 0.003)
+			x += 0.072
+			k += 1
+		for z in [-0.135, 0.135]:
+			bb(Vector3(len, 0.014, 0.022), at(Vector3(side * (half + len / 2.0), top - 0.007, z)), Color("8C96A3"), 0.002)
+	done(true)
+
+
+## A wooden track lying on the floor from a to b (x, z), with its two grooves.
+func floor_track(a: Vector2, b: Vector2, y: float) -> void:
+	var d := (b - a).normalized()
+	var p := Vector2(-d.y, d.x)
+	var l := a.distance_to(b)
+	var n := maxi(1, roundi(l / 0.7))
+	start()
+	for k in n:
+		var c := a + d * l * (k + 0.5) / n
+		bb(Vector3(l / n - 0.008, 0.024, 0.24), at(Vector3(c.x, y + 0.012, c.y), -d.angle()), Color(BEECH_WOOD[k % 3]), 0.005)
+	for s in [-0.062, 0.062]:
+		var q: Vector2 = a + p * s
+		flat(PackedVector2Array([q - p * 0.011, q + d * l - p * 0.011, q + d * l + p * 0.011, q + p * 0.011]), y + 0.0252, Color("A9763F"))
+	solid()
+
+
+## A counting frame: five rows of beads.
+func abacus(p: Vector3, yaw: float, s := 1.0) -> void:
+	var xf := at(p, yaw)
+	start()
+	for x in [-0.62, 0.62]:
+		bb(Vector3(0.07, 1.1, 0.09) * s, xf * Transform3D(Basis(), Vector3(x, 0.58, 0) * s), Color("DAB07A"), 0.015)
+		bb(Vector3(0.09, 0.07, 0.42) * s, xf * Transform3D(Basis(), Vector3(x, 0.035, 0) * s), Color("C99A60"), 0.015)
+	for y in [0.12, 1.1]:
+		bb(Vector3(1.3, 0.07, 0.09) * s, xf * Transform3D(Basis(), Vector3(0, y, 0) * s), Color("DAB07A"), 0.015)
+	solid()
+	for r in 5:
+		var y := 0.26 + r * 0.17
+		beam(xf * (Vector3(-0.6, y, 0) * s), xf * (Vector3(0.6, y, 0) * s), 0.011 * s, "9AA3AD", 6)
+		var left: int = [3, 6, 2, 5, 4][r]
+		for k in 8:
+			var x := -0.53 + k * 0.088 if k < left else 0.53 - (7 - k) * 0.088
+			sph(Vector3(0.082, 0.13, 0.13) * s, xf * (Vector3(x, y, 0) * s), ["D9736A", "E3BE62", "6FA5C4", "86B585", "A58CC0"][r], 10, xf.basis)
+
+
+## A xylophone lying on the floor, its sticks across it.
+func xylophone(p: Vector3, yaw: float, s := 1.0) -> void:
+	var xf := at(p, yaw)
+	start()
+	for z in [-1.0, 1.0]:
+		bb(Vector3(1.3, 0.07, 0.05) * s, xf * Transform3D(Basis(Vector3.UP, z * 0.09), Vector3(0, 0.035, z * 0.2) * s), Color("DAB07A"), 0.01)
+	for k in 8:
+		var l := 0.66 - k * 0.04
+		bb(Vector3(0.13, 0.03, l) * s, xf * Transform3D(Basis(), Vector3(-0.56 + k * 0.16, 0.09, 0) * s), Color(["E0483A", "F07F5A", "F5B82E", "A9C94F", "55B266", "4FB0B8", "3B82CC", "8E62C4"][k]), 0.008)
+	solid()
+	for k in 8:
+		var l := 0.66 - k * 0.04
+		for z in [-1.0, 1.0]:
+			sph(Vector3(0.035, 0.02, 0.035) * s, xf * (Vector3(-0.56 + k * 0.16, 0.107, z * (l / 2.0 - 0.07)) * s), "F2EEE4", 8)
+	for q in [[-0.1, 0.5], [0.25, 0.2]]:
+		var d := Vector3(cos(q[1]), 0, sin(q[1]))
+		var c := Vector3(q[0], 0.135, 0.02)
+		beam(xf * ((c - d * 0.3) * s), xf * ((c + d * 0.3) * s), 0.013 * s, "DAB07A", 6)
+		sph(Vector3.ONE * 0.075 * s, xf * ((c + d * 0.33) * s), "E0483A", 10)
+
+
+## A tin spinning top on its point, turning while a test runs.
+func spinning_top(p: Vector3, s := 1.0) -> void:
+	var before: int = m.get_child_count()
+	for q in [[0.0, 0.1, 0.01, 0.16, "F5B82E"], [0.1, 0.1, 0.16, 0.3, "E0483A"], [0.2, 0.06, 0.3, 0.31, "FBF3DF"], [0.26, 0.09, 0.31, 0.2, "3B82CC"],
+			[0.35, 0.06, 0.2, 0.05, "F5B82E"], [0.41, 0.2, 0.02, 0.02, "B98650"]]:
+		cyl(q[2] * s, q[1] * s, p + Vector3(0, (q[0] + q[1] / 2.0) * s, 0), q[4], 22, q[3] * s)
+	sph(Vector3.ONE * 0.08 * s, p + Vector3(0, 0.64 * s, 0), "E0483A", 10)
+	start()
+	for k in 6:
+		var a := TAU * k / 6.0
+		var b := a + 0.5
+		# Stripes on the two slopes, so that it is seen to turn.
+		for q in [[0.103, 0.165, 0.197, 0.3, "FBF3DF"], [0.265, 0.313, 0.345, 0.208, "FBF3DF"]]:
+			var n := Vector3(cos(a + 0.25), -0.5 if q[0] < 0.2 else 0.6, sin(a + 0.25)).normalized()
+			_quad4(p + Vector3(cos(a) * q[1], q[0], sin(a) * q[1]) * s, p + Vector3(cos(b) * q[1], q[0], sin(b) * q[1]) * s,
+				p + Vector3(cos(b) * q[3], q[2], sin(b) * q[3]) * s, p + Vector3(cos(a) * q[3], q[2], sin(a) * q[3]) * s, n, Color(q[4]))
+	done()
+	turning(before, p, 3.0)
+
+
+## A blackboard on its easel, a bridge drawn on it in chalk.
+func blackboard(p: Vector3, yaw: float, s := 1.0) -> void:
+	var xf := at(p, yaw) * Transform3D(Basis(Vector3.RIGHT, -0.1), Vector3.ZERO)
+	var b := xf.basis
+	start()
+	for x in [-1.06, 1.06]:
+		bb(Vector3(0.1, 2.5, 0.07) * s, xf * Transform3D(Basis(), Vector3(x, 1.25, 0) * s), Color("DAB07A"), 0.015)
+		bb(Vector3(0.09, 2.5, 0.07) * s, xf * Transform3D(Basis(Vector3.RIGHT, 0.36), Vector3(x, 1.2, -0.45) * s), Color("C99A60"), 0.015)
+	bb(Vector3(2.1, 1.45, 0.05) * s, xf * Transform3D(Basis(), Vector3(0, 1.42, 0.02) * s), Color("6E9484"), 0.01)
+	for y in [0.68, 2.16]:
+		bb(Vector3(2.2, 0.09, 0.1) * s, xf * Transform3D(Basis(), Vector3(0, y, 0.03) * s), Color("DAB07A"), 0.015)
+	bb(Vector3(1.9, 0.03, 0.16) * s, xf * Transform3D(Basis(), Vector3(0, 0.7, 0.13) * s), Color("C99A60"), 0.008)
+	for k in 4:
+		bb(Vector3(0.12, 0.03, 0.03) * s, xf * Transform3D(Basis(Vector3.UP, k * 0.4), Vector3(-0.5 + k * 0.3, 0.73, 0.14) * s), Color(["FDFBF3", "F6E3A8", "F4B8B0", "BFE0EA"][k]), 0.005)
+	solid()
+	start()
+	var line := func(u: Vector2, v: Vector2, col: String) -> void:
+		var d := (v - u).normalized() * 0.011
+		var q := Vector2(-d.y, d.x)
+		_quad4(xf * (Vector3(u.x - q.x, u.y - q.y, 0.048) * s), xf * (Vector3(v.x - q.x, v.y - q.y, 0.048) * s), xf * (Vector3(v.x + q.x, v.y + q.y, 0.048) * s), xf * (Vector3(u.x + q.x, u.y + q.y, 0.048) * s), b * Vector3.BACK, Color(col))
+	line.call(Vector2(-0.95, 1.3), Vector2(0.95, 1.3), "FDFBF3")
+	for k in 5:
+		var x := -0.75 + k * 0.3
+		line.call(Vector2(x, 1.3), Vector2(x + 0.15, 1.62), "F6E3A8")
+		line.call(Vector2(x + 0.15, 1.62), Vector2(x + 0.3, 1.3), "F6E3A8")
+		if k < 4:
+			line.call(Vector2(x + 0.15, 1.62), Vector2(x + 0.45, 1.62), "F6E3A8")
+	for x in [-0.3, 0.35]:
+		line.call(Vector2(x - 0.06, 1.3), Vector2(x - 0.06, 0.9), "F4B8B0")
+		line.call(Vector2(x + 0.06, 1.3), Vector2(x + 0.06, 0.9), "F4B8B0")
+	for k in 9:
+		line.call(Vector2(-0.9 + k * 0.2, 0.86 + 0.02 * (k % 2)), Vector2(-0.7 + k * 0.2, 0.86 + 0.02 * ((k + 1) % 2)), "BFE0EA")
+	for k in 8:
+		var a := TAU * k / 8.0
+		line.call(Vector2(0.72, 1.92) + Vector2.from_angle(a) * 0.1, Vector2(0.72, 1.92) + Vector2.from_angle(a + TAU / 8.0) * 0.1, "F6E3A8")
+	done()
 
 
 # ---------------------------------------------------------------- toys
@@ -447,12 +584,232 @@ func toy_boat(p: Vector3, yaw: float, key := "3B82CC", s := 1.0) -> void:
 	m._cyl(0.013 * s, 0.56 * s, Transform3D(Basis(), xf * (Vector3(0.05, 0.38, 0) * s)), "B98650", 8)
 
 
+## A toy rocket standing on its fins.
+func rocket(p: Vector3, s := 1.0) -> void:
+	cyl(0.13 * s, 0.2 * s, p + Vector3(0, 0.22 * s, 0), CREAM, 16, 0.16 * s)
+	cyl(0.16 * s, 0.34 * s, p + Vector3(0, 0.49 * s, 0), CREAM, 16)
+	cyl(0.165 * s, 0.05 * s, p + Vector3(0, 0.4 * s, 0), "3B82CC", 16)
+	cyl(0.16 * s, 0.16 * s, p + Vector3(0, 0.74 * s, 0), "E0483A", 16, 0.11 * s)
+	cyl(0.11 * s, 0.16 * s, p + Vector3(0, 0.9 * s, 0), "E0483A", 16, 0.015 * s)
+	cyl(0.07 * s, 0.1 * s, p + Vector3(0, 0.1 * s, 0), "4A4F58", 12, 0.1 * s)
+	var front := Basis(Vector3.RIGHT, PI / 2.0)
+	cyl(0.075 * s, 0.02 * s, p + Vector3(0, 0.56 * s, 0.155 * s), "F5B82E", 14, -1.0, front)
+	cyl(0.055 * s, 0.03 * s, p + Vector3(0, 0.56 * s, 0.157 * s), "8CC3DC", 14, -1.0, front)
+	for k in 4:
+		var b := Basis(Vector3.UP, PI / 4.0 + k * PI / 2.0)
+		prism([Vector2(0.12 * s, 0.38 * s), Vector2(0.12 * s, 0.14 * s), Vector2(0.26 * s, 0.0), Vector2(0.28 * s, 0.14 * s)], 0.035 * s, Transform3D(b, p), "E0483A")
+
+
+## A tin robot, looking along +z before the turn.
+func robot(p: Vector3, yaw: float, s := 1.0) -> void:
+	var xf := at(p, yaw)
+	var part := func(size: Vector3, c: Vector3, key: String, bevel := 0.02) -> void:
+		bb(size * s, xf * Transform3D(Basis(), c * s), Color(key), bevel * s)
+	start()
+	for x in [-0.09, 0.09]:
+		part.call(Vector3(0.13, 0.05, 0.2), Vector3(x, 0.025, 0.02), "E0483A")
+		part.call(Vector3(0.08, 0.16, 0.08), Vector3(x, 0.12, 0), "7F8A98")
+		part.call(Vector3(0.07, 0.26, 0.08), Vector3(x * 2.55, 0.36, 0), "7F8A98")
+		part.call(Vector3(0.09, 0.07, 0.11), Vector3(x * 2.55, 0.2, 0.01), "E0483A")
+	part.call(Vector3(0.36, 0.34, 0.24), Vector3(0, 0.36, 0), "5FA8C8")
+	part.call(Vector3(0.22, 0.16, 0.02), Vector3(0, 0.39, 0.122), "F5EBD0")
+	part.call(Vector3(0.28, 0.22, 0.22), Vector3(0, 0.67, 0), "5FA8C8")
+	part.call(Vector3(0.14, 0.03, 0.02), Vector3(0, 0.61, 0.112), "3B4048")
+	for k in 3:
+		part.call(Vector3(0.04, 0.04, 0.02), Vector3(-0.06 + k * 0.06, 0.42, 0.134), ["E0483A", "F5B82E", "55B266"][k], 0.006)
+	solid()
+	var f := xf.basis * Basis(Vector3.RIGHT, PI / 2.0)
+	for x in [-0.065, 0.065]:
+		m._cyl(0.038 * s, 0.03 * s, Transform3D(f, xf * (Vector3(x, 0.7, 0.115) * s)), "F5B82E", 12)
+		m._cyl(0.018 * s, 0.034 * s, Transform3D(f, xf * (Vector3(x, 0.7, 0.117) * s)), "2B2624", 8)
+	cyl(0.01 * s, 0.1 * s, xf * (Vector3(0, 0.82, 0) * s), "7F8A98", 6)
+	sph(Vector3.ONE * 0.05 * s, xf * (Vector3(0, 0.88, 0) * s), "E0483A", 10)
+
+
+## A long-necked dinosaur in soft plastic, its head along +x.
+func dinosaur(p: Vector3, yaw: float, s := 1.0, key := "7DB86A") -> void:
+	var xf := at(p, yaw)
+	var part := func(size: Vector3, c: Vector3, k: String, tilt := 0.0) -> void:
+		sph(size * s, xf * (c * s), k, 14 if size.x > 0.12 else 8, xf.basis * Basis(Vector3.BACK, tilt))
+	part.call(Vector3(0.62, 0.36, 0.34), Vector3(0, 0.38, 0), key)
+	# Neck and tail: tapering tubes, rounded where they bend.
+	for line in [[[0.2, 0.42, 0.13], [0.33, 0.6, 0.095], [0.41, 0.78, 0.075], [0.47, 0.94, 0.066]],
+			[[-0.2, 0.4, 0.14], [-0.38, 0.33, 0.095], [-0.55, 0.27, 0.055], [-0.74, 0.25, 0.018]]]:
+		for k in line.size():
+			var v := Vector3(line[k][0], line[k][1], 0)
+			sph(Vector3.ONE * line[k][2] * 2.0 * s, xf * (v * s), key, 14)
+			if k > 0:
+				var u := Vector3(line[k - 1][0], line[k - 1][1], 0)
+				var up := (v - u).normalized()
+				var bs := xf.basis * Basis(up.cross(Vector3.BACK), up, Vector3.BACK)
+				m._cyl(line[k - 1][2] * s, (v - u).length() * s, Transform3D(bs, xf * ((u + v) / 2.0 * s)), key, 14, line[k][2] * s)
+	part.call(Vector3(0.25, 0.14, 0.15), Vector3(0.54, 0.95, 0), key)
+	for x in [-0.17, 0.17]:
+		for z in [-0.1, 0.1]:
+			m._cyl(0.06 * s, 0.28 * s, Transform3D(xf.basis, xf * (Vector3(x, 0.14, z) * s)), key, 10, 0.07 * s)
+	for k in 6:
+		part.call(Vector3(0.07, 0.03, 0.09), Vector3(-0.2 + k * 0.08, 0.545 - absf(k - 2.5) * 0.012, 0.05 * (1 if k % 2 else -1)), "5A9A50")
+	for z in [-0.055, 0.055]:
+		part.call(Vector3(0.028, 0.034, 0.02), Vector3(0.59, 0.975, z), "2B2624")
+
+
+## A tin drum with its sticks.
+func drum(p: Vector3, s := 1.0) -> void:
+	cyl(0.3 * s, 0.3 * s, p + Vector3(0, 0.16 * s, 0), "E0483A", 22)
+	for y in [0.025, 0.3]:
+		cyl(0.315 * s, 0.045 * s, p + Vector3(0, y * s, 0), "F5B82E", 22)
+	cyl(0.29 * s, 0.012 * s, p + Vector3(0, 0.325 * s, 0), CREAM, 22)
+	for k in 10:
+		var a := TAU * k / 10.0
+		var b := TAU * (k + 0.5) / 10.0
+		var c := TAU * (k + 1) / 10.0
+		for q in [[a, b, 0.05, 0.275], [c, b, 0.05, 0.275]]:
+			beam(p + Vector3(cos(q[0]) * 0.306, q[2], sin(q[0]) * 0.306) * s, p + Vector3(cos(q[1]) * 0.306, q[3], sin(q[1]) * 0.306) * s, 0.008 * s, CREAM, 4)
+	for q in [[0.35, 0.05], [-0.25, -0.06]]:
+		var b := Basis(Vector3.UP, q[0]) * Basis(Vector3.BACK, PI / 2.0)
+		var c := p + Vector3(0, 0.35, q[1]) * s
+		m._cyl(0.013 * s, 0.46 * s, Transform3D(b, c), "E2BA85", 8)
+		sph(Vector3.ONE * 0.05 * s, c + b * Vector3(0, 0.24, 0) * s, "E2BA85", 8)
+
+
+## A framed picture on the back wall, its middle at p.
+func framed(p: Vector3, size: Vector2, kind: int) -> void:
+	start()
+	bb(Vector3(size.x, size.y, 0.05), at(p), Color("E2BA85"), 0.015)
+	var o := p + Vector3(-size.x / 2.0 + 0.07, -size.y / 2.0 + 0.07, 0.0262)
+	var w := size.x - 0.14
+	var hh := size.y - 0.14
+	quad(o, Vector3(w, 0, 0), Vector3(0, hh, 0), Vector3.BACK, Color(["BFE3F0", "F7E3B0", "CFE6C8"][kind % 3]))
+	quad(o + Vector3(0, 0, 0.001), Vector3(w, 0, 0), Vector3(0, hh * 0.3, 0), Vector3.BACK, Color(["8CC474", "7FC0E0", "E8B878"][kind % 3]))
+	var c := o + Vector3(w * 0.5, hh * 0.45, 0.002)
+	for k in 10:
+		var a0 := TAU * k / 10.0
+		var a1 := TAU * (k + 1) / 10.0
+		var r := hh * 0.2
+		tri3(c, c + Vector3(cos(a0), sin(a0), 0) * r, c + Vector3(cos(a1), sin(a1), 0) * r, Vector3.BACK, Color(["E0483A", "3B82CC", "F07F5A"][kind % 3]))
+	done()
+
+
 ## A cushion or beanbag: a soft lump.
 func beanbag(p: Vector3, size: Vector3, key: String, yaw := 0.0) -> void:
 	m.flat_shapes = true
-	sph(size, p + Vector3(0, size.y * 0.42, 0), key, 8, Basis(Vector3.UP, yaw))
-	sph(size * Vector3(0.6, 0.6, 0.6), p + Vector3(-size.x * 0.1, size.y * 0.78, -size.z * 0.12), key, 8, Basis(Vector3.UP, yaw + 0.5))
+	# A pear: one soft shape, wide and sagging below, gathered at the top.
+	start()
+	var rows := [[0.0, 0.36], [0.06, 0.47], [0.2, 0.5], [0.38, 0.45], [0.56, 0.35], [0.74, 0.25], [0.88, 0.15], [0.95, 0.05], [1.0, 0.07]]
+	var n := 12
+	var P := func(r: int, k: int) -> Vector3:
+		var a := TAU * (k + 0.5 * (r % 2)) / n
+		var q: Array = rows[r]
+		var bump := 1.0 + 0.05 * sin(a * 3.0 + r)
+		return p + Basis(Vector3.UP, yaw) * Vector3(cos(a) * q[1] * bump * size.x, q[0] * size.y, (sin(a) * q[1] * bump - 0.16 * q[0]) * size.z)
+	var mid := p + Vector3(0, size.y * 0.4, 0)
+	for r in rows.size() - 1:
+		for k in n:
+			var o := r % 2
+			for t in [[P.call(r, k), P.call(r, k + 1), P.call(r + 1, k + o)], [P.call(r + 1, k), P.call(r + 1, k + 1), P.call(r, k + 1 - o)]]:
+				var nn: Vector3 = (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+				if nn.dot((t[0] + t[1] + t[2]) / 3.0 - mid) < 0.0:
+					nn = -nn
+				tri3(t[0], t[1], t[2], nn, Color(key))
+	solid()
 	m.flat_shapes = false
+
+
+## What was added since `before`, turning about c ("spin"), in radians a second.
+func turning(before: int, c: Vector3, speed: float, axis := Vector3.UP) -> void:
+	var parts: Array = m.get_children().slice(before)
+	var node := Node3D.new()
+	node.position = c
+	node.set_meta("spin", Vector4(axis.x, axis.y, axis.z, speed))
+	m.add_child(node)
+	for q: Node in parts:
+		var xf := (q as Node3D).transform
+		m.remove_child(q)
+		node.add_child(q)
+		(q as Node3D).transform = Transform3D(Basis(), -c) * xf
+
+
+## A floor cushion, its bottom middle at p: full and flat on top, its corners
+## drawn in, piping round the edge. `seed_n` varies the creases.
+func cushion(p: Vector3, size: Vector3, key: String, piping: String, seed_n := 0) -> void:
+	m.flat_shapes = true
+	start()
+	var n := 12
+	var col := Color(key)
+	var P := func(i: int, j: int, s: float) -> Vector3:
+		var u := -cos(PI * i / n)
+		var v := -cos(PI * j / n)
+		# Edges drawn in between the corners; thick almost up to the edge.
+		var x := u * (1.0 - 0.03 * pow(absf(v), 6.0))
+		var z := v * (1.0 - 0.03 * pow(absf(u), 6.0))
+		var t := pow(maxf(0.0, (1.0 - pow(absf(u), 7.0)) * (1.0 - pow(absf(v), 7.0))), 0.42)
+		var crease := 1.0 - 0.035 * (0.5 + 0.5 * sin(u * 5.0 + v * 3.0 + seed_n * 2.1)) * (1.0 if absf(v) > 0.55 else 0.25)
+		return p + Vector3(x * size.x / 2.0, size.y / 2.0 * (1.0 + s * t * crease), z * size.z / 2.0)
+	for s in [-1.0, 1.0]:
+		for i in n:
+			for j in n:
+				var a: Vector3 = P.call(i, j, s)
+				var b: Vector3 = P.call(i + 1, j, s)
+				var c: Vector3 = P.call(i + 1, j + 1, s)
+				var d: Vector3 = P.call(i, j + 1, s)
+				for t in [[a, b, c], [a, c, d]]:
+					var nn: Vector3 = (t[1] - t[0]).cross(t[2] - t[0])
+					if nn.length() < 1e-9:
+						continue
+					nn = nn.normalized() * (1.0 if nn.y * s > 0.0 else -1.0)
+					tri3(t[0], t[1], t[2], nn, col)
+	solid()
+	m.flat_shapes = false
+	for i in n:
+		for q in [[i, 0, i + 1, 0], [i, n, i + 1, n], [0, i, 0, i + 1], [n, i, n, i + 1]]:
+			beam(P.call(q[0], q[1], 0.0), P.call(q[2], q[3], 0.0), 0.016, piping, 5)
+
+
+## A wooden aeroplane on its wheels, its nose along +x; `prop`: one propeller
+## on the nose, otherwise an airliner with an engine under each wing.
+func toy_plane(p: Vector3, yaw: float, key: String, s := 1.0, prop := false) -> void:
+	var xf := at(p, yaw)
+	var b := xf.basis
+	var along := b * Basis(Vector3.BACK, -PI / 2.0)      # a cylinder's top toward the nose
+	var body := CREAM if not prop else key
+	var y := 0.19
+	m._cyl(0.085 * s, 0.4 * s, Transform3D(along, xf * (Vector3(0.02, y, 0) * s)), body, 16)
+	sph(Vector3(0.26, 0.17, 0.17) * s, xf * (Vector3(0.22, y, 0) * s), body, 16, b)
+	m._cyl(0.085 * s, 0.3 * s, Transform3D(b * Basis(Vector3.BACK, PI / 2.0 - 0.12), xf * (Vector3(-0.325, y + 0.016, 0) * s)), body, 16, 0.025 * s)
+	start()
+	bb(Vector3(0.17, 0.022, 0.98) * s, xf * Transform3D(Basis(), Vector3(0.03, y - (0.03 if not prop else -0.03), 0) * s), Color(key if not prop else CREAM), 0.009 * s)
+	bb(Vector3(0.1, 0.018, 0.36) * s, xf * Transform3D(Basis(), Vector3(-0.41, y + 0.035, 0) * s), Color(key if not prop else CREAM), 0.007 * s)
+	if not prop:
+		for z in [-1.0, 1.0]:
+			for k in 6:
+				quad(xf * (Vector3(-0.15 + k * 0.055, y + 0.015, z * 0.0868) * s), b * Vector3(0.028 * s, 0, 0), Vector3(0, 0.03 * s, 0), b * Vector3(0, 0, z), Color("5E8FB5"))
+	solid()
+	prism([Vector2(-0.47, y + 0.03) * s, Vector2(-0.33, y + 0.04) * s, Vector2(-0.43, y + 0.21) * s, Vector2(-0.5, y + 0.21) * s], 0.022 * s, xf, key if not prop else CREAM)
+	sph(Vector3(0.13, 0.1, 0.12) * s, xf * (Vector3(0.2 if not prop else 0.1, y + 0.065, 0) * s), "5E8FB5", 12, b)
+	if prop:
+		sph(Vector3.ONE * 0.06 * s, xf * (Vector3(0.355, y, 0) * s), "E3B23C", 10, b)
+		start()
+		bb(Vector3(0.012, 0.3, 0.035) * s, xf * Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(0.36, y, 0) * s), Color("B98650"), 0.004 * s)
+		solid()
+	else:
+		for z in [-0.26, 0.26]:
+			m._cyl(0.042 * s, 0.14 * s, Transform3D(along, xf * (Vector3(0.09, y - 0.075, z) * s)), key, 12, 0.05 * s)
+	var side := b * Basis(Vector3.RIGHT, PI / 2.0)
+	for q in [[0.2, 0.0], [-0.03, 0.09], [-0.03, -0.09]]:
+		m._cyl(0.035 * s, 0.025 * s, Transform3D(side, xf * (Vector3(q[0], 0.035, q[1]) * s)), "3B4048", 12)
+		beam(xf * (Vector3(q[0], 0.035, q[1]) * s), xf * (Vector3(q[0], y - 0.06, q[1] * 0.6) * s), 0.01 * s, "8A919B", 5)
+
+
+## A folded paper dart lying on the floor, its nose along +x.
+func paper_plane(p: Vector3, yaw: float, key: String, s := 1.0) -> void:
+	start()
+	var xf := at(p, yaw)
+	var P := func(x: float, y: float, z: float) -> Vector3: return xf * (Vector3(x, y, z) * s)
+	var c := Color(key)
+	for z in [-1.0, 1.0]:
+		tri3(P.call(0.26, 0.075, 0), P.call(-0.22, 0.1, 0.02 * z), P.call(-0.22, 0.115, 0.2 * z), xf.basis * Vector3(0, 1, -0.05 * z), c if z > 0.0 else c.darkened(0.04))
+		tri3(P.call(0.26, 0.075, 0), P.call(-0.22, 0.1, 0.02 * z), P.call(-0.22, 0.0, 0), xf.basis * Vector3(0, 0, z), c.darkened(0.12))
+	solid()
 
 
 ## An open bookcase against the wall: boards, backs, rows of books and toys.

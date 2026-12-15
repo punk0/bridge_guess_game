@@ -71,6 +71,12 @@ const VEHICLES := {
 	toy_van = {name = "Camper van", mass = 19.0, wb = 34.0, r = 7.5, speed = 70.0},
 	toy_loader = {name = "Loader", mass = 22.0, wb = 30.0, r = 9.0, speed = 58.0},
 	toy_truck = {name = "Tipper", mass = 28.0, wb = 46.0, r = 8.5, speed = 62.0},
+	# Its trains: an engine pulling wagons, each a vehicle of a group
+	# ("toy_engine+toy_coach+toy_wagon"). `follow`: coupled, so this far behind
+	# the one before instead of FOLLOW. The coach is light, the wagon full of bricks.
+	toy_engine = {name = "Toy engine", mass = 18.0, wb = 26.0, r = 6.5, speed = 60.0},
+	toy_coach = {name = "Coach", mass = 10.0, wb = 22.0, r = 5.5, speed = 60.0, follow = 11.0},
+	toy_wagon = {name = "Brick wagon", mass = 15.0, wb = 22.0, r = 5.5, speed = 60.0, follow = 11.0},
 }
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
 ## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.
@@ -398,7 +404,7 @@ func _next_vehicle() -> void:
 	for j in group.size():
 		var v: Dictionary = group[j]
 		if j > 0:
-			var gap: float = group[j - 1].r + FOLLOW + v.r + v.wb
+			var gap: float = group[j - 1].r + v.get("follow", FOLLOW) + v.r + v.wb
 			rear -= gap
 			g_extra += gap
 		g_travel = gap_right + 14.0 - rear

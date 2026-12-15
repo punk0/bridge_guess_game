@@ -220,11 +220,8 @@ func _use_world(i: int) -> void:
 ## on the Sony).
 func _enter(staged := false) -> void:
 	level_i = Run.level(run)
-	var stage := 0
-	for c in run.settings.checkpoint_levels:
-		if level_i >= int(c):
-			stage += 1
-	Sfx.music_for_level(String(Worlds.LIST[int(run.world)].key), stage)
+	Progress.played(int(run.world))
+	Sfx.music_for_world(int(run.world))
 	var lv: Dictionary = levels[level_i]
 	sc = places[lv.scenario]
 	# A new level (or the same again): the background back if a loss hushed it.
@@ -929,13 +926,15 @@ func _set_state(s: String) -> void:
 			st.card.material = null
 	else:
 		_grey_out(1.0 / 60.0)
-	# During the test only the pick shows how loaded it is: the others' gauges and
-	# reddening would tell which bridge holds best before the end.
+	# During the test no bridge shows how loaded it is: a gauge or reddening
+	# tells whether it will hold the next test. The results show the highest
+	# stress; a replay shows the pick's live.
 	for k in 4:
-		var show: bool = s == "result" or (s == "run" and (k == picked or not stars.is_empty()))
-		# The gauge while the test runs; the result takes its place.
-		strips[k].gauge.visible = s == "run" and (k == picked or not stars.is_empty()) and not strips[k].has_result
-		strips[k].card.tint = show
+		var replay: bool = s == "run" and _replaying
+		# The gauge while a replay runs, on the pick alone; the result takes its place.
+		strips[k].gauge.visible = replay and k == picked and not strips[k].has_result
+		strips[k].card.tint = replay or s == "result"
+		_show_most(k)
 	# Share and watch again: buttons on the pick's card.
 	for k in 4:
 		strips[k].watch_button.visible = s == "result" and k == picked
@@ -1003,8 +1002,16 @@ func _show_result(k: int) -> void:
 	# The line shows the result now, instead of the gauge.
 	strips[k].has_result = true
 	strips[k].gauge.visible = false
+	_show_most(k)
 	# On the blue, the green text of a full result is lighter than the green frames.
 	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
+
+
+## Card k's highest stress: with the results, once its own test is over (the
+## others may still be running when the pick's result comes). In a replay only
+## the pick's.
+func _show_most(k: int) -> void:
+	strips[k].show_most(strips[k].has_result and (k == picked if _replaying else state == "result"))
 
 
 func _reason(_s, n: int) -> String:

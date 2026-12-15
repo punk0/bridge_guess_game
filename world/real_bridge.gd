@@ -361,6 +361,18 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-HALF_W, HALF_W]:
 				_plastic(length, mid + Vector3(0, -0.037, z), rot, "3E8ED0")
 			return "plastic"
+		"toy_rail":
+			# A toy railway: two rails on wooden sleepers, open between them, on
+			# plastic beams.
+			var n := maxi(1, roundi(length / 0.072))
+			for k in n:
+				var x := -length / 2.0 + (k + 0.5) * length / n
+				_box(Vector3(0.036, 0.018, 2.0 * HALF_W + 0.05), Transform3D(rot, mid + rot * Vector3(x, top - 0.022, 0)), ["D6A66C", "CB9A60", "DDB07A"][(k * 5 + int(mid.x * 31.0)) % 3])
+			for z in [-0.135, 0.135]:
+				_box(Vector3(length + 0.002, 0.014, 0.022), Transform3D(rot, mid + rot * Vector3(0, top - 0.007, 0) + Vector3(0, 0, z)), "8C96A3")
+			for z in [-HALF_W, HALF_W]:
+				_plastic(length, mid + Vector3(0, -0.05, z), rot, "3E8ED0")
+			return "plastic"
 		"blocks":
 			# A wooden ruler laid across a row of toy blocks.
 			_blocks(length, mid + rot * Vector3(0, top - 0.045, 0), rot, 0.075)

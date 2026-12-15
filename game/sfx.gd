@@ -60,14 +60,13 @@ const AMBIENCE_FADE := 1.2
 ## Music, under the events and over the background. Each world has a playlist
 ## played in turn (each song once, then the next), starting at the song for
 ## the run's stage (levels 1-10, 11-20, 21-30), so a long run hears them all.
-## The menus have their own song, looped; happy_lullaby is kept for a later
+## The menus play on with the world played last; happy_lullaby is kept for a later
 ## screen (end of the game or credits).
 const MUSIC_DIR := "res://assets/music/"
 const WORLD_MUSIC := {
 	hills = ["apple_cider", "shepherd_dog", "gone_fishin"],
 	industrial = ["ragtime_jazz", "joy_ride", "banjo_something"],
 }
-const MENU_MUSIC := "menu_course_2"
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
@@ -83,12 +82,16 @@ const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
 const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
-	tractor = ["heavy", 0.7], toycar = ["toy", 1.0],
+	tractor = ["heavy", 0.7],
+	toy_car = ["toy", 1.0], toy_van = ["toy", 0.9], toy_loader = ["toy", 0.78], toy_truck = ["toy", 0.72],
+	toy_engine = ["toy", 0.84],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
 	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")
+const Run := preload("res://game/run.gd")
+const Worlds := preload("res://game/worlds.gd")
 
 static var _me: Node = null
 var _log := false             # arg `sfxlog`: prints each sound played (for tests)
@@ -103,8 +106,9 @@ var _ambience_fade: Tween
 var _music: AudioStreamPlayer
 var _music_streams := {}
 var _music_want := ""
+var _song := ""              # of the playlist, kept while the music is faded out
 var _music_fade: Tween
-var _playlist: Array = []       # the world's songs while in a level, [] on the menus
+var _playlist: Array = []       # the songs of the world being played, or played last
 var _next := 0
 
 
@@ -156,33 +160,33 @@ static func ambience(name: String) -> void:
 		_me._set_ambience(name)
 
 
-## The music for a level opening: its world's song for the stage the run is
-## in (it carries on from level to level, and changes at a checkpoint).
-static func music_for_level(world_key: String, stage: int) -> void:
+## World `i`'s music. If it was already playing (the level before, or a menu)
+## the song carries on; otherwise it starts at the song for the stage the
+## world's run is in.
+static func music_for_world(i: int) -> void:
 	if not _me:
 		return
-	var songs: Array = WORLD_MUSIC.get(world_key, WORLD_MUSIC.hills)
-	# Already playing this world's songs (the level before): carry on.
-	if _me._playlist == songs and _me._music_want in songs:
-		_me._set_music(_me._music_want)
-		return
-	_me._playlist = songs
-	_me._set_music(songs[stage % songs.size()])
+	var songs: Array = WORLD_MUSIC.get(String(Worlds.LIST[i].key), WORLD_MUSIC.hills)
+	if _me._playlist != songs or not _me._song in songs:
+		var r := Progress.run_in(i)
+		_me._playlist = songs
+		_me._song = songs[(0 if r.is_empty() else Run.stage_number(r)) % songs.size()]
+	_me._set_music(_me._song)
 
 
-## The menus' music (Worlds, a world's intro and its score screens).
+## The menus' music (Home, Worlds, a world's intro and its score screens): that
+## of the world played last, carrying on from the level (asked 2026-12-15).
 static func music_for_menu() -> void:
-	if _me:
-		_me._playlist = []
-		_me._set_music(MENU_MUSIC)
+	Progress.load_save()
+	music_for_world(Progress.last_world)
 
 
 ## A playlist song has ended: the next one.
 func _on_music_finished() -> void:
-	if _playlist.is_empty() or not Progress.music:
+	if _playlist.is_empty() or _music_want == "" or not Progress.music:
 		return
-	var i := _playlist.find(_music_want)
-	_set_music(_playlist[(i + 1) % _playlist.size()])
+	_song = _playlist[(_playlist.find(_song) + 1) % _playlist.size()]
+	_set_music(_song)
 
 
 ## Music off ("") or on, fading.

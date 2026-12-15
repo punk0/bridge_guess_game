@@ -10,6 +10,8 @@ extends "res://world/toy_base.gd"
 const WALL_Z := -9.2
 const RUG_Z := [-7.4, 3.6]
 const RUG_W := 1.16                 # half its width
+# Old, sun-paled blocks: the bright ones are the bridges' pieces.
+const CASTLE := ["D9A79A", "E6CF9A", "9DB9CC", "A9C4A2", "BDAECB"]
 const BLUES := ["5FAFD6", "6AB9DD", "57A6CF"]
 
 
@@ -144,6 +146,11 @@ func _road_toys() -> void:
 		cyl(0.01, 0.24, p + Vector3(0, 0.12, 0), "E2BA85", 8)
 		cyl(0.062, 0.014, p + Vector3(0, 0.28, 0), CREAM, 16, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
 		cyl(0.052, 0.018, p + Vector3(0, 0.28, 0), q[2], 16, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
+		if q[2] == "3B82CC":
+			box(Vector3(0.05, 0.014, 0.004), p + Vector3(-0.006, 0.28, 0.0105), CREAM, 0.0, false)
+			prism([Vector2(0.012, -0.022), Vector2(0.04, 0.0), Vector2(0.012, 0.022)], 0.004, Transform3D(Basis(), p + Vector3(0, 0.28, 0.0105)), CREAM, false)
+		else:
+			box(Vector3(0.07, 0.018, 0.004), p + Vector3(0, 0.28, 0.0105), CREAM, 0.0, false)
 
 
 func _cone(p: Vector3) -> void:
@@ -155,7 +162,7 @@ func _cone(p: Vector3) -> void:
 
 ## The castle of blocks, behind the books on the left.
 func _castle() -> void:
-	var c := Vector3(-2.75, bed_y, -2.6)
+	var c := Vector3(-3.0, bed_y, -3.1)
 	var s := 0.27
 	start()
 	# Two front towers, a gate between them, a high keep behind.
@@ -164,7 +171,7 @@ func _castle() -> void:
 			for i in 2:
 				for j in 2:
 					wood_block(c + Vector3(q[0] + (i - 0.5) * s, k * s, q[1] + (j - 0.5) * s), Vector3(s, s, s) * 0.985, 0.0,
-						PAINT[(q[3] + k * 2 + i + j * 3) % 5] if (k + i + j) % 3 else "E2BA85")
+						CASTLE[(q[3] + k * 2 + i + j * 3) % 5] if (k + i * 2 + j) % 3 == 0 else BEECH_WOOD[(k + i + j) % 3])
 		for i in 2:
 			for j in 2:
 				wood_block(c + Vector3(q[0] + (i - 0.5) * s * 1.35, q[2] * s, q[1] + (j - 0.5) * s * 1.35), Vector3(0.14, 0.15, 0.14), 0.0, "E2BA85")
@@ -172,10 +179,10 @@ func _castle() -> void:
 		for i in 4:
 			if k < 2 and i in [1, 2]:
 				continue
-			wood_block(c + Vector3(-0.46 + i * 0.28, k * s, 0.35), Vector3(0.275, s * 0.985, 0.25), 0.0, PAINT[(k + i * 2) % 5])
+			wood_block(c + Vector3(-0.46 + i * 0.28, k * s, 0.35), Vector3(0.275, s * 0.985, 0.25), 0.0, CASTLE[(k + i * 2) % 5])
 	for k in 4:
 		for i in 4:
-			wood_block(c + Vector3(-0.46 + i * 0.3, k * s, -0.8), Vector3(0.295, s * 0.985, 0.27), 0.0, "E2BA85" if (i + k) % 2 else PAINT[(k * 2 + i) % 5])
+			wood_block(c + Vector3(-0.46 + i * 0.3, k * s, -0.8), Vector3(0.295, s * 0.985, 0.27), 0.0, "E2BA85" if (i + k) % 2 else CASTLE[(k * 2 + i) % 5])
 	solid()
 	# Pointed roofs, and flags.
 	for q in [[-0.95, 0.35, 5, "3B82CC", "F5B82E"], [0.85, 0.35, 5, "3B82CC", "F5B82E"], [-0.75, -0.75, 6, "E0483A", "55B266"], [0.7, -0.75, 6, "E0483A", "55B266"]]:
@@ -183,7 +190,7 @@ func _castle() -> void:
 		cyl(0.3, 0.46, p + Vector3(0, 0.23, 0), q[3], 18, 0.012)
 		cyl(0.008, 0.26, p + Vector3(0, 0.56, 0), "B98650", 6)
 		prism([Vector2(0, 0), Vector2(0.17, 0.05), Vector2(0, 0.11)], 0.008, Transform3D(Basis(), p + Vector3(0.006, 0.57, 0)), q[4])
-	bear(Vector3(-4.75, bed_y, -2.7), 1.45, 0.45)
+	bear(Vector3(-5.0, bed_y, -2.9), 1.45, 0.45)
 
 
 ## The play table on the right: a village inside a ring of railway.
@@ -193,7 +200,7 @@ func _play_table() -> void:
 	bb(Vector3(3.7, 0.09, 3.5), at(c + Vector3(0, -0.045, 0)), Color("DDB27C"), 0.03)
 	for x in [-1.7, 1.7]:
 		for z in [-1.6, 1.6]:
-			bb(Vector3(0.18, 0.6, 0.18), at(Vector3(c.x + x, bed_y + 0.22, c.z + z)), Color("C99A60"), 0.03)
+			bb(Vector3(0.18, 0.48, 0.18), at(Vector3(c.x + x, bed_y + 0.24, c.z + z)), Color("C99A60"), 0.03)
 	# A green felt mat with a pond.
 	bb(Vector3(3.45, 0.012, 3.25), at(c + Vector3(0, 0.006, 0)), Color("8CC474"), 0.004)
 	solid()
@@ -231,21 +238,7 @@ func _play_table() -> void:
 	put.call(0.4, "blocks", "F5B82E")
 	put.call(0.74, "logs", "55B266")
 	put.call(1.08, "", "3B82CC")
-	_turning(before, c, 0.42)
-
-
-## What was added since `before`, turning about c ("spin"), in radians a second.
-func _turning(before: int, c: Vector3, speed: float) -> void:
-	var parts: Array = m.get_children().slice(before)
-	var node := Node3D.new()
-	node.position = c
-	node.set_meta("spin", Vector4(0, 1, 0, speed))
-	m.add_child(node)
-	for q: Node in parts:
-		var xf := (q as Node3D).transform
-		m.remove_child(q)
-		node.add_child(q)
-		(q as Node3D).transform = Transform3D(Basis(), -c) * xf
+	turning(before, c, 0.42)
 
 
 func _far_side() -> void:
@@ -253,11 +246,11 @@ func _far_side() -> void:
 	# The toy chest, its lid open, toys looking out.
 	var t := Vector3(-0.9, bed_y, WALL_Z + 0.75)
 	start()
-	bb(Vector3(1.9, 0.85, 0.95), at(t + Vector3(0, 0.46, 0)), Color("3B82CC"), 0.04)
+	bb(Vector3(1.9, 0.85, 0.95), at(t + Vector3(0, 0.46, 0)), Color("8DB9D2"), 0.04)
 	bb(Vector3(1.98, 0.09, 1.03), at(t + Vector3(0, 0.06, 0)), Color(CREAM), 0.02)
 	for x in [-0.6, 0.0, 0.6]:
-		bb(Vector3(0.12, 0.8, 0.02), at(t + Vector3(x, 0.47, 0.48)), Color("F5B82E"), 0.008)
-	bb(Vector3(1.96, 0.08, 1.0), Transform3D(Basis(Vector3.RIGHT, -1.25), t + Vector3(0, 1.36, -0.42)), Color("F5B82E"), 0.03)
+		bb(Vector3(0.12, 0.8, 0.02), at(t + Vector3(x, 0.47, 0.48)), Color("F4E2B4"), 0.008)
+	bb(Vector3(1.96, 0.08, 1.0), Transform3D(Basis(Vector3.RIGHT, -1.25), t + Vector3(0, 1.36, -0.42)), Color("F4E2B4"), 0.03)
 	solid()
 	beach_ball(t + Vector3(-0.45, 0.7, 0.05), 0.33)
 	bear(t + Vector3(0.35, 0.55, 0.0), 0.75, 0.2, "8A6A4E", "55B266")
@@ -273,7 +266,23 @@ func _far_side() -> void:
 		for j in 5:
 			bb(Vector3(0.6, 0.06, 0.6), at(b + Vector3(-1.5 + i * 0.6, 1.5, -0.6 + j * 0.6)), Color(["8FC7D8", "F6D27A", "F4A896", "A8D3A0", "FBF3DF"][(i * 2 + j) % 5]), 0.03)
 	solid()
-	beanbag(Vector3(1.0, bed_y, -7.4), Vector3(1.5, 1.0, 1.3), "8E62C4", 0.3)
+	beanbag(Vector3(1.75, bed_y, -7.7), Vector3(1.5, 1.05, 1.4), "7FB5B0", -0.35)
+	dinosaur(Vector3(-1.75, bed_y, -5.6), -0.35, 1.25)
+	rocket(Vector3(-5.6, bed_y, -5.6), 1.5)
+	robot(Vector3(4.6, bed_y, -6.2), -0.35, 1.2)
+	drum(Vector3(2.9, bed_y, -6.6), 1.15)
+	framed(Vector3(-0.6, bed_y + 4.1, WALL_Z + 0.03), Vector2(1.5, 1.1), 0)
+	framed(Vector3(1.4, bed_y + 4.3, WALL_Z + 0.03), Vector2(1.0, 1.3), 1)
+	framed(Vector3(3.1, bed_y + 4.0, WALL_Z + 0.03), Vector2(1.4, 1.0), 2)
+
+
+func _jigsaw(p: Vector3, yaw: float, key: String) -> void:
+	start()
+	var xf := at(p, yaw)
+	bb(Vector3(0.18, 0.024, 0.18), xf * Transform3D(Basis(), Vector3(0, 0.012, 0)), Color(key), 0.006)
+	solid()
+	for q in [[0.105, 0.0], [0.0, 0.105]]:
+		cyl(0.032, 0.024, xf * Vector3(q[0], 0.012, q[1]), key, 12)
 
 
 func _front() -> void:
@@ -314,6 +323,12 @@ func _front() -> void:
 		var bs := Basis(Vector3.UP, q[2])
 		label(q[4], Vector3(q[0], bed_y + 0.13, q[1]) + bs * Vector3(0, 0, 0.134), bs * Vector3.BACK, 150, Color(q[3]))
 	# On the rug: a boat sailing up the river, a duck.
-	toy_boat(Vector3(0.42, bed_y + 0.028, -1.75), 1.9, "E0483A", 1.1)
-	toy_boat(Vector3(-0.45, bed_y + 0.028, -3.6), 1.2, "3B82CC", 1.25)
-	rubber_duck(Vector3(-0.62, bed_y + 0.028, 1.15), -0.5, 0.95)
+	toy_boat(Vector3(-0.4, bed_y + 0.028, -4.9), 0.5, "E0483A", 1.35)
+	rubber_duck(Vector3(0.42, bed_y + 0.028, -1.5), 2.7, 0.9)
+	for q in [[0.72, -2.3, 2.5, 0.4], [0.5, -2.75, 2.6, 0.4]]:
+		rubber_duck(Vector3(q[0], bed_y + 0.028, q[1]), q[2], q[3])
+	# Marbles that rolled off, a few jigsaw pieces.
+	for q in [[-1.5, 0.75, "3B82CC"], [-1.42, 0.92, "55B266"], [-1.66, 0.94, "E0483A"], [1.45, 0.8, "8E62C4"]]:
+		sph(Vector3.ONE * 0.09, Vector3(q[0], bed_y + 0.045, q[1]), q[2], 12)
+	for q in [[3.5, 2.1, 0.4, "8CC3DC"], [3.75, 2.2, 1.1, "8CC474"], [3.55, 2.42, -0.3, "F5B82E"]]:
+		_jigsaw(Vector3(q[0], bed_y, q[1]), q[2], q[3])

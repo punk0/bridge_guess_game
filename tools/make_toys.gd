@@ -1,6 +1,6 @@
 extends SceneTree
 ## Builds the Toy room's vehicles: assets/vehicles/built/{toy_car, toy_van,
-## toy_loader, toy_truck}.tscn.
+## toy_loader, toy_truck, toy_engine, toy_coach, toy_wagon}.tscn.
 ## Run: godot --headless --path . --script res://tools/make_toys.gd
 ##
 ## Laid out as the Car Kit's models (see tools/make_industrial.gd, whose mesh
@@ -33,6 +33,9 @@ func _init() -> void:
 	_van()
 	_loader()
 	_truck()
+	_engine()
+	_coach()
+	_wagon()
 	quit()
 
 
@@ -329,4 +332,104 @@ func _truck() -> void:
 		b.box(Vector3.ONE * 0.34, Vector3(q[0], 1.42, q[1]), q[2], Vector3(0.1, q[1] * 3.0, 0.15))
 	_put(b, "body")
 	_wheels(0.36, 0.98, -0.92, 0.32, RED)
+	_save()
+
+
+# ---------------------------------------------------------------- the train
+
+## The underframe every piece of the train has: a dark sill, buffers and a
+## brass hook at each end (the wagons stand `follow` apart, see bridge_sim.gd).
+func _frame(b: RefCounted, l: float, y: float, sill: Color, front := true) -> void:
+	_board(b, Vector3(1.06, 0.13, l), Vector3(0, y, 0), sill, 0.03)
+	for s in ([-1.0, 1.0] if front else [-1.0]):
+		for x in [-0.34, 0.34]:
+			b.cyl(0.035, 0.07, "z", Vector3(x, y, s * (l / 2.0 + 0.03)), DARK, 6)
+			b.cyl(0.085, 0.03, "z", Vector3(x, y, s * (l / 2.0 + 0.07)), BRASS, 10)
+		b.box(Vector3(0.07, 0.05, 0.16), Vector3(0, y - 0.02, s * (l / 2.0 + 0.07)), BRASS)
+
+
+## The engine (18): a red cab, a blue boiler with brass bands, a fat chimney.
+func _engine() -> void:
+	_start("toy_engine")
+	var b := Build.new()
+	_frame(b, 1.78, 0.42, DARK, false)
+	# The cab, open at the sides, under a round roof.
+	_cut(b, [Vector2(-0.86, 0.48), Vector2(-0.2, 0.48), Vector2(-0.2, 1.16), Vector2(-0.86, 1.16)], 1.08, RED, 0.0, 0.06)
+	_side_window(b, [Vector2(-0.73, 0.78), Vector2(-0.33, 0.78), Vector2(-0.33, 1.06), Vector2(-0.73, 1.06)], 1.08)
+	_cut(b, [Vector2(-0.98, 1.16), Vector2(-0.08, 1.16), Vector2(-0.12, 1.27), Vector2(-0.94, 1.27)], 1.26, CREAM, 0.0, 0.05)
+	# The boiler, with its bands, smokebox and round door.
+	b.cyl(0.37, 0.86, "z", Vector3(0, 0.83, 0.22), BLUE, 20)
+	for z in [-0.06, 0.2, 0.46]:
+		b.cyl(0.385, 0.05, "z", Vector3(0, 0.83, z), BRASS, 20)
+	b.cyl(0.4, 0.24, "z", Vector3(0, 0.83, 0.74), DARK, 20)
+	b.cyl(0.33, 0.05, "z", Vector3(0, 0.83, 0.88), RED, 18)
+	b.cyl(0.09, 0.07, "z", Vector3(0, 0.83, 0.91), BRASS, 10)
+	# Chimney, dome, whistle, a lamp on the front.
+	b.cyl(0.11, 0.22, "y", Vector3(0, 1.26, 0.7), DARK, 14, 0.15)
+	b.cyl(0.19, 0.08, "y", Vector3(0, 1.4, 0.7), BRASS, 14)
+	b.cyl(0.15, 0.1, "y", Vector3(0, 1.21, 0.32), BRASS, 14)
+	b.cyl(0.15, 0.1, "y", Vector3(0, 1.3, 0.32), BRASS, 14, 0.06)
+	b.cyl(0.035, 0.14, "y", Vector3(0, 1.22, 0.02), BRASS, 8)
+	_board(b, Vector3(1.1, 0.17, 0.09), Vector3(0, 0.42, 0.9), RED, 0.03)
+	for x in [-0.4, 0.4]:
+		b.cyl(0.075, 0.07, "z", Vector3(x, 0.44, 0.97), CREAM, 10)
+	# The guard in front of the wheels.
+	_cut(b, [Vector2(0.84, 0.36), Vector2(0.98, 0.14), Vector2(0.9, 0.12), Vector2(0.78, 0.34)], 0.9, YELLOW, 0.0, 0.02)
+	# A running board along each side, over the wheels.
+	for s in [-1.0, 1.0]:
+		b.box(Vector3(0.05, 0.12, 0.72), Vector3(s * 0.47, 0.54, 0.18), RED)
+	_put(b, "body")
+	_train_wheels(0.26, 0.52, YELLOW)
+	_save()
+
+
+func _train_wheels(r: float, z: float, hub: Color) -> void:
+	for side in [["left", 1.0], ["right", -1.0]]:
+		for e in [["front", 1.0], ["back", -1.0]]:
+			var b := Build.new()
+			var s: float = side[1]
+			b.cyl(r, 0.1, "x", Vector3.ZERO, DARK, 18)
+			b.cyl(r * 1.14, 0.03, "x", Vector3(-s * 0.06, 0, 0), DARK, 18)
+			b.cyl(r * 0.76, 0.05, "x", Vector3(s * 0.04, 0, 0), hub, 16)
+			b.cyl(r * 0.22, 0.07, "x", Vector3(s * 0.05, 0, 0), CREAM, 8)
+			for k in 4:
+				var a := TAU * k / 4.0
+				b.cyl(r * 0.15, 0.02, "x", Vector3(s * 0.062, cos(a) * r * 0.48, sin(a) * r * 0.48), hub.darkened(0.35), 6)
+			_put(b, "wheel-%s-%s" % [e[0], side[0]], Vector3(s * 0.54, r, z * e[1]))
+
+
+## A passenger coach (10): green, cream round the windows, a pale roof.
+func _coach() -> void:
+	_start("toy_coach")
+	var b := Build.new()
+	_frame(b, 1.5, 0.37, DARK)
+	_cut(b, [Vector2(-0.73, 0.43), Vector2(0.73, 0.43), Vector2(0.73, 0.72), Vector2(-0.73, 0.72)], 1.1, GREEN, 0.0, 0.04)
+	_cut(b, [Vector2(-0.73, 0.7), Vector2(0.73, 0.7), Vector2(0.73, 1.06), Vector2(-0.73, 1.06)], 1.06, CREAM, 0.0, 0.04)
+	for s in [-1.0, 1.0]:
+		for z in [-0.48, 0.0, 0.48]:
+			_cut(b, [Vector2(z - 0.17, 0.77), Vector2(z + 0.17, 0.77), Vector2(z + 0.17, 1.0), Vector2(z - 0.17, 1.0)], 0.05, GLASS, s * 0.525, 0.012)
+	_cut(b, [Vector2(-0.8, 1.06), Vector2(0.8, 1.06), Vector2(0.74, 1.18), Vector2(-0.74, 1.18)], 1.2, RED, 0.0, 0.05)
+	_put(b, "body")
+	_train_wheels(0.22, 0.44, YELLOW)
+	_save()
+
+
+## An open wagon loaded with bricks (15).
+func _wagon() -> void:
+	_start("toy_wagon")
+	var b := Build.new()
+	_frame(b, 1.5, 0.37, DARK)
+	for s in [-1.0, 1.0]:
+		_board(b, Vector3(0.07, 0.34, 1.46), Vector3(s * 0.52, 0.6, 0), YELLOW, 0.02)
+		_board(b, Vector3(1.0, 0.34, 0.07), Vector3(0, 0.6, s * 0.7), YELLOW, 0.02)
+		for z in [-0.4, 0.4]:
+			_board(b, Vector3(0.04, 0.36, 0.08), Vector3(s * 0.565, 0.6, z), WOOD_DARK, 0.01)
+	# Bricks: a full layer, and a few on top.
+	for i in 3:
+		for j in 4:
+			_board(b, Vector3(0.3, 0.2, 0.31), Vector3(-0.32 + i * 0.32, 0.72, -0.5 + j * 0.333), [RED, BLUE, GREEN, WOOD][(i * 2 + j * 3) % 4], 0.025)
+	for q in [[-0.17, -0.34, 1], [0.16, -0.05, 0], [-0.15, 0.3, 3], [0.2, 0.36, 2]]:
+		_board(b, Vector3(0.3, 0.2, 0.31), Vector3(q[0], 0.92, q[1]), [RED, BLUE, GREEN, WOOD][q[2]], 0.025)
+	_put(b, "body")
+	_train_wheels(0.22, 0.44, RED)
 	_save()

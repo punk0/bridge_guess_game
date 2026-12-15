@@ -1183,9 +1183,11 @@ JavaScript numbers, so a faithful port should match closely.
    use flat 2D drawings (`game/world_art.gd`). The world order is in section 3. Best runs and the
    open run come from the saved progress (milestone 6); only Green hills has levels,
    other worlds say "coming soon".
-   **Give little away (decided 2026-12-12):** during the test only the picked bridge
-   shows its stress gauge and reddens under load; the others' would tell which bridge
-   holds best before the end. Every bridge shows them once the results are in. When the
+   **Give little away (decided 2026-12-12, stricter 2026-12-15):** during the test no
+   bridge shows a stress gauge or reddens, the pick included: after test 1 a gauge under
+   50% meant a 98% chance of passing test 2, over 90% about 8%. Each bridge shows its
+   highest stress once its result is in ("Max stress 92%"), and a replay shows the live
+   gauge on the pick only. When the
    next vehicle sets off, bridges that have already failed turn grey, so the eye goes
    to the ones still in the test (decided 2026-12-12); colour returns in the results. The test does not stop
    when the pick breaks: seeing which bridge did best is how players learn, so once the
@@ -1383,6 +1385,10 @@ JavaScript numbers, so a faithful port should match closely.
   `Sfx.music("happy_lullaby")`. Green hills plays Apple Cider, Shepherd Dog and
   Gone Fishin'; Industrial plays ragtime jazz, Joy Ride and Banjo something (chosen by ear
   2026-12-15), one to start each stage of a run.
+- **Music in the menus (asked 2026-12-15, done).** Home, Worlds, a world's screen and the
+  score screens play the music of the world played last, carrying on from the level where
+  it was (`Sfx.music_for_menu`, saved as `last_world`). Before any game: Green hills.
+  The old menu song (`menu_course_2`) is no longer played. The Toy room needs its own songs.
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
@@ -1601,3 +1607,13 @@ bank 48, Railway cutting 47, Chain gorge 51 to 59; 33 to 46 in the first seconds
 
 **The tutorial's map is the world screen's own (2026-12-15).** `game/how_to_play.gd` draws
 `Intro.Metro` from `game/world_intro.gd`, so the two cannot drift apart again.
+
+**Built so far.** 1, Rug river (2026-12-15): `world/toy_rug.gd`, shared parts in
+`world/toy_base.gd`; 48 bridges in 10 families; the toy train runs round while a test runs.
+Scenery near the bridge is pale wood, as the bright blocks are bridge pieces. Not timed on
+a phone yet. To see it: `level:world=2 level=1..6` (the world itself stays closed).
+2, Cushion landing (2026-12-15): `world/toy_landing.gd`, entry 202; 45 bridges in 9 families.
+A toy airfield on a play mat under the bridge; the carousel of planes and the helicopter's
+rotor turn while a test runs. Keep what stands right behind the bridge free of hard
+stripes (the radiator's fins were). Not timed on a phone yet.
+

@@ -73,6 +73,15 @@ static func track(s: Dictionary) -> Array:
 	return out
 
 
+## Which set of levels the run is in (0: before the first checkpoint).
+static func stage_number(s: Dictionary) -> int:
+	var n := 0
+	for c in s.settings.checkpoint_levels:
+		if level(s) >= int(c):
+			n += 1
+	return n
+
+
 ## Stars in each set of levels between checkpoints: [1-10, 11-20, 21-30].
 static func set_scores(s: Dictionary) -> Array:
 	var bounds := _bounds(s)

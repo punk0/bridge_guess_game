@@ -31,7 +31,8 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	dock = preload("res://world/ind_dock.gd"), locks = preload("res://world/ind_locks.gd"),
 	mills = preload("res://world/ind_mills.gd"), gantry = preload("res://world/ind_gantry.gd"),
 	slag = preload("res://world/ind_slag.gd"), cutting = preload("res://world/ind_cutting.gd"),
-	chains = preload("res://world/ind_chains.gd"), rug = preload("res://world/toy_rug.gd")}
+	chains = preload("res://world/ind_chains.gd"), rug = preload("res://world/toy_rug.gd"),
+	landing = preload("res://world/toy_landing.gd"), viaduct = preload("res://world/toy_viaduct.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -1133,7 +1134,10 @@ func _build_bridge() -> void:
 		_bridge.queue_free()
 	_bridge = Node3D.new()
 	_model.add_child(_bridge)
-	_rb = RealBridge.new(_model, WORLD_STYLES[_world()])
+	var style: Dictionary = WORLD_STYLES[_world()].duplicate()
+	if data.get("deck", "road") == "rail":
+		style.deck = "toy_rail"
+	_rb = RealBridge.new(_model, style)
 	_pieces = []
 	_rest = PackedFloat64Array()
 	_joints = []
@@ -1456,7 +1460,7 @@ func _sync_vehicle() -> void:
 		for j in keys.size():
 			var v: Dictionary = sim.VEHICLES[keys[j]]
 			if j > 0:
-				rear -= sim.VEHICLES[keys[j - 1]].r + sim.FOLLOW + v.r + v.wb
+				rear -= sim.VEHICLES[keys[j - 1]].r + v.get("follow", sim.FOLLOW) + v.r + v.wb
 			points.append(_p(rear, sim.gap_ly - v.r))
 			points.append(_p(rear + v.wb, sim.gap_ly - v.r))
 	if step != _vehicle_key:
@@ -1543,7 +1547,9 @@ const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tracto
 	traction_engine = "res://assets/vehicles/built/traction_engine.tscn",
 	# Toy room, from tools/make_toys.gd.
 	toy_car = "res://assets/vehicles/built/toy_car.tscn", toy_van = "res://assets/vehicles/built/toy_van.tscn",
-	toy_loader = "res://assets/vehicles/built/toy_loader.tscn", toy_truck = "res://assets/vehicles/built/toy_truck.tscn"}
+	toy_loader = "res://assets/vehicles/built/toy_loader.tscn", toy_truck = "res://assets/vehicles/built/toy_truck.tscn",
+	toy_engine = "res://assets/vehicles/built/toy_engine.tscn", toy_coach = "res://assets/vehicles/built/toy_coach.tscn",
+	toy_wagon = "res://assets/vehicles/built/toy_wagon.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"

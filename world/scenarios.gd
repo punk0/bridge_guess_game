@@ -383,10 +383,11 @@ const TOYS := [
 		name = "Rug river", world = "toy", deck = "road", floor = "rug", entry = 175, pairs = true,
 		picture = true, look = "rug", bend = 0.0,
 		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
-		# A bright morning, the sun in through the window behind on the left.
-		light = {sun_color = Color("FFF0D2"), sun = 1.35, sun_dir = Vector3(-0.5, -0.8, -0.42),
-			ambient = 0.8, ambient_color = Color("D6D8E6"), bg = Color("BFD8DC"), sky_top = Color("BFD8DC"),
-			fog_begin = 40.0, fog_end = 80.0},
+		# Morning: the sun in through a window behind the camera, on the right. The
+		# far side of the room pales a little, so the bridge stands out from it.
+		light = {sun_color = Color("FFEFD2"), sun = 1.12, sun_dir = Vector3(-0.5, -0.8, -0.42),
+			ambient = 0.62, ambient_color = Color("D2D6E8"), bg = Color("DCE4E0"), sky_top = Color("DCE4E0"),
+			fog_begin = 8.0, fog_end = 34.0},
 		idea = "Books on both sides of the blue rug. Short and firm: a gentle start with the new materials.",
 		bays = 5, rise = 0.0, water = 70.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 70.0, look = "books"}, right = {kind = "rock", bottom = 70.0, look = "books"},
@@ -394,7 +395,13 @@ const TOYS := [
 		tests = ["toy_car", "toy_van", "toy_truck"],
 	},
 	{
-		name = "Cushion landing", world = "toy", deck = "road", floor = "wood",
+		name = "Cushion landing", world = "toy", deck = "road", floor = "wood", entry = 202, pairs = true,
+		picture = true, look = "landing", bend = 0.0,
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
+		# Late afternoon: a low, warm sun from the left.
+		light = {sun_color = Color("FFEACB"), sun = 1.08, sun_dir = Vector3(0.55, -0.72, -0.4),
+			ambient = 0.62, ambient_color = Color("CFD2EA"), bg = Color("E6DFD8"), sky_top = Color("E6DFD8"),
+			fog_begin = 8.5, fog_end = 36.0},
 		idea = "Firm books on the left, a soft cushion on the right. All the help comes from one side.",
 		bays = 6, rise = 0.0, water = 105.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 105.0, look = "books"}, right = {kind = "earth", bottom = 105.0, look = "cushion"},
@@ -402,7 +409,13 @@ const TOYS := [
 		tests = ["toy_car", "toy_van", "toy_car+toy_car"],
 	},
 	{
-		name = "Block viaduct", world = "toy", deck = "rail", floor = "wood",
+		name = "Block viaduct", world = "toy", deck = "rail", floor = "wood", entry = 190, pairs = true,
+		picture = false, look = "viaduct", bend = 0.0,
+		vehicles = ["toy_engine", "toy_coach", "toy_wagon"],
+		# Midday: a high, clear light.
+		light = {sun_color = Color("FFF6E6"), sun = 1.1, sun_dir = Vector3(-0.32, -0.9, -0.36),
+			ambient = 0.64, ambient_color = Color("CED8EC"), bg = Color("DDE6EA"), sky_top = Color("DDE6EA"),
+			fog_begin = 9.0, fog_end = 36.0},
 		idea = "Two low block footings, close together, to build pillars on. The end spans are the long ones.",
 		bays = 8, rise = 0.0, water = 120.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 120.0, look = "blocks"}, right = {kind = "rock", bottom = 120.0, look = "blocks"},
