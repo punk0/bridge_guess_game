@@ -49,15 +49,18 @@ func build() -> void:
 	_street()
 	_boiler_house()
 	_weaving_shed()
-	_gasholder()
+	gasholder(Vector3(6.5, TOP, -2.3))
 	_pub()
 	_left_yard()
-	_hill_town()
+	hill_town([[-7.4, -9.2, 0.08, 8], [-3.6, -10.4, -0.06, 9], [3.4, -9.0, 0.05, 10], [1.0, -11.6, 0.0, 9], [-6.2, -12.6, 0.1, 9], [5.6, -11.4, -0.08, 8],
+			[-1.6, -13.6, 0.0, 9], [3.8, -13.9, 0.05, 8]],
+		[[-5.4, -8.6, 2.5, 0.13], [6.4, -9.6, 2.9, 0.15], [2.2, -12.6, 2.4, 0.14], [-8.2, -10.8, 2.6, 0.15]])
 	_front_left()
 	_front_right()
 	_hands()
 	_weeds()
-	_trees()
+	# A few sooty planes and thorns; nothing grows well here.
+	trees([[-4.9, -1.35, 0.9], [-6.6, -1.4, 1.0], [5.9, -1.0, 0.95], [7.6, -1.2, 1.1], [4.2, 1.5, 0.95], [5.6, 2.2, 1.05], [-4.4, 1.6, 0.95], [-5.8, 2.4, 1.1], [7.2, 3.0, 1.0], [-7.6, 1.5, 1.05]])
 	_clouds()
 	_terrain()    # last: not under the paving
 
@@ -72,54 +75,30 @@ func water_args() -> Array:
 ## On the quay walls: buttresses, tie plates, mooring rings, ladders, drains.
 func _quay_iron() -> void:
 	for side in [-1.0, 1.0]:
-		var face: float = side * half
 		for z in [-5.0, -3.9, 1.5, 2.9, 4.3]:
 			if side < 0.0 and z < -1.0:
 				continue
-			brick_box(Vector3(face - side * 0.03, water_y - 0.03, z), Vector3(0.07, 0.56, 0.2), Vector2(0.1, 0.05))
-			box(Vector3(0.08, 0.03, 0.22), Vector3(face - side * 0.032, water_y + 0.54, z), "BCA886")
+			buttress(side, z)
 		# Iron tie plates: crosses bolted through the wall.
 		for z in [-3.35, -1.7, 1.0, 2.2, 3.6]:
 			if side < 0.0 and z < -1.0 and z > -4.9 and z != -1.7:
 				continue
-			for a in [PI / 4.0, -PI / 4.0]:
-				m._box(Vector3(0.012, 0.17, 0.022), Transform3D(Basis(Vector3.RIGHT, a), Vector3(face - side * 0.008, -0.25, z)), IRON)
-			sph(Vector3(0.02, 0.035, 0.035), Vector3(face - side * 0.014, -0.25, z), IRON, 6)
+			tie_plate(side, z)
 		for z in [-2.6, 0.78, 3.2]:
 			if side < 0.0 and z < 0.0:
 				continue
-			cyl(0.03, 0.008, Vector3(face - side * 0.01, -0.33, z), "3A3F44", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
-	# An iron ladder down the right wall.
-	for dz in [-0.05, 0.05]:
-		box(Vector3(0.01, 0.62, 0.01), Vector3(half - 0.025, -0.3, -1.25 + dz), IRON)
-	for k in 9:
-		box(Vector3(0.008, 0.007, 0.1), Vector3(half - 0.025, -0.58 + k * 0.07, -1.25), IRON, 0.0, false)
+			mooring_ring(side, z)
+	quay_ladder(1.0, -1.25)
 	# Drains in the right wall: stone-ringed pipes, spilling down it.
-	for d in [[1.0, -2.05], [1.0, 2.6]]:
-		var x: float = d[0] * half
-		cyl(0.075, 0.03, Vector3(x - d[0] * 0.01, -0.3, d[1]), "BCA886", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
-		cyl(0.05, 0.05, Vector3(x - d[0] * 0.015, -0.3, d[1]), "1C1B1E", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
-		box(Vector3(0.008, 0.31, 0.045), Vector3(x - d[0] * 0.045, -0.49, d[1]), "CFE3E2", 0.0, false)
-		box(Vector3(0.03, 0.01, 0.04), Vector3(x - d[0] * 0.03, -0.338, d[1]), "DDEBEA", 0.0, false)
-		for k in 5:
-			_bit(Vector3(0.07, 0.03, 0.06), Vector3(x - d[0] * (0.05 + rng.randf() * 0.06), water_y + 0.01, d[1] + rng.randf_range(-0.06, 0.06)), "F0F6F4")
+	for z in [-2.05, 2.6]:
+		drain(1.0, z)
 	# Railings along the quays behind the bridge, chained bollards in front.
 	railings(Vector3(half + 0.1, TOP, -0.55), Vector3(half + 0.1, TOP, -1.12), 0.16)
 	railings(Vector3(half + 0.1, TOP, -1.4), Vector3(half + 0.1, TOP, -1.95), 0.16)
 	railings(Vector3(half + 0.1, TOP, -3.1), Vector3(half + 0.1, TOP, -5.4), 0.16)
 	railings(Vector3(-half - 0.1, TOP, -0.55), Vector3(-half - 0.1, TOP, -1.5), 0.16)
 	for side in [-1.0, 1.0]:
-		var prev := Vector3.ZERO
-		for k in 8:
-			var p := Vector3(side * (half + 0.09), TOP, 0.62 + k * 0.62)
-			cyl(0.028, 0.02, p + Vector3(0, 0.01, 0), IRON, 8)
-			cyl(0.02, 0.11, p + Vector3(0, 0.055, 0), IRON, 8, 0.016)
-			sph(Vector3(0.05, 0.03, 0.05), p + Vector3(0, 0.118, 0), IRON, 6)
-			if prev != Vector3.ZERO:
-				var sag := (prev + p) / 2.0 + Vector3(0, 0.045, 0)
-				beam(prev + Vector3(0, 0.09, 0), sag, 0.005, "3A3F44", 4)
-				beam(sag, p + Vector3(0, 0.09, 0), 0.005, "3A3F44", 4)
-			prev = p
+		chained_bollards(side, 0.62, 8)
 
 
 ## The fast water: streaks and flecks of foam on the surface, the same again
@@ -387,23 +366,8 @@ func _yard_paving() -> void:
 
 
 func _goods_yard() -> void:
-	# A hand crane on the quay: post, jib, stay, gear, a bale in its slings.
-	var c := Vector3(1.72, TOP, -2.45)
-	cyl(0.12, 0.05, c + Vector3(0, 0.025, 0), "9C968B", 10)
-	cyl(0.05, 0.1, c + Vector3(0, 0.09, 0), IRON_GREEN, 10, 0.035)
-	cyl(0.032, 0.7, c + Vector3(0, 0.4, 0), IRON_GREEN, 8, 0.024)
-	var tip := c + Vector3(0.52, 0.86, 0.16)
-	beam(c + Vector3(0, 0.22, 0), tip, 0.02, IRON_GREEN, 6)
-	beam(c + Vector3(0, 0.74, 0), tip, 0.008, IRON, 4)
-	cyl(0.032, 0.016, tip, IRON, 10, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
-	cyl(0.08, 0.016, c + Vector3(-0.07, 0.3, 0.05), IRON, 12, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
-	cyl(0.035, 0.07, c + Vector3(0.0, 0.3, 0.05), IRON, 8, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
-	beam(c + Vector3(-0.07, 0.3, 0.07), c + Vector3(-0.15, 0.36, 0.07), 0.007, "B08A4A", 4)
-	beam(tip, tip - Vector3(0, 0.42, 0), 0.005, IRON, 4)
-	var bp := tip - Vector3(0, 0.63, 0)
-	bale(bp, 0.4)
-	for s in [-1.0, 1.0]:
-		beam(bp + Vector3(s * 0.08, 0.13, 0), tip - Vector3(0, 0.42, 0), 0.004, "8B7A5A", 4)
+	# A hand crane on the quay, a bale in its slings.
+	hand_crane(Vector3(1.72, TOP, -2.45), Vector3(0.52, 0.86, 0.16))
 	# Stacks of bales, some under a sheet.
 	for q in [[2.75, -2.75, 3, 3], [3.15, -1.75, 2, 2]]:
 		for i in q[2]:
@@ -438,23 +402,7 @@ func _tramway() -> void:
 	for s in [-0.07, 0.07]:
 		box(Vector3(0.012, 0.022, 4.45), Vector3(x + s, TOP + 0.02, -2.8), "8A8C8C", 0.0, false)
 	for t in [[-1.75, true], [-2.08, true], [-3.9, false], [-4.22, true]]:
-		_tub(Vector3(x, TOP + 0.03, t[0]), t[1])
-
-
-func _tub(p: Vector3, full: bool) -> void:
-	box(Vector3(0.17, 0.02, 0.25), p + Vector3(0, 0.05, 0), IRON)
-	box(Vector3(0.18, 0.11, 0.24), p + Vector3(0, 0.115, 0), "6E3A2C")
-	for dz in [-0.08, 0.0, 0.08]:
-		box(Vector3(0.188, 0.11, 0.014), p + Vector3(0, 0.115, dz), IRON, 0.0, false)
-	box(Vector3(0.196, 0.014, 0.256), p + Vector3(0, 0.172, 0), IRON)
-	for sx in [-0.07, 0.07]:
-		for dz in [-0.07, 0.07]:
-			cyl(0.034, 0.014, p + Vector3(sx, 0.03, dz), "3A3F44", 8, -1.0, Basis(Vector3.BACK, PI / 2.0))
-	if full:
-		for k in 11:
-			_bit(Vector3(0.07, 0.05, 0.06), p + Vector3(rng.randf_range(-0.06, 0.06), 0.185 + rng.randf() * 0.02, rng.randf_range(-0.09, 0.09)), COAL[k % 3])
-	else:
-		box(Vector3(0.15, 0.006, 0.21), p + Vector3(0, 0.178, 0), "1C1B1E", 0.0, false)
+		tub(Vector3(x, TOP + 0.03, t[0]), t[1])
 
 
 ## The weighing office by the road: a brick box with a hipped slate roof, a
@@ -553,27 +501,6 @@ func _weaving_shed() -> void:
 		prism([Vector2(0.06, 0), Vector2(tw, 0), Vector2(0.11, 0.24)], d, Transform3D(Basis(), Vector3(ax, TOP + wh, z0 + d / 2.0)), ROOF)
 
 
-## A gasholder: the iron bell in its ring of columns.
-func _gasholder() -> void:
-	var c := Vector3(6.5, TOP, -2.3)
-	cyl(0.66, 0.1, c + Vector3(0, 0.05, 0), "7E4437", 10)
-	cyl(0.6, 0.55, c + Vector3(0, 0.36, 0), "7C8C86", 10)
-	cyl(0.6, 0.07, c + Vector3(0, 0.67, 0), "6E7E78", 10, 0.1)
-	for y in [0.2, 0.42]:
-		cyl(0.607, 0.018, c + Vector3(0, y, 0), "5A6A64", 10)
-	var n := 10
-	for k in n:
-		var a := TAU * k / n
-		var a1 := TAU * (k + 1) / n
-		var p := c + Vector3(cos(a) * 0.74, 0, sin(a) * 0.74)
-		var q := c + Vector3(cos(a1) * 0.74, 0, sin(a1) * 0.74)
-		cyl(0.026, 1.0, p + Vector3(0, 0.5, 0), IRON_GREEN, 6, 0.02)
-		sph(Vector3.ONE * 0.05, p + Vector3(0, 1.03, 0), IRON_GREEN, 6)
-		for y in [0.55, 0.98]:
-			beam(p + Vector3(0, y, 0), q + Vector3(0, y, 0), 0.012, IRON_GREEN, 4)
-		beam(p + Vector3(0, 0.57, 0), q + Vector3(0, 0.96, 0), 0.005, IRON, 3)
-
-
 ## The Shuttle, the mill hands' pub on the road.
 func _pub() -> void:
 	var at := Vector2(4.7, -1.2)
@@ -662,67 +589,10 @@ func _left_yard() -> void:
 	for k in 4:
 		bale(Vector3(-2.86 + (k % 2) * 0.22, TOP + (k / 2) * 0.132, -1.3), rng.randf_range(-0.06, 0.06))
 	for k in 3:
-		_skip(Vector3(-1.75 + k * 0.17, TOP, -1.38 + 0.02 * k), k != 1)
-
-
-## A wicker skip of bobbins.
-func _skip(p: Vector3, full: bool) -> void:
-	cyl(0.06, 0.1, p + Vector3(0, 0.05, 0), "B08A58", 8, 0.075)
-	for y in [0.03, 0.065, 0.1]:
-		cyl(0.067 + y * 0.12, 0.01, p + Vector3(0, y, 0), "8B6A40", 8)
-	if full:
-		for k in 7:
-			var a := TAU * k / 6.0
-			var r := 0.0 if k == 6 else 0.04
-			cyl(0.015, 0.035, p + Vector3(cos(a) * r, 0.112, sin(a) * r), ["F2EDE0", "C8584A", "E8E0CC", "5A7A9A"][k % 4], 6)
+		skip(Vector3(-1.75 + k * 0.17, TOP, -1.38 + 0.02 * k), k != 1)
 
 
 # ---------------------------------------------------------------- behind
-
-## Rows of houses up the hill in the smoke, a chapel, more chimneys.
-func _hill_town() -> void:
-	for t in [[-7.4, -9.2, 0.08, 8], [-3.6, -10.4, -0.06, 9], [3.4, -9.0, 0.05, 10], [1.0, -11.6, 0.0, 9], [-6.2, -12.6, 0.1, 9], [5.6, -11.4, -0.08, 8],
-			[-1.6, -13.6, 0.0, 9], [3.8, -13.9, 0.05, 8]]:
-		var p := g(t[0], t[1])
-		var e := g(t[0] + t[3] * 0.46, t[1])
-		p.y = minf(p.y, e.y) - 0.02
-		terrace(p, t[2], t[3], false, 0.46, ["8C4D3E", "7F463A", "93574A"][absi(int(t[0] * 7.0)) % 3], true)
-	for c in [[-5.4, -8.6, 2.5, 0.13], [6.4, -9.6, 2.9, 0.15], [2.2, -12.6, 2.4, 0.14], [-8.2, -10.8, 2.6, 0.15]]:
-		stack(g(c[0], c[1]) - Vector3(0, 0.1, 0), c[2], c[3], true, 7)
-
-
-func _trees() -> void:
-	# A few sooty planes and thorns; nothing grows well here.
-	for t in [[-4.9, -1.35, 0.9], [-6.6, -1.4, 1.0], [5.9, -1.0, 0.95], [7.6, -1.2, 1.1], [4.2, 1.5, 0.95], [5.6, 2.2, 1.05], [-4.4, 1.6, 0.95], [-5.8, 2.4, 1.1], [7.2, 3.0, 1.0], [-7.6, 1.5, 1.05]]:
-		_plane(g(t[0], t[1]), t[2])
-	var placed := 0
-	var tries := 0
-	while placed < 60 and tries < 1500:
-		tries += 1
-		var xs := rng.randf_range(-9.0, 9.0)
-		var z := rng.randf_range(-16.0, -8.4) if rng.randf() < 0.6 else rng.randf_range(0.9, 5.4)
-		if z > 0.0 and absf(xs) < 3.5 or z < -8.0 and absf(noise.get_noise_2d(xs * 2.0, z * 2.0)) < 0.06:
-			continue
-		var p := g(xs, z) - Vector3(0, 0.01, 0)
-		var k := rng.randf()
-		if k < 0.3:
-			_plane(p, rng.randf_range(0.6, 0.9))
-		elif k < 0.75:
-			bush(p, rng.randf_range(0.7, 1.1))
-		else:
-			boulder(p, rng.randf_range(0.12, 0.25), "8F8A80")
-		placed += 1
-
-
-func _plane(p: Vector3, s: float) -> void:
-	cyl(0.04 * s, 0.42 * s, p + Vector3(0, 0.21 * s, 0), "5E5248", 8, 0.026 * s)
-	var n := 6 if p.z < -8.0 else 8    # far off, fewer sides
-	var a: String = ["6C8446", "77904C", "5F7740"][rng.randi() % 3]
-	sph(Vector3(0.44, 0.4, 0.44) * s, p + Vector3(0, 0.56 * s, 0), a, n)
-	sph(Vector3(0.32, 0.28, 0.32) * s, p + Vector3(0.15 * s, 0.46 * s, 0.07 * s), "7F9650", n)
-	sph(Vector3(0.3, 0.28, 0.3) * s, p + Vector3(-0.14 * s, 0.5 * s, -0.06 * s), "66803F", n)
-	sph(Vector3(0.26, 0.22, 0.26) * s, p + Vector3(0.02 * s, 0.75 * s, 0.02 * s), "869C56", n)
-
 
 # ---------------------------------------------------------------- in front
 
@@ -785,16 +655,8 @@ func _hands() -> void:
 			[2.55, 1.05, 2.6, "3C4238", false, false], [-2.0, 1.35, 0.5, "5C4A3A", false, true]]:
 		worker(Vector3(w[0], TOP, w[1]), w[2], w[3], w[4], w[5])
 	for p in [[2.05, -0.72], [2.16, -0.68], [2.1, -0.8], [-1.9, -0.72], [-2.0, -0.78], [-1.6, 1.6], [1.6, 1.4], [1.68, 1.48]]:
-		var q := Vector3(p[0], TOP + 0.012, p[1])
-		var yaw := Basis(Vector3.UP, rng.randf() * TAU)
-		_bit(Vector3(0.05, 0.026, 0.028), q + Vector3(0, 0.012, 0), "7E8894", yaw)
-		_bit(Vector3.ONE * 0.018, q + yaw * Vector3(0.024, 0.03, 0), "4E6A64")
-	var d := Vector3(4.05, TOP, -0.66)
-	sph(Vector3(0.1, 0.045, 0.04), d + Vector3(0, 0.06, 0), "8A5E3A", 8)
-	sph(Vector3(0.045, 0.035, 0.032), d + Vector3(0.06, 0.085, 0), "8A5E3A", 8)
-	for lx in [-0.035, 0.035]:
-		for lz in [-0.012, 0.012]:
-			cyl(0.006, 0.05, d + Vector3(lx, 0.025, lz), "6E4A2E", 5)
+		pigeon(Vector3(p[0], TOP, p[1]))
+	dog(Vector3(4.05, TOP, -0.66))
 
 
 ## Weeds where the paving ends, ferns and buddleia in the quay walls.
@@ -811,11 +673,4 @@ func _weeds() -> void:
 		var z := rng.randf_range(0.7, 4.8) if k % 3 else rng.randf_range(-5.0, -0.8)
 		if side < 0.0 and z < -1.4 and z > -4.0:
 			continue
-		# A tuft of fern: fronds fanned out of a crack, drooping.
-		var p := Vector3(side * (half - 0.005), rng.randf_range(-0.4, -0.1), z)
-		for j in 6:
-			var a := lerpf(-1.25, 1.25, j / 5.0)
-			var mid := p + Vector3(-side * 0.035, 0.035 * cos(a) + 0.012, sin(a) * 0.05)
-			var col: String = ["6E8C46", "5E7A3C", "7C9A50"][j % 3]
-			beam(p, mid, 0.007, col, 3)
-			beam(mid, mid + Vector3(-side * 0.02, -0.05, sin(a) * 0.035), 0.006, col, 3)
+		fern(side, z, rng.randf_range(-0.4, -0.1))

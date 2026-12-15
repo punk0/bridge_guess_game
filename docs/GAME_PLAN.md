@@ -1449,17 +1449,17 @@ pick's card, taken when its opening camera move is over at the start of the test
 bridge has been picked: the home picture, as before.
 
 **World 2, Industrial: the ten places (approved as 2D schematics 2026-12-15).** In
-`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. Only Mill race is built in 3D so far (below).
+`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. The first five are built in 3D (below).
 In order: Mill race (5 bays), Canal wharf (6, boats under the left half), Old piers (8,
 two stumps), Full dock (7, water just under the road), Lock flight (7, downhill one bay),
 Between the mills (7, hooks on both sides), Under the gantry (7, crane over the middle),
 Slag bank (8, one soft bank, a stump near it), Railway cutting (7, dry, trains under),
 Chain gorge (9, the longest, two towers).
 A sample of 160 generated bridges in each, with car, van, van+van, gave every result from
-0 to 3 stars in all ten. The generator still needs, before pools are made: props from the
-right side only (Canal wharf), stays from hooks on the right bank as well and from both
-(Between the mills), chains from fixed towers (Chain gorge); and the simulation needs the
-right-hand building as solid ground (`crag_right`).
+0 to 3 stars in all ten. The generator still needs, before the last five get pools: stays
+from hooks on the right bank as well and from both (Between the mills), chains from fixed
+towers (Chain gorge); and the simulation needs the right-hand building as solid ground
+(`crag_right`).
 
 **Industrial vehicles (2026-12-15): all steam.** `tools/make_industrial.gd` builds them
 into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), steam_wagon (22),
@@ -1486,6 +1486,33 @@ shadow), and far houses and trees have less detail. To time a level on a phone, 
 world not open yet: the `level:` flag in `game/perf_log.gd` (debug builds). The world stays locked in the game;
 `world=1 level=1` opens it for tests. Places are found with `Scenarios.by_index` (0-9 Green
 hills, 100 up Industrial), and kinds and styles per world in `LevelView.WORLD_KINDS`.
+
+**The next four Industrial places in 3D (2026-12-15).** Same way of working as Mill race:
+bridges and labels first, then the scene in several picture passes.
+- *Canal wharf* (`world/ind_wharf.gd`, entry 202): narrowboats along the left wall and under
+  the bridge, the canal company's buff-brick warehouse and glazed canopy, a boatyard with a
+  hull on the stocks, an eight-sided toll house, lime kilns, an old humped bridge behind. A
+  boat drifts under the span during a test.
+- *Old piers* (`world/ind_piers.gd`, entry 160): an ironworks toward evening. Two broken
+  stone stumps (inside the simulation's outline across the bridge), mud, a sailing barge, two
+  blast furnaces running iron into a pig bed, a rolling mill, a brick viaduct; a train crosses
+  it during a test.
+- *Full dock* (`world/ind_dock.gd`, entry 76: the card is close in, as nothing hangs below):
+  a three-master, a transit shed, a bonded warehouse on red iron columns, the harbour tower,
+  a custom house; a paddle tug steams away during a test.
+- *Lock flight* (`world/ind_locks.gd`, entry 222): paired locks in three steps behind the
+  bridge among bottle kilns, the lock-keeper's cottage, a turning flint mill. The gates are
+  weathered grey-green, as brown ones hid timber bridges.
+New bridges in the generator, for places that need them only (Green hills' candidates are
+unchanged): a bracket from one bank and knee braces on one bank, alone or with half a truss,
+cable stays or a king post above (Canal wharf); arches from pier to pier (two or more piers).
+`ind_base.gd` now also has boats, ships, a tug, horses, warehouses with loading doors,
+bottle kilns, a viaduct, tank engine, wagons and track, and the wall the water ends at.
+Full dock and Lock flight each have one tier 3 load without a 2-star design (the draw skips
+it, as in Mill race).
+On the Sony, four cards during a test, once running steadily: Canal wharf 49 fps, Old piers
+44, Full dock 49-50, Lock flight 46 (Mill race 48); the first seconds of a test run at 33-41,
+as in Mill race. `tools/autoplay.gd -- world=1` plays the 15 levels built so far.
 
 **The tutorial's map is the world screen's own (2026-12-15).** `game/how_to_play.gd` draws
 `Intro.Metro` from `game/world_intro.gd`, so the two cannot drift apart again.

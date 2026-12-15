@@ -26,7 +26,9 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
 	canal = preload("res://world/hills_canal.gd"), power = preload("res://world/hills_power.gd"),
 	crag = preload("res://world/hills_crag.gd"), soft = preload("res://world/hills_soft.gd"),
-	gorge = preload("res://world/hills_gorge.gd"), race = preload("res://world/ind_race.gd")}
+	gorge = preload("res://world/hills_gorge.gd"), race = preload("res://world/ind_race.gd"),
+	wharf = preload("res://world/ind_wharf.gd"), piers = preload("res://world/ind_piers.gd"),
+	dock = preload("res://world/ind_dock.gd"), locks = preload("res://world/ind_locks.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 

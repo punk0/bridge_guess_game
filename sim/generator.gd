@@ -142,9 +142,36 @@ static func candidates(sc: Dictionary) -> Dictionary:
 		for i in [0, n / 2, n - 1]:
 			for role in swaps[base.pieces[i][2]]:
 				raw.append(F.swap(base, i, role))
-	# Bridges that also stand on a rock in the river.
+	# Help from below on one bank only (Canal wharf): brackets and props there,
+	# alone and under what works from above.
+	var one_side := []
+	for role in ALL:
+		for reach in [1, 2]:
+			one_side.append(F.one_side_props(sc, reach, role))
+		for reach in [2, 3, 4]:
+			for web in RIGID:
+				for braced in [false, true]:
+					one_side.append(F.bracket(sc, reach, role, web, braced))
+	raw.append_array(one_side)
+	for base in one_side:
+		if base.is_empty() or not base.pieces[0][2] in ["light", "push"]:
+			continue
+		for role in RIGID:
+			raw.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role, 0, m + 1), base, "Half truss and a bracket"))
+			raw.append(F.combine(sc, F.cable_stay(sc, 70.0, role, "pull", m, "left"), base, "Cable stays and a bracket"))
+			raw.append(F.combine(sc, F.kingpost(sc, 50.0, false, role, role), base, "King post and a bracket"))
+	# Bridges that also stand on a rock in the river; on two of them (Old piers),
+	# more kinds than one rock has use for.
+	var on_piers := ["truss above", "deck only", "king post"]
+	if sc.get("piers", []).size() > 1:
+		on_piers += ["queen post", "knee braces", "bowstring"]
+		for rib in RIGID:
+			for web in RIGID:
+				for braced in [false, true]:
+					for gap in [12.0, 20.0, 32.0]:
+						raw.append(F.arches(sc, rib, web, braced, gap))
 	for base in raw.duplicate():
-		if base.is_empty() or not base.family in ["truss above", "deck only", "king post"]:
+		if base.is_empty() or not base.family in on_piers:
 			continue
 		for role in ["strong", "push"]:
 			raw.append(F.with_piers(sc, base, role))

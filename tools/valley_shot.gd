@@ -9,6 +9,7 @@ extends SceneTree
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")
+const F := preload("res://sim/families.gd")
 
 var _v
 var _out := ""
@@ -48,7 +49,8 @@ func _initialize() -> void:
 	_v.size = Vector2(w, hh)
 	root.add_child(_v)
 	_v.data = sc
-	_v.design = pool.designs[0]
+	# No bridges made for it yet: a plain truss.
+	_v.design = pool.designs[0] if not pool.get("designs", []).is_empty() else F.truss(sc, 44.0, "warren", "light", "light")
 
 
 func _process(_delta: float) -> bool:

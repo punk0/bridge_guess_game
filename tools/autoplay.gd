@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays a whole Green hills run through the real screens, from a new run at
+## Plays a whole run of a world (Green hills, or world=1) through the real screens, from a new run at
 ## level 1 to its end: picks the bridge most likely to hold (sometimes the
 ## weakest, to try the replays), runs each test, takes a free replay and an
 ## ad replay (the stand-in ad, watched to the end) when on offer, goes through
@@ -13,6 +13,7 @@ const Progress := preload("res://game/progress.gd")
 const Run := preload("res://game/run.gd")
 
 var out := ""
+var world := 0                # 1: Industrial (as far as it is built)
 var shots := {}
 var frame := 0
 var wait := 0
@@ -25,10 +26,12 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		elif a.begins_with("world="):
+			world = int(a.substr(6))
 	DirAccess.make_dir_recursive_absolute(out)
 	Progress.load_save()
-	Progress.world = 0
-	Progress.start_run(0)
+	Progress.world = world
+	Progress.start_run(world)
 	Progress.commit()
 	change_scene_to_file.call_deferred("res://game/level_screen.tscn")
 
@@ -95,6 +98,9 @@ func _process(_delta: float) -> bool:
 				replays[offer] += 1
 				_say("    taking the %s replay" % offer)
 				sc.strips[int(run.pick)].try_button.pressed.emit()
+			elif lv == sc.levels.size() and lv < int(run.settings.levels):
+				_say("last level built so far: %d" % lv)
+				return true
 			else:
 				sc._advance()
 	elif path.ends_with("world_intro.tscn"):

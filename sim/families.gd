@@ -184,6 +184,55 @@ static func struts(sc: Dictionary, reach: int, role: String, sides := "both", ce
 	return _design("knee braces", name, joints, pieces)
 
 
+## A bracket: a truss under the road standing out from one bank only (the right
+## one, where only that side has faces to pin to), its lower chord rising from
+## the deepest pin to meet the road `reach` bays out.
+static func bracket(sc: Dictionary, reach: int, chord: String, web: String, braced := false) -> Dictionary:
+	var length: float = sc.bays * 50.0
+	var foot := _deepest_face(sc, length)
+	if foot == Vector2.INF or _deepest_face(sc, 0.0) != Vector2.INF:
+		return {}
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var joints := [[foot.x, foot.y]]
+	var pieces := []
+	var prev := bays + 1
+	for i in range(1, reach + 1):
+		var k := bays - i
+		var id := k
+		if i < reach:
+			joints.append([d[k].x, lerpf(foot.y, d[bays - reach].y, float(i) / reach)])
+			id = bays + joints.size()
+			pieces.append([k, id, web])
+			pieces.append([k + 1, id, web])
+			if braced:
+				pieces.append([k, prev, web])
+		pieces.append([prev, id, chord])
+		prev = id
+	return _design("bracket", "Bracket from one bank" + (", braced" if braced else ""), joints, pieces)
+
+
+## Props from one bank's faces to the deck joints nearest it, the deepest pin
+## to the nearest joint (the right bank, when the left has nothing to pin to).
+static func one_side_props(sc: Dictionary, reach: int, role: String) -> Dictionary:
+	var length: float = sc.bays * 50.0
+	if _deepest_face(sc, 0.0) != Vector2.INF:
+		return {}
+	var pins := []
+	for a in sc.anchors:
+		if a[2] == "face" and absf(a[0] - length) < 0.5:
+			pins.append(a)
+	if pins.size() < reach:
+		return {}
+	pins.sort_custom(func(a, b): return a[1] > b[1])
+	var joints := []
+	var pieces := []
+	for k in reach:
+		joints.append([pins[k][0], pins[k][1]])
+		pieces.append([int(sc.bays) + 1 + k, int(sc.bays) - 1 - k, role])
+	return _design("knee braces", "Knee braces on one bank", joints, pieces)
+
+
 ## Towers on the road ends, tied back to the anchor a bay behind, with cables
 ## fanning from the top. reach: deck joints each tower holds up. sides: "both"
 ## or "left".
@@ -398,6 +447,53 @@ static func with_piers(sc: Dictionary, design: Dictionary, role: String, braced 
 		return {}
 	out.name += " on a braced pillar" if braced else " on a pillar"
 	return out
+
+
+## Arches stepping across on two or more piers: one from the bank's face to the
+## first pier, one from pier to pier, one to the far face. Crowns `crown_gap`
+## under the road; posts from the ribs up to the deck joints, and a pillar on
+## each pier. braced: a diagonal either side of each pillar, down to the rib.
+static func arches(sc: Dictionary, rib: String, web_role: String, braced := false, crown_gap := 14.0) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var springs := [_deepest_face(sc, 0.0)]
+	for a in sc.anchors:
+		if a[2] == "pier":
+			springs.append(Vector2(a[0], a[1]))
+	springs.append(_deepest_face(sc, bays * 50.0))
+	if springs.size() < 4 or springs[0] == Vector2.INF or springs[-1] == Vector2.INF:
+		return {}
+	springs.sort_custom(func(a, b): return a.x < b.x)
+	var joints := []
+	var pieces := []
+	for s: Vector2 in springs:
+		joints.append([s.x, s.y])
+	for i in springs.size() - 1:
+		var a: Vector2 = springs[i]
+		var b: Vector2 = springs[i + 1]
+		var k0 := roundi(a.x / 50.0)
+		var k1 := roundi(b.x / 50.0)
+		var prev := bays + 1 + i
+		for k in range(k0 + 1, k1):
+			var t: float = (d[k].x - a.x) / (b.x - a.x)
+			var crown: float = d[k].y + crown_gap
+			# A parabola through both springings, its top at the crown.
+			var y := lerpf(a.y, b.y, t)
+			y = lerpf(y, crown, 4.0 * t * (1.0 - t))
+			joints.append([d[k].x, y])
+			var id := bays + joints.size()
+			pieces.append([prev, id, rib])
+			pieces.append([k, id, web_role])
+			if braced:
+				if k == k0 + 1 and k0 > 0:
+					pieces.append([k0, id, web_role])
+				if k == k1 - 1 and k1 < bays:
+					pieces.append([k1, id, web_role])
+			prev = id
+		pieces.append([prev, bays + 2 + i, rib])
+		if i > 0:
+			pieces.append([k0, bays + 1 + i, web_role])
+	return _design("arch", "Arches from pier to pier" + (", braced" if braced else ""), joints, pieces)
 
 
 # ---------------------------------------------------------------- helpers

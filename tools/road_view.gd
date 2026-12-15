@@ -18,6 +18,9 @@ func _initialize() -> void:
 	if args.size() > 0:
 		_aspect = float(args[0])
 	for sc: Dictionary in Scenarios.all():
+		if not FileAccess.file_exists(Scenarios.pool_path(sc)):
+			print("%-20s no pool yet" % sc.name)
+			continue
 		var pool: Dictionary = Scenarios.load_pool(sc)
 		var top := INF
 		var tallest: Dictionary = pool.designs[0]
