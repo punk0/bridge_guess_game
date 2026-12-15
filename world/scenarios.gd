@@ -143,7 +143,15 @@ const HILLS := [
 		name = "Crag and meadow",
 		entry = 165,
 		idea = "The road leaves a tunnel in a crag and lands on soft meadow. Only the rock side can carry much.",
-		bays = 6, rise = 0.0, water = 105.0,
+		bays = 6, rise = 0.0, water = 105.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
+		# Its own valley (world/hills_crag.gd): a fell valley in June, the
+		# tunnel in a grey crag on the left, a hay meadow on the right.
+		look = "crag", bend = -0.15,
+		# A fresh June morning: a high sun from the right (the crag's face in
+		# light), the shared blue sky.
+		light = {sun_color = Color("FFF1D6"), sun = 1.45, sun_dir = Vector3(-0.45, -0.64, -0.62), ambient = 0.6,
+			ambient_color = Color("CFD8E8"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		left = {kind = "rock", bottom = 140.0}, right = {kind = "earth", bottom = 140.0},
 		crag = {face = -40.0, top = -150.0},
 		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [-40, -70, "hook"], [-40, -120, "hook"]],

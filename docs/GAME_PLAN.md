@@ -882,6 +882,23 @@ JavaScript numbers, so a faithful port should match closely.
      blossom, bluebells, gorse, ewes with lambs, horses in a paddock, a couple on a bench,
      a heron. Rose-gold evening light. hills_smooth `phone_poles` switch (the roadside
      telephone poles left out here). Card 63k triangles.
+   - **Crag and meadow: labels v13 and its own valley, a fell valley in June
+     (2026-12-15).** Picture, pairs, the four vehicles; entry stays 165 (vehicles start
+     inside the tunnel). 790 candidates, 45-design pool in 8 families, 46 s. Tiers 2 and
+     3: every load dealable; tier 1: 5 of 6 (no candidate gives "car, van, car+car" two
+     stars, so it is not dealt there). No design uses the crag's two hooks (no
+     generator family builds from them): the crag only blocks pieces for now.
+     world/hills_crag.gd (`look = "crag"`, bend -0.15): on the left a grey crag over the
+     road, its face sheer near the road (the hooks' steel plates on it) and breaking back
+     into ledges along the river; the road enters a tunnel through a dressed-stone
+     portal (Hollin Crag Tunnel, datestone 1887), the mouth dark so the waiting vehicle
+     shows in it; climbers roped up the face with a belayer at its foot, a cairn, a fell
+     walker, rowans and Scots pines on top, Herdwick sheep. On the right a soft earth bank
+     and a hay meadow: flowers, half of it mown with the hay in rows, a tractor and hay
+     turner, small bales, a whitewashed fell farm with a stone bank barn and a washing
+     line, a campsite with tents, a camper van and a fire. Bare rock only on the crag and
+     the river's banks (every steep slope had turned grey). A June morning, sun from the
+     right on the crag's face.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
@@ -1277,7 +1294,10 @@ JavaScript numbers, so a faithful port should match closely.
 - **Home and Settings (built 2026-12-14: `game/home.gd`, `settings.gd`, `credits.gd`;
   Home is the first screen).** Still open: the game's name (Home says "Bridge Guess"
   for now), and the ad choices and privacy rows (toasts until ads and the
-  policy exist). How to play (built 2026-12-14, `game/how_to_play.gd`): six blueprint
+  policy exist). Settings and Credits share a blueprint full of bridge drawings (a
+  bridge being built, sections, a cable-stayed and an arch bridge: `blueprint_bg.gd`
+  scene "building"); the privacy policy and ad choices screens use it too, when built.
+  How to play (built 2026-12-14, `game/how_to_play.gd`): six blueprint
   sheets, one idea each (pick a bridge; three tests; one bridge of each result; the
   materials; a run of 30 with its two targets and free retries; worlds opening with
   stars), turned by Next or a swipe; Back and the last sheet's "Got it" go home. It
