@@ -136,7 +136,7 @@ func _title() -> Control:
 	for l in [name_l, tag]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", Color(0.04, 0.12, 0.25, 0.75))
-		l.add_theme_constant_override("outline_size", 8 if l == name_l else 5)
+		l.add_theme_constant_override("outline_size", 14 if l == name_l else 5)
 		box.add_child(l)
 	box.add_child(_gap(4))
 	return box
