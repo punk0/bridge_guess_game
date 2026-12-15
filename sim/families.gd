@@ -219,6 +219,36 @@ static func cable_stay(sc: Dictionary, height: float, tower: String, cable: Stri
 	return _design("cable stay", name, joints, pieces)
 
 
+## Stays from hooks high on a crag over the road (the scenario's "hook"
+## anchors) out to the deck joints. pattern "fan": the lower hook holds the
+## nearer joints, the higher hook the further ones; "double": both hooks hold
+## every joint out to `reach`. stay: the stays' material (cables, or rigid
+## pieces that can also push).
+static func crag_stays(sc: Dictionary, stay: String, reach: int, pattern := "fan") -> Dictionary:
+	var hooks := []
+	for a in sc.anchors:
+		if a[2] == "hook":
+			hooks.append(Vector2(a[0], a[1]))
+	if hooks.size() < 2:
+		return {}
+	hooks.sort_custom(func(a, b): return a.y > b.y)    # the lower hook first
+	var bays: int = sc.bays
+	reach = mini(reach, bays - 1)
+	var joints := [[hooks[0].x, hooks[0].y], [hooks[1].x, hooks[1].y]]
+	var low := bays + 1
+	var high := bays + 2
+	var pieces := []
+	var split := ceili(reach / 2.0)
+	for k in range(1, reach + 1):
+		if pattern == "double":
+			pieces.append([low, k, stay])
+			pieces.append([high, k, stay])
+		else:
+			pieces.append([low if k <= split else high, k, stay])
+	var name := "Crag stays" if pattern == "fan" else "Crag stays, doubled"
+	return _design("crag stays", name, joints, pieces)
+
+
 ## A suspension bridge: towers on the road ends, a main cable sagging between
 ## their tops, hangers down to every deck joint, backstays to the anchors.
 static func suspension(sc: Dictionary, height: float, sag: float, tower: String, cable: String) -> Dictionary:

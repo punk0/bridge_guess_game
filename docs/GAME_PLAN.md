@@ -884,10 +884,14 @@ JavaScript numbers, so a faithful port should match closely.
      telephone poles left out here). Card 63k triangles.
    - **Crag and meadow: labels v13 and its own valley, a fell valley in June
      (2026-12-15).** Picture, pairs, the four vehicles; entry stays 165 (vehicles start
-     inside the tunnel). 790 candidates, 45-design pool in 8 families, 46 s. Tiers 2 and
-     3: every load dealable; tier 1: 5 of 6 (no candidate gives "car, van, car+car" two
-     stars, so it is not dealt there). No design uses the crag's two hooks (no
-     generator family builds from them): the crag only blocks pieces for now.
+     inside the tunnel). **Crag stays (asked 2026-12-15):** a family hung from the
+     crag's two hooks (sim/families.gd `crag_stays`): cables fanning from the lower
+     hook to the nearer deck joints and the higher one to the further, or both hooks
+     to every joint ("doubled"), out to 3-5 joints; also under a Warren truss, a Pratt
+     truss below, a queen post and knee braces; cable to light swaps. Cables only: a
+     rigid stay is longer than 125 past the first joint. Other scenarios get none (no
+     hooks). 809 candidates, 45-design pool in 9 families, 8 hung from the crag; every
+     load dealable at every tier (tier 1's "car, van, car+car" two stars now exists).
      world/hills_crag.gd (`look = "crag"`, bend -0.15): on the left a grey crag over the
      road, its face sheer near the road (the hooks' steel plates on it) and breaking back
      into ledges along the river; the road enters a tunnel through a dressed-stone

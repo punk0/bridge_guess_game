@@ -63,6 +63,24 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			for tower in RIGID:
 				for cable in ["pull", "strong"]:
 					raw.append(F.suspension(sc, h, sag, tower, cable))
+	# Stays from hooks on a crag over the road (Crag and meadow), alone and
+	# holding up a truss, a queen post or a deck on knee braces. Cables only:
+	# a rigid stay from a hook is too long past the first deck joint.
+	for reach in [3, 4, 5]:
+		for pattern in ["fan", "double"]:
+			raw.append(F.crag_stays(sc, "pull", reach, pattern))
+	for stay in ["pull"]:
+		for reach in [3, 5]:
+			for role in RIGID:
+				raw.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role), F.crag_stays(sc, stay, reach),
+					"Warren truss on crag stays"))
+				raw.append(F.combine(sc, F.truss(sc, -30.0, "pratt", role, role), F.crag_stays(sc, stay, reach),
+					"Pratt truss below, on crag stays"))
+				raw.append(F.combine(sc, F.kingpost(sc, 50.0, true, role, role), F.crag_stays(sc, stay, reach),
+					"Queen post on crag stays"))
+			for role in ["light", "push"]:
+				raw.append(F.combine(sc, F.struts(sc, 1, role), F.crag_stays(sc, stay, reach),
+					"Crag stays on knee braces"))
 	# Bowstrings, lens trusses and trusses in two halves that meet unjoined.
 	for rise in [40.0, 60.0]:
 		for rib in ["strong", "light", "push"]:
@@ -106,6 +124,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 		F.arch(sc, "parabola", "light", "solid", "light"), F.arch(sc, "loads", "push", "solid", "push"),
 		F.bowstring(sc, 50.0, "strong", "pull"), F.bowstring(sc, 50.0, "light", "light"),
 		F.cable_stay(sc, 70.0, "strong", "pull"), F.lens(sc, 40.0, 28.0, "light", "pull"),
+		F.crag_stays(sc, "pull", 5), F.crag_stays(sc, "pull", 4, "double"),
 	]
 	var swaps := {light = ["pull", "strong"], strong = ["light", "pull"], pull = ["light"], push = ["light"]}
 	for base in bases:
