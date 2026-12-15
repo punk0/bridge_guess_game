@@ -8,6 +8,7 @@ extends RefCounted
 
 const F := preload("res://sim/families.gd")
 const Builder := preload("res://sim/design_builder.gd")
+const Scenarios := preload("res://world/scenarios.gd")
 
 const RIGID := ["light", "strong"]
 const ALL := ["light", "strong", "pull", "push"]
@@ -163,6 +164,12 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	raw.append_array(_own(sc))
 	if sc.get("more", false):
 		raw.append_array(_between(sc))
+	# Found by a search for this place's gaps (tools/fill_gaps.gd).
+	var added := Scenarios.designs_path(sc).replace(".json", "_added.json")
+	if FileAccess.file_exists(added):
+		for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(added)):
+			d.pieces = d.pieces.map(func(p): return [int(p[0]), int(p[1]), p[2]])
+			raw.append(d)
 	# Bridges that also stand on a rock in the river; on two of them (Old piers),
 	# more kinds than one rock has use for.
 	var on_piers := ["truss above", "deck only", "king post"]

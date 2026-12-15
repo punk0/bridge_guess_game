@@ -33,7 +33,7 @@ A world is played as a **run**.
 - Starting a new run is always free and unlimited. There are no lives, energy or timers.
 - A new run uses all-new draws.
 - **Variety, in every world** (decided 15 December 2026). No bridge comes up too often in a
-  level: the draw limits each design's share, and every place's pool has at least 5 whole
+  level: the draw limits each design's share, and every place's pool has at least 8 whole
   bridges that fail the first test. Spreading the bridges must not make a level harder.
   When a place lacks something (a star value under some load, failing bridges), more designs
   are made for it; the gap is not left.

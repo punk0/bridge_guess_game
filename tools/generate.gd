@@ -56,11 +56,11 @@ const WANT := 3               # designs wanted per load, star count and tier
 ## whose results differ (asked 2026-12-14; the draw keeps twins apart).
 const GAP_EXTRA := 5
 const TWINS := 5
-## Every world (asked 2026-12-15): a pool has at least this many whole bridges
+## Every world (asked 2026-12-15; 5 until the calmer bridges): a pool has at least this many whole bridges
 ## (no piece left out, standing on their own) that fail the first test, so the
 ## same failing bridge does not come up again and again. They look modest: no
 ## stronger than half the pool, so they are not traps.
-const WHOLE_FAILS := 5
+const WHOLE_FAILS := 8
 
 
 func _init() -> void:
@@ -328,6 +328,7 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 		if review.get(d.id, "") == "extra" and not d.id in pool:
 			pool.append(d.id)
 	_add_whole_fails(data, designs, review, pool, by_id, bays)
+	_add_winners(data, designs, review, pool, by_id, bays)
 	return pool
 
 
@@ -363,6 +364,50 @@ static func _add_whole_fails(data: Dictionary, designs: Array, review: Dictionar
 			return
 		pool.append(best.id)
 		have.append(best)
+
+
+## Up to WINNERS bridges that carry everything, for the loads with the fewest
+## kinds of them: the round leaves out bridges alike, so where the holders are
+## much the same the odd one out won nearly half the rounds (2026-12-15).
+const WINNERS := 4
+const KINDS := 4
+
+
+static func _add_winners(data: Dictionary, designs: Array, review: Dictionary, pool: Array,
+		by_id: Dictionary, bays: int) -> void:
+	var slots := range(data.loads.size())
+	for n in WINNERS:
+		# Per load: the shapes that hold it, those alike counted once.
+		var held := {}
+		var thin := false
+		for k in slots:
+			held[k] = []
+			for id in pool:
+				var q: Dictionary = by_id[id]
+				if int(q.labels[k].stars) == 3 and Draw.qualifies(q.labels[k], 3):
+					var sh := Draw.shape(q, bays, true)
+					if not held[k].any(func(h): return Draw.similarity(h, sh) >= Draw.SAME_SHAPE):
+						held[k].append(sh)
+			thin = thin or held[k].size() < KINDS
+		if not thin:
+			return
+		var best: Dictionary = {}
+		var best_score := 0.0
+		for d in designs:
+			if d.id in pool or review.get(d.id, "") == "rejected" or _strong_arch(d) or d.variant == "missing piece":
+				continue
+			var sh := Draw.shape(d, bays, true)
+			var score := 0.0
+			for k in slots:
+				if held[k].size() < KINDS and int(d.labels[k].stars) == 3 and Draw.qualifies(d.labels[k], 3) \
+						and not held[k].any(func(h): return Draw.similarity(h, sh) >= Draw.SAME_SHAPE):
+					score += KINDS - held[k].size()
+			if score > best_score:
+				best_score = score
+				best = d
+		if best.is_empty():
+			return
+		pool.append(best.id)
 
 
 ## Whether an arch passes too often to join now: players already find arches

@@ -1609,14 +1609,14 @@ bank 48, Railway cutting 47, Chain gorge 51 to 59; 33 to 46 in the first seconds
 `Intro.Metro` from `game/world_intro.gd`, so the two cannot drift apart again.
 
 **Built so far.** 1, Rug river (2026-12-15): `world/toy_rug.gd`, shared parts in
-`world/toy_base.gd`; 48 bridges in 10 families; the toy train runs round while a test runs.
+`world/toy_base.gd`; 51 bridges in 10 families; the toy train runs round while a test runs.
 Scenery near the bridge is pale wood, as the bright blocks are bridge pieces. Not timed on
 a phone yet. To see it: `level:world=2 level=1..9` (the world itself stays closed).
-2, Cushion landing (2026-12-15): `world/toy_landing.gd`, entry 202; 45 bridges in 9 families.
+2, Cushion landing (2026-12-15): `world/toy_landing.gd`, entry 202; 50 bridges in 9 families.
 A toy airfield on a play mat under the bridge; the carousel of planes and the helicopter's
 rotor turn while a test runs. Keep what stands right behind the bridge free of hard
 stripes (the radiator's fins were). Not timed on a phone yet.
-3, Block viaduct (2026-12-15), the first for trains: `world/toy_viaduct.gd`, entry 190; 45
+3, Block viaduct (2026-12-15), the first for trains: `world/toy_viaduct.gd`, entry 190; 49
 bridges in 8 families. No toy train in the scenery near a rail bridge: it is taken for the
 one being tested. Labelling took 34 min (road places 3 to 5): a train has up to 8 wheels.
 
@@ -1634,3 +1634,17 @@ collapsing bridge on the desktop; not timed on a phone. Toy pieces meeting at a 
 apart in depth (`_set_layers` in `level_view.gd`), or their colours flicker.
 Test windows run with `--fixed-fps 30` play at twice the real speed on a 60 Hz screen: judge movement
 without it, or from `--write-movie` at 60.
+
+**Calmer bridges (2026-12-15).** Bridges swayed too long after a vehicle or a break (user), the
+same in every world. `BridgeSim.GAME_DAMP` is 2.0 (was 0.25: how fast the joints' motion dies
+away); stiffness is as before. In both simulations, libraries rebuilt; the prototype's check
+(`tools/test_sim.gd`) keeps 0.25. Label version 14: all 23 places tested again.
+- Gaps the new results left in 12 places were filled with new designs: `more = true` in a place
+  gives it sizes in between and single swapped pieces (`Generator._between`), and
+  `tools/fill_gaps.gd` searches for a load and star value nothing fits (Mill race, Under the
+  gantry, Chain gorge, Block viaduct; saved as `_added.json`, read by the generator).
+- Sets: 8 whole failing bridges each (was 5), up to 4 more kinds of winner where a load had few
+  (`_add_winners`). 47 to 56 bridges a place.
+- Draw: `READS_RIGHT` is now set per world, so going by looks does as well as before; the winner
+  stays through the attempts at a round, and easy rounds need three bridge types in half of them,
+  not always four. Levels where one bridge comes up in 40% of rounds or more: 2, from 13.

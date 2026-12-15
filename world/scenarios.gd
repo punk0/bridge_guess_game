@@ -45,7 +45,7 @@ const BAY := 50.0
 
 const HILLS := [
 	{
-		name = "Brook",
+		name = "Brook", more = true,
 		entry = 170,
 		idea = "A short hop over a brook. Nearly anything holds, if it is joined up.",
 		bays = 4, rise = 0.0, water = 55.0, picture = true, pairs = true,
@@ -144,7 +144,7 @@ const HILLS := [
 		power_line = -60.0,
 	},
 	{
-		name = "Crag and meadow",
+		name = "Crag and meadow", more = true,
 		entry = 165,
 		idea = "The road leaves a tunnel in a crag and lands on soft meadow. Only the rock side can carry much.",
 		bays = 6, rise = 0.0, water = 105.0, picture = true, pairs = true,
@@ -161,7 +161,7 @@ const HILLS := [
 		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [-40, -70, "hook"], [-40, -120, "hook"]],
 	},
 	{
-		name = "Soft banks",
+		name = "Soft banks", more = true,
 		entry = 140,
 		idea = "Earth banks crumble: only the road ends can be pinned, nothing below them.",
 		bays = 6, rise = 0.0, water = 90.0, picture = true, pairs = true,
@@ -531,7 +531,10 @@ static func pool_path(sc: Dictionary) -> String:
 
 
 static func load_pool(sc: Dictionary) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(pool_path(sc)))
+	var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(pool_path(sc)))
+	# The draw is set per world (RoundDraw.READS_RIGHT).
+	pool.world = sc.get("world", "hills")
+	return pool
 
 
 ## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".

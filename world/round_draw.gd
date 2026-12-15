@@ -37,7 +37,9 @@ const MOST_SHARE := 0.25
 ## winners that look plainer; this gives them plainer company, so a level is as
 ## easy to read as before the limit. Not all of them, or the heaviest bridge
 ## would always be the answer.
-const READS_RIGHT := [0.65, 0.2, 0.0]
+## By world, set so that going by looks does as well as it did before the pools
+## were made again for the calmer bridges (2026-12-15).
+const READS_RIGHT := {hills = [0.7, 0.28, 0.18], industrial = [0.95, 0.5, 0.32], toy = [0.65, 0.35, 0.2]}
 
 
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
@@ -119,7 +121,13 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 		var best: Array = []
 		var best_score := -999
 		var best_clashes := 0
-		var want_right: bool = READS_RIGHT[tier - 1] > 0.0 and rng.randf() < READS_RIGHT[tier - 1]
+		var want_right: bool = rng.randf() < READS_RIGHT[pool.get("world", "hills")][tier - 1]
+		# The same winner through the first attempts: a new one each time favoured
+		# the heaviest-looking, which then won half the rounds of a level.
+		var winner: Dictionary = {}
+		# Easy rounds have four types of bridge, or three in half of them: always
+		# four made the one failing bridge of a rare type turn up in half the rounds.
+		var types := 4 if tier == 1 and rng.randf() < 0.5 else 3
 		for attempt in 12:
 			var pick: Array = [null, null, null, null]
 			var clashes := 0
@@ -149,8 +157,13 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 					var plainer := apart.filter(func(d): return d.looks < pick[3].looks)
 					if not plainer.is_empty():
 						apart = plainer
+				if want_right and s == 3 and not winner.is_empty() and attempt < 8:
+					pick[s] = winner
+					continue
 				pick[s] = _choose(apart, s, tier, z, rng, slot, progress)
-			var score := _families(pick) - 10 * clashes
+				if s == 3:
+					winner = pick[s]
+			var score := mini(_families(pick), types) - 10 * clashes
 			var reads: bool = not want_right or pick.all(func(d): return d == pick[3] or d.looks < pick[3].looks)
 			if not reads:
 				score -= 5
@@ -158,7 +171,7 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				best_score = score
 				best_clashes = clashes
 				best = pick
-			if clashes == 0 and reads and _families(pick) >= (4 if tier == 1 else 3):
+			if clashes == 0 and reads and _families(pick) >= types:
 				break
 		# Shuffle with our own generator, so a seed always gives the same round.
 		for i in range(best.size() - 1, 0, -1):
