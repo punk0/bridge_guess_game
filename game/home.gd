@@ -54,6 +54,12 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/world_intro.tscn")
 		return
 	_build()
+	ResourceLoader.load_threaded_request(WORLDS_SCENE)
+
+
+## Worlds, loaded in the background while Home is shown (it took 0.4 s on the
+## Pixel 5 when loaded on the tap).
+const WORLDS_SCENE := "res://game/world_select.tscn"
 
 
 func _build() -> void:
@@ -159,7 +165,11 @@ func _play() -> void:
 
 
 func _to_worlds() -> void:
-	get_tree().change_scene_to_file("res://game/world_select.tscn")
+	var packed := ResourceLoader.load_threaded_get(WORLDS_SCENE) as PackedScene
+	if packed:
+		get_tree().change_scene_to_packed(packed)
+	else:
+		get_tree().change_scene_to_file(WORLDS_SCENE)
 
 
 func _how_to_play() -> void:

@@ -14,7 +14,6 @@ extends Control
 ## how many worlds were open last time (to play the unlock), bg=plain uses the
 ## plain background instead of the blueprint.
 
-const SceneView := preload("res://world/scene_view.gd")
 const Art := preload("res://game/world_art.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Sfx := preload("res://game/sfx.gd")
@@ -37,6 +36,9 @@ const PIC_H := 98.0
 ## The pictures may get this much shorter so the whole page fits the screen
 ## (Pixel 5: about 5 points each; a shorter screen scrolls at full size).
 const PIC_MIN_H := 82.0
+## The pictures of worlds with a 3D set, rendered beforehand
+## (tools/render_world_tiles.gd): the screen builds no 3D when it opens.
+const TILE_PICTURE := "res://assets/worlds/tile_%s.webp"
 ## The camera is a little closer than in the style test's strips, so the
 ## bridge fills the tile's narrower picture.
 const DISTANCE := 7.6
@@ -44,6 +46,9 @@ const DISTANCE := 7.6
 
 ## How many worlds were open the last time the screen was shown (-1: never).
 static var _seen_open := -1
+## The pictures' height the page was fitted to last time (-1: not yet), so
+## the tiles are built at it and do not move when the fit is measured again.
+static var _fit_h := -1.0
 
 var _queue: Array = []        # pictures still to render: {key, rect, style}
 var _rendering := false
@@ -141,6 +146,10 @@ func _ready() -> void:
 		grid.add_child(tile)
 	_scroll = scroll
 	_page_box = margin
+	if _fit_h < 0.0:
+		# The first time, the fit is not known yet: hidden for the one frame
+		# it takes to measure, so the tiles are not seen shrinking.
+		margin.modulate.a = 0.0
 
 	_make_toast()
 	_render_next.call_deferred()
@@ -152,11 +161,19 @@ func _ready() -> void:
 ## row is not cut off. One much taller keeps them and scrolls.
 ## Measured once laid out, before the pictures are drawn at their size.
 func _fit_page() -> void:
-	var over := _page_box.size.y - _scroll.size.y
+	_page_box.modulate.a = 1.0
 	var rows := ceili(_pics.size() / 2.0)
-	if over <= 0.0 or rows == 0 or over > rows * (PIC_H - PIC_MIN_H):
+	if rows == 0:
 		return
-	var h := floorf(PIC_H - over / rows)
+	var now: float = _pics[0].custom_minimum_size.y
+	# How much taller than the screen the page would be at full height.
+	var over := _page_box.size.y - _scroll.size.y + rows * (PIC_H - now)
+	var h := PIC_H
+	if over > 0.0 and over <= rows * (PIC_H - PIC_MIN_H):
+		h = floorf(PIC_H - over / rows)
+	_fit_h = h
+	if h == now:
+		return
 	for pic in _pics:
 		pic.custom_minimum_size.y = h
 
@@ -293,7 +310,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 	pic.add_theme_stylebox_override("panel", UI.box(Color.WHITE, 10, 0, 0))
 	pic.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pic.custom_minimum_size = Vector2(0, PIC_H)
+	pic.custom_minimum_size = Vector2(0, PIC_H if _fit_h < 0.0 else _fit_h)
 	_pics.append(pic)
 	col.add_child(pic)
 	var fx: ShaderMaterial = null
@@ -381,6 +398,17 @@ func _picture(i: int, holder: Control, open: bool, fx: ShaderMaterial = null) ->
 		thumb.texture = Home.thumbnail()
 		holder.add_child(thumb)
 		thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		return
+	if ResourceLoader.exists(TILE_PICTURE % w.key):
+		# Rendered beforehand.
+		var pre := TextureRect.new()
+		pre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pre.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pre.material = mat
+		pre.texture = load(TILE_PICTURE % w.key)
+		holder.add_child(pre)
+		pre.set_anchors_preset(Control.PRESET_FULL_RECT)
 		return
 	var under := ColorRect.new()
 	under.color = style.bg

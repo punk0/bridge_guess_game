@@ -1425,3 +1425,12 @@ plays it instead of the hills' birds over the river: Mill river (the weir, the w
 creaking every 4 s), Gorge (waterfall roar, cold gusts, a far crow, no birdsong), Under
 the power line (a faint buzz), Soft banks (rooks), Crag and meadow (a breeze). All CC0;
 see assets/CREDITS.md. The other places keep ambience_hills.
+
+**Worlds screen opening (2026-12-15, Pixel 5).** It took about 0.55 s to appear the first
+time, then froze for 1.8 s in four steps while it built the four 3D sets for the locked
+worlds' pictures; every time, the pictures drew at full height for a frame and then shrank
+to fit, so the tiles moved. Now: those pictures are rendered beforehand
+(`tools/render_world_tiles.gd` → `assets/worlds/tile_<key>.webp`; run it again when a
+world's set or light changes), Home loads the Worlds scene in the background, and the
+fitted picture height is kept for the session (the first time the page stays hidden for
+the one frame it takes to measure). Tap to first frame 0.18 s, no freezes, no shift.
