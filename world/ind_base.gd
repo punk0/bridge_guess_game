@@ -366,6 +366,56 @@ func water_end(arches: Array = [], foot := NAN) -> void:
 	box(Vector3(2.0 * half + 0.1, 0.07, 0.13), Vector3(0, top + 0.01, z + 0.02), "BCA886")
 
 
+var stump_shades := SANDSTONE
+
+
+## What is left of a pier of the old bridge: a stone block with a point up and
+## down the stream, broken off low; across the bridge it keeps inside the
+## simulation's outline, its top the anchor.
+func stump(cx: float, top: float, hw: float) -> void:
+	var w := hw * 0.94
+	var foot := water_y - 0.06
+	var pts := [Vector2(-w, 0.62), Vector2(0, 1.0), Vector2(w, 0.62), Vector2(w, -0.62), Vector2(0, -1.0), Vector2(-w, -0.62)]
+	start()
+	for k in 6:
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[(k + 1) % 6]
+		var d := b - a
+		var along := Vector3(d.x, 0, d.y).normalized()
+		var out := Vector3(a.x + b.x, 0, a.y + b.y).normalized()
+		if absf(along.z) > 0.99:
+			out = Vector3(signf(a.x), 0, 0)
+		else:
+			out = Vector3(along.z, 0, -along.x)
+			if out.dot(Vector3(a.x + b.x, 0, a.y + b.y)) < 0.0:
+				out = -out
+		var wet := func(_x: float, y: float, c: Color) -> Color:
+			return c.lerp(Color("4E5A36"), 0.75 * smoothstep(0.17, 0.05, y))
+		bricks(Vector3(cx + a.x, foot, a.y), along, out, d.length(), top - foot, 1.0, Vector2(0.2, 0.07), stump_shades, "7A6E5A", wet)
+		tri3(Vector3(cx, top, 0), Vector3(cx + a.x, top, a.y), Vector3(cx + b.x, top, b.y), Vector3.UP, Color("A3967C"))
+	done()
+	# Its broken top: stones standing where the next course was, rubble core.
+	for k in 34:
+		var z := rng.randf_range(-0.85, 0.85)
+		var lim := w * (1.0 if absf(z) < 0.6 else (1.0 - absf(z)) / 0.4) - 0.05
+		var x := rng.randf_range(-lim, lim)
+		var near := absf(z) < 0.42
+		var s := Vector3(rng.randf_range(0.06, 0.15), 0.02 if near else rng.randf_range(0.04, 0.13), rng.randf_range(0.06, 0.16))
+		box(s, Vector3(cx + x, top + s.y * 0.4 - (0.012 if near else 0.0), z), stump_shades[k % 4] if k % 4 else "8E8270", rng.randf() * TAU)
+	for k in 3:
+		m._box(Vector3(0.2, 0.12, 0.17), Transform3D(Basis(Vector3(rng.randf(), rng.randf(), 0.4).normalized(), rng.randf_range(-0.5, 0.5)), Vector3(cx + rng.randf_range(-0.07, 0.07), top + 0.05, [-0.66, 0.6, 0.76][k])), stump_shades[k])
+	for k in 5:
+		weeds(Vector3(cx + rng.randf_range(-0.1, 0.1), top, [-0.7, -0.56, 0.56, 0.68, 0.8][k]), 0.9)
+	# Fallen blocks round the foot.
+	for k in 8:
+		var a := rng.randf() * TAU
+		var p := Vector3(cx + cos(a) * (w + 0.09), water_y - 0.015, sin(a) * 1.02)
+		if absf(p.z) < 0.45:
+			p.z = signf(p.z + 0.01) * rng.randf_range(0.5, 0.95)
+		m._box(Vector3(0.17, 0.11, 0.14), Transform3D(Basis(Vector3(rng.randf(), 0.6, rng.randf()).normalized(), rng.randf() * TAU), p), ["8E8270", "7A6E5A", "9C907A"][k % 3])
+	gull(Vector3(cx + 0.02, top + 0.06, 0.72 if cx > 0.0 else -0.72), 0.5 if cx > 0.0 else 2.4)
+
+
 ## The far face of a wall across the water, a dark arch in it: its water end.
 func arch_hole(c: Vector3, w: float, hh: float, out: Vector3, ring := "C2AE8A") -> void:
 	var along := Vector3.UP.cross(out)
@@ -620,6 +670,19 @@ func _smoke_plume(p: Vector3, r: float, close := 1.0) -> void:
 		var at := p + Vector3(0.05 * t * t * 0.55 + 0.05 * t, 0.12 * t + 0.02, -0.02 * t * t) * close
 		m._add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.2, s * 0.85, s)), at),
 			["6E6A68", "7C7875", "8A8682", "989490", "A6A29C", "B3AEA6", "BDB8AE", "C6C0B4", "CEC7B8"][k], false)
+
+
+## A wisp of white steam, drifting right; it throws no shadow.
+func steam(p: Vector3, r: float, n := 6, rise := 0.085) -> void:
+	for k in n:
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.5
+		mesh.height = 1.0
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		var s := r * (1.0 + 0.55 * k)
+		m._add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.2, 0.9, 1.05) * s), p + Vector3(0.07 * k + 0.01 * k * k, rise * k + 0.006 * k * k, 0)),
+			["F2F0EA", "EBE8E0", "E4E0D7", "DDD8CE", "D6D1C5", "D0CABD"][k % 6], false)
 
 
 ## A row of workers' houses: one long roof, a door and windows each, steps,
@@ -1542,3 +1605,84 @@ func tug(xf: Transform3D, tug_name := "") -> void:
 	worker(xf * Vector3(-0.1, 0.31, 0.02), atan2(xf.basis.z.x, xf.basis.z.z), "2E3A50")
 	if tug_name != "":
 		label(tug_name, xf * Vector3(0, 0.1, -l / 2.0 - 0.012), xf.basis * Vector3.FORWARD, 18, Color("F2E6C4"))
+
+
+# ---------------------------------------------------------------- iron and earth
+
+## A lattice girder from a to b, hh high, its crosses between two chords.
+func lattice(a: Vector3, b: Vector3, hh: float, key: String, n: int, r := 0.011) -> void:
+	var up := Vector3(0, hh, 0)
+	var d := b - a
+	var yaw := atan2(-d.z, d.x)
+	var rot := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, atan2(d.y, Vector2(d.x, d.z).length()))
+	for y in [0.0, hh]:
+		m._box(Vector3(d.length(), r * 3.0, r * 4.0), Transform3D(rot, a + d / 2.0 + Vector3(0, y, 0)), key)
+	for k in n:
+		var p := a + d * k / n
+		var q := a + d * (k + 1) / n
+		beam(p, q + up, r * 0.75, key, 4)
+		beam(p + up, q, r * 0.75, key, 4)
+	for k in n + 1:
+		var p := a + d * k / n
+		beam(p, p + up, r * 0.8, key, 4)
+
+
+## A sloping bank of loose ground: from the gap's edge at the road down to its
+## toe at the bottom (the simulation's earth bank), crumbling only into itself.
+## colour(t, z): t from 0 at the top to 1 at the bottom.
+func slope(side: float, z0: float, z1: float, colour: Callable, jag := 0.05, step := 0.2, rows := 7, toe := 0.48) -> void:
+	start()
+	var prev := []
+	var z := z0
+	while z <= z1 + 0.001:
+		var row := []
+		for j in rows + 1:
+			var t := float(j) / rows
+			var edge_row := j == 0 or j == rows
+			var inward := 0.0 if j == 0 else rng.randf() * jag * (0.4 if absf(z) < 0.5 else 1.0)
+			var y := lerpf(top_at(side) - 0.005, bed_y, t)
+			var x := half - toe * t + inward
+			var zz := z + (0.0 if edge_row else rng.randf_range(-0.4, 0.4) * step)
+			row.append(Vector3(side * x, y, zz))
+		if not prev.is_empty():
+			# The lip, to where the ground behind starts.
+			var a: Vector3 = prev[0]
+			var b: Vector3 = row[0]
+			var a2 := Vector3(side * (half + 0.09), h(side * (half + 0.09), a.z) + 0.003, a.z)
+			var b2 := Vector3(side * (half + 0.09), h(side * (half + 0.09), b.z) + 0.003, b.z)
+			var lip := tint(colour.call(0.0, a.z), rng.randf_range(0.97, 1.05))
+			tri3(a, b, b2, Vector3.UP, lip)
+			tri3(a, b2, a2, Vector3.UP, lip)
+			for j in rows:
+				for f in [[prev[j], prev[j + 1], row[j + 1]], [prev[j], row[j + 1], row[j]]]:
+					var n: Vector3 = (f[1] - f[0]).cross(f[2] - f[0]).normalized()
+					if n.x * side > 0.0:
+						n = -n
+					var mid: Vector3 = (f[0] + f[1] + f[2]) / 3.0
+					tri3(f[0], f[1], f[2], n, tint(colour.call(clampf((top_at(side) - mid.y) / (top_at(side) - bed_y), 0.0, 1.0), mid.z), rng.randf_range(0.93, 1.06)))
+		prev = row
+		z += step
+	done(true)
+
+
+## A third-class carriage behind an engine heading along +x before turning.
+func carriage(p: Vector3, yaw := 0.0, key := "7A2E30", l := 1.15) -> void:
+	var r := Basis(Vector3.UP, yaw)
+	var b := func(size: Vector3, at: Vector3, c: String, sh := true) -> void: m._box(size, Transform3D(r, p + r * at), c, true, sh)
+	b.call(Vector3(l, 0.035, 0.22), Vector3(0, 0.115, 0), "23282B")
+	b.call(Vector3(l, 0.14, 0.25), Vector3(0, 0.2, 0), key)
+	b.call(Vector3(l, 0.12, 0.244), Vector3(0, 0.33, 0), "E6DCC2")
+	b.call(Vector3(l + 0.02, 0.02, 0.28), Vector3(0, 0.4, 0), "8C8E90")
+	b.call(Vector3(l - 0.06, 0.02, 0.2), Vector3(0, 0.418, 0), "9A9C9E")
+	var n := roundi(l / 0.19)
+	for s in [-1.0, 1.0]:
+		for k in n:
+			var x := (k + 0.5) * l / n - l / 2.0
+			b.call(Vector3(0.12, 0.08, 0.004), Vector3(x, 0.33, s * 0.124), "3F535E" if k % 3 else "C9B98A", false)
+			b.call(Vector3(0.006, 0.23, 0.005), Vector3(x + l / n / 2.0, 0.25, s * 0.126), "4A1C1E", false)
+			b.call(Vector3(0.012, 0.012, 0.01), Vector3(x + 0.04, 0.24, s * 0.129), "D9A73E", false)
+		b.call(Vector3(l, 0.01, 0.005), Vector3(0, 0.268, s * 0.127), "D9A73E", false)
+		for x in [-l * 0.34, 0.0, l * 0.34]:
+			m._cyl(0.06, 0.02, Transform3D(r * Basis(Vector3.RIGHT, PI / 2.0), p + r * Vector3(x, 0.06, s * 0.09)), "3A3F44", 8)
+	for k in 3:
+		m._cyl(0.018, 0.04, Transform3D(r, p + r * Vector3((k - 1) * l * 0.3, 0.445, 0)), "4A4E55", 6)

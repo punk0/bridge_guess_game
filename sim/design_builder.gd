@@ -84,6 +84,11 @@ static func ground_shapes(sc: Dictionary) -> Array:
 		var c: Dictionary = sc.crag
 		out.append({poly = PackedVector2Array([Vector2(-FAR, c.top), Vector2(c.face + 8.0, c.top), Vector2(c.face, c.top + 30.0),
 			Vector2(c.face, -26.0), Vector2(-FAR, -26.0)]), kind = "crag", side = -1, wheel_y = -1e9})
+	if sc.has("crag_right"):
+		# The same on the right bank (the far mill of Between the mills).
+		var c: Dictionary = sc.crag_right
+		out.append({poly = PackedVector2Array([Vector2(c.face, c.top), Vector2(length + FAR, c.top), Vector2(length + FAR, rise - 26.0),
+			Vector2(c.face, rise - 26.0)]), kind = "crag", side = 1, wheel_y = -1e9})
 	return out
 
 

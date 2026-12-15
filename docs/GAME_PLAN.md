@@ -1449,17 +1449,15 @@ pick's card, taken when its opening camera move is over at the start of the test
 bridge has been picked: the home picture, as before.
 
 **World 2, Industrial: the ten places (approved as 2D schematics 2026-12-15).** In
-`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. The first five are built in 3D (below).
+`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. All ten are built in 3D (below).
 In order: Mill race (5 bays), Canal wharf (6, boats under the left half), Old piers (8,
 two stumps), Full dock (7, water just under the road), Lock flight (7, downhill one bay),
 Between the mills (7, hooks on both sides), Under the gantry (7, crane over the middle),
 Slag bank (8, one soft bank, a stump near it), Railway cutting (7, dry, trains under),
 Chain gorge (9, the longest, two towers).
 A sample of 160 generated bridges in each, with car, van, van+van, gave every result from
-0 to 3 stars in all ten. The generator still needs, before the last five get pools: stays
-from hooks on the right bank as well and from both (Between the mills), chains from fixed
-towers (Chain gorge); and the simulation needs the right-hand building as solid ground
-(`crag_right`).
+0 to 3 stars in all ten. What the last five needed from the generator and the
+simulation is in (see "The last five Industrial places" below).
 
 **Industrial vehicles (2026-12-15): all steam.** `tools/make_industrial.gd` builds them
 into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), steam_wagon (22),
@@ -1513,6 +1511,32 @@ it, as in Mill race).
 On the Sony, four cards during a test, once running steadily: Canal wharf 49 fps, Old piers
 44, Full dock 49-50, Lock flight 46 (Mill race 48); the first seconds of a test run at 33-41,
 as in Mill race. `tools/autoplay.gd -- world=1` plays the 15 levels built so far.
+
+**The last five Industrial places in 3D (2026-12-15).** All ten are built: 30 levels. The world
+stays locked until it is opened on purpose.
+- *Between the mills* (`world/ind_mills.gd`, entry 90: vehicles start inside the mill): a lane
+  of water between two cotton mills, the road through an archway in each, iron wall plates as
+  hooks, two footbridges, hoists, an engine house with a clock.
+- *Under the gantry* (`world/ind_gantry.gd`, entry 207): a travelling steam crane over the road,
+  a stone yard, a sawmill with its saw turning, log rafts.
+- *Slag bank* (`world/ind_slag.gd`, entry 167): copper works at dusk, a black slope of slag on
+  the right with glowing runs, an engine with ladle wagons on the tip. Ambient light 0.9, so
+  bridges show on small cards.
+- *Railway cutting* (`world/ind_cutting.gd`, entry 192): no water. Earth slopes, four tracks, an
+  island platform, signals; a train passes under the span during a test.
+- *Chain gorge* (`world/ind_chains.gd`, entry 187): rock walls, two stone towers with the
+  chains' saddles, a slate quarry, an inn, a waterfall; a ketch sails under.
+New in the generator (the candidates of the 15 older places are unchanged): stays from hooks on
+either or both walls, low trusses under a crane, an arch to a lone stump, chains and stays from
+standing towers. The simulation's ground has the right-hand building (`crag_right`). A place
+with `dry = true` gives empty `water_args()`: no water is drawn and nothing splashes.
+`ind_base.gd` now also has a stump, a lattice girder, sloping banks, carriages and steam.
+Between the mills, Under the gantry and Railway cutting each have one tier 3 load without a
+full set of stars (the draw skips it).
+Checked: every stored result simulated again (165,889 runs, 0 different); the C++
+physics against the GDScript one (3,216 runs, 0 failed); all 30 levels played
+by `tools/autoplay.gd`. On the Sony, steady: Between the mills 50 fps, Under the gantry 47, Slag
+bank 48, Railway cutting 47, Chain gorge 51 to 59; 33 to 46 in the first seconds.
 
 **The tutorial's map is the world screen's own (2026-12-15).** `game/how_to_play.gd` draws
 `Intro.Metro` from `game/world_intro.gd`, so the two cannot drift apart again.

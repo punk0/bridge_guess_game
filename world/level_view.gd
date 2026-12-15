@@ -28,7 +28,10 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	crag = preload("res://world/hills_crag.gd"), soft = preload("res://world/hills_soft.gd"),
 	gorge = preload("res://world/hills_gorge.gd"), race = preload("res://world/ind_race.gd"),
 	wharf = preload("res://world/ind_wharf.gd"), piers = preload("res://world/ind_piers.gd"),
-	dock = preload("res://world/ind_dock.gd"), locks = preload("res://world/ind_locks.gd")}
+	dock = preload("res://world/ind_dock.gd"), locks = preload("res://world/ind_locks.gd"),
+	mills = preload("res://world/ind_mills.gd"), gantry = preload("res://world/ind_gantry.gd"),
+	slag = preload("res://world/ind_slag.gd"), cutting = preload("res://world/ind_cutting.gd"),
+	chains = preload("res://world/ind_chains.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -161,6 +164,9 @@ func _aim() -> void:
 	# A power line over the road (world/hills_power.gd): in the picture too.
 	if data.has("power_line"):
 		top = minf(top, float(data.power_line) - 30.0)
+	# A crane over the road (world/ind_gantry.gd), as well.
+	if data.has("gantry"):
+		top = minf(top, float(data.gantry) - 14.0)
 	# The level's four cards share one framing (their tallest bridge), so
 	# the cars, banks and bridges stand at the same places in all four.
 	if not is_nan(frame_top):
@@ -809,7 +815,10 @@ func _ground_from_cache(cached: Dictionary) -> void:
 		_model.add_child(mi)
 	for n: Node in cached.others:
 		_model.add_child(n.duplicate())
-	_model.callv("_water", cached.water)
+	if cached.water.is_empty():
+		_model._water_y = _hills.water_y    # a dry place: its floor
+	else:
+		_model.callv("_water", cached.water)
 
 
 ## A bridge part (a piece or a joint, moved and stretched as one): its plain
@@ -1370,7 +1379,7 @@ func _wet(node: Node3D, centre: Vector3, big: bool) -> void:
 	if node.get_meta("under") == under:
 		return
 	node.set_meta("under", under)
-	if not under or not splashes:
+	if not under or not splashes or data.get("dry", false):
 		return
 	if not big and sim.t - _last_splash_t < SPLASH_GAP:
 		return

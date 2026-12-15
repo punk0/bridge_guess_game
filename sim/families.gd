@@ -272,30 +272,138 @@ static func cable_stay(sc: Dictionary, height: float, tower: String, cable: Stri
 ## anchors) out to the deck joints. pattern "fan": the lower hook holds the
 ## nearer joints, the higher hook the further ones; "double": both hooks hold
 ## every joint out to `reach`. stay: the stays' material (cables, or rigid
-## pieces that can also push).
-static func crag_stays(sc: Dictionary, stay: String, reach: int, pattern := "fan") -> Dictionary:
-	var hooks := []
-	for a in sc.anchors:
-		if a[2] == "hook":
-			hooks.append(Vector2(a[0], a[1]))
-	if hooks.size() < 2:
-		return {}
-	hooks.sort_custom(func(a, b): return a.y > b.y)    # the lower hook first
+## pieces that can also push). sides: "left", "right" or "both": which bank's
+## hooks (Between the mills has them on both).
+static func crag_stays(sc: Dictionary, stay: String, reach: int, pattern := "fan", sides := "left") -> Dictionary:
 	var bays: int = sc.bays
+	var mid := bays * 25.0
 	reach = mini(reach, bays - 1)
-	var joints := [[hooks[0].x, hooks[0].y], [hooks[1].x, hooks[1].y]]
-	var low := bays + 1
-	var high := bays + 2
+	var joints := []
 	var pieces := []
 	var split := ceili(reach / 2.0)
-	for k in range(1, reach + 1):
-		if pattern == "double":
-			pieces.append([low, k, stay])
-			pieces.append([high, k, stay])
-		else:
-			pieces.append([low if k <= split else high, k, stay])
+	for side in (["left", "right"] if sides == "both" else [sides]):
+		var hooks := []
+		for a in sc.anchors:
+			if a[2] == "hook" and (a[0] < mid) == (side == "left"):
+				hooks.append(Vector2(a[0], a[1]))
+		if hooks.size() < 2:
+			return {}
+		hooks.sort_custom(func(a, b): return a.y > b.y)    # the lower hook first
+		var low := bays + 1 + joints.size()
+		var high := low + 1
+		joints.append([hooks[0].x, hooks[0].y])
+		joints.append([hooks[1].x, hooks[1].y])
+		for n in range(1, reach + 1):
+			var k := n if side == "left" else bays - n
+			if pattern == "double":
+				pieces.append([low, k, stay])
+				pieces.append([high, k, stay])
+			else:
+				pieces.append([low if n <= split else high, k, stay])
 	var name := "Crag stays" if pattern == "fan" else "Crag stays, doubled"
+	if sc.has("crag_right"):
+		name = "Cable stays from %s" % {left = "the left wall", right = "the right wall", both = "both walls"}[sides]
+		if pattern != "fan":
+			name += ", doubled"
 	return _design("crag stays", name, joints, pieces)
+
+
+## Chains hung between two towers that already stand on the banks (the
+## scenario's `towers`, their tops its "hook" anchors): the main chain sagging
+## `sag` between them, hangers down to every deck joint. from / to: only the
+## hangers of those deck joints (a chain that holds part of the road).
+static func tower_chain(sc: Dictionary, sag: float, chain: String, hanger: String, from := 1, to := -1) -> Dictionary:
+	var tops := _tower_tops(sc)
+	if tops.size() < 2:
+		return {}
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	if to < 0:
+		to = bays - 1
+	var first := bays + 1
+	var joints := [[tops[0].x, tops[0].y], [tops[1].x, tops[1].y]]
+	var pieces := []
+	var prev := first
+	for k in range(1, bays):
+		var u := float(k) / bays
+		var y: float = lerpf(tops[0].y, tops[1].y, u) + sag * 4.0 * u * (1.0 - u)
+		joints.append([d[k].x, minf(y, d[k].y - 8.0)])
+		var id := bays + joints.size()
+		pieces.append([prev, id, chain])
+		if k >= from and k <= to:
+			pieces.append([id, k, hanger])
+		prev = id
+	pieces.append([prev, first + 1, chain])
+	var name := "Chain bridge"
+	if from > 1 or to < bays - 1:
+		name += ", hung in the middle"
+	return _design("suspension", name, joints, pieces)
+
+
+## Stays from the tops of the standing towers straight down to the deck joints,
+## out to `reach` from each. skip: leave out the nearest joints. sides: "both"
+## or "left".
+static func tower_stays(sc: Dictionary, reach: int, stay: String, sides := "both", skip := 0) -> Dictionary:
+	var tops := _tower_tops(sc)
+	if tops.size() < 2:
+		return {}
+	var bays: int = sc.bays
+	var joints := []
+	var pieces := []
+	for side in ([0, 1] if sides == "both" else [0]):
+		joints.append([tops[side].x, tops[side].y])
+		for n in range(1 + skip, mini(reach, bays - 1) + 1):
+			pieces.append([bays + joints.size(), n if side == 0 else bays - n, stay])
+	var name := "Cable stays from the towers" if sides == "both" else "Cable stays from one tower"
+	return _design("cable stay", name, joints, pieces)
+
+
+static func _tower_tops(sc: Dictionary) -> Array:
+	if not sc.has("towers"):
+		return []
+	var tops := []
+	for a in sc.anchors:
+		if a[2] == "hook":
+			tops.append(Vector2(a[0], a[1]))
+	tops.sort_custom(func(a, b): return a.x < b.x)
+	return tops
+
+
+## An arch from the left bank's face to a stump in the river, then struts from
+## the stump to the next `reach` deck joints (a weak far bank that cannot take
+## an arch).
+static func arch_to_pier(sc: Dictionary, rib: String, web_role: String, crown_gap: float, reach: int, braced := false) -> Dictionary:
+	var left := _deepest_face(sc, 0.0)
+	var stump := Vector2.INF
+	for a in sc.anchors:
+		if a[2] == "pier":
+			stump = Vector2(a[0], a[1])
+	if left == Vector2.INF or stump == Vector2.INF or _deepest_face(sc, sc.bays * 50.0) != Vector2.INF:
+		return {}
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var k1 := roundi(stump.x / 50.0)
+	var joints := [[left.x, left.y], [stump.x, stump.y]]
+	var pieces := []
+	var prev := bays + 1
+	for k in range(1, k1):
+		var t: float = (d[k].x - left.x) / (stump.x - left.x)
+		var y := lerpf(lerpf(left.y, stump.y, t), d[k].y + crown_gap, 4.0 * t * (1.0 - t))
+		joints.append([d[k].x, y])
+		var id := bays + joints.size()
+		pieces.append([prev, id, rib])
+		pieces.append([k, id, web_role])
+		if braced:
+			if k < k1 - 1:
+				pieces.append([k + 1, id, web_role])
+			else:
+				pieces.append([k1, id, web_role])
+		prev = id
+	pieces.append([prev, bays + 2, rib])
+	pieces.append([k1, bays + 2, web_role])
+	for n in range(1, reach + 1):
+		pieces.append([k1 + n, bays + 2, web_role])
+	return _design("arch", "Arch to the stump" + (", braced" if braced else ""), joints, pieces)
 
 
 ## A suspension bridge: towers on the road ends, a main cable sagging between

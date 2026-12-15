@@ -201,8 +201,7 @@ const HILLS := [
 ## wall "brick": the rock banks are brick walls (the same to the simulation).
 ## dry: no water; `water` is then the floor, as low as a bridge may reach.
 ## crag_right: as crag, on the right bank ({face, top}); the crags here are mill
-## buildings the road passes through. Drawn only: sim/design_builder.gd and
-## sim/generator.gd know the left one alone.
+## buildings the road passes through, solid above its archways.
 ## towers: stone towers standing on the banks ({x, top}), drawn only; their
 ## tops are "hook" anchors. gantry: a crane rail over the road, at this height.
 const INDUSTRIAL := [
@@ -281,42 +280,79 @@ const INDUSTRIAL := [
 		anchors = [[-50, 0, "bank"], [400, 50, "bank"], [0, 0, "bank"], [350, 50, "bank"], [0, 60, "face"], [350, 108, "face"]],
 	},
 	{
-		name = "Between the mills",
+		name = "Between the mills", world = "industrial",
+		# Inside the left mill: the vehicles come out of its archway.
+		entry = 90,
 		idea = "The road runs out of one mill and into another. Chains can hang from both walls; the old footings below take no pins.",
-		bays = 7, rise = 0.0, water = 95.0, wall = "brick",
+		bays = 7, rise = 0.0, water = 95.0, wall = "brick", picture = true, pairs = true,
+		# world/ind_mills.gd: a lane of water between two cotton mills.
+		look = "mills", bend = 0.0,
+		# A pale noon through the smoke, falling into the lane from the front right.
+		light = {sun_color = Color("F6ECDC"), sun = 1.35, sun_dir = Vector3(-0.46, -0.64, -0.62),
+			ambient = 0.78, ambient_color = Color("C4C8D4"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 9.0, fog_end = 26.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
 		left = {kind = "rock", bottom = 130.0}, right = {kind = "rock", bottom = 130.0},
 		crag = {face = -40.0, top = -150.0}, crag_right = {face = 390.0, top = -150.0},
 		anchors = [[0, 0, "bank"], [350, 0, "bank"], [-40, -70, "hook"], [-40, -120, "hook"],
 			[390, -70, "hook"], [390, -120, "hook"]],
 	},
 	{
-		name = "Under the gantry",
+		name = "Under the gantry", world = "industrial",
+		entry = 207,
 		idea = "A crane runs low over the middle. Towers fit at the ends, but nothing tall in between.",
-		bays = 7, rise = 0.0, water = 120.0, wall = "brick",
+		bays = 7, rise = 0.0, water = 120.0, wall = "brick", picture = true, pairs = true,
+		# world/ind_gantry.gd: a stone and timber yard under its travelling crane.
+		look = "gantry", bend = 0.0,
+		# A bright afternoon, the sun from the right.
+		light = {sun_color = Color("FFEBC4"), sun = 1.45, sun_dir = Vector3(-0.5, -0.74, -0.45),
+			ambient = 0.72, ambient_color = Color("C4CAD8"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 9.5, fog_end = 27.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
 		left = {kind = "rock", bottom = 155.0}, right = {kind = "rock", bottom = 155.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [350, 60, "face"]],
 		keep_clear = [{rect = Rect2(90, -110, 170, 82), label = "Crane"}], gantry = -88.0,
 	},
 	{
-		name = "Slag bank",
+		name = "Slag bank", world = "industrial",
+		entry = 167,
 		idea = "Firm brick on the left, loose slag on the right. One stump stands nearer the weak side.",
-		bays = 8, rise = 0.0, water = 110.0, wall = "brick",
+		bays = 8, rise = 0.0, water = 110.0, wall = "brick", picture = true, pairs = true,
+		# world/ind_slag.gd: copper works and their tips.
+		look = "slag", bend = 0.0,
+		# Dusk: a red sun low on the left, the hot slag glowing.
+		light = {sun_color = Color("FFB98A"), sun = 1.4, sun_dir = Vector3(0.7, -0.5, -0.5),
+			ambient = 0.9, ambient_color = Color("B4AECA"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 10.0, fog_end = 28.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "earth", bottom = 145.0},
 		piers = [{x = 250.0, top = 95.0, w = 44.0}],
 		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [250, 95, "pier"]],
 	},
 	{
-		name = "Railway cutting",
+		name = "Railway cutting", world = "industrial",
+		entry = 192,
 		idea = "Trains run underneath between loose slopes. Nothing to pin to below: towers and chains, or a truss above the road.",
-		bays = 7, rise = 0.0, water = 110.0, dry = true, wall = "brick",
-		left = {kind = "earth", bottom = 118.0}, right = {kind = "earth", bottom = 118.0},
+		bays = 7, rise = 0.0, water = 110.0, dry = true, wall = "brick", picture = true, pairs = true,
+		# world/ind_cutting.gd: a main line in a cutting, a station behind.
+		look = "cutting", bend = 0.0,
+		# A fresh morning after rain, the sun from the right.
+		light = {sun_color = Color("FFF2D8"), sun = 1.42, sun_dir = Vector3(-0.5, -0.74, -0.45),
+			ambient = 0.72, ambient_color = Color("C8CEDA"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 10.0, fog_end = 28.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
+		# The floor is the bottom: what falls lies on the ballast.
+		left = {kind = "earth", bottom = 110.0}, right = {kind = "earth", bottom = 110.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"]],
 		keep_clear = [{rect = Rect2(55, 12, 240, 98), label = "Trains"}],
 	},
 	{
-		name = "Chain gorge",
+		name = "Chain gorge", world = "industrial",
+		entry = 187,
 		idea = "The longest gap so far, and deep. Two stone towers stand ready for chains; the walls can take an arch.",
-		bays = 9, rise = 0.0, water = 230.0, wall = "brick",
+		bays = 9, rise = 0.0, water = 230.0, wall = "brick", picture = true, pairs = true,
+		# world/ind_chains.gd: a slate gorge, the first great chain bridge's towers.
+		look = "chains", bend = 0.0,
+		# A clear evening, a warm sun from the right on the rock.
+		light = {sun_color = Color("FFE0B0"), sun = 1.45, sun_dir = Vector3(-0.56, -0.64, -0.52),
+			ambient = 0.72, ambient_color = Color("BEC6DA"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 11.0, fog_end = 30.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
 		left = {kind = "rock", bottom = 265.0}, right = {kind = "rock", bottom = 265.0},
 		towers = [{x = 0.0, top = -90.0}, {x = 450.0, top = -90.0}],
 		anchors = [[-50, 0, "bank"], [500, 0, "bank"], [0, 0, "bank"], [450, 0, "bank"], [0, -90, "hook"], [450, -90, "hook"],

@@ -32,7 +32,7 @@ func build() -> void:
 	_roadside()
 	_works_paving()
 	for p: Dictionary in piers:
-		_stump(p.x, p.top, p.hw)
+		stump(p.x, p.top, p.hw)
 	_wreck()
 	_mud()
 	_furnaces()
@@ -81,53 +81,6 @@ func _wall_iron() -> void:
 	railings(Vector3(half + 0.1, TOP, -0.55), Vector3(half + 0.1, TOP, -1.15), 0.16)
 	railings(Vector3(half + 0.1, TOP, -1.45), Vector3(half + 0.1, TOP, -5.9), 0.16)
 	railings(Vector3(-half - 0.1, TOP, -0.55), Vector3(-half - 0.1, TOP, -5.9), 0.16)
-
-
-## What is left of a pier of the old bridge: a stone block with a point up and
-## down the stream, broken off low; across the bridge it keeps inside the
-## simulation's outline, its top the anchor.
-func _stump(cx: float, top: float, hw: float) -> void:
-	var w := hw * 0.94
-	var foot := water_y - 0.06
-	var pts := [Vector2(-w, 0.62), Vector2(0, 1.0), Vector2(w, 0.62), Vector2(w, -0.62), Vector2(0, -1.0), Vector2(-w, -0.62)]
-	start()
-	for k in 6:
-		var a: Vector2 = pts[k]
-		var b: Vector2 = pts[(k + 1) % 6]
-		var d := b - a
-		var along := Vector3(d.x, 0, d.y).normalized()
-		var out := Vector3(a.x + b.x, 0, a.y + b.y).normalized()
-		if absf(along.z) > 0.99:
-			out = Vector3(signf(a.x), 0, 0)
-		else:
-			out = Vector3(along.z, 0, -along.x)
-			if out.dot(Vector3(a.x + b.x, 0, a.y + b.y)) < 0.0:
-				out = -out
-		var wet := func(_x: float, y: float, c: Color) -> Color:
-			return c.lerp(Color("4E5A36"), 0.75 * smoothstep(0.17, 0.05, y))
-		bricks(Vector3(cx + a.x, foot, a.y), along, out, d.length(), top - foot, 1.0, Vector2(0.2, 0.07), SANDSTONE, "7A6E5A", wet)
-		tri3(Vector3(cx, top, 0), Vector3(cx + a.x, top, a.y), Vector3(cx + b.x, top, b.y), Vector3.UP, Color("A3967C"))
-	done()
-	# Its broken top: stones standing where the next course was, rubble core.
-	for k in 34:
-		var z := rng.randf_range(-0.85, 0.85)
-		var lim := w * (1.0 if absf(z) < 0.6 else (1.0 - absf(z)) / 0.4) - 0.05
-		var x := rng.randf_range(-lim, lim)
-		var near := absf(z) < 0.42
-		var s := Vector3(rng.randf_range(0.06, 0.15), 0.02 if near else rng.randf_range(0.04, 0.13), rng.randf_range(0.06, 0.16))
-		box(s, Vector3(cx + x, top + s.y * 0.4 - (0.012 if near else 0.0), z), SANDSTONE[k % 4] if k % 4 else "8E8270", rng.randf() * TAU)
-	for k in 3:
-		m._box(Vector3(0.2, 0.12, 0.17), Transform3D(Basis(Vector3(rng.randf(), rng.randf(), 0.4).normalized(), rng.randf_range(-0.5, 0.5)), Vector3(cx + rng.randf_range(-0.07, 0.07), top + 0.05, [-0.66, 0.6, 0.76][k])), SANDSTONE[k])
-	for k in 5:
-		weeds(Vector3(cx + rng.randf_range(-0.1, 0.1), top, [-0.7, -0.56, 0.56, 0.68, 0.8][k]), 0.9)
-	# Fallen blocks round the foot.
-	for k in 8:
-		var a := rng.randf() * TAU
-		var p := Vector3(cx + cos(a) * (w + 0.09), water_y - 0.015, sin(a) * 1.02)
-		if absf(p.z) < 0.45:
-			p.z = signf(p.z + 0.01) * rng.randf_range(0.5, 0.95)
-		m._box(Vector3(0.17, 0.11, 0.14), Transform3D(Basis(Vector3(rng.randf(), 0.6, rng.randf()).normalized(), rng.randf() * TAU), p), ["8E8270", "7A6E5A", "9C907A"][k % 3])
-	gull(Vector3(cx + 0.02, top + 0.06, 0.72 if cx > 0.0 else -0.72), 0.5 if cx > 0.0 else 2.4)
 
 
 ## Iron of the bridge that fell, rusting in the water.

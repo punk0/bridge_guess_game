@@ -160,6 +160,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			raw.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role, 0, m + 1), base, "Half truss and a bracket"))
 			raw.append(F.combine(sc, F.cable_stay(sc, 70.0, role, "pull", m, "left"), base, "Cable stays and a bracket"))
 			raw.append(F.combine(sc, F.kingpost(sc, 50.0, false, role, role), base, "King post and a bracket"))
+	raw.append_array(_own(sc))
 	# Bridges that also stand on a rock in the river; on two of them (Old piers),
 	# more kinds than one rock has use for.
 	var on_piers := ["truss above", "deck only", "king post"]
@@ -204,7 +205,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	var dropped := {}
 	var seen := {}
 	for d: Dictionary in raw:
-		if d.is_empty():
+		if d.is_empty() or _in_a_tower(sc, d):
 			continue
 		_snap_joints(d)
 		var why := check(sc, d)
@@ -224,6 +225,111 @@ static func candidates(sc: Dictionary) -> Dictionary:
 		d.looks = looks_strong(sc, d)
 		out.append(d)
 	return {designs = out, dropped = dropped}
+
+
+## Bridges that only some places can have: stays from walls on both banks
+## (Between the mills), low ones under a crane (Under the gantry), an arch to a
+## stump beside a weak bank (Slag bank), chains from standing towers (Chain
+## gorge).
+static func _own(sc: Dictionary) -> Array:
+	var out := []
+	var bays: int = sc.bays
+	if sc.has("crag_right"):
+		for reach in [2, 3, 4]:
+			for pattern in ["fan", "double"]:
+				for sides in ["right", "both"]:
+					var stays := F.crag_stays(sc, "pull", reach, pattern, sides)
+					out.append(stays)
+					if pattern == "fan":
+						var n: int = stays.pieces.size()
+						for i in [0, n / 2, n - 1]:
+							out.append(F.swap(stays, i, "light"))
+		for reach in [2, 3]:
+			for role in RIGID:
+				for sides in ["right", "both"]:
+					var stays := F.crag_stays(sc, "pull", reach, "fan", sides)
+					out.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role), stays, "Warren truss on wall stays"))
+					out.append(F.combine(sc, F.truss(sc, -30.0, "pratt", role, role), stays, "Pratt truss below, on wall stays"))
+					out.append(F.combine(sc, F.kingpost(sc, 50.0, true, role, role), stays, "Queen post on wall stays"))
+					out.append(F.combine(sc, F.lens(sc, 30.0, 20.0, role, "light"), stays, "Lens truss on wall stays"))
+				# Half the span on a truss, the other half on the far wall.
+				for m in [3, 4]:
+					out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", role, role, 0, m),
+						F.crag_stays(sc, "pull", reach, "fan", "right"), "Half truss, half wall stays"))
+	if sc.has("gantry"):
+		for h in [20.0, 26.0]:
+			for pattern in ["warren", "pratt", "howe"]:
+				for chord in RIGID:
+					for web in ALL:
+						out.append(F.truss(sc, h, pattern, chord, web))
+			for rib in ["strong", "light", "push"]:
+				for hangers in ["pull", "light"]:
+					for braced in [false, true]:
+						out.append(F.bowstring(sc, h, rib, hangers, braced))
+			for top in ["light", "strong", "push"]:
+				for strut in ["light", "strong", "pull"]:
+					out.append(F.kingpost(sc, h, false, top, strut))
+					out.append(F.kingpost(sc, h, true, top, strut))
+			for down in [20.0, 34.0]:
+				for chord in RIGID:
+					for post in ["pull", "light"]:
+						out.append(F.lens(sc, h, down, chord, post))
+		for h in [40.0, 60.0]:
+			for tower in ["light", "strong", "push"]:
+				for reach in [1, 2, 3]:
+					for sides in ["both", "left"]:
+						var stays := F.cable_stay(sc, h, tower, "pull", reach, sides)
+						out.append(stays)
+						for role in RIGID:
+							out.append(F.combine(sc, F.truss(sc, -30.0, "warren", role, role), stays, "Cable stays and a truss below"))
+						out.append(F.combine(sc, F.struts(sc, 2, "light"), stays, "Cable stays on knee braces"))
+	if sc.right.kind == "earth" and sc.left.kind == "rock" and sc.get("piers", []).size() == 1:
+		for rib in ["light", "strong", "push"]:
+			for web in ["light", "strong", "push"]:
+				for gap in [12.0, 22.0, 34.0]:
+					for reach in [1, 2]:
+						for braced in [false, true]:
+							var base := F.arch_to_pier(sc, rib, web, gap, reach, braced)
+							if not base.is_empty() and base.pieces.size() > 0:
+								out.append(base)
+		for role in RIGID:
+			for rib in RIGID:
+				out.append(F.combine(sc, F.truss(sc, 44.0, "warren", role, role, 4, bays), F.arch_to_pier(sc, rib, rib, 22.0, 1),
+					"Arch to the stump, half truss"))
+				out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", role, role, 5, bays), F.arch_to_pier(sc, rib, rib, 22.0, 1),
+					"Arch to the stump, half truss"))
+	if sc.has("towers"):
+		for sag in [40.0, 60.0, 78.0]:
+			for chain in ["pull", "light", "strong"]:
+				for hanger in ["pull", "light", "strong"]:
+					var base := F.tower_chain(sc, sag, chain, hanger)
+					out.append(base)
+					if chain == "pull" and hanger == "pull":
+						var n: int = base.pieces.size()
+						for i in [0, 1, n / 2, n - 1]:
+							for role in ["light", "strong"]:
+								out.append(F.swap(base, i, role))
+			for span in [[2, 7], [3, 6]]:
+				out.append(F.tower_chain(sc, sag, "pull", "pull", span[0], span[1]))
+		for reach in [2, 3, 4]:
+			for sides in ["both", "left"]:
+				for skip in [0, 1]:
+					if skip < reach - 1 or skip == 0:
+						var stays := F.tower_stays(sc, reach, "pull", sides, skip)
+						out.append(stays)
+						if skip == 0:
+							out.append(F.swap(stays, 0, "light"))
+							out.append(F.swap(stays, stays.pieces.size() - 1, "light"))
+		for role in RIGID:
+			for h in [30.0, 44.0, -30.0]:
+				for reach in [2, 3, 4]:
+					out.append(F.combine(sc, F.truss(sc, h, "warren", role, role), F.tower_stays(sc, reach, "pull"), "Warren truss on tower stays"))
+				for sag in [40.0, 60.0]:
+					out.append(F.combine(sc, F.truss(sc, h, "warren", role, role), F.tower_chain(sc, sag, "pull", "pull"), "Warren truss on chains"))
+			for reach in [1, 2, 3]:
+				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_stays(sc, 4, "pull", "both", reach), "Tower stays and knee braces"))
+				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_chain(sc, 60.0, "pull", "pull"), "Chain bridge on knee braces"))
+	return out
 
 
 ## The scenario's rules. Returns why a design breaks them, or "" if it fits.
@@ -292,6 +398,25 @@ static func _in_ground(sc: Dictionary, p: Vector2, margin: float) -> bool:
 	if sc.has("crag"):
 		if p.x < sc.crag.face - margin and p.y > sc.crag.top + margin and p.y < 0.0:
 			return true
+	if sc.has("crag_right"):
+		if p.x > sc.crag_right.face + margin and p.y > sc.crag_right.top + margin and p.y < sc.rise:
+			return true
+	return false
+
+
+## A bridge with towers of its own where stone ones already stand.
+static func _in_a_tower(sc: Dictionary, d: Dictionary) -> bool:
+	for t in sc.get("towers", []):
+		for j in d.joints:
+			if absf(j[0] - t.x) < 1.0 and j[1] < 0.0 and not Builder.is_anchor(sc, j[0], j[1]):
+				return true
+	# The same stays and chains, but with a tower piece up the stone one.
+	if sc.has("towers"):
+		for p in d.pieces:
+			if p[0] in [0, int(sc.bays)] and p[1] > int(sc.bays):
+				var j: Array = d.joints[p[1] - int(sc.bays) - 1]
+				if j[1] < 0.0 and Builder.is_anchor(sc, j[0], j[1]):
+					return true
 	return false
 
 
