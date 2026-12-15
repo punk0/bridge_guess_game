@@ -163,9 +163,11 @@ There are two kinds of replay:
   - the play data collected to tune the numbers in this file, if any;
   - what is saved on the device and in any backup (section 7);
   - how to change consent or ask for data to be deleted.
-- The target age (section 8) decides which ad settings and networks are allowed. If the
-  game may appeal to children, Google Play's Families rules and the US children's
-  privacy law (COPPA) apply.
+- **Target age: 13 and over (decided 2026-12-15).** Google Play's target audience is
+  set to 13+, so the Families policy does not apply: ordinary rewarded ads, personalised
+  only with consent where the law asks for it (EU/UK). The store listing, icon and
+  screenshots present it as a puzzle game, not one made for children, so it does not
+  read as appealing to them (which would bring the Families rules and COPPA back).
 
 ## 7. Results and saves
 
@@ -207,7 +209,6 @@ Do not build these without asking. They were discussed but not settled.
 - **The end of the game:** what happens after world 8, and any extra replay value
   (ideas discussed: a best 3-star streak record per world, a bridge book of every design
   seen, a mixed final world).
-- **Target age** of the game, which affects ads (section 6).
 
 ## 8a. Decided against
 
