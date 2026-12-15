@@ -175,7 +175,15 @@ const HILLS := [
 		name = "Gorge",
 		entry = 235,
 		idea = "A deep gorge: room for a tall arch, or long struts from far below. A full convoy crosses.",
-		bays = 7, rise = 0.0, water = 260.0,
+		bays = 7, rise = 0.0, water = 260.0, picture = true, pairs = true,
+		vehicles = ["car", "van", "tractor", "truck"],
+		# Its own valley (world/hills_gorge.gd): a limestone gorge on a frosty
+		# December morning, a waterfall, a ruined tower on the rim.
+		look = "gorge", bend = -0.12,
+		# A clear frosty morning: a low pale-gold sun from the right, cool
+		# blue shade.
+		light = {sun_color = Color("FFE2B8"), sun = 1.45, sun_dir = Vector3(-0.62, -0.45, -0.64), ambient = 0.62,
+			ambient_color = Color("C4D2E6"), bg = SKY_HORIZON, sky_top = SKY_TOP},
 		left = {kind = "rock", bottom = 290.0}, right = {kind = "rock", bottom = 290.0},
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [0, 140, "face"], [0, 220, "face"],
 			[350, 60, "face"], [350, 140, "face"], [350, 220, "face"]],

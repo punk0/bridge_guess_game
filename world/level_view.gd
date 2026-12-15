@@ -25,7 +25,8 @@ const Hills := preload("res://world/hills_faceted.gd")
 const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
 	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
 	canal = preload("res://world/hills_canal.gd"), power = preload("res://world/hills_power.gd"),
-	crag = preload("res://world/hills_crag.gd"), soft = preload("res://world/hills_soft.gd")}
+	crag = preload("res://world/hills_crag.gd"), soft = preload("res://world/hills_soft.gd"),
+	gorge = preload("res://world/hills_gorge.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 

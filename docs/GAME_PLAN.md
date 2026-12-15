@@ -927,6 +927,22 @@ JavaScript numbers, so a faithful port should match closely.
      a black barn; autumn hedges, ploughed fields and stubble, trees in orange and gold,
      willows by the river, pheasants, a rowing boat, ducks, leaves on the water. A
      golden October afternoon, the sun from the left (the left bank in shade).
+   - **Gorge: labels v13 and its own valley, a limestone gorge on a frosty December
+     morning (2026-12-15).** Picture, pairs, the four vehicles; entry stays 235 (222
+     shown). 45-design pool in 10 families: truss below 11, truss above 6, bowstring 6,
+     lens truss 5, arch 5, cable stay 5, hybrid 2, suspension 2, knee braces 2, deck
+     only 1. Every load dealable at all three tiers; the thinnest spots have 2 designs
+     (all two stars: "car, tractor, car+van" at tiers 1 and 2, its stopping version at
+     tier 2, the tier 3 pairs load). world/hills_gorge.gd (`look = "gorge"`, bend
+     -0.12): pale limestone walls, streaked and mossy, wet at the foot, no built
+     abutments; a side stream falling into the gorge at the bend upstream (on the side
+     walls it read as a thin line from the cards' angle; at the bend it faces them),
+     ice at the water's edges and icicles under the rim; a ruined stone tower with its
+     curtain wall on the left rim, a viewing platform with walkers and a dog; an old
+     stone inn (Gorge Inn) with lit windows, chimney smoke, benches and a hanging sign
+     on the right; frosted grass, snow on the high ground, snowy pines, bare birches
+     and holly (the shared scenery's trees and bushes swapped for these), frosted
+     dry-stone walls, red deer, a yellow grit bin. A low pale-gold sun from the right.
    - Picked card's border thicker again (FRAME_OUT + 6).
    - The opening camera move plays on every level start, restarts included.
    - The cards' valley (Brook) is closed at the far end (hills_smooth close_valley): a
