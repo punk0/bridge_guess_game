@@ -95,7 +95,7 @@ func _build() -> void:
 	_buttons(page)
 
 
-func _top_row() -> HBoxContainer:
+func _top_row() -> Control:
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pill := PanelContainer.new()
@@ -106,10 +106,25 @@ func _top_row() -> HBoxContainer:
 	pill.add_child(row)
 	row.add_child(UI.star(22))
 	row.add_child(UI.label(str(Progress.grand_total()), 22, Color.WHITE, true))
-	top.add_child(pill)
+	# Where Worlds has them: the music and sound switches, then the stars at
+	# the right, the row as tall as Worlds' (its "‹" and title) and as close
+	# to the edge (14 there, 18 on this page).
 	top.add_child(_grow(true))
 	top.add_child(UI.audio_switches())
-	return top
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(6, 0)
+	top.add_child(gap)
+	top.add_child(pill)
+	var back := UI.back_button(func(): pass)
+	var title := UI.label("Worlds", 30, Color.WHITE, true)
+	top.custom_minimum_size.y = maxf(back.get_combined_minimum_size().y, title.get_combined_minimum_size().y)
+	back.free()
+	title.free()
+	var edge := MarginContainer.new()
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.add_theme_constant_override("margin_right", -4)
+	edge.add_child(top)
+	return edge
 
 
 func _title() -> Control:

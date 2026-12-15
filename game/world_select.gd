@@ -263,13 +263,15 @@ func _run_banner(run: Dictionary) -> PanelContainer:
 	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(text)
-	text.add_child(UI.label("Run in progress", 13, SOFT))
 	var w: Dictionary = Worlds.LIST[run.world]
+	# The world on the small line, the level and stars under it: on one line
+	# beside Continue they made the page 12 points wider than the Pixel 5.
+	text.add_child(UI.label("%s run in progress" % w.name, 13, SOFT))
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 0)
 	text.add_child(line)
 	line.add_theme_constant_override("separation", 4)
-	line.add_child(UI.label("%s · Level %d ·" % [w.name, run.level], 16, INK))
+	line.add_child(UI.label("Level %d ·" % run.level, 16, INK))
 	line.add_child(UI.star(16))
 	line.add_child(UI.label("%d" % run.stars, 16, INK, true))
 	# The game's green button, as on the world screen, a size smaller.
