@@ -1434,3 +1434,16 @@ to fit, so the tiles moved. Now: those pictures are rendered beforehand
 world's set or light changes), Home loads the Worlds scene in the background, and the
 fitted picture height is kept for the session (the first time the page stays hidden for
 the one frame it takes to measure). Tap to first frame 0.18 s, no freezes, no shift.
+
+**Going on from a result (2026-12-15, timed on the Sony).** Next level held the screen
+still for 1.3 to 1.4 s (four bridges and a new valley in one go). Now the tap is answered
+in about 0.1 s: the cards are covered and the bridges appear one a frame, all there after
+1.2 s. While the player chooses, with nothing moving, the next level's valley and the map
+screen load on another thread (`level_screen.gd _warm_next`, `level_view.gd
+preload_valley`/`warm`); to the map 0.3 s instead of 0.5 s. The reflection's sorting no
+longer goes over the last place's ground as well.
+
+**The map's picture is the last bridge the player picked (2026-12-15).** A still of the
+pick's card, taken when its opening camera move is over at the start of the test
+(`game/last_bridge.gd`), kept beside the save as `<save>_bridge_<world>.webp`. Until a
+bridge has been picked: the home picture, as before.

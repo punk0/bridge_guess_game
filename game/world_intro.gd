@@ -35,6 +35,7 @@ const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const UI := preload("res://game/ui_kit.gd")
 const Home := preload("res://game/home.gd")
+const LastBridge := preload("res://game/last_bridge.gd")
 
 const HERO_H := 168.0
 const HERO_DISTANCE := 7.6
@@ -274,7 +275,11 @@ func _hero(w: Dictionary) -> Control:
 	# cropped to fill the frame.
 	# Green hills' tile is the home screen's picture, cropped.
 	var tile: Texture2D = Home.thumbnail() if w.key == "hills" else Pictures.cached("tile:" + w.key)
-	if Pictures.cached("hero3:" + w.key) == null and tile != null:
+	# The last bridge the player picked here, once there is one.
+	var last := LastBridge.picture(w.key)
+	if last != null:
+		tile = last
+	if tile != null and (last != null or Pictures.cached("hero3:" + w.key) == null):
 		var stand_in := TextureRect.new()
 		stand_in.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		stand_in.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -284,7 +289,7 @@ func _hero(w: Dictionary) -> Control:
 	_hero_rect = TextureRect.new()
 	_hero_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hero_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	_hero_rect.texture = Pictures.cached("hero3:" + w.key)
+	_hero_rect.texture = Pictures.cached("hero3:" + w.key) if last == null else null
 	hero.add_child(_hero_rect)
 	_hero_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if not _sheet:
@@ -342,7 +347,7 @@ func _hero(w: Dictionary) -> Control:
 
 
 func _render_hero(w: Dictionary) -> void:
-	if w.key == "hills":
+	if w.key == "hills" or LastBridge.picture(w.key) != null:
 		# Green hills: the home screen's picture, cropped around its bridge
 		# (the stand-in above already shows it); nothing to render.
 		return
@@ -531,7 +536,7 @@ func _report_lines() -> Array:
 	if _report == "checkpoint":
 		var free := int(run.settings.free_replays)
 		var t := Run.target(run)
-		out.append("+%d free retr%s earned (you hold %d). %s" % [free, "y" if free == 1 else "ies", int(run.free),
+		out.append("+%d free retr%s. %s" % [free, "y" if free == 1 else "ies",
 			"Last stretch: no more targets." if t.is_empty() else "Next target: ★ %d by level %d." % [t.stars, t.level]])
 	else:
 		var short := Worlds.STARS_PER_WORLD - score

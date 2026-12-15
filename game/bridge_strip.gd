@@ -295,6 +295,36 @@ func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCou
 	set_border(line, 1 if blueprint else 2)
 
 
+## Covers the bridge (and puts away the last one's result) while the next
+## level's is built; `uncover` fades the cover away.
+func cover() -> void:
+	if _cover == null:
+		_cover = ColorRect.new()
+		_cover.color = Color("DCEAF0")
+		_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_stage.add_child(_cover)
+		_stage.move_child(_cover, card.get_index() + 1)
+	_cover.modulate.a = 1.0
+	_cover.visible = true
+	show_name("")
+	show_stars(0, 0)
+	tag.visible = false
+	has_result = false
+	set_border(line, 1 if blueprint else 2)
+
+
+func uncover() -> void:
+	if _cover == null or not _cover.visible:
+		return
+	var tw := _cover.create_tween()
+	tw.tween_property(_cover, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(func(): _cover.visible = false)
+
+
+var _cover: ColorRect
+
+
 func set_sim(run: RefCounted) -> void:
 	sim = run
 	card.sim = run

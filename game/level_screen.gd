@@ -34,6 +34,7 @@ const Sfx := preload("res://game/sfx.gd")
 const Run := preload("res://game/run.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Ads := preload("res://game/ads.gd")
+const LastBridge := preload("res://game/last_bridge.gd")
 
 var BG := Color("E3E8E4")
 var INK := Color("1E2328")
@@ -194,7 +195,10 @@ func _ready() -> void:
 
 ## Shows the run's current level, at whatever stage it was left: its bridges
 ## (dealt now if it has none yet), or the result of a pick already made.
-func _enter() -> void:
+## `staged`: from a level to the next, the screen answers the tap at once and
+## the bridges come one a frame (all four in one go held it still for 1.4 s
+## on the Sony).
+func _enter(staged := false) -> void:
 	level_i = Run.level(run)
 	var stage := 0
 	for c in run.settings.checkpoint_levels:
@@ -223,6 +227,23 @@ func _enter() -> void:
 	for d in designs:
 		for j in d.get("joints", []):
 			top = minf(top, float(j[1]) - 15.0)
+	running = [false, false, false, false]
+	stars = []
+	_releases = {}
+	_recorded = false
+	_replaying = false
+	picked = -1
+	if staged:
+		for st in strips:
+			st.cover()
+		_set_state("loading")
+		_update_run_info()
+		# Two: the first may be the end of a frame already under way, drawn
+		# without the covers.
+		for f in 2:
+			await RenderingServer.frame_post_draw
+			if not is_inside_tree():
+				return
 	for k in 4:
 		if strips[k].card is View3D:
 			strips[k].card.frame_top = top if top < INF else NAN
@@ -233,11 +254,12 @@ func _enter() -> void:
 		if strips[k].card is View3D:
 			strips[k].card.skip_intro = run.stage != "choose"
 			strips[k].card.start_intro()
-	running = [false, false, false, false]
-	stars = []
-	_releases = {}
-	_recorded = false
-	picked = -1
+		if staged:
+			strips[k].uncover()
+			await RenderingServer.frame_post_draw
+			if not is_inside_tree():
+				return
+	_warm_step = 0
 	if run.stage == "choose":
 		_set_state("choose")
 	elif run.stage == "picked" and run.has("test_ticks"):
@@ -344,6 +366,61 @@ func start_test() -> void:
 	_hear(picked)
 	Sfx.play("start")
 	_set_state("run")
+	_keep_picture()
+
+
+## A picture of the pick for the world's screen, before the test can break
+## it: once its card's opening move is over (the vehicle is then still on its
+## way or on the first metres).
+func _keep_picture() -> void:
+	var card = strips[picked].card
+	if not card is View3D:
+		return
+	var level := level_i
+	while card.in_intro():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if level != level_i or state != "run" or card.sim.bbroken.has(true):
+		return
+	LastBridge.keep(Worlds.LIST[int(run.world)].key, await card.snapshot(1.5))
+
+
+## While choosing with nothing moving: what comes after this level is loaded
+## ahead, a step at a time, so going on is quick.
+const MAP := "res://game/world_intro.tscn"
+static var _map: PackedScene
+var _warm_step := 0
+
+
+func _warm_next() -> void:
+	var next: Dictionary = Scenarios.HILLS[levels[mini(level_i + 1, levels.size() - 1)].scenario]
+	match _warm_step:
+		0:
+			if _3d:
+				View3D.preload_valley(next)
+			if _map == null and ResourceLoader.load_threaded_get_status(MAP) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				ResourceLoader.load_threaded_request(MAP)
+			_warm_step = 1
+		1:
+			if not _3d or View3D.warm(next):
+				_warm_step = 2
+		2:
+			_pool(next)
+			_warm_step = 3
+		3:
+			if _map != null:
+				_warm_step = 4
+			elif ResourceLoader.load_threaded_get_status(MAP) == ResourceLoader.THREAD_LOAD_LOADED:
+				_map = ResourceLoader.load_threaded_get(MAP)
+				_warm_step = 4
+
+
+func _to_map() -> void:
+	if _map != null:
+		get_tree().change_scene_to_packed(_map)
+	else:
+		get_tree().change_scene_to_file(MAP)
 
 
 ## Every bridge again from the start (the results do not change: the
@@ -475,7 +552,10 @@ func _sounds(delta: float) -> void:
 func _process(delta: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_process_inner(delta)
-	_rest(not _busy())
+	var busy := _busy()
+	_rest(not busy)
+	if not busy and _warm_step < 4:
+		_warm_next()
 	perf_all_usec = Time.get_ticks_usec() - t_all
 
 
@@ -497,7 +577,7 @@ var _resting := false
 
 
 func _busy() -> bool:
-	if state == "run" or running.has(true):
+	if state == "loading" or state == "run" or running.has(true):
 		return true
 	for st in strips:
 		if st.card is View3D and st.card.is_processing():
@@ -526,7 +606,7 @@ func perf_text(_frames: int) -> String:
 
 
 func _process_inner(delta: float) -> void:
-	if state == "choose":
+	if state == "choose" or state == "loading":
 		return
 	if state == "run" and not _replaying:
 		var t := _test_text()
@@ -733,12 +813,12 @@ func _advance() -> void:
 	if REPEAT_LEVEL:
 		Run.redeal(run)
 		Progress.commit()
-		_enter()
+		_enter(true)
 		return
 	Run.advance(run)
 	Progress.commit()
 	if run.stage == "deal":
-		_enter()
+		_enter(true)
 	else:
 		_to_report()
 
@@ -746,7 +826,7 @@ func _advance() -> void:
 ## The world's intro is the score screen for a checkpoint and for a run's end.
 func _to_report() -> void:
 	Progress.world = int(run.world)
-	get_tree().change_scene_to_file("res://game/world_intro.tscn")
+	_to_map()
 
 
 ## The replay button: a free replay if one is held, else a rewarded ad.
@@ -769,7 +849,7 @@ func _on_replay() -> void:
 func _take_replay(kind: String) -> void:
 	if Run.use_replay(run, kind):
 		Progress.commit()
-		_enter()
+		_enter(true)
 
 
 ## Every vehicle sets off on all bridges at once: a bridge whose vehicle got
@@ -819,7 +899,7 @@ func _set_state(s: String) -> void:
 	if s != "choose":
 		for st in strips:
 			st.modulate = Color.WHITE
-	if s == "choose":
+	if s == "choose" or s == "loading":
 		for st in strips:
 			st.card.material = null
 	else:
@@ -1144,7 +1224,7 @@ func _build_ui() -> void:
 
 ## Back to the world's screen: the "‹" button and the phone's Back button.
 func _back() -> void:
-	get_tree().change_scene_to_file("res://game/world_intro.tscn")
+	_to_map()
 
 
 func _notification(what: int) -> void:

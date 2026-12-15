@@ -229,6 +229,27 @@ func _place_camera(u: float) -> void:
 	_cull_reflection()
 
 
+## The card's picture as an image, drawn once at `k` times its size (the
+## card shows the same view meanwhile). Await it; null if the card has gone.
+func snapshot(k: float) -> Image:
+	var vp := _view.vp as SubViewport
+	var was := vp.size
+	vp.size = Vector2i(Vector2(was) * k)
+	_redraw()
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(vp) or not is_inside_tree():
+		return null
+	var img := vp.get_texture().get_image()
+	vp.size = was
+	_redraw()
+	return img
+
+
+## Whether the opening move is still running.
+func in_intro() -> bool:
+	return _intro_on
+
+
 ## A still view of the valley from (yaw, pitch in degrees) at `dist_k` times
 ## the card's distance, aimed `lift` above the card's target: for a picture of
 ## the level in another shape than a card (the home screen's background).
@@ -287,6 +308,9 @@ func _cull_reflection() -> void:
 	var meshes: Array = []
 	var water: MeshInstance3D = null
 	for c in _model.get_children():
+		# The last place's ground, replaced but not gone until the frame's end.
+		if c.is_queued_for_deletion():
+			continue
 		if c is MeshInstance3D:
 			var sm = (c as MeshInstance3D).material_override
 			if sm is ShaderMaterial and (sm as ShaderMaterial).get_shader_parameter("refl") != null:
@@ -712,6 +736,36 @@ static func load_baked(sc: Dictionary, key: String) -> Dictionary:
 static var _ground_cache := {}
 
 
+## Starts loading a place's baked valley on another thread, for the level
+## after this one; `warm` then readies it (a short step on this thread) and
+## says whether it is done.
+static func preload_valley(sc: Dictionary) -> void:
+	var path := baked_path(sc)
+	if not _ground_cache.has(_key_of(sc)) and ResourceLoader.exists(path):
+		ResourceLoader.load_threaded_request(path)
+
+
+static func warm(sc: Dictionary) -> bool:
+	var key := _key_of(sc)
+	var path := baked_path(sc)
+	if _ground_cache.has(key):
+		return true
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	if status == ResourceLoader.THREAD_LOAD_LOADED:
+		# Held until load_baked has taken it from the resource cache.
+		var held := ResourceLoader.load_threaded_get(path)
+		var baked := load_baked(sc, key)
+		if held != null and not baked.is_empty():
+			_ground_cache[key] = baked
+	return true
+
+
+static func _key_of(sc: Dictionary) -> String:
+	return valley_key(sc, bend_test if not is_nan(bend_test) else float(sc.get("bend", 0.2)))
+
+
 func _ground_to_cache() -> Dictionary:
 	var joined := []
 	var others := []
@@ -1036,6 +1090,9 @@ func _build_bridge() -> void:
 	if data.is_empty() or sim == null:
 		return
 	if not _ground_built:
+		# The last place's framing: _aim works out this one's below (else the
+		# reflection was sorted for both).
+		_shot = {}
 		_build_ground()
 		start_intro()
 	# The camera frames the bridge too (its top), so again for a new one.
