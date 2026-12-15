@@ -66,10 +66,10 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	# Stays from hooks on a crag over the road (Crag and meadow), alone and
 	# holding up a truss, a queen post or a deck on knee braces. Cables only:
 	# a rigid stay from a hook is too long past the first deck joint.
-	# Fanned only: stays doubled to every joint are the same shape with more
-	# material, plainly the stronger one when dealt together (user, 2026-12-15).
+	# Fanned or doubled; never two of them in one round (round_draw SAME_IDEA).
 	for reach in [3, 4, 5]:
-		raw.append(F.crag_stays(sc, "pull", reach))
+		for pattern in ["fan", "double"]:
+			raw.append(F.crag_stays(sc, "pull", reach, pattern))
 	for stay in ["pull"]:
 		for reach in [3, 5]:
 			for role in RIGID:
@@ -125,7 +125,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 		F.arch(sc, "parabola", "light", "solid", "light"), F.arch(sc, "loads", "push", "solid", "push"),
 		F.bowstring(sc, 50.0, "strong", "pull"), F.bowstring(sc, 50.0, "light", "light"),
 		F.cable_stay(sc, 70.0, "strong", "pull"), F.lens(sc, 40.0, 28.0, "light", "pull"),
-		F.crag_stays(sc, "pull", 5), F.crag_stays(sc, "pull", 4),
+		F.crag_stays(sc, "pull", 5), F.crag_stays(sc, "pull", 4, "double"),
 	]
 	var swaps := {light = ["pull", "strong"], strong = ["light", "pull"], pull = ["light"], push = ["light"]}
 	for base in bases:

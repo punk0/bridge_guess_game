@@ -123,7 +123,7 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				for d in opts[s]:
 					var ok := true
 					for q in pick:
-						if q != null and similarity(shapes[d.id], shapes[q.id]) >= SAME_SHAPE:
+						if q != null and (similarity(shapes[d.id], shapes[q.id]) >= SAME_SHAPE or same_idea(d, q)):
 							ok = false
 					if ok:
 						apart.append(d)
@@ -194,7 +194,20 @@ static func without(designs: Array, shown: Array, bays: int, pattern: bool) -> A
 		if d.id in ids:
 			return false
 		var sh := shape(d, bays, pattern)
+		if shown.any(func(q): return same_idea(d, q)):
+			return false
 		return not gone.any(func(g): return similarity(sh, g) >= SAME_SHAPE))
+
+
+## Families where one design is plainly another with more or fewer of the same
+## pieces (stays from the crag, fanned or doubled, to more or fewer joints):
+## the one with more material gives the answer, so two never share a round,
+## as twins do not (user, 2026-12-15).
+const SAME_IDEA := ["crag stays"]
+
+
+static func same_idea(a: Dictionary, b: Dictionary) -> bool:
+	return a.get("family", "") == b.get("family", "") and a.get("family", "") in SAME_IDEA
 
 
 ## Picks one design for a star count. Easy tiers favour designs that look as
