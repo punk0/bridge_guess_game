@@ -8,9 +8,9 @@ extends RefCounted
 const Scenarios := preload("res://world/scenarios.gd")
 
 
-## Green hills levels in order: [{scenario (index into Scenarios.HILLS), tier}].
-static func hills() -> Array:
-	return staircase(Scenarios.HILLS.size())
+## A world's levels in order: [{scenario (index into Scenarios.of(world)), tier}].
+static func of(world: String) -> Array:
+	return staircase(Scenarios.of(world).size())
 
 
 static func staircase(scenarios: int) -> Array:
@@ -24,5 +24,5 @@ static func staircase(scenarios: int) -> Array:
 	return out
 
 
-static func text(level: Dictionary) -> String:
-	return "%s %d" % [Scenarios.HILLS[level.scenario].name, level.tier]
+static func text(level: Dictionary, world := "hills") -> String:
+	return "%s %d" % [Scenarios.of(world)[level.scenario].name, level.tier]

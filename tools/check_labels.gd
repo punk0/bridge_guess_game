@@ -11,9 +11,8 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var si := int(args[0]) if args.size() > 0 else 0
 	var every := int(args[1]) if args.size() > 1 else 1
-	var sc: Dictionary = Scenarios.HILLS[si]
-	var slug: String = sc.name.to_lower().replace(" ", "_")
-	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/%s.json" % slug))
+	var sc: Dictionary = Scenarios.by_index(si)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.designs_path(sc)))
 	var runs := 0
 	var diff := 0
 	for i in range(0, saved.designs.size(), every):

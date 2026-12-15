@@ -22,6 +22,9 @@ extends Node
 ##   nospec        materials without the specular light term
 ##   noshadow      the sun casts no shadows in the 3D cards
 ##   norefl        the water reflections are no longer redrawn
+##   level:<args>  the game starts in a level, with the level screen's test
+##                 arguments, also of a world not open yet; nothing is saved:
+##                 level:world=1 level=1 seed=3 pick=2 auto
 ## Write it on the phone with
 ##   adb shell "run-as com.bridgeguess.game sh -c 'echo hide:level_view > files/perf_flags.txt'"
 
@@ -44,6 +47,22 @@ func _ready() -> void:
 		_on = true
 		set_process(true)
 		_add_counter()
+	if _on and not level_args().is_empty():
+		get_tree().change_scene_to_file.call_deferred("res://game/level_screen.tscn")
+
+
+## The level: flag's arguments, for the level screen; none without the flag.
+static func level_args() -> PackedStringArray:
+	if not OS.is_debug_build() or not FileAccess.file_exists(FLAGS):
+		return []
+	for line in FileAccess.get_file_as_string(FLAGS).split("\n", false):
+		if line.begins_with("level:"):
+			var args := line.trim_prefix("level:").strip_edges().split(" ", false)
+			# A level number is what keeps the player's run and save untouched.
+			for a in args:
+				if a.begins_with("level="):
+					return args
+	return []
 
 
 const COUNTER_EVERY := 0.5

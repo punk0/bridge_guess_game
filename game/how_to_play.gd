@@ -7,6 +7,7 @@ extends Control
 const UI := preload("res://game/ui_kit.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const Intro := preload("res://game/world_intro.gd")
+const Worlds := preload("res://game/worlds.gd")
 
 const PAGES := [
 	{ref = "A", title = "Pick a bridge", draw = "pick",
@@ -181,6 +182,18 @@ func _drawing(kind: String) -> Control:
 				cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				grid.add_child(cell)
 			return box
+		"run":
+			# The world screen's own map, six levels into a run.
+			var box := CenterContainer.new()
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var metro := Intro.Metro.new()
+			metro.targets = Worlds.LIST[0].checkpoints
+			metro.stars = [2, 3, 1, 3, 2, 3]
+			metro.font = Intro.tech_font()
+			metro.custom_minimum_size = Vector2(358, 192)
+			metro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(metro)
+			return box
 	var s := Sheet.new()
 	s.kind = kind
 	s.font = Intro.tech_font()
@@ -241,7 +254,6 @@ class Sheet extends Control:
 		match kind:
 			"pick": _pick()
 			"each": _each()
-			"run": _run()
 			"worlds": _worlds()
 
 	# --- A: four bridges, one picked -------------------------------------------
@@ -282,69 +294,6 @@ class Sheet extends Control:
 			var sx := r.end.x - 96.0
 			for s in 3:
 				_star(Vector2(sx + s * 28.0, r.get_center().y), 10.0, s < stars[k])
-
-	# --- E: the run --------------------------------------------------------------
-
-	func _run() -> void:
-		var area := _fit(Vector2(350, 300))
-		var rows := 3
-		var per := 10
-		var left := area.position.x + 24.0
-		var right := area.end.x - 24.0
-		var step := (right - left) / float(per - 1)
-		var row_h := area.size.y / float(rows)
-		var pts := []
-		for k in rows * per:
-			var row := k / per
-			var j := k % per
-			var x := left + (j if row % 2 == 0 else per - 1 - j) * step
-			pts.append(Vector2(x, area.position.y + row_h * (row + 0.5)))
-		# The line, turning at the ends of each row.
-		for k in pts.size() - 1:
-			var a: Vector2 = pts[k]
-			var b: Vector2 = pts[k + 1]
-			if a.y == b.y:
-				draw_line(a, b, FAINT, 2.0, true)
-			else:
-				var side := 1.0 if a.x > area.get_center().x else -1.0
-				var mid := Vector2(a.x + side * 14.0, (a.y + b.y) / 2.0)
-				_arc(a, mid, b, side)
-		for k in pts.size():
-			var p: Vector2 = pts[k]
-			if k == 9 or k == 19:
-				# A checkpoint: its star target in a ring.
-				draw_circle(p, 13, Color("1F5799"), true, -1.0, true)
-				draw_circle(p, 13, LINE, false, 2.0, true)
-				_star(p, 7.5, true)
-				# Its target above it: stars needed by then.
-				var target := "16" if k == 9 else "34"
-				var tw := font.get_string_size(target, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-				draw_string(font, p + Vector2(-tw / 2.0, -20), target, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-			elif k == 29:
-				_cup(p)
-			else:
-				draw_circle(p, 4.5, Color("1F5799"), true, -1.0, true)
-				draw_circle(p, 4.5, LINE, false, 1.5, true)
-				if k < 6:
-					_star(p + Vector2(0, -13), 4.5, true)
-		draw_string(font, pts[0] + Vector2(-6, 20), "1", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
-		draw_string(font, pts[29] + Vector2(-10, 24), "30", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT)
-
-	func _arc(a: Vector2, mid: Vector2, b: Vector2, side: float) -> void:
-		var r := (b.y - a.y) / 2.0
-		var c := Vector2(a.x, (a.y + b.y) / 2.0)
-		var prev := a
-		for s in range(1, 13):
-			var t := -PI / 2.0 + PI * s / 12.0
-			var q := c + Vector2(side * cos(t) * minf(r, 20.0), sin(t) * r)
-			draw_line(prev, q, FAINT, 2.0, true)
-			prev = q
-
-	func _cup(p: Vector2) -> void:
-		var cup := PackedVector2Array([p + Vector2(-8, -9), p + Vector2(8, -9), p + Vector2(6, 1), p + Vector2(0, 4), p + Vector2(-6, 1)])
-		draw_colored_polygon(cup, GOLD)
-		draw_line(p + Vector2(0, 4), p + Vector2(0, 9), GOLD, 2.0)
-		draw_line(p + Vector2(-5, 10), p + Vector2(5, 10), GOLD, 2.5)
 
 	# --- F: worlds -----------------------------------------------------------------
 

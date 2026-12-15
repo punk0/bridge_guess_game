@@ -1,7 +1,6 @@
 extends Control
 ## A bar: how loaded a bridge's most loaded piece is now, as a share of
-## breaking, over a darker bar as far as the highest it has been in this
-## test (game/bridge_strip.gd starts it again for each).
+## breaking, over a darker bar as far as the highest it has been.
 
 var now := 0.0
 var peak := 0.0

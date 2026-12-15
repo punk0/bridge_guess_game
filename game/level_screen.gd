@@ -59,7 +59,9 @@ const RESULT_PAUSE := 0.8
 ## Seconds for a collapsed bridge to fade to grey.
 const GREY_FADE := 0.4
 
-var levels: Array = Levels.hills()
+## The places of the run's world, and its levels on them.
+var places: Array
+var levels: Array
 var level_i := 0
 var run: Dictionary            # the open run (Progress.run)
 var rng := RandomNumberGenerator.new()
@@ -131,8 +133,8 @@ var _replays: Label
 
 
 func _ready() -> void:
-	var opts := {level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
-	for a in OS.get_cmdline_user_args():
+	var opts := {world = "", level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
+	for a in OS.get_cmdline_user_args() + PerfLog.level_args():
 		var kv := a.split("=", true, 1)
 		if kv.size() == 2:
 			opts[kv[0]] = kv[1]
@@ -156,14 +158,19 @@ func _ready() -> void:
 	else:
 		rng.randomize()
 	Progress.load_save()
+	# For testing a world before it opens (arg `world=1`, with `level=`).
+	if opts.world != "":
+		Progress.world = int(opts.world)
 	if opts.level != "":
 		Progress.saving = false
 		Progress.run = Run.start(Progress.world)
+		_use_world(Progress.world)
 		for i in clampi(int(opts.level) - 1, 0, levels.size() - 1):
 			Progress.run.results.append(3)
 	elif Progress.run.is_empty():
 		Progress.start_run(Progress.world)
 	run = Progress.run
+	_use_world(int(run.world))
 	# Coming back to a level whose result was already shown: a new round, as
 	# if Next level had been pressed (normally done on leaving, see _exit_tree).
 	if opts.level == "":
@@ -191,6 +198,12 @@ func _ready() -> void:
 		start_test()
 
 
+func _use_world(i: int) -> void:
+	var key := String(Worlds.LIST[i].key)
+	places = Scenarios.of(key)
+	levels = Levels.of(key)
+
+
 # --- Flow -------------------------------------------------------------------
 
 ## Shows the run's current level, at whatever stage it was left: its bridges
@@ -206,7 +219,7 @@ func _enter(staged := false) -> void:
 			stage += 1
 	Sfx.music_for_level(String(Worlds.LIST[int(run.world)].key), stage)
 	var lv: Dictionary = levels[level_i]
-	sc = Scenarios.HILLS[lv.scenario]
+	sc = places[lv.scenario]
 	# A new level (or the same again): the background back if a loss hushed it.
 	Sfx.ambience(_ambience())
 	if run.stage == "deal":
@@ -327,7 +340,7 @@ func _deal(tier: int, progress: float) -> Dictionary:
 		var d: Dictionary = by_id[id].duplicate()
 		d.erase("labels")
 		return d)
-	return {load = round.load, steps = Loads.HILLS[round.load].steps, stars = round.stars, designs = four}
+	return {load = round.load, steps = Loads.ALL[round.load].steps, stars = round.stars, designs = four}
 
 
 func pick(k: int) -> void:
@@ -394,7 +407,7 @@ var _warm_step := 0
 
 
 func _warm_next() -> void:
-	var next: Dictionary = Scenarios.HILLS[levels[mini(level_i + 1, levels.size() - 1)].scenario]
+	var next: Dictionary = places[levels[mini(level_i + 1, levels.size() - 1)].scenario]
 	match _warm_step:
 		0:
 			if _3d:
@@ -1101,11 +1114,10 @@ func _new_sim(d: Dictionary) -> RefCounted:
 
 
 func _pool(scenario: Dictionary) -> Dictionary:
-	var slug: String = scenario.name.to_lower().replace(" ", "_")
-	if not _pools.has(slug):
-		_pools[slug] = JSON.parse_string(FileAccess.get_file_as_string(
-			"res://designs/hills/%s_pool.json" % slug))
-	return _pools[slug]
+	var path := Scenarios.pool_path(scenario)
+	if not _pools.has(path):
+		_pools[path] = Scenarios.load_pool(scenario)
+	return _pools[path]
 
 
 func _build_ui() -> void:

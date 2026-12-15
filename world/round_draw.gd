@@ -44,7 +44,7 @@ static func qualifies(lab: Dictionary, tier: int) -> bool:
 static func slots(loads: Array, tier: int) -> Array:
 	var out := []
 	for i in loads.size():
-		if Loads.HILLS[loads[i]].tier <= tier:
+		if Loads.ALL[loads[i]].tier <= tier:
 			out.append(i)
 	return out
 
@@ -70,11 +70,11 @@ static func options(designs: Array, slot: int, tier: int) -> Array:
 	return out
 
 
-## A round for a tier: {load (index into Loads.HILLS), slot, ids (four, in
+## A round for a tier: {load (index into Loads.ALL), slot, ids (four, in
 ## the order shown), stars (theirs, same order), clash (true when two of the
 ## four are alike: no load could avoid it)}. {} if the pool cannot make one.
 ## For checking the screens (level screen arg `load=N`): only this load (an
-## index into Loads.HILLS) is drawn, when the pool can make a round with it.
+## index into Loads.ALL) is drawn, when the pool can make a round with it.
 static var force_load := -1
 
 

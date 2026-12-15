@@ -17,9 +17,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_aspect = float(args[0])
-	for sc: Dictionary in Scenarios.HILLS:
-		var slug: String = sc.name.to_lower().replace(" ", "_")
-		var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/%s_pool.json" % slug))
+	for sc: Dictionary in Scenarios.all():
+		var pool: Dictionary = Scenarios.load_pool(sc)
 		var top := INF
 		var tallest: Dictionary = pool.designs[0]
 		for d in pool.designs:

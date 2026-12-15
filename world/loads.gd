@@ -7,14 +7,15 @@ extends RefCounted
 ## " stop": that vehicle stops halfway across for 2 s. Keys joined by "+" are a
 ## pair crossing together ("car+car": 26).
 ## tier: the first level tier (1 easy, 2, 3 hard) that may draw the load.
-## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32.
+## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32;
+## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28.
 
 const Scenarios := preload("res://world/scenarios.gd")
 
 ## Each step must be heavy enough over the one before that the level's margin
 ## (see world/round_draw.gd) can tell them apart: at least x1.35 for tier 1 (a
 ## result that holds 15% either way) and x1.17 for tier 2 (8%).
-const HILLS := [
+const ALL := [
 	{steps = ["car", "van", "truck"], tier = 1},
 	{steps = ["car", "tractor", "bus"], tier = 1},
 	{steps = ["pickup", "tractor", "bus"], tier = 1},
@@ -49,14 +50,35 @@ const HILLS := [
 	{steps = ["van", "truck", "van+van"], tier = 3, pairs = true},
 	{steps = ["van stop", "truck", "van+van"], tier = 3, pairs = true},
 	{steps = ["car", "van", "tractor"], tier = 3, pairs = true},
+	# Industrial: the loads above that use only the car, van, tractor and truck,
+	# with the steam vehicles of the same weights.
+	{steps = ["steam_car", "steam_bus", "traction_engine"], tier = 1},
+	{steps = ["steam_car stop", "steam_bus", "traction_engine"], tier = 2},
+	{steps = ["steam_car stop", "steam_bus stop", "traction_engine stop"], tier = 3},
+	{steps = ["steam_car", "steam_bus", "steam_car+steam_car"], tier = 1, pairs = true},
+	{steps = ["steam_car", "steam_car+steam_car", "steam_bus+steam_bus"], tier = 1, pairs = true},
+	{steps = ["steam_car", "steam_wagon", "steam_bus+steam_bus"], tier = 1, pairs = true},
+	{steps = ["steam_bus", "steam_car+steam_bus", "steam_bus+steam_bus"], tier = 2, pairs = true},
+	{steps = ["steam_car", "steam_car+steam_car stop", "steam_bus+steam_bus"], tier = 2, pairs = true},
+	{steps = ["steam_bus", "steam_car+steam_car", "steam_bus+steam_wagon"], tier = 2, pairs = true},
+	{steps = ["steam_car+steam_car", "steam_bus+steam_bus", "traction_engine+steam_bus"], tier = 3, pairs = true},
+	{steps = ["steam_bus stop", "steam_bus+steam_bus", "traction_engine+traction_engine"], tier = 3, pairs = true},
+	{steps = ["steam_car+steam_car stop", "steam_bus+steam_bus stop", "steam_wagon+steam_wagon"], tier = 3, pairs = true},
+	{steps = ["steam_car", "steam_wagon", "steam_car+steam_bus"], tier = 1, pairs = true},
+	{steps = ["steam_car", "steam_bus", "steam_car+steam_bus"], tier = 1, pairs = true},
+	{steps = ["steam_car", "steam_bus stop", "traction_engine"], tier = 2, pairs = true},
+	{steps = ["steam_car", "steam_wagon stop", "steam_car+steam_bus"], tier = 2, pairs = true},
+	{steps = ["steam_bus", "traction_engine", "steam_bus+steam_bus"], tier = 3, pairs = true},
+	{steps = ["steam_bus stop", "traction_engine", "steam_bus+steam_bus"], tier = 3, pairs = true},
+	{steps = ["steam_car", "steam_bus", "steam_wagon"], tier = 3, pairs = true},
 ]
 
 
 ## The loads a scenario uses: its own list of indices, or all of them.
 static func for_scenario(sc: Dictionary) -> Array:
 	var out := []
-	for i in HILLS.size():
-		if HILLS[i].get("pairs", false) and not sc.get("pairs", false):
+	for i in ALL.size():
+		if ALL[i].get("pairs", false) and not sc.get("pairs", false):
 			continue
 		if sc.has("vehicles") and not vehicles(i).all(func(v): return v in sc.vehicles):
 			continue
@@ -68,7 +90,7 @@ static func for_scenario(sc: Dictionary) -> Array:
 ## The vehicle keys a load uses ("car+van stop" gives car and van).
 static func vehicles(i: int) -> Array:
 	var out := []
-	for step: String in HILLS[i].steps:
+	for step: String in ALL[i].steps:
 		for k in step.get_slice(" ", 0).split("+"):
 			if not k in out:
 				out.append(k)
@@ -76,4 +98,4 @@ static func vehicles(i: int) -> Array:
 
 
 static func text(i: int) -> String:
-	return Scenarios.convoy_text(HILLS[i].steps)
+	return Scenarios.convoy_text(ALL[i].steps)

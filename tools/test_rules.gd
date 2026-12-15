@@ -5,6 +5,7 @@ extends SceneTree
 const Run := preload("res://game/run.gd")
 const Progress := preload("res://game/progress.gd")
 const Worlds := preload("res://game/worlds.gd")
+const Scenarios := preload("res://world/scenarios.gd")
 const Draw := preload("res://world/round_draw.gd")
 
 var _fails := 0
@@ -285,10 +286,8 @@ func _draws() -> void:
 	var repeats := 0
 	var none := 0
 	var loosened := [0, 0, 0]
-	for f in DirAccess.get_files_at("res://designs/hills"):
-		if not f.ends_with("_pool.json"):
-			continue
-		var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/" + f))
+	for sc: Dictionary in Scenarios.all():
+		var pool := Scenarios.load_pool(sc)
 		var by := {}
 		for d in pool.designs:
 			by[d.id] = d

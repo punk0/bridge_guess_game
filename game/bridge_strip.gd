@@ -364,11 +364,6 @@ func show_tag(text: String, colour: Color) -> void:
 	tag.visible = true
 
 
-## Which test the gauge's highest load is for, and the run's peak last frame.
-var _gauge_test := -1
-var _run_peak := 0.0
-
-
 ## After one simulation frame: redraw, gauge.
 func refresh() -> void:
 	if card is View3D:
@@ -380,14 +375,7 @@ func refresh() -> void:
 		if not sim.bbroken[p] and not sim.bstub[p]:
 			now = maxf(now, sim.bstress[p])
 	gauge.now = now
-	# The highest in this test: it starts again with each one (and with a new
-	# run). The simulation's own peak is for the whole run, but when it rises
-	# it catches a moment between two frames.
-	if sim.vi != _gauge_test or sim.peak < _run_peak:
-		_gauge_test = sim.vi
-		gauge.peak = 0.0
-	gauge.peak = maxf(gauge.peak, maxf(now, sim.peak if sim.peak > _run_peak else 0.0))
-	_run_peak = sim.peak
+	gauge.peak = sim.peak
 	gauge.queue_redraw()
 
 

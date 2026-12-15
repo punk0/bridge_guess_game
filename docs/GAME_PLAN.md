@@ -1449,7 +1449,7 @@ pick's card, taken when its opening camera move is over at the start of the test
 bridge has been picked: the home picture, as before.
 
 **World 2, Industrial: the ten places (approved as 2D schematics 2026-12-15).** In
-`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. Nothing else is built for them (no valleys, vehicles, pools or levels).
+`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. Only Mill race is built in 3D so far (below).
 In order: Mill race (5 bays), Canal wharf (6, boats under the left half), Old piers (8,
 two stumps), Full dock (7, water just under the road), Lock flight (7, downhill one bay),
 Between the mills (7, hooks on both sides), Under the gantry (7, crane over the middle),
@@ -1466,5 +1466,26 @@ into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), stea
 traction_engine (28), the weights of Green hills' car, van, tractor and truck. No people on
 them. Tried and dropped the same day: a horse and cart and a horse bus. The horses leapt to
 the bank when a bridge broke (so none fell), which looked weird; they also reached far in
-front and were heavy to draw. No sounds for them yet (`game/sfx.gd` ENGINE), and no loads
-(`world/loads.gd`) or pools.
+front and were heavy to draw. No sounds for them yet (`game/sfx.gd` ENGINE). Their 19
+loads are at the end of `world/loads.gd ALL`, mirrors of Green hills' own.
+
+**Mill race, the first Industrial place in 3D (2026-12-15).** `world/ind_race.gd`, on
+`world/ind_base.gd` (the parts the other places will share: brickwork, mill windows, setts,
+quays, railings, gas lamps, chimneys, terraces, workers, goods). Albion Mill and its turning
+wheel on the left, sluice gates and Victoria Mill across the race, a goods yard with crane
+and tramway on the right, a street, chimneys and hills behind. Pool: 45 designs in 10
+families (`designs/industrial/`), entry 175. One tier 3 load (steam bus, traction engine, two
+steam buses) has no 2-star design, so the draw skips it. Bridge materials: creosoted timber,
+green wrought iron, dark eyebar chain, plum-dark brick with pale joints (redder brick was lost
+against the quay). Brick pieces stop short of the road (`_brick_ends`), or their corners came
+up through the deck. Moving water uses the "flow" meta: a slide that repeats. About 130,000
+triangles, as Mill river. On the Sony (2026-12-15), four bridges up: 35-40 fps, 48 with
+three, 60 with two; Mill river, Rock in the river and Barge channel 37-42 in the same test,
+Brook 45. Ground under paving is left out (`_hidden`; shadow-only pieces keep the quays'
+shadow), and far houses and trees have less detail. To time a level on a phone, also in a
+world not open yet: the `level:` flag in `game/perf_log.gd` (debug builds). The world stays locked in the game;
+`world=1 level=1` opens it for tests. Places are found with `Scenarios.by_index` (0-9 Green
+hills, 100 up Industrial), and kinds and styles per world in `LevelView.WORLD_KINDS`.
+
+**The tutorial's map is the world screen's own (2026-12-15).** `game/how_to_play.gd` draws
+`Intro.Metro` from `game/world_intro.gd`, so the two cannot drift apart again.

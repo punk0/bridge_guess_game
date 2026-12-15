@@ -15,9 +15,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var si := int(args[0]) if args.size() > 0 else 0
 	var di := int(args[1]) if args.size() > 1 else 0
-	var sc: Dictionary = Scenarios.HILLS[si]
-	var slug: String = sc.name.to_lower().replace(" ", "_")
-	var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/%s_pool.json" % slug))
+	var sc: Dictionary = Scenarios.by_index(si)
+	var pool: Dictionary = Scenarios.load_pool(sc)
 	var d: Dictionary = pool.designs[di]
 	var s = Builder.build(sc, d)
 	s.sync = true

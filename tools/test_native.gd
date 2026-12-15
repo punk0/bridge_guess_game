@@ -39,12 +39,12 @@ func _init() -> void:
 		_compare("prototype %s %s" % [e.design, e.vehicle], func(): return Designs.build(e.design),
 			func(s): s.prototype = true; s.start([e.vehicle]))
 	# The game's scenarios: saved designs and their loads, with the labelling's options.
-	for si in Scenarios.HILLS.size():
+	for si in range(Scenarios.HILLS.size()) + range(100, 100 + Scenarios.of("industrial").size()):
 		if only >= 0 and si != only:
 			continue
-		var sc: Dictionary = Scenarios.HILLS[si]
-		var slug: String = sc.name.to_lower().replace(" ", "_")
-		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/%s.json" % slug))
+		var sc: Dictionary = Scenarios.by_index(si)
+		var slug: String = Scenarios.slug(sc)
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.designs_path(sc)))
 		for i in range(0, saved.designs.size(), every):
 			var d: Dictionary = saved.designs[i]
 			for slot in saved.load_steps.size():
@@ -115,9 +115,9 @@ func _differs(g, c) -> String:
 ## The generator's work at full weight, each way: how much faster C++ is.
 func _time(every: int, only: int) -> void:
 	var si := maxi(only, 0)
-	var sc: Dictionary = Scenarios.HILLS[si]
-	var slug: String = sc.name.to_lower().replace(" ", "_")
-	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://designs/hills/%s.json" % slug))
+	var sc: Dictionary = Scenarios.by_index(si)
+	var slug: String = Scenarios.slug(sc)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Scenarios.designs_path(sc)))
 	var out := []
 	for native in [false, true]:
 		Sim.use_native = native

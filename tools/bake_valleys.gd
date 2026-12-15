@@ -2,7 +2,8 @@ extends SceneTree
 ## Bakes the 3D cards' picture valleys into world/baked/<scenario>_valley.scn,
 ## so the game loads them instead of building them (about 4 s on a phone).
 ## Run after any change to the valley's look, with LevelView.VALLEY_VERSION
-## raised: godot --path . --script res://tools/bake_valleys.gd
+## raised: godot --path . --script res://tools/bake_valleys.gd [-- <part of a
+## place's name>: only that one]
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")
@@ -13,11 +14,13 @@ var _frames := 0
 
 func _initialize() -> void:
 	View3D.use_baked = false
-	for sc: Dictionary in Scenarios.HILLS:
+	for sc: Dictionary in Scenarios.all():
 		if not sc.get("picture", false):
 			continue
-		var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-			"res://designs/hills/%s_pool.json" % String(sc.name).to_lower().replace(" ", "_")))
+		var only := OS.get_cmdline_user_args()
+		if not only.is_empty() and not String(sc.name).containsn(only[0]):
+			continue
+		var pool: Dictionary = Scenarios.load_pool(sc)
 		var v = View3D.new()
 		v.size = Vector2(700, 240)
 		root.add_child(v)

@@ -70,10 +70,10 @@ const THREAD := "C8321F"
 const PLASTER := ["F0EDE4", "E7E3D9"]
 const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
 const DRY_STONE := ["6E6A62", "7E786C", "5F5B55", "75705F", "686358"]
-const SOOT_BRICK := ["94452F", "84402F", "9E5638", "7A392B"]
+const SOOT_BRICK := ["6B3D36", "5C3530", "784840", "50322F"]
 const ENGINEERING_BRICK := "3E3B44"
 const WROUGHT := "2F5A45"
-const EYEBAR := "5E6266"
+const EYEBAR := "3F4448"
 const BAMBOO := "C8B76A"
 const LOG := "5A3E2A"
 const LASHING := "B89A6A"
@@ -200,7 +200,7 @@ func build(d: Dictionary) -> void:
 			"dry_stone":
 				_dry_stone(length, mid, rot)
 			"soot_brick":
-				_brick(length, mid, rot, BRICK_T, WIDE, 3, SOOT_BRICK, "5A4E48", ENGINEERING_BRICK)
+				_brick(length, mid, rot, BRICK_T, WIDE, 3, SOOT_BRICK, "85786C", ENGINEERING_BRICK)
 			"precast":
 				_precast(length, mid, rot)
 			"aluminium":
@@ -409,11 +409,11 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			return ""
 		"soot_brick":
 			# Cobbled setts between sooty brick parapets with dark coping.
-			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2, SOOT_BRICK, "5A4E48", ENGINEERING_BRICK)
+			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2, SOOT_BRICK, "85786C", ENGINEERING_BRICK)
 			_box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E665C", false)
 			for z in [-1.0, 1.0]:
 				var wall := mid + rot * Vector3(0, top + 0.035, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.02))
-				_brick(length, wall, rot, 0.07, 0.04, 3, SOOT_BRICK, "5A4E48")
+				_brick(length, wall, rot, 0.07, 0.04, 3, SOOT_BRICK, "85786C")
 				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), ENGINEERING_BRICK)
 			return ""
 		"precast":
@@ -459,6 +459,12 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			# Granite setts on iron deck plates, on wrought iron girders.
 			_box(Vector3(length - 0.008, DECK_T, 2.0 * HALF_W - 0.04), Transform3D(rot, mid), "6E665C")
 			_box(Vector3(length - 0.008, 0.004, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(0, top, 0)), "7E766A", false)
+			# The setts' rows across it, some of them paler.
+			var rows := maxi(1, roundi(length / 0.056))
+			var sett := length / rows
+			for k in rows:
+				_box(Vector3(sett - 0.011, 0.003, 2.0 * HALF_W - 0.1), Transform3D(rot, mid + rot * Vector3(-length / 2.0 + (k + 0.5) * sett, top + 0.003, 0)),
+					["8E877B", "979083", "858074"][(k * 7 + k / 3) % 3], false)
 			for z in [-1.0, 1.0]:
 				_wrought(length, mid + Vector3(0, -0.02, z * HALF_W), rot)
 			return "wrought"
@@ -748,7 +754,7 @@ func _wrought(length: float, mid: Vector3, rot: Basis) -> void:
 	var n := maxi(1, int(length / 0.12))
 	for k in n:
 		var x := -length / 2.0 + (k + 0.5) * length / n
-		_box(Vector3(0.026, BEAM_H + 0.004, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x, 0, 0)), "24473A")
+		_box(Vector3(0.026, BEAM_H + 0.004, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x, 0, 0)), "24473A", false)
 
 
 ## Bamboo: a pale round pole with a darker ring at each node.
@@ -793,10 +799,10 @@ func _eyebar(length: float, mid: Vector3, rot: Basis) -> void:
 	for z in [-HALF_W, HALF_W]:
 		for k in n:
 			var x := -length / 2.0 + (k + 0.5) * step
-			_box(Vector3(step - 0.03, 0.022, 0.007), Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), EYEBAR)
+			_box(Vector3(step - 0.03, 0.022, 0.007), Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), EYEBAR, false)
 		for k in n + 1:
 			var x := -length / 2.0 + k * step
-			m._cyl(0.021, 0.012, Transform3D(across, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4E5256", 10)
+			m._cyl(0.021, 0.012, Transform3D(across, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "2E3336", 8)
 
 
 ## A cast concrete member across the full width, with faint board marks

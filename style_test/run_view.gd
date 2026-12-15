@@ -81,7 +81,7 @@ func _ready() -> void:
 		load_i = round.load
 		slot = round.slot
 		ids = round.ids
-	var steps: Array = Loads.HILLS[load_i].steps
+	var steps: Array = Loads.ALL[load_i].steps
 
 	var bg := ColorRect.new()
 	bg.color = BG

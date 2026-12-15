@@ -2,11 +2,11 @@ extends SceneTree
 ## Generates designs for one scenario, tests every one against every load, and
 ## chooses the scenario's pool.
 ## Run: godot --headless --path . --script res://tools/generate.gd -- <scenario index> [pool]
-##   scenario index: 0-based in world/scenarios.gd HILLS (0 = Brook)
+##   scenario index: Scenarios.by_index (0 = Brook, 100 = Mill race)
 ##   pool: choose the pool again from the saved labels, without simulating
 ##         (after reviewing: rejected designs leave, approved ones stay)
-## Writes designs/hills/<scenario>.json (every candidate with its labels) and
-## designs/hills/<scenario>_pool.json (the pool: what the game ships).
+## Writes designs/<world>/<scenario>.json (every candidate with its labels) and
+## designs/<world>/<scenario>_pool.json (the pool: what the game ships).
 ##
 ## Testing is spread over the machine's cores: this script starts copies of
 ## itself, each labelling a share of the candidates, and merges what they write.
@@ -59,11 +59,10 @@ const TWINS := 5
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var si := int(args[0]) if args.size() > 0 else 0
-	var sc: Dictionary = Scenarios.HILLS[si]
-	var slug: String = sc.name.to_lower().replace(" ", "_")
-	var path := "res://designs/hills/%s.json" % slug
+	var sc := Scenarios.by_index(si)
+	var path := Scenarios.designs_path(sc)
 	if args.size() > 1 and args[1].begins_with("shard="):
-		_label_shard(sc, args[1].trim_prefix("shard="), slug)
+		_label_shard(sc, args[1].trim_prefix("shard="))
 		quit()
 		return
 	if args.size() > 1 and args[1] == "pool":
@@ -89,7 +88,7 @@ func _init() -> void:
 		OS.delay_msec(250)
 	var labels := {}
 	for k in n:
-		var shard_path := _shard_path(slug, k)
+		var shard_path := _shard_path(sc, k)
 		if not FileAccess.file_exists(shard_path):
 			push_error("Shard %d wrote nothing" % k)
 			quit(1)
@@ -101,7 +100,7 @@ func _init() -> void:
 	var data := {
 		scenario = sc.name,
 		loads = loads,
-		load_steps = loads.map(func(li): return Loads.HILLS[li].steps),
+		load_steps = loads.map(func(li): return Loads.ALL[li].steps),
 		label_version = LABEL_VERSION,
 		entry = sc.get("entry", 0),
 		piers = JSON.stringify(sc.get("piers", [])),
@@ -115,11 +114,11 @@ func _init() -> void:
 	quit()
 
 
-func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
+func _label_shard(sc: Dictionary, spec: String) -> void:
 	var k := int(spec.get_slice("/", 0))
 	var n := int(spec.get_slice("/", 1))
 	var designs: Array = Gen.candidates(sc).designs
-	var cache := _cached_labels(slug, sc)
+	var cache := _cached_labels(sc)
 	var out := {}
 	for i in range(k, designs.size(), n):
 		var d: Dictionary = designs[i]
@@ -130,7 +129,7 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 		# lighter vehicle may still cross.
 		var fell_at_start := {}
 		for li in Loads.for_scenario(sc):
-			var steps: Array = Loads.HILLS[li].steps
+			var steps: Array = Loads.ALL[li].steps
 			var first: String = steps[0]
 			var known: Dictionary = cache.get(d.id, {}).get(",".join(steps), {})
 			if not known.is_empty():
@@ -160,14 +159,14 @@ func _label_shard(sc: Dictionary, spec: String, slug: String) -> void:
 				fell_at_start[first] = base
 			labs.append(base)
 		out[d.id] = labs
-	_write(_shard_path(slug, k), out)
+	_write(_shard_path(sc, k), out)
 
 
 ## Labels from the last run, by design id and then by load ("car,van stop,truck"),
 ## so a run after the loads change only tests the new ones.
 ## Not when the scenario's `entry` changed: where a vehicle starts changes results.
-static func _cached_labels(slug: String, sc: Dictionary) -> Dictionary:
-	var path := "res://designs/hills/%s.json" % slug
+static func _cached_labels(sc: Dictionary) -> Dictionary:
+	var path := Scenarios.designs_path(sc)
 	if not FileAccess.file_exists(path):
 		return {}
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -187,8 +186,8 @@ static func _cached_labels(slug: String, sc: Dictionary) -> Dictionary:
 	return out
 
 
-static func _shard_path(slug: String, k: int) -> String:
-	return "res://designs/hills/.%s_shard_%d.json" % [slug, k]
+static func _shard_path(sc: Dictionary, k: int) -> String:
+	return Scenarios.designs_path(sc).get_base_dir() + "/.%s_shard_%d.json" % [Scenarios.slug(sc), k]
 
 
 static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, longest := false) -> Dictionary:
@@ -223,7 +222,7 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 	for slot in data.loads.size():
 		var t := []
 		for tier in [1, 2, 3]:
-			if Loads.HILLS[data.loads[slot]].tier <= tier:
+			if Loads.ALL[data.loads[slot]].tier <= tier:
 				t.append(tier)
 		tiers_for.append(t)
 	# What each design fills: keys "slot/stars/tier".
@@ -276,7 +275,7 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 	for d in designs:
 		by_id[d.id] = d
 	var bays := 0
-	for sc: Dictionary in Scenarios.HILLS:
+	for sc: Dictionary in Scenarios.all():
 		if sc.name == data.scenario:
 			bays = sc.bays
 	_add_gap_fillers(data, designs, review, pool, by_id, families)
@@ -392,7 +391,7 @@ static func _finish(path: String, data: Dictionary) -> void:
 	for d in data.designs:
 		by_id[d.id] = d
 	var bays := 0
-	for sc: Dictionary in Scenarios.HILLS:
+	for sc: Dictionary in Scenarios.all():
 		if sc.name == data.scenario:
 			bays = sc.bays
 	var pool := {scenario = data.scenario, bays = bays, loads = data.loads, designs = []}

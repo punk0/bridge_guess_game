@@ -64,7 +64,7 @@ func _ready() -> void:
 	var legend := []
 	for slot in _pool.loads.size():
 		var li: int = _pool.loads[slot]
-		legend.append("%d · %s  (tier %d+)" % [slot + 1, Loads.text(li), Loads.HILLS[li].tier])
+		legend.append("%d · %s  (tier %d+)" % [slot + 1, Loads.text(li), Loads.ALL[li].tier])
 	list.add_child(_label("Loads, three vehicles each, heavier in turn:\n" + "\n".join(legend), 12, SOFT))
 	list.add_child(_label("Under each design: its stars under each load. Faint: too close to call for any tier.", 12, SOFT))
 	_summary = _label("", 14, INK)

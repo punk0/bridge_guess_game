@@ -37,6 +37,10 @@ extends RefCounted
 const SKY_HORIZON := Color("B4D8F4")
 const SKY_TOP := Color("4F92E0")
 
+## The Industrial sky: smoke haze, grey-gold low down, a duller blue above.
+const SMOKE_HORIZON := Color("CFC8BA")
+const SMOKE_TOP := Color("8C9DAE")
+
 const BAY := 50.0
 
 const HILLS := [
@@ -191,8 +195,9 @@ const HILLS := [
 ]
 
 
-## World 2, Industrial: the places (approved 2026-12-15), only 2D schematics
-## so far (style_test/scenario_card.gd): no valleys, vehicles, pools or levels.
+## World 2, Industrial: the places (approved 2026-12-15). Those marked `picture`
+## are built (their 3D place, pool and levels); the others are only 2D
+## schematics so far (style_test/scenario_card.gd).
 ## wall "brick": the rock banks are brick walls (the same to the simulation).
 ## dry: no water; `water` is then the floor, as low as a bridge may reach.
 ## crag_right: as crag, on the right bank ({face, top}); the crags here are mill
@@ -202,9 +207,17 @@ const HILLS := [
 ## tops are "hook" anchors. gantry: a crane rail over the road, at this height.
 const INDUSTRIAL := [
 	{
-		name = "Mill race",
+		name = "Mill race", world = "industrial",
+		entry = 175,
 		idea = "A short hop over the fast channel that turns the mill wheel. Brick walls to pin to on both sides.",
-		bays = 5, rise = 0.0, water = 65.0, wall = "brick",
+		bays = 5, rise = 0.0, water = 65.0, wall = "brick", picture = true, pairs = true,
+		# Its own place (world/ind_race.gd): a mill yard, the race straight.
+		look = "race", bend = 0.0,
+		# A hazy grey-gold morning: a low sun through the smoke, on the mill's
+		# river wall and its wheel.
+		light = {sun_color = Color("FFE6C6"), sun = 1.35, sun_dir = Vector3(-0.6, -0.66, -0.5),
+			ambient = 0.72, ambient_color = Color("CFCBD0"), bg = SMOKE_HORIZON, sky_top = SMOKE_TOP, fog_begin = 8.5, fog_end = 25.0},
+		vehicles = ["steam_car", "steam_bus", "steam_wagon", "traction_engine"],
 		left = {kind = "rock", bottom = 90.0}, right = {kind = "rock", bottom = 90.0},
 		anchors = [[-50, 0, "bank"], [300, 0, "bank"], [0, 0, "bank"], [250, 0, "bank"], [0, 45, "face"], [250, 45, "face"]],
 	},
@@ -282,6 +295,44 @@ const INDUSTRIAL := [
 			[0, 60, "face"], [0, 140, "face"], [450, 60, "face"], [450, 140, "face"]],
 	},
 ]
+
+
+## --- By world -------------------------------------------------------------
+## A world's places that can be played, in order (world: a key of
+## game/worlds.gd; a world with nothing built has none).
+static func of(world: String) -> Array:
+	match world:
+		"hills": return HILLS
+		"industrial": return INDUSTRIAL.filter(func(s): return s.get("picture", false))
+	return []
+
+
+## Every place that can be played, in every world.
+static func all() -> Array:
+	return of("hills") + of("industrial")
+
+
+## A place by the number the tools take: 0 on for Green hills, 100 on for
+## Industrial.
+static func by_index(i: int) -> Dictionary:
+	return INDUSTRIAL[i - 100] if i >= 100 else HILLS[i]
+
+
+static func slug(sc: Dictionary) -> String:
+	return String(sc.name).to_lower().replace(" ", "_")
+
+
+## Its designs: every candidate with its labels, and the pool the game ships.
+static func designs_path(sc: Dictionary) -> String:
+	return "res://designs/%s/%s.json" % [sc.get("world", "hills"), slug(sc)]
+
+
+static func pool_path(sc: Dictionary) -> String:
+	return "res://designs/%s/%s_pool.json" % [sc.get("world", "hills"), slug(sc)]
+
+
+static func load_pool(sc: Dictionary) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(pool_path(sc)))
 
 
 ## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".

@@ -26,7 +26,7 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
 	canal = preload("res://world/hills_canal.gd"), power = preload("res://world/hills_power.gd"),
 	crag = preload("res://world/hills_crag.gd"), soft = preload("res://world/hills_soft.gd"),
-	gorge = preload("res://world/hills_gorge.gd")}
+	gorge = preload("res://world/hills_gorge.gd"), race = preload("res://world/ind_race.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -45,8 +45,16 @@ const FRONT := 4.0            # and in front
 const ROCK := ["A6A9A6", "B0B3AE", "9EA2A0", "989C99"]
 const EARTH := ["8E6B4C", "9A7656", "84634A"]
 const GRASS := ["86C25A", "7DBB52", "71B04B", "8CC660"]
-## The Green hills materials, by the simulation's piece type.
-const KINDS := {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PULL: "cable", Sim.PUSH: "stone"}
+## Each world's materials, by the simulation's piece type (as in
+## world/material_sets.gd), and the style its bridges are drawn in.
+const WORLD_KINDS := {
+	hills = {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PULL: "cable", Sim.PUSH: "stone"},
+	industrial = {Sim.DECK: "d", Sim.LIGHT: "creosote", Sim.STRONG: "wrought", Sim.PULL: "eyebar", Sim.PUSH: "soot_brick"},
+}
+const WORLD_STYLES := {
+	hills = {member = "steel", deck = "steel", pull = "cable", push = "stone"},
+	industrial = {member = "wrought", deck = "wrought", pull = "eyebar", push = "soot_brick"},
+}
 
 var data: Dictionary:
 	set(v):
@@ -519,13 +527,13 @@ func _build_ground() -> void:
 		else:
 			_hills.build()
 			for c in _model.get_children():
-				if c.has_meta("spin") or c.has_meta("glide"):
+				if _moves(c):
 					_merge_part(c)
 			_merge_static()
 			_ground_cache[key] = _ground_to_cache()
 		_ground_built = true
 		for c in _model.get_children():
-			if (c.has_meta("spin") or c.has_meta("glide")) and not c.is_queued_for_deletion():
+			if _moves(c) and not c.is_queued_for_deletion():
 				_spinners.append(c)
 		_cull_reflection()
 		return
@@ -766,6 +774,10 @@ static func _key_of(sc: Dictionary) -> String:
 	return valley_key(sc, bend_test if not is_nan(bend_test) else float(sc.get("bend", 0.2)))
 
 
+static func _moves(n: Node) -> bool:
+	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow")
+
+
 func _ground_to_cache() -> Dictionary:
 	var joined := []
 	var others := []
@@ -878,7 +890,7 @@ func _local_xf(n: Node3D) -> Variant:
 	var at: Node = n
 	while at != _model:
 		if at == null or at == _bridge or at is SubViewport or (at is Node3D and not at.visible) \
-				or at.has_meta("spin") or at.has_meta("glide"):
+				or _moves(at):
 			return null
 		if at is Node3D:
 			xf = (at as Node3D).transform * xf
@@ -1101,7 +1113,7 @@ func _build_bridge() -> void:
 		_bridge.queue_free()
 	_bridge = Node3D.new()
 	_model.add_child(_bridge)
-	_rb = RealBridge.new(_model, {member = "steel", deck = "steel", pull = "cable", push = "stone"})
+	_rb = RealBridge.new(_model, WORLD_STYLES[_world()])
 	_pieces = []
 	_rest = PackedFloat64Array()
 	_joints = []
@@ -1115,11 +1127,12 @@ func _build_bridge() -> void:
 		_pieces.append(null)
 		_rest.append(0.0)
 		chord[i] = _build_piece(i)
+	var kinds: Dictionary = WORLD_KINDS[_world()]
 	var deck_joint := {}
 	for i in sim.ba.size():
 		var a: int = sim.ba[i]
 		var b: int = sim.bb[i]
-		var kind: String = KINDS.get(sim.btype[i], "steel")
+		var kind: String = kinds[sim.btype[i]]
 		if kind == "d":
 			deck_joint[a] = true
 			deck_joint[b] = true
@@ -1141,6 +1154,10 @@ func _build_bridge() -> void:
 				refs.append([i, _angle(i)])
 		_joints.append([node, j, refs])
 	sync()
+
+
+func _world() -> String:
+	return data.get("world", "hills")
 
 
 ## Runs `build` and moves whatever it added to the model into a new node.
@@ -1168,9 +1185,9 @@ var _in_test := false
 ## (for the plates of the joints at its ends) for a deck piece.
 func _build_piece(i: int) -> String:
 	var length: float = sim.bl[i] * U
-	var kind: String = KINDS.get(sim.btype[i], "steel")
+	var kind: String = WORLD_KINDS[_world()][sim.btype[i]]
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
-	var node := _capture(_piece_meshes.bind(kind, length, chord))
+	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind == "soot_brick" else Vector2.ZERO))
 	if i < _pieces.size():
 		_pieces[i] = node
 		_rest[i] = length
@@ -1180,7 +1197,27 @@ func _build_piece(i: int) -> String:
 	return chord[0]
 
 
-func _piece_meshes(kind: String, length: float, chord: Array) -> void:
+## How far a brick piece stops short of each end, so that its corner does not
+## come up through the road where it meets it.
+func _brick_ends(i: int) -> Vector2:
+	var out := Vector2.ZERO
+	var slope := absf(_angle(i))
+	slope = minf(slope, PI - slope)
+	if slope < 0.05:
+		return out
+	var back := maxf(0.0, (RealBridge.BRICK_T / 2.0 * cos(slope) - 0.012) / sin(slope))
+	back = minf(back, sim.bl[i] * U * 0.3)
+	for j in sim.btype.size():
+		if sim.btype[j] != Sim.DECK or j == i:
+			continue
+		for e in 2:
+			var n: int = sim.ba[i] if e == 0 else sim.bb[i]
+			if sim.ba[j] == n or sim.bb[j] == n:
+				out[e] = back
+	return out
+
+
+func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZERO) -> void:
 	var mid := Vector3(length / 2.0, 0, 0)
 	match kind:
 		"d":
@@ -1195,6 +1232,16 @@ func _piece_meshes(kind: String, length: float, chord: Array) -> void:
 			_rb._cable(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
 		"stone":
 			_rb._stone(length, mid, Basis())
+		"creosote":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._timber(length, mid + Vector3(0, 0, z), Basis(), "4A382B", "5A4636")
+		"wrought":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._wrought(length, mid + Vector3(0, 0, z), Basis())
+		"eyebar":
+			_rb._eyebar(length, mid, Basis())
+		"soot_brick":
+			_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), RealBridge.BRICK_T, RealBridge.WIDE, 3, RealBridge.SOOT_BRICK, "85786C", RealBridge.ENGINEERING_BRICK)
 
 
 func _angle(i: int) -> float:
@@ -1233,7 +1280,10 @@ func _apply_light() -> void:
 ## replay moves it the same: nodes with a "spin" meta, Vector4(axis x, y, z,
 ## radians a second), turn (a mill wheel); nodes with a "glide" meta,
 ## Vector4(velocity x, y, z, seconds), move from where they were built at that
-## velocity for that many seconds, then stop (a barge passing under the bridge).
+## velocity for that many seconds, then stop (a barge passing under the bridge);
+## nodes with a "flow" meta, Vector4(velocity x, y, z, seconds), do the same
+## over and over (foam on fast water: the same again every velocity x seconds
+## along it, so the jump back does not show).
 var _spinners: Array = []
 
 
@@ -1243,6 +1293,10 @@ func sync() -> void:
 	if sim == null or _bridge == null:
 		return
 	for sp: Node3D in _spinners:
+		if sp.has_meta("flow"):
+			var fl: Vector4 = sp.get_meta("flow")
+			sp.position = Vector3(fl.x, fl.y, fl.z) * fposmod(float(sim.t), fl.w)
+			continue
 		if sp.has_meta("glide"):
 			var gl: Vector4 = sp.get_meta("glide")
 			if not sp.has_meta("glide_from"):

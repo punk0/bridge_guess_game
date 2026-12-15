@@ -36,7 +36,7 @@ func _init() -> void:
 				continue
 			var line := "  %-26s" % entry[0]
 			for li in [0, 5, 10]:
-				var run: Array = Loads.HILLS[li].steps
+				var run: Array = Loads.ALL[li].steps
 				var s = Builder.build(sc, entry[1])
 				s.start(run, false, 1.0)
 				var guard := 0

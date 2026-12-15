@@ -37,13 +37,12 @@ func _initialize() -> void:
 			"rel": _rel = kv[1]
 	View3D.use_baked = false
 	View3D.quality.on_demand = false    # drawn every frame, so camera moves show
-	var sc: Dictionary = Scenarios.HILLS[si].duplicate()
+	var sc: Dictionary = Scenarios.by_index(si).duplicate()
 	if _look != "":
 		sc.look = "" if _look == "none" else _look
 	if _bend != "":
 		sc.bend = float(_bend)
-	var pool: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://designs/hills/%s_pool.json" % String(sc.name).to_lower().replace(" ", "_")))
+	var pool: Dictionary = Scenarios.load_pool(sc)
 	root.size = Vector2i(w, hh)
 	_v = View3D.new()
 	_v.size = Vector2(w, hh)
