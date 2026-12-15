@@ -1410,3 +1410,12 @@ age.
 - After visual changes, run the scene and take a screenshot to check the result.
 - Commit after each working step with a clear message.
 - When a choice affects how the game plays or looks and is not covered here, ask first.
+
+**Green hills playable from 1 to 30 (2026-12-15).** `REPEAT_LEVEL` is off: Next level
+goes on through the run, Checkpoint after levels 10 and 20, Finish run after 30. The ad
+for a replay is a stand-in (`game/ads.gd`): a dark full-screen "Your ad here" card,
+5 seconds with a countdown bar, then ✕; the replay is granted when it closes. A real
+ad network replaces it later. `tools/autoplay.gd` plays a whole run through the real
+screens on its own save file (picking the strongest bridge, a few weak picks to try a
+free and an ad replay) and saves a screenshot of each step: first run 84 of 90, both
+checkpoints and the end screen reached, no script errors.

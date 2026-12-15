@@ -260,8 +260,8 @@ func _enter() -> void:
 ## bridges just shown. Saved with the run, so they stay the same if the pools
 ## change: {load, steps, stars (the advance test's), designs}.
 ## For testing on the phone: Next level deals the same level again, its result
-## not kept (only Brook's labels match the physics for now). Off for release.
-const REPEAT_LEVEL := true
+## not kept. Off: the run goes on from level 1 to 30.
+const REPEAT_LEVEL := false
 
 
 ## For testing: the `ids` argument, four design ids to deal instead of a draw.
