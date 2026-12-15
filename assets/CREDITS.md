@@ -19,6 +19,10 @@
 | `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
 | `assets/sounds/ambience_hills` (birds) | Ambient Bird Sounds | isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds |
 | `assets/sounds/ambience_hills` (water) | 30 CC0 SFX loops (water_flowing) | rubberduck | CC0 1.0 | https://opengameart.org/content/30-cc0-sfx-loops |
+| `assets/sounds/ambience_mill`, `ambience_gorge` (weir, waterfall, wind) | Park ambiences (river over a low step; open field wind) | OGA user "Park ambiences" page | CC0 1.0 | https://opengameart.org/content/park-ambiences |
+| `assets/sounds/ambience_soft`, `ambience_gorge` (rooks, a crow) | Crows singing | Crystal Games | CC0 1.0 | https://opengameart.org/content/crows-singing |
+| `assets/sounds/ambience_power` (the line's buzz) | Electric Buzz | OGA "Electric Buzz" page | CC0 1.0 | https://opengameart.org/content/electric-buzz |
+| `assets/sounds/ambience_crag` (breeze) | windy ambient noise | OGA "windy ambient noise" page | CC0 1.0 | https://opengameart.org/content/windy-ambient-noise |
 | `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
 | `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
 | `assets/music/menu_course_2` (menu music) | Apple Cider Juiced: Course 2 (loop) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider-juiced |
@@ -56,3 +60,12 @@ when used).
 Shepherd Dog lengthened to 2:52: from 51.7 s it jumps back to 14.8 s (10 bars) three
 times, 60 ms crossfades, then the original ending. Gone Fishin' (a loop) lengthened to
 3:00: played through, then from the start again, fading out over the last 5 s.
+
+Place backgrounds (2026-12-15), each a 24 s mono loop made by
+`../sound_packs/oga/ambience_2026_12/mix.py` from the downloads kept beside it:
+ambience_mill = river 60-85 s (0.25 s crossfade loop) + ambience_hills at -3 dB +
+creak_1/2/0 every 4 s (the wheel); ambience_gorge = river 200-225 s low-passed at 1.8 kHz
+with +6 dB bass (the waterfall) + wind 100-125 s + one crow call; ambience_power =
+ambience_hills + Electric Buzz low-passed at 900 Hz, tiled, 14 dB under; ambience_soft =
+ambience_hills + two crow calls; ambience_crag = ambience_hills + windy_ambiance 40-65 s
+band-passed 200 Hz-3 kHz. No louder than ambience_hills by more than 1.5 dB.

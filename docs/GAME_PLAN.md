@@ -1419,3 +1419,9 @@ ad network replaces it later. `tools/autoplay.gd` plays a whole run through the 
 screens on its own save file (picking the strongest bridge, a few weak picks to try a
 free and an ad replay) and saves a screenshot of each step: first run 84 of 90, both
 checkpoints and the end screen reached, no script errors.
+
+**Place backgrounds (2026-12-15).** A place whose look has an `ambience_<look>` sound
+plays it instead of the hills' birds over the river: Mill river (the weir, the wheel
+creaking every 4 s), Gorge (waterfall roar, cold gusts, a far crow, no birdsong), Under
+the power line (a faint buzz), Soft banks (rooks), Crag and meadow (a breeze). All CC0;
+see assets/CREDITS.md. The other places keep ambience_hills.

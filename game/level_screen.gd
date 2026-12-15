@@ -195,8 +195,6 @@ func _ready() -> void:
 ## Shows the run's current level, at whatever stage it was left: its bridges
 ## (dealt now if it has none yet), or the result of a pick already made.
 func _enter() -> void:
-	# A new level (or the same again): the background back if a loss hushed it.
-	Sfx.ambience("ambience_hills")
 	level_i = Run.level(run)
 	var stage := 0
 	for c in run.settings.checkpoint_levels:
@@ -205,6 +203,8 @@ func _enter() -> void:
 	Sfx.music_for_level(String(Worlds.LIST[int(run.world)].key), stage)
 	var lv: Dictionary = levels[level_i]
 	sc = Scenarios.HILLS[lv.scenario]
+	# A new level (or the same again): the background back if a loss hushed it.
+	Sfx.ambience(_ambience())
 	if run.stage == "deal":
 		Run.set_round(run, _deal(lv.tier, float(level_i) / maxf(1.0, levels.size() - 1.0)))
 		Progress.commit()
@@ -401,6 +401,13 @@ func _engine_sound(s) -> void:
 	Sfx.engine(key, absf(s.wvx[0]) / top)
 
 
+## The place's background loop: its own (the weir and wheel, the waterfall,
+## rooks...) when it has one, else the hills' birds over the river.
+func _ambience() -> String:
+	var own := "ambience_" + String(sc.get("look", ""))
+	return own if Sfx.SOUNDS.has(own) else "ambience_hills"
+
+
 ## From now on, the sounds of bridge k's test.
 func _hear(k: int) -> void:
 	_heard = k
@@ -408,7 +415,7 @@ func _hear(k: int) -> void:
 	_heard_results = strips[k].sim.results.size()
 	_creak_step = 0
 	_loss_t = -1.0
-	Sfx.ambience("ambience_hills")
+	Sfx.ambience(_ambience())
 
 
 ## The heard bridge's sounds for this frame: pieces snapping (by material, at

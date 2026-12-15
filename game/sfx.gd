@@ -26,6 +26,13 @@ const SOUNDS := {
 	engine_heavy = ["engine_heavy"],
 	engine_toy = ["engine_toy"],
 	ambience_hills = ["ambience_hills"],
+	# Places with their own background (the scenario's look, see
+	# level_screen.gd _ambience); the rest use the hills'.
+	ambience_mill = ["ambience_mill"],
+	ambience_gorge = ["ambience_gorge"],
+	ambience_power = ["ambience_power"],
+	ambience_soft = ["ambience_soft"],
+	ambience_crag = ["ambience_crag"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
@@ -90,7 +97,9 @@ func _ready() -> void:
 		for f in SOUNDS[name]:
 			list.append(load(DIR + f + ".ogg"))
 		_streams[name] = list
-	for kind in ["engine_light", "engine_heavy", "engine_toy", "ambience_hills"]:
+	for kind in _streams:
+		if not (String(kind).begins_with("engine_") or String(kind).begins_with("ambience_")):
+			continue
 		for st in _streams[kind]:
 			st.loop = true
 	_engine = AudioStreamPlayer.new()
