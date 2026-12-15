@@ -673,7 +673,7 @@ func _shore() -> void:
 	_swan(Vector3(0.35, water_y + 0.01, -3.0), 2.9, 1.0)
 	for c in [[-0.2, 2.5, 0.3], [-0.05, 2.35, 0.7], [-0.3, 2.65, 0.1]]:
 		_cygnet(Vector3(c[0] * half / 1.5, water_y + 0.01, c[1]), c[2])
-	_angler(-2.3)
+	_angler(angler_z)
 
 
 func _swan(p: Vector3, yaw: float, s: float) -> void:
@@ -696,6 +696,13 @@ func _cygnet(p: Vector3, yaw: float) -> void:
 
 ## Someone fishing from a stool on a little wooden platform at the water's
 ## edge under the right bank, rod out over the river.
+## Where the angler sits along the river (negative: upstream of the bridge):
+## well upstream, so nothing that falls from a bridge lands near him (at
+## -2.3 he looked to be right under the deck on the cards). Here just below
+## the weir.
+var angler_z := -3.7
+
+
 func _angler(z: float) -> void:
 	var we := water_edge(1.0, z)
 	var top := water_y + 0.07

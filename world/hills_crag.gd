@@ -58,6 +58,7 @@ func build() -> void:
 	noise.frequency = 0.25
 	fence_rails = false
 	phone_poles = false
+	angler_z = -5.6
 	_terrain()
 	if not no_water:
 		m.callv("_water", water_args())

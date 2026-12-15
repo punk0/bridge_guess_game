@@ -51,6 +51,7 @@ func build() -> void:
 	fence_rails = false
 	phone_poles = false
 	signpost_labels = ["Pippin Lane", "Oast Farm"]
+	angler_z = -4.6
 	_terrain()
 	if not no_water:
 		m.callv("_water", water_args())
