@@ -96,6 +96,13 @@ var _hills
 var _ground_built := false
 var _bridge: Node3D           # everything of the bridge and vehicle, rebuilt per sim
 var _pieces: Array = []       # per simulation piece: its node, or null
+const Limp := preload("res://world/limp.gd")
+## Pieces that only pull, gone limp: piece -> Limp. A whole one goes limp when
+## its joints come this much closer than its length, and back at SLACK_OFF.
+const SLACK_ON := 0.98
+const SLACK_OFF := 0.998
+var _limp := {}
+static var _limp_meshes := {}
 var _rest: PackedFloat64Array = PackedFloat64Array()   # per piece: built length (3D units)
 var _joints: Array = []       # [node, joint index, rest position, [piece, rest angle] ...]
 
@@ -1138,6 +1145,7 @@ func _build_bridge() -> void:
 	if data.get("deck", "road") == "rail":
 		style.deck = "toy_rail"
 	_rb = RealBridge.new(_model, style)
+	_limp = {}
 	_pieces = []
 	_rest = PackedFloat64Array()
 	_joints = []
@@ -1152,6 +1160,8 @@ func _build_bridge() -> void:
 		_pieces.append(null)
 		_rest.append(0.0)
 		chord[i] = _build_piece(i)
+		if sim.btype[i] == Sim.PULL:
+			_limp_parts()     # now, not during the test
 	var kinds: Dictionary = WORLD_KINDS[_world()]
 	var deck_joint := {}
 	for i in sim.ba.size():
@@ -1251,6 +1261,57 @@ func _build_piece(i: int) -> String:
 		_pieces.append(node)
 		_rest.append(length)
 	return chord[0]
+
+
+## The meshes a limp piece of this world is made of: {links, ends (each [mesh,
+## material, shadow]), unit (a link's length)}.
+func _limp_parts() -> Dictionary:
+	var kind: String = WORLD_KINDS[_world()][Sim.PULL]
+	if _limp_meshes.has(kind):
+		return _limp_meshes[kind]
+	var out := {unit = RealBridge.LIMP_LINK[kind], links = [], ends = []}
+	for part in [["links", _rb.limp_link], ["ends", _rb.limp_end]]:
+		var node := _capture((part[1] as Callable).bind(kind))
+		_merge_part(node)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			out[part[0]].append([mi.mesh, mi.get_active_material(0), mi.cast_shadow])
+		node.queue_free()
+	_limp_meshes[kind] = out
+	return out
+
+
+## Draws piece i, one that only pulls, limp if it is. True if so.
+func _sync_limp(i: int) -> bool:
+	var a: int = sim.ba[i]
+	var b: int = sim.bb[i]
+	var stub: bool = sim.bstub[i] != 0
+	if stub and a > b:         # held by its older joint, the bridge's own
+		var c := a
+		a = b
+		b = c
+	var pa3 := _p(sim.nx[a], sim.ny[a])
+	var pb3 := _p(sim.nx[b], sim.ny[b])
+	var pa := Vector2(pa3.x, pa3.y)
+	var pb := Vector2(pb3.x, pb3.y)
+	var length: float = sim.bl[i] * U
+	if not _limp.has(i):
+		if not stub and pa.distance_to(pb) > length * SLACK_ON:
+			return false
+		var l = Limp.new(_limp_parts(), pa, pb, length, Vector2(sim.nvx[a], -sim.nvy[a]) * U, Vector2(sim.nvx[b], -sim.nvy[b]) * U,
+			not stub, sim.t, 1.0 if i % 2 == 0 else -1.0)
+		_bridge.add_child(l.node)
+		_limp[i] = l
+	elif not stub and pa.distance_to(pb) > length * SLACK_OFF:
+		_limp[i].node.queue_free()
+		_limp.erase(i)
+		return false
+	var rope = _limp[i]
+	var water: float = -1e9 if data.get("dry", false) else float(_model._water_y)
+	rope.move(sim.t, pa, pb, _p(0.0, sim.node_floor).y + 0.01, water, sim, U, data.bays * 25.0)
+	var mid: Vector2 = rope.middle()
+	_reflect(rope.node, mid.y)
+	_wet(rope.node, Vector3(mid.x, mid.y, 0), false)
+	return true
 
 
 ## How far a brick piece stops short of each end, so that its corner does not
@@ -1395,13 +1456,26 @@ func sync() -> void:
 	# Halves of snapped pieces, added since the last frame.
 	_in_test = true
 	while _pieces.size() < sim.ba.size():
-		_build_piece(_pieces.size())
+		if sim.btype[_pieces.size()] == Sim.PULL:
+			_pieces.append(null)       # a limp half (_sync_limp)
+			_rest.append(0.0)
+		else:
+			_build_piece(_pieces.size())
 	_in_test = false
 	for i in sim.ba.size():
 		var node: Node3D = _pieces[i]
 		if sim.bbroken[i]:
 			node.visible = false
+			if _limp.has(i):
+				_limp[i].node.queue_free()
+				_limp.erase(i)
 			continue
+		if sim.btype[i] == Sim.PULL:
+			var limp := _sync_limp(i)
+			if node:
+				node.visible = not limp
+			if limp:
+				continue
 		var a := _p(sim.nx[sim.ba[i]], sim.ny[sim.ba[i]])
 		var b := _p(sim.nx[sim.bb[i]], sim.ny[sim.bb[i]])
 		var d := b - a

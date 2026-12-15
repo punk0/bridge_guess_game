@@ -1626,3 +1626,11 @@ wagon 11 behind the one before (instead of FOLLOW), in `bridge_sim.gd` and `nati
 libraries rebuilt). Each piece drives itself; nothing pulls between them. 19 train loads at the end
 of `world/loads.gd`; `deck = "rail"` in a place gives its bridges rails. Second deck: not yet.
 
+
+**Limp cables and toy joints (2026-12-15).** Pieces that only pull (cable, eyebar chain, yarn) are
+drawn limp once snapped or slack: `world/limp.gd`, links that swing in the picture only. The
+simulation still has solid halves, so labels do not depend on it. Costs about 0.5 to 0.8 ms a
+collapsing bridge on the desktop; not timed on a phone. Toy pieces meeting at a joint are set 0.003
+apart in depth (`_set_layers` in `level_view.gd`), or their colours flicker.
+Test windows run with `--fixed-fps 30` play at twice the real speed on a 60 Hz screen: judge movement
+without it, or from `--write-movie` at 60.

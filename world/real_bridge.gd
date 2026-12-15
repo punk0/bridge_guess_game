@@ -591,6 +591,30 @@ func _chain(length: float, mid: Vector3, rot: Basis) -> void:
 			_box(size, Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "4A3B30" if k % 2 == 0 else "6E5240")
 
 
+## One link of a limp cable, chain or string (world/limp.gd), along x from the
+## origin, on both trusses; and what stays at the joint it hangs from.
+const LIMP_LINK := {"eyebar": 0.15, "cable": 0.06, "yarn": 0.06}
+
+
+func limp_link(kind: String) -> void:
+	var l: float = LIMP_LINK[kind]
+	var mid := Vector3(l / 2.0, 0, 0)
+	if kind == "eyebar":
+		_eyebar(l, mid, Basis())
+		return
+	for z in [-HALF_W, HALF_W]:
+		# A little long, so that no gap opens at a bend.
+		m._cyl(0.009 if kind == "yarn" else 0.008, l * 1.12, Transform3D(Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), YARN if kind == "yarn" else "2E3338", 6)
+
+
+func limp_end(kind: String) -> void:
+	for z in [-HALF_W, HALF_W]:
+		if kind == "yarn":
+			m._ball(Vector3.ONE * 0.032, Vector3(0.03, 0, z), "7E44BF")
+		elif kind == "cable":
+			m._cyl(0.014, 0.05, Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.03, 0, z)), "4A4F55", 6)
+
+
 ## Aged concrete across the full width: cast in short sections, each a
 ## slightly different stained grey and a little out of line, with dark cracks
 ## between them, rust running down the sides and rebar showing where a corner

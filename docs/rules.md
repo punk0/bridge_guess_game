@@ -35,6 +35,8 @@ A world is played as a **run**.
 - **Variety, in every world** (decided 15 December 2026). No bridge comes up too often in a
   level: the draw limits each design's share, and every place's pool has at least 5 whole
   bridges that fail the first test. Spreading the bridges must not make a level harder.
+  When a place lacks something (a star value under some load, failing bridges), more designs
+  are made for it; the gap is not left.
 - **Difficulty, in every world.** Good judgment finishes a run; picking at random should
   not be enough. World 2 should still not be hard to finish.
 - **Each world keeps its own open run** (changed 15 December 2026; before, one run was
