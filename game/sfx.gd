@@ -25,6 +25,10 @@ const SOUNDS := {
 	engine_light = ["engine_light"],
 	engine_heavy = ["engine_heavy"],
 	engine_toy = ["engine_toy"],
+	# Industrial's steam engines. (engine_train.ogg waits for a steam train: it
+	# is not used yet and left out of the builds in export_presets.cfg.)
+	engine_steam_light = ["engine_steam_light"],
+	engine_steam_heavy = ["engine_steam_heavy"],
 	ambience_hills = ["ambience_hills"],
 	# Places with their own background (the scenario's look, see
 	# level_screen.gd _ambience); the rest use the hills'.
@@ -33,6 +37,17 @@ const SOUNDS := {
 	ambience_power = ["ambience_power"],
 	ambience_soft = ["ambience_soft"],
 	ambience_crag = ["ambience_crag"],
+	# Industrial's ten.
+	ambience_race = ["ambience_race"],
+	ambience_wharf = ["ambience_wharf"],
+	ambience_piers = ["ambience_piers"],
+	ambience_dock = ["ambience_dock"],
+	ambience_locks = ["ambience_locks"],
+	ambience_mills = ["ambience_mills"],
+	ambience_gantry = ["ambience_gantry"],
+	ambience_slag = ["ambience_slag"],
+	ambience_cutting = ["ambience_cutting"],
+	ambience_chains = ["ambience_chains"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
@@ -48,24 +63,29 @@ const AMBIENCE_FADE := 1.2
 ## The menus have their own song, looped; happy_lullaby is kept for a later
 ## screen (end of the game or credits).
 const MUSIC_DIR := "res://assets/music/"
-const WORLD_MUSIC := {hills = ["apple_cider", "shepherd_dog", "gone_fishin"]}
+const WORLD_MUSIC := {
+	hills = ["apple_cider", "shepherd_dog", "gone_fishin"],
+	industrial = ["ragtime_jazz", "joy_ride", "banjo_something"],
+}
 const MENU_MUSIC := "menu_course_2"
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
-const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0}
+const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0, steam_light = -8.5, steam_heavy = -5.5}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
-const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0}
-const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32}
+const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0, steam_light = 1.0, steam_heavy = 1.0}
+const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32, steam_light = 0.28, steam_heavy = 0.32}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
 const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
-	tractor = ["heavy", 0.7], toycar = ["toy", 1.0]}
+	tractor = ["heavy", 0.7], toycar = ["toy", 1.0],
+	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
+	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")

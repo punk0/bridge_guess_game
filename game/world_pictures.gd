@@ -11,6 +11,9 @@ const SceneView := preload("res://world/scene_view.gd")
 ## shown without the extra colour boost the others get: lit this brightly, the
 ## boost turned the grass neon and the canyon hot orange.
 const RELIT := ["hills", "wasteland"]
+## Worlds whose picture is a still of one of their own places, large enough for
+## the world's intro too (tools/render_industrial_tile.gd).
+const STILLS := {industrial = "res://assets/worlds/tile_industrial.webp"}
 
 static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 
@@ -20,7 +23,7 @@ static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 ## not one from the levels, so it gives nothing away. Each world shows a
 ## different kind of bridge, and no kind is shown much more than the others,
 ## so the pictures do not hint that one kind is the strongest:
-##   Green hills steel truss, Industrial arches, Toy room plastic-beam
+##   Green hills steel truss, Industrial a brick arch (STILLS), Toy room plastic-beam
 ##   camelback truss, Mountain jungle rope suspension, Workbench arch, Urban
 ##   cable-stayed, Wasteland cable-stayed, Space carbon fibre truss (the 2D
 ##   ones are drawn in world_art.gd).

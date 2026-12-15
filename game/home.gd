@@ -165,7 +165,7 @@ func _buttons(page: VBoxContainer) -> void:
 # --- Actions ---------------------------------------------------------------------
 
 func _continue(run: Dictionary) -> void:
-	if Worlds.LIST[run.world].key != "hills":
+	if not Worlds.built(run.world):
 		UI.toast(self, "%s is coming soon." % Worlds.LIST[run.world].name)
 		return
 	UI.open_level(self)
@@ -173,7 +173,7 @@ func _continue(run: Dictionary) -> void:
 
 func _play() -> void:
 	var i := clampi(Progress.world, 0, Worlds.LIST.size() - 1)
-	if Worlds.LIST[i].key != "hills" or not Progress.unlocked(i):
+	if not Worlds.built(i) or not Progress.unlocked(i):
 		i = 0
 	Progress.world = i
 	get_tree().change_scene_to_file("res://game/world_intro.tscn")

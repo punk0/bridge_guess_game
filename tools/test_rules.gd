@@ -186,6 +186,9 @@ func _one_run_at_a_time() -> void:
 
 func _best_and_unlock() -> void:
 	_reset()
+	Progress.dev_open = true
+	_ok(Progress.unlocked(1) and not Progress.unlocked(2), "development builds open the built worlds only")
+	Progress.dev_open = false
 	_ok(Progress.unlocked(0) and not Progress.unlocked(1), "only world 1 is open at the start")
 	Progress.start_run(0)
 	_levels(Progress.run, _spread(30))

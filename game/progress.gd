@@ -115,7 +115,14 @@ static func grand_total() -> int:
 	return n
 
 
+## Development builds (the editor and debug exports) keep every built world
+## open; a release build goes by the stars alone. Argument `locks` turns this off.
+static var dev_open := OS.is_debug_build() and not "locks" in OS.get_cmdline_user_args()
+
+
 static func unlocked(i: int) -> bool:
+	if dev_open and Worlds.built(i):
+		return true
 	return grand_total() >= Worlds.LIST[i].unlock
 
 

@@ -1179,7 +1179,7 @@ JavaScript numbers, so a faithful port should match closely.
    worlds, blue-grey tiles for locked ones. `bg=plain` shows the earlier grey page. Pictures are stills of each
    world's 3D set (`world/scene_view.gd`, shared with the style test), rendered once at
    the tile's pixel size, one at a time, then cached for the session, so no 3D runs while
-   the screen is open. Worlds without a 3D set yet (Urban, Industrial, Mountain jungle)
+   the screen is open. Worlds without a 3D set yet (Urban, Mountain jungle)
    use flat 2D drawings (`game/world_art.gd`). The world order is in section 3. Best runs and the
    open run come from the saved progress (milestone 6); only Green hills has levels,
    other worlds say "coming soon".
@@ -1379,7 +1379,9 @@ JavaScript numbers, so a faithful port should match closely.
   added there when it joins the game, and the screen is made from it.
 - **Music for another screen (asked 2026-12-14).** `assets/music/happy_lullaby.ogg`
   (cynicmusic, CC0) is kept for the end of the game or the credits screen; play it with
-  `Sfx.music("happy_lullaby")`. The levels play Apple Cider.
+  `Sfx.music("happy_lullaby")`. Green hills plays Apple Cider, Shepherd Dog and
+  Gone Fishin'; Industrial plays ragtime jazz, Joy Ride and Banjo something (chosen by ear
+  2026-12-15), one to start each stage of a run.
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
@@ -1424,7 +1426,9 @@ checkpoints and the end screen reached, no script errors.
 plays it instead of the hills' birds over the river: Mill river (the weir, the wheel
 creaking every 4 s), Gorge (waterfall roar, cold gusts, a far crow, no birdsong), Under
 the power line (a faint buzz), Soft banks (rooks), Crag and meadow (a breeze). All CC0;
-see assets/CREDITS.md. The other places keep ambience_hills.
+see assets/CREDITS.md. The other places keep ambience_hills in Green
+hills; all ten Industrial places have their own (forge, looms, sawmill, furnace, gulls, a
+standing engine, the waterfall), all CC0.
 
 **Worlds screen opening (2026-12-15, Pixel 5).** It took about 0.55 s to appear the first
 time, then froze for 1.8 s in four steps while it built the four 3D sets for the locked
@@ -1464,7 +1468,9 @@ into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), stea
 traction_engine (28), the weights of Green hills' car, van, tractor and truck. No people on
 them. Tried and dropped the same day: a horse and cart and a horse bus. The horses leapt to
 the bank when a bridge broke (so none fell), which looked weird; they also reached far in
-front and were heavy to draw. No sounds for them yet (`game/sfx.gd` ENGINE). Their 19
+front and were heavy to draw. Their engine sounds (2026-12-15, `game/sfx.gd` ENGINE): a light
+chuff for the car and bus, a heavy one for the wagon and traction engine, picked by ear by the
+user; `assets/sounds/engine_train.ogg` is kept for a steam train. Their 19
 loads are at the end of `world/loads.gd ALL`, mirrors of Green hills' own.
 
 **Mill race, the first Industrial place in 3D (2026-12-15).** `world/ind_race.gd`, on
@@ -1511,6 +1517,14 @@ it, as in Mill race).
 On the Sony, four cards during a test, once running steadily: Canal wharf 49 fps, Old piers
 44, Full dock 49-50, Lock flight 46 (Mill race 48); the first seconds of a test run at 33-41,
 as in Mill race. `tools/autoplay.gd -- world=1` plays the 15 levels built so far.
+
+**Industrial is open (decided 2026-12-15).** Players open it at 50 stars, as in rules.md section 4.
+Development builds (the editor and debug exports, `OS.is_debug_build()`) keep every built world
+open whatever the stars: `Progress.dev_open`; run with `-- locks` to see the player's version. A
+world counts as built by `built = true` in `game/worlds.gd`; the others say "coming soon". Its
+intro has its own subtitle, materials (timber, wrought iron, chain, brick) and piece colours.
+Its picture on Worlds and the intro is a still of Mill race with a whole brick arch made for
+the picture (`tools/render_industrial_tile.gd`; run it again if Mill race's set changes).
 
 **The last five Industrial places in 3D (2026-12-15).** All ten are built: 30 levels. The world
 stays locked until it is opened on purpose.

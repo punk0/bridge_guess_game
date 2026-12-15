@@ -14,9 +14,12 @@ shader_type canvas_item;
 uniform float amount = 1.0;
 uniform float pop = 0.0;
 void fragment() {
+	// COLOR already holds the picture; times the picture again is the deeper
+	// look the silhouettes and the pop were tuned with. Without pop, an opened
+	// world ends at its picture's own colours.
 	vec4 c = COLOR * texture(TEXTURE, UV);
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	vec3 lively = mix(vec3(l), c.rgb, 1.0 + 0.2 * pop);
+	vec3 lively = mix(COLOR.rgb, mix(vec3(l), c.rgb, 1.2), pop);
 	lively = clamp((lively - 0.5) * (1.0 + 0.08 * pop) + 0.5, 0.0, 1.0);
 	vec3 dark = vec3(0.075, 0.09, 0.12) + l * vec3(0.13, 0.15, 0.19);
 	COLOR = vec4(mix(lively, dark, amount), c.a);

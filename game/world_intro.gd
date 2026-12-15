@@ -40,9 +40,13 @@ const LastBridge := preload("res://game/last_bridge.gd")
 const HERO_H := 168.0
 const HERO_DISTANCE := 7.6
 
-const SUBTITLE := {hills = "FARMLAND · RIVERS · GORGES"}
+const SUBTITLE := {
+	hills = "FARMLAND · RIVERS · GORGES",
+	industrial = "MILLS · CANALS · RAILWAYS",
+}
 const BLURB := {
 	hills = "Farmland, rivers and gorges: ten crossings, three times each.",
+	industrial = "Mills, canals and railways: ten crossings, three times each.",
 }
 
 ## Each material: what forces it takes (tension, compression or both) and
@@ -55,6 +59,12 @@ const MATERIALS := {
 		["strong", "Steel", "both", "Strong"],
 		["pull", "Cable", "tension", "Lightest"],
 		["push", "Stone", "compression", "Strongest"],
+	],
+	industrial = [
+		["light", "Timber", "both", "Light"],
+		["strong", "Wrought iron", "both", "Strong"],
+		["pull", "Chain", "tension", "Lightest"],
+		["push", "Brick", "compression", "Strongest"],
 	],
 }
 
@@ -275,6 +285,8 @@ func _hero(w: Dictionary) -> Control:
 	# cropped to fill the frame.
 	# Green hills' tile is the home screen's picture, cropped.
 	var tile: Texture2D = Home.thumbnail() if w.key == "hills" else Pictures.cached("tile:" + w.key)
+	if Pictures.STILLS.has(w.key):
+		tile = load(Pictures.STILLS[w.key])
 	# The last bridge the player picked here, once there is one.
 	var last := LastBridge.picture(w.key)
 	if last != null:
@@ -347,7 +359,7 @@ func _hero(w: Dictionary) -> Control:
 
 
 func _render_hero(w: Dictionary) -> void:
-	if w.key == "hills" or LastBridge.picture(w.key) != null:
+	if w.key == "hills" or Pictures.STILLS.has(w.key) or LastBridge.picture(w.key) != null:
 		# Green hills: the home screen's picture, cropped around its bridge
 		# (the stand-in above already shows it); nothing to render.
 		return
@@ -356,7 +368,7 @@ func _render_hero(w: Dictionary) -> void:
 		var art := preload("res://game/world_art.gd").new()
 		art.world = w.key
 		_hero_rect.add_child(art)
-		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		return
 	# The screen drawn first (twice: on screen) so the tap that opened it is
 	# answered at once; the picture is built after.
@@ -1021,13 +1033,20 @@ static func _sheet_frame(c: CanvasItem, r: Rect2) -> void:
 		c.draw_line(p, p + Vector2(0, dy), Color(1, 1, 1, 0.9), 2.0)
 
 
+## The pieces' colours in worlds whose materials are not Green hills'.
+const PIECE_COLOURS := {
+	industrial = {light = Color("6B4E38"), strong = Color("2F6B57"), pull = Color("3B444E"), push = Color("A34E36")},
+}
+
+
 ## A piece of material between two pins, in its colour with a white casing so
 ## dark pieces read on the blue.
 static func _piece(c: CanvasItem, a: Vector2, b: Vector2, role: String, scale: float) -> void:
 	const Card := preload("res://style_test/scenario_card.gd")
 	var w: float = Card.ROLE_WIDTHS[role] * scale
 	c.draw_line(a, b, Color(1, 1, 1, 0.95), w + 3.0, true)
-	c.draw_line(a, b, Card.ROLE_COLOURS[role], w, true)
+	var key: String = Worlds.LIST[Progress.world].key
+	c.draw_line(a, b, PIECE_COLOURS.get(key, Card.ROLE_COLOURS)[role], w, true)
 	for p in [a, b]:
 		c.draw_circle(p, 4.0, Color.WHITE, true, -1.0, true)
 		c.draw_circle(p, 1.9, Color("1F5799"), true, -1.0, true)
@@ -1049,7 +1068,11 @@ class MaterialCell extends Control:
 		Intro._sheet_frame(self, Rect2(Vector2.ZERO, size))
 		var y := 18.0
 		Intro._piece(self, Vector2(14, y), Vector2(56, y), role, 1.8)
-		draw_string(font, Vector2(68, y + 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		# A long name a little smaller, to stay in its box.
+		var px := 16
+		while px > 11 and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 74.0:
+			px -= 1
+		draw_string(font, Vector2(68, y + 6), title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
 		var ry := 38.0
 		var x := 12.0
 		if rule == "both" or rule == "tension":
