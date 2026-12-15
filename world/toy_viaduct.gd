@@ -1,6 +1,6 @@
 ## Block viaduct, the Toy room's third place and its first for trains: a
 ## railway on arcades of wooden blocks, two low block footings in the gap to
-## build pillars on, a round rug under them. Behind, a wooden railway with its
+## build pillars on, a round rug under them. Behind, a wooden track with its
 ## station, a town of blocks with a windmill, a blackboard and a counting frame;
 ## a xylophone and a spinning top in front.
 ## The windmill and the top turn while a card runs a test (LevelView "spin").
@@ -38,7 +38,7 @@ func water_args() -> Array:
 ## A round plaited rug: rings of soft colour.
 func _rug(c: Vector2, r: float) -> void:
 	start()
-	var rings := ["7E9FB0", "E9DFC8", "C98E7E", "E9DFC8", "7E9FB0", "A9C0C6", "E9DFC8", "DDBE7C", "E9DFC8", "8FA9B4", "B9CCD0"]
+	var rings := ["5E8494", "B9C3B4", "6F95A1", "87A9AE", "6F95A1", "C7C2A6", "7C9FA8", "8DAEB2", "6F95A1", "B9C3B4", "7C9FA8"]
 	var n := 48
 	for k in rings.size():
 		var rr := r * (1.0 - float(k) / rings.size())
@@ -147,17 +147,17 @@ func _lineside() -> void:
 
 
 ## The wooden railway on the floor: a main line with a siding, the station,
-## a train waiting, a tunnel through a block.
+## two wagons waiting.
 func _railway() -> void:
 	var y := bed_y
 	floor_track(Vector2(-7.5, -4.35), Vector2(7.5, -4.35), y + 0.03)
 	floor_track(Vector2(-3.2, -4.36), Vector2(-1.9, -3.75), y + 0.026)
 	floor_track(Vector2(-1.95, -3.75), Vector2(3.3, -3.75), y + 0.028)
 	var rail := y + 0.056
-	toy_engine(Vector3(0.75, rail, -3.75), 0.0, "55A35C", 1.35)
-	toy_wagon(Vector3(0.27, rail, -3.75), 0.0, "F5B82E", "logs", 1.35)
-	toy_wagon(Vector3(-0.13, rail, -3.75), 0.0, "D8443C", "blocks", 1.35)
-	toy_wagon(Vector3(-0.53, rail, -3.75), 0.0, "3B82CC", "", 1.35)
+	# No train here: it would be taken for the one being tested. Two wagons wait
+	# at the end of the siding, mostly behind the right bank.
+	toy_wagon(Vector3(2.95, rail, -3.75), 0.0, "B9CCD0", "logs", 1.35)
+	toy_wagon(Vector3(2.53, rail, -3.75), 0.0, "A9C4A2", "", 1.35)
 	# The buffer stop, and the station behind the main line.
 	start()
 	wood_block(Vector3(3.3, y, -3.75), Vector3(0.12, 0.2, 0.3), 0.0, "D9736A")
@@ -204,9 +204,9 @@ func _town() -> void:
 	tower.call(Vector3(-4.9, y, -2.2), 0.46, 4, 1, "cone")
 	tower.call(Vector3(-3.5, y, -2.2), 0.46, 4, 3, "cone")
 	start()
-	bb(Vector3(1.9, 0.2, 0.44), at(Vector3(-4.2, y + 1.68 - 0.1, -2.2)), Color("DAB07A"), 0.015)
-	for x in [-4.5, -4.2, -3.9]:
-		wood_block(Vector3(x, y + 1.68, -2.2), Vector3(0.18, 0.18, 0.18), 0.2, "9DB9CC")
+	bb(Vector3(0.96, 0.2, 0.4), at(Vector3(-4.2, y + 1.1, -2.2)), Color("DAB07A"), 0.015)
+	for x in [-4.48, -4.2, -3.92]:
+		wood_block(Vector3(x, y + 1.2, -2.2), Vector3(0.18, 0.18, 0.18), 0.2, "9DB9CC")
 	solid()
 	tower.call(Vector3(-5.6, y, -3.4), 0.5, 3, 2, "roof")
 	tower.call(Vector3(-6.4, y, -2.6), 0.5, 2, 0, "ball")
@@ -248,7 +248,7 @@ func _far_side() -> void:
 	solid()
 	rocket(Vector3(5.0, bed_y + 1.55, WALL_Z + 0.5), 1.1)
 	robot(Vector3(6.4, bed_y + 1.55, WALL_Z + 0.5), -0.2, 1.1)
-	bear(Vector3(-2.9, bed_y, -6.8), 1.3, 0.35, "B9A48C", "6FA5C4")
+	bear(Vector3(-3.3, bed_y, -6.9), 1.3, 0.35, "C08F5A", "6FA5C4")
 	framed(Vector3(2.6, bed_y + 4.0, WALL_Z + 0.03), Vector2(1.4, 1.0), 1)
 
 

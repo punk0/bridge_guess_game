@@ -1147,6 +1147,7 @@ func _build_bridge() -> void:
 	# Pieces, and what meets at each joint (for its plates).
 	var links := {}
 	var chord := {}
+	_set_layers()
 	for i in sim.ba.size():
 		_pieces.append(null)
 		_rest.append(0.0)
@@ -1205,11 +1206,42 @@ func _capture(build: Callable) -> Node3D:
 var _in_test := false
 
 
+## Each toy piece's layer, so that no two meeting at a joint share one: they are
+## set a little in front of each other, as real construction beams are.
+const LAYERS := 6
+const LAYER_STEP := 0.003
+var _layers := PackedInt32Array()
+
+
+func _set_layers() -> void:
+	_layers.clear()
+	if _world() != "toy":
+		return
+	var used := {}          # joint -> the layers taken there, as bits
+	for i in sim.ba.size():
+		var taken: int = used.get(sim.ba[i], 0) | used.get(sim.bb[i], 0)
+		var l := 0
+		while l < LAYERS - 1 and taken & (1 << l):
+			l += 1
+		_layers.append(l)
+		for n in [sim.ba[i], sim.bb[i]]:
+			used[n] = int(used.get(n, 0)) | (1 << l)
+
+
+func _layer_z(i: int) -> float:
+	if _layers.is_empty():
+		return 0.0
+	# The halves of snapped pieces, built during a test: any.
+	var l := _layers[i] if i < _layers.size() else i % LAYERS
+	return (l - (LAYERS - 1) / 2.0) * LAYER_STEP
+
+
 ## Piece i, lying along x from the origin. Returns the deck's chord material
 ## (for the plates of the joints at its ends) for a deck piece.
 func _build_piece(i: int) -> String:
 	var length: float = sim.bl[i] * U
 	var kind: String = WORLD_KINDS[_world()][sim.btype[i]]
+	_rb.layer_z = _layer_z(i)
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
 	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO))
 	if i < _pieces.size():

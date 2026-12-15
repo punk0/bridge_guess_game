@@ -1489,7 +1489,7 @@ bays, Cushion landing 6, Book stairs 7 uphill, Sleeping cat 8, Up from the floor
 up that starts at floor level), three rail (Block
 viaduct 8, Under the bed 7, Bunk bed 7), two double deckers (Two shelves 6, road over rail; Grand
 junction 8, rail over road). Trains get heavier by adding wagons; rails are always level. The
-simulation does not know trains or a second deck yet.
+simulation does not know a second deck yet.
 The ramp was tried with generated bridges and Green hills' car, van and van+van: 1145, 458, 613 and
 493 bridges with 0 to 3 stars. In 21 of the 2709 a vehicle drove over a broken road lying on the
 floor and still passed: leave those out of its pool. No bridge may touch the floor
@@ -1611,9 +1611,18 @@ bank 48, Railway cutting 47, Chain gorge 51 to 59; 33 to 46 in the first seconds
 **Built so far.** 1, Rug river (2026-12-15): `world/toy_rug.gd`, shared parts in
 `world/toy_base.gd`; 48 bridges in 10 families; the toy train runs round while a test runs.
 Scenery near the bridge is pale wood, as the bright blocks are bridge pieces. Not timed on
-a phone yet. To see it: `level:world=2 level=1..6` (the world itself stays closed).
+a phone yet. To see it: `level:world=2 level=1..9` (the world itself stays closed).
 2, Cushion landing (2026-12-15): `world/toy_landing.gd`, entry 202; 45 bridges in 9 families.
 A toy airfield on a play mat under the bridge; the carousel of planes and the helicopter's
 rotor turn while a test runs. Keep what stands right behind the bridge free of hard
 stripes (the radiator's fins were). Not timed on a phone yet.
+3, Block viaduct (2026-12-15), the first for trains: `world/toy_viaduct.gd`, entry 190; 45
+bridges in 8 families. No toy train in the scenery near a rail bridge: it is taken for the
+one being tested. Labelling took 34 min (road places 3 to 5): a train has up to 8 wheels.
+
+**Toy trains (2026-12-15).** A train is a group like a pair of cars ("toy_engine+toy_wagon"), up to
+an engine and three wagons. Engine 18, coach 10, brick wagon 15. `follow` in VEHICLES couples a
+wagon 11 behind the one before (instead of FOLLOW), in `bridge_sim.gd` and `native/` (all three
+libraries rebuilt). Each piece drives itself; nothing pulls between them. 19 train loads at the end
+of `world/loads.gd`; `deck = "rail"` in a place gives its bridges rails. Second deck: not yet.
 

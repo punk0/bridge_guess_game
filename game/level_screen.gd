@@ -1366,11 +1366,11 @@ func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
 		var cars := HBoxContainer.new()
-		# A pair overlaps, the one behind partly hidden.
-		cars.add_theme_constant_override("separation", -roundi(icon_h * PAIR_OVERLAP))
 		row.add_child(cars)
 		var entry := String(steps[i])
 		var keys := entry.get_slice(" ", 0).split("+")
+		# A pair overlaps, the one behind partly hidden.
+		cars.add_theme_constant_override("separation", -roundi(icon_h * _overlap(keys)))
 		for j in keys.size():
 			var icon := _vehicle_icon(keys[j], icon_h)
 			# The left one drawn over the one on its right.
@@ -1394,7 +1394,13 @@ func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 const ICON_H := 30.0
 ## How far the second of a pair slides over the first, in icon heights.
 const PAIR_OVERLAP := 0.65
+## A train's wagons only touch, so that they can be counted.
+const TRAIN_OVERLAP := 0.12
 static var _icons := {}
+
+
+static func _overlap(keys: PackedStringArray) -> float:
+	return TRAIN_OVERLAP if keys.size() > 1 and Sim.VEHICLES[keys[1]].has("follow") else PAIR_OVERLAP
 
 
 func _vehicle_icon(key: String, h := ICON_H) -> TextureRect:
@@ -1424,7 +1430,7 @@ func _icon_height(bar: float) -> float:
 		for key in keys:
 			var t: AtlasTexture = _icon(key)
 			icons += float(t.get_width()) / t.get_height()
-		icons -= PAIR_OVERLAP * (keys.size() - 1)
+		icons -= _overlap(keys) * (keys.size() - 1)
 	return clampf((bar - fixed) / icons, 16.0, ICON_H)
 
 

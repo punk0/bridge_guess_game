@@ -410,12 +410,12 @@ const TOYS := [
 	},
 	{
 		name = "Block viaduct", world = "toy", deck = "rail", floor = "wood", entry = 190, pairs = true,
-		picture = false, look = "viaduct", bend = 0.0,
+		picture = true, look = "viaduct", bend = 0.0,
 		vehicles = ["toy_engine", "toy_coach", "toy_wagon"],
 		# Midday: a high, clear light.
-		light = {sun_color = Color("FFF6E6"), sun = 1.1, sun_dir = Vector3(-0.32, -0.9, -0.36),
-			ambient = 0.64, ambient_color = Color("CED8EC"), bg = Color("DDE6EA"), sky_top = Color("DDE6EA"),
-			fog_begin = 9.0, fog_end = 36.0},
+		light = {sun_color = Color("FFF4E2"), sun = 0.9, sun_dir = Vector3(-0.4, -0.85, -0.42),
+			ambient = 0.58, ambient_color = Color("CDD6EC"), bg = Color("D3DEE2"), sky_top = Color("D3DEE2"),
+			fog_begin = 11.0, fog_end = 44.0},
 		idea = "Two low block footings, close together, to build pillars on. The end spans are the long ones.",
 		bays = 8, rise = 0.0, water = 120.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 120.0, look = "blocks"}, right = {kind = "rock", bottom = 120.0, look = "blocks"},

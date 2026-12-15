@@ -104,6 +104,10 @@ var deck := "steel"         # steel, timber, brick, concrete, scrap_steel, scrap
 var pull := "cable"         # what a plain "s" piece is made of
 var push := "brick"         # what a "brick" piece in a design is made of
 var rng := RandomNumberGenerator.new()
+## How much further out from the bridge's middle the next toy piece sits. Pieces
+## that meet at a joint overlap there, and toys have different colours: faces at
+## one depth would flicker between them. See LevelView._set_layers.
+var layer_z := 0.0
 var _toy_n := 0             # next colour for a plastic beam or toy block
 
 
@@ -664,6 +668,7 @@ func _lolly(length: float, mid: Vector3, rot: Basis) -> void:
 
 
 func _stick(l: float, at: Vector3, rot: Basis, col: String, w := LIGHT_D, t := 0.012) -> void:
+	at.z += signf(at.z) * layer_z
 	_box(Vector3(l - w, w, t), Transform3D(rot, at), col)
 	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
 	for e in [-1.0, 1.0]:
@@ -672,6 +677,7 @@ func _stick(l: float, at: Vector3, rot: Basis, col: String, w := LIGHT_D, t := 0
 
 ## A plastic construction beam: one bright colour, with a row of holes.
 func _plastic(length: float, mid: Vector3, rot: Basis, col: String) -> void:
+	mid.z += signf(mid.z) * layer_z
 	_box(Vector3(length, BEAM_H, 0.04), Transform3D(rot, mid), col)
 	var across := rot * Basis(Vector3.RIGHT, PI / 2.0)
 	var holes := maxi(1, int(length / 0.08))
@@ -701,6 +707,7 @@ func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1) -> void:
 	for k in segs:
 		for j in across:
 			var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0) + Vector3(0, 0, -WIDE / 2.0 + (j + 0.5) * cw)
+			at.z += signf(at.z) * layer_z
 			# A random colour, never the same as the block before.
 			_toy_n = (_toy_n + rng.randi_range(1, TOY.size() - 1)) % TOY.size()
 			_box(Vector3(seg - 0.008, thick, cw - 0.008), Transform3D(rot, at), TOY[_toy_n])
@@ -925,7 +932,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	if kind == "plastic":
 		# A round white hub through each joint, on both trusses.
 		for zs in [-1.0, 1.0]:
-			m._cyl(0.038, 0.05, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "F7F1E3", 12)
+			m._cyl(0.038, 0.066, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), "F7F1E3", 12)
 		return
 	var deep := kind in STRONG
 	var reach := 0.08 if deep else 0.048
