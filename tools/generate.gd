@@ -44,7 +44,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 11: the first test's waits near the bridge (52) and sets off from standstill.
 ## 12: a vehicle's time to cross also allows for its distance at its speed
 ##     (slow tractors timed out on the Mill river's longer approach and span).
-const LABEL_VERSION := 13  # 13: tractor speed 55
+## 13: tractor speed 55.
+## 14: joints' motion dies away faster (BridgeSim.GAME_DAMP).
+const LABEL_VERSION := 14
 const POOL_MIN := 40      # fill up: more designs, more different rounds
 const POOL_MAX := 40      # plus up to GAP_EXTRA and TWINS: 50 at most
 const WANT := 3               # designs wanted per load, star count and tier

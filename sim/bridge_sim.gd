@@ -119,6 +119,12 @@ var gravity_ramp := 0.0       # game mode: seconds over which gravity comes on, 
                               # bridge settles into its loaded shape instead of being
                               # hit by its whole weight in one step
 
+## How fast a joint's motion dies away (a second). The prototype's is 0.25; the
+## game's bridges shook too long with it (2026-12-15). A change needs every
+## place's designs labelled again (tools/generate.gd).
+const GAME_DAMP := 2.0
+var damp := 0.25
+
 # ---- Terrain: convex shapes of solid ground. For shape s, its corners are
 # gx/gy[g0[s] .. g0[s+1]-1] and each edge's outward normal is gnx/gny at the
 # same index (the edge from that corner to the next). ----
@@ -223,6 +229,7 @@ func set_gap(length: float, rise: float, water: float, bed: float) -> void:
 	max_speed = 3000.0
 	gravity_ramp = 0.6
 	spawn_front = SPAWN_FRONT
+	damp = GAME_DAMP
 
 
 ## A shape of solid ground: a convex polygon, its corners in order. Wheels
@@ -450,13 +457,13 @@ func step() -> void:
 		_pull()
 		return
 	var driving := not settling and vi >= 0
-	var damp := 4.0 if settling else 0.25
+	var air := 4.0 if settling else damp
 	var g := G
 	if gravity_ramp > 0.0 and not settling and t < gravity_ramp:
 		g = G * (t / gravity_ramp)
 	for i in nx.size():
-		nfx[i] = -damp * nvx[i] * nm[i]
-		nfy[i] = nm[i] * g - damp * nvy[i] * nm[i]
+		nfx[i] = -air * nvx[i] * nm[i]
+		nfy[i] = nm[i] * g - air * nvy[i] * nm[i]
 	# Pieces push and pull on their joints. A snap adds two stubs, which are
 	# processed in this same pass, as in the prototype.
 	var i := 0
@@ -887,7 +894,7 @@ func _native_params(settle: bool) -> Dictionary:
 		vehicles = VEHICLES, convoy = convoy, settling = settle or settling,
 	}
 	for key in ["gap_left", "gap_right", "gap_ly", "gap_ry", "node_floor", "wheel_floor",
-			"spawn_back", "spawn_front", "max_speed", "gravity_ramp", "mass_scale", "prototype", "sync",
+			"spawn_back", "spawn_front", "max_speed", "gravity_ramp", "damp", "mass_scale", "prototype", "sync",
 			"wait_longest", "g0", "gx", "gy", "gnx", "gny", "gbox", "gwheel_y", "corners",
 			"nx", "ny", "nvx", "nvy", "nm", "nfx", "nfy", "nfixed",
 			"ba", "bb", "btype", "bl", "bstress", "bk", "bbroken", "bstub",

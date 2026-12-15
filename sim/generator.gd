@@ -161,6 +161,8 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			raw.append(F.combine(sc, F.cable_stay(sc, 70.0, role, "pull", m, "left"), base, "Cable stays and a bracket"))
 			raw.append(F.combine(sc, F.kingpost(sc, 50.0, false, role, role), base, "King post and a bracket"))
 	raw.append_array(_own(sc))
+	if sc.get("more", false):
+		raw.append_array(_between(sc))
 	# Bridges that also stand on a rock in the river; on two of them (Old piers),
 	# more kinds than one rock has use for.
 	var on_piers := ["truss above", "deck only", "king post"]
@@ -329,6 +331,55 @@ static func _own(sc: Dictionary) -> Array:
 			for reach in [1, 2, 3]:
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_stays(sc, 4, "pull", "both", reach), "Tower stays and knee braces"))
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_chain(sc, 60.0, "pull", "pull"), "Chain bridge on knee braces"))
+	return out
+
+
+## More designs, for a place whose pool lacked something (its `more`): sizes
+## between those every place tries, and trusses with one piece stronger or
+## weaker. They land between two loads of nearly the same weight, where a star
+## count had one design or none (asked 2026-12-15: fill gaps with new designs).
+static func _between(sc: Dictionary) -> Array:
+	var out := []
+	var bays: int = sc.bays
+	var m := bays / 2
+	for h in [36.0, 40.0, 52.0, 56.0, 68.0, -20.0, -25.0, -36.0, -50.0]:
+		for pattern in ["warren", "pratt", "howe"]:
+			for chord in RIGID:
+				for web in RIGID:
+					out.append(F.truss(sc, h, pattern, chord, web))
+	for h in [50.0, 70.0]:
+		for queen in [false, true]:
+			for top in ["light", "strong", "push"]:
+				for strut in ["light", "strong", "pull"]:
+					out.append(F.kingpost(sc, h, queen, top, strut))
+	for rise in [32.0, 50.0, 70.0]:
+		for rib in ["light", "strong", "push"]:
+			for hangers in ["pull", "light", "strong"]:
+				for braced in [false, true]:
+					out.append(F.bowstring(sc, rise, rib, hangers, braced))
+	for shape in [[25.0, 15.0], [35.0, 24.0], [48.0, 30.0]]:
+		for chord in RIGID:
+			for post in ["pull", "light", "strong"]:
+				out.append(F.lens(sc, shape[0], shape[1], chord, post))
+	# One piece, every one in turn, in the other material.
+	for h in [44.0, 52.0, 60.0, -30.0, -44.0]:
+		for pattern in ["warren", "pratt", "howe"]:
+			for role in RIGID:
+				var base := F.truss(sc, h, pattern, role, role)
+				if base.is_empty():
+					continue
+				for i in base.pieces.size():
+					out.append(F.swap(base, i, "strong" if role == "light" else "light"))
+	# Trusses under part of the road, alone and on knee braces: modest bridges,
+	# most of which fail.
+	for h in [-25.0, -36.0]:
+		for pattern in ["warren", "pratt"]:
+			for role in RIGID:
+				for span in [[0, bays - 1], [1, bays - 1], [1, bays], [0, m + 1], [m, bays]]:
+					var part := F.truss(sc, h, pattern, role, role, span[0], span[1])
+					out.append(part)
+					for sides in ["both", "left"]:
+						out.append(F.combine(sc, part, F.struts(sc, 1, "light", sides), "Part truss on knee braces"))
 	return out
 
 

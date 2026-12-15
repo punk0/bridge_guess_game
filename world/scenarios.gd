@@ -68,7 +68,7 @@ const HILLS := [
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 58, "face"], [300, 58, "face"]],
 	},
 	{
-		name = "Wide river",
+		name = "Wide river", more = true,
 		entry = 175,
 		idea = "Twice the brook. A shallow bridge sags here: it needs depth, an arch or cables.",
 		bays = 8, rise = 0.0, water = 115.0, picture = true, pairs = true,
@@ -112,7 +112,7 @@ const HILLS := [
 		anchors = [[-50, 0, "bank"], [350, -50, "bank"], [0, 0, "bank"], [300, -50, "bank"], [0, 58, "face"], [300, 20, "face"]],
 	},
 	{
-		name = "Barge channel",
+		name = "Barge channel", more = true,
 		entry = 185,
 		idea = "Barges pass underneath: nothing may hang below the middle of the span.",
 		bays = 7, rise = 0.0, water = 105.0, picture = true, pairs = true,
@@ -127,7 +127,7 @@ const HILLS := [
 		keep_clear = [{rect = Rect2(75, 8, 200, 97), label = "Barges"}],
 	},
 	{
-		name = "Under the power line",
+		name = "Under the power line", more = true,
 		entry = 225,
 		idea = "A power line runs low over the road: the bridge has to work from below.",
 		bays = 6, rise = 0.0, water = 130.0, picture = true, pairs = true,
@@ -206,7 +206,7 @@ const HILLS := [
 ## tops are "hook" anchors. gantry: a crane rail over the road, at this height.
 const INDUSTRIAL := [
 	{
-		name = "Mill race", world = "industrial",
+		name = "Mill race", more = true, world = "industrial",
 		entry = 175,
 		idea = "A short hop over the fast channel that turns the mill wheel. Brick walls to pin to on both sides.",
 		bays = 5, rise = 0.0, water = 65.0, wall = "brick", picture = true, pairs = true,
@@ -221,7 +221,7 @@ const INDUSTRIAL := [
 		anchors = [[-50, 0, "bank"], [300, 0, "bank"], [0, 0, "bank"], [250, 0, "bank"], [0, 45, "face"], [250, 45, "face"]],
 	},
 	{
-		name = "Canal wharf", world = "industrial",
+		name = "Canal wharf", more = true, world = "industrial",
 		entry = 202,
 		idea = "Narrowboats moor on the left, so nothing may hang there. All the help from below is on the right.",
 		bays = 6, rise = 0.0, water = 100.0, wall = "brick", picture = true, pairs = true,
@@ -252,7 +252,7 @@ const INDUSTRIAL := [
 			[100, 100, "pier"], [300, 100, "pier"]],
 	},
 	{
-		name = "Full dock", world = "industrial",
+		name = "Full dock", more = true, world = "industrial",
 		entry = 76,
 		idea = "The water stands just under the road: no room for an arch or struts. The bridge has to work from above.",
 		bays = 7, rise = 0.0, water = 24.0, wall = "brick", picture = true, pairs = true,
@@ -266,7 +266,7 @@ const INDUSTRIAL := [
 		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"]],
 	},
 	{
-		name = "Lock flight", world = "industrial",
+		name = "Lock flight", more = true, world = "industrial",
 		entry = 222,
 		idea = "The road drops one bay beside the locks. Vehicles roll down onto the low end.",
 		bays = 7, rise = 50.0, water = 140.0, wall = "brick", picture = true, pairs = true,
@@ -280,7 +280,7 @@ const INDUSTRIAL := [
 		anchors = [[-50, 0, "bank"], [400, 50, "bank"], [0, 0, "bank"], [350, 50, "bank"], [0, 60, "face"], [350, 108, "face"]],
 	},
 	{
-		name = "Between the mills", world = "industrial",
+		name = "Between the mills", more = true, world = "industrial",
 		# Inside the left mill: the vehicles come out of its archway.
 		entry = 90,
 		idea = "The road runs out of one mill and into another. Chains can hang from both walls; the old footings below take no pins.",
@@ -297,7 +297,7 @@ const INDUSTRIAL := [
 			[390, -70, "hook"], [390, -120, "hook"]],
 	},
 	{
-		name = "Under the gantry", world = "industrial",
+		name = "Under the gantry", more = true, world = "industrial",
 		entry = 207,
 		idea = "A crane runs low over the middle. Towers fit at the ends, but nothing tall in between.",
 		bays = 7, rise = 0.0, water = 120.0, wall = "brick", picture = true, pairs = true,
@@ -327,7 +327,7 @@ const INDUSTRIAL := [
 		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [250, 95, "pier"]],
 	},
 	{
-		name = "Railway cutting", world = "industrial",
+		name = "Railway cutting", more = true, world = "industrial",
 		entry = 192,
 		idea = "Trains run underneath between loose slopes. Nothing to pin to below: towers and chains, or a truss above the road.",
 		bays = 7, rise = 0.0, water = 110.0, dry = true, wall = "brick", picture = true, pairs = true,
@@ -343,7 +343,7 @@ const INDUSTRIAL := [
 		keep_clear = [{rect = Rect2(55, 12, 240, 98), label = "Trains"}],
 	},
 	{
-		name = "Chain gorge", world = "industrial",
+		name = "Chain gorge", more = true, world = "industrial",
 		entry = 187,
 		idea = "The longest gap so far, and deep. Two stone towers stand ready for chains; the walls can take an arch.",
 		bays = 9, rise = 0.0, water = 230.0, wall = "brick", picture = true, pairs = true,
@@ -380,7 +380,7 @@ const INDUSTRIAL := [
 ## come with the simulation. "top"/"low" say the deck, "&" both at once.
 const TOYS := [
 	{
-		name = "Rug river", world = "toy", deck = "road", floor = "rug", entry = 175, pairs = true,
+		name = "Rug river", more = true, world = "toy", deck = "road", floor = "rug", entry = 175, pairs = true,
 		picture = true, look = "rug", bend = 0.0,
 		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
 		# Morning: the sun in through a window behind the camera, on the right. The

@@ -105,6 +105,7 @@ void BridgeCore::setup(const Dictionary &p) {
 	spawn_front = p["spawn_front"];
 	max_speed = p["max_speed"];
 	gravity_ramp = p["gravity_ramp"];
+	damp = p["damp"];
 	mass_scale = p["mass_scale"];
 	prototype = p["prototype"];
 	sync = p["sync"];
@@ -361,15 +362,15 @@ void BridgeCore::run(int max_steps) {
 
 void BridgeCore::step() {
 	bool driving = !settling && vi >= 0;
-	double damp = settling ? 4.0 : 0.25;
+	const double air = settling ? 4.0 : damp;
 	double g = G;
 	if (gravity_ramp > 0.0 && !settling && t < gravity_ramp) {
 		g = G * (t / gravity_ramp);
 	}
 	const size_t nn = nx.size();
 	for (size_t i = 0; i < nn; i++) {
-		nfx[i] = -damp * nvx[i] * nm[i];
-		nfy[i] = nm[i] * g - damp * nvy[i] * nm[i];
+		nfx[i] = -air * nvx[i] * nm[i];
+		nfy[i] = nm[i] * g - air * nvy[i] * nm[i];
 	}
 	// A snap adds two stubs, processed in this same pass.
 	size_t i = 0;
