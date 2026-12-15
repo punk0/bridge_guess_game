@@ -444,8 +444,14 @@ func _metro_run(w: Dictionary) -> Control:
 	var lines := ["Reach each ★ target to go on. Each one you pass gives a free retry."]
 	if _report != "":
 		lines = _report_lines()
+	if _report != "ended" and not run.is_empty():
+		# The run's retries, as under the level screen's cards.
+		var retries := _retries_line()
+		if retries != "":
+			lines.append(retries)
 	for i in lines.size():
-		var line := UI.label(lines[i], 13, Color.WHITE if _report != "" and i == 0 else UI.PAPER_SOFT)
+		var bright: bool = (_report != "" and i == 0) or String(lines[i]).begins_with("Retries:")
+		var line := UI.label(lines[i], 13, Color.WHITE if bright else UI.PAPER_SOFT)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(line)
 	return col
@@ -536,6 +542,23 @@ func _report_lines() -> Array:
 			line += "  Best run: ★ %d." % prev
 		out.append(line)
 	return out
+
+
+## The open run's retries: free ones held, and the ad ones left in this set
+## of ten levels (they come back at each checkpoint).
+func _retries_line() -> String:
+	var r: Dictionary = Progress.run
+	if r.is_empty() or not r.has("settings"):
+		return ""
+	var at := Run.level(r)
+	var set_end := int(r.settings.levels)
+	for c in r.settings.checkpoint_levels:
+		if at < int(c):
+			set_end = int(c)
+			break
+	var ads := Run.ads_left(r)
+	return "Retries: %d free · %d with an ad%s" % [int(r.free), ads,
+		(" up to level %d" % set_end) if ads > 0 and set_end < int(r.settings.levels) else ""]
 
 
 ## For screenshots: a made-up run at its score screen.
