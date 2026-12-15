@@ -3,7 +3,8 @@ extends SceneTree
 ## from the side and a little above, on a transparent background, into
 ## assets/vehicles/icons/<key>.png for the level screen's test bar. Every icon
 ## uses the same scale and canvas, so a truck's icon is bigger than a car's.
-## Run: godot --path . --script res://tools/make_vehicle_icons.gd
+## Run: godot --path . --script res://tools/make_vehicle_icons.gd -- car van truck pickup bus tractor tanker
+##   and again with -- steam_car steam_bus steam_wagon traction_engine
 
 const View := preload("res://world/level_view.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
@@ -15,7 +16,9 @@ const SPAN := 1.1
 
 var vp := SubViewport.new()
 var holder := Node3D.new()
-var keys: Array = Sim.VEHICLES.keys()
+## Each world's icons are cropped together, so one world's tall vehicles do not
+## make another's icons smaller: "-- steam_car steam_bus ..." makes only those.
+var keys: Array = Sim.VEHICLES.keys() if OS.get_cmdline_user_args().is_empty() else Array(OS.get_cmdline_user_args())
 var i := -1
 var wait := 0
 var shots := {}

@@ -1,7 +1,9 @@
 extends Node
 ## Debug builds on a phone (or with the `plog` argument): a timing line in the
 ## log every 2 seconds, on every screen (adb logcat -s godot). Each frame only
-## adds up its time; the renderer is asked once per report.
+## adds up its time; the renderer is asked once per report. The frame rate is
+## also shown at the top of the screen, twice a second (there too on a phone,
+## or with the `fps` argument).
 ##
 ## Experiments without re-exporting: user://perf_flags.txt, read at each
 ## report, one flag a line:
@@ -38,6 +40,57 @@ func _ready() -> void:
 	_on = OS.is_debug_build() and (OS.has_feature("mobile") or "plog" in OS.get_cmdline_user_args())
 	set_process(_on)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.is_debug_build() and (OS.has_feature("mobile") or "fps" in OS.get_cmdline_user_args()):
+		_on = true
+		set_process(true)
+		_add_counter()
+
+
+const COUNTER_EVERY := 0.5
+var _counter: Label
+var _c_n := 0
+var _c_dt := 0.0
+
+
+func _add_counter() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	_counter = Label.new()
+	_counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_counter.add_theme_font_size_override("font_size", 11)
+	_counter.add_theme_color_override("font_color", Color.WHITE)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0, 0, 0, 0.6)
+	box.corner_radius_bottom_left = 6
+	box.corner_radius_bottom_right = 6
+	box.content_margin_left = 7
+	box.content_margin_right = 7
+	_counter.add_theme_stylebox_override("normal", box)
+	# Right of the middle: between a level's title and its stars.
+	_counter.anchor_left = 0.68
+	_counter.anchor_right = 0.68
+	_counter.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_counter.text = "– fps"
+	layer.add_child(_counter)
+
+
+## "idle" while the level screen rests: nothing moves, so it is not drawn and
+## there is no rate to show (and the counter must not keep it awake).
+func _count(delta: float) -> void:
+	if OS.low_processor_usage_mode:
+		_c_n = 0
+		_c_dt = 0.0
+		if _counter.text != "idle":
+			_counter.text = "idle"
+		return
+	_c_n += 1
+	_c_dt += delta
+	if _c_dt >= COUNTER_EVERY:
+		_counter.text = "%d fps" % roundi(_c_n / _c_dt)
+		_c_n = 0
+		_c_dt = 0.0
 
 
 func _process(_delta: float) -> void:
@@ -46,6 +99,8 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var delta := (now - _last) / 1000000.0 if _last > 0 else 0.0
 	_last = now
+	if _counter != null:
+		_count(delta)
 	# A stall: what the screen was doing, to find first-time costs (shaders
 	# compiled on first use). Not while resting, where frames are long anyway.
 	if delta > 0.05 and not OS.low_processor_usage_mode:

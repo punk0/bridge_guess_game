@@ -61,6 +61,11 @@ const VEHICLES := {
 	bus = {name = "Bus", mass = 32.0, wb = 56.0, r = 7.5, speed = 60.0},
 	tractor = {name = "Tractor", mass = 22.0, wb = 18.0, r = 9.0, speed = 55.0},  # 40 slowed the game down
 	tanker = {name = "Tanker", mass = 30.0, wb = 46.0, r = 7.5, speed = 58.0},
+	# Industrial.
+	steam_car = {name = "Steam car", mass = 13.0, wb = 26.0, r = 6.5, speed = 70.0},
+	steam_bus = {name = "Steam bus", mass = 19.0, wb = 32.0, r = 7.0, speed = 62.0},
+	steam_wagon = {name = "Steam wagon", mass = 22.0, wb = 42.0, r = 8.0, speed = 58.0},
+	traction_engine = {name = "Traction engine", mass = 28.0, wb = 35.0, r = 9.0, speed = 55.0},
 }
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
 ## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.

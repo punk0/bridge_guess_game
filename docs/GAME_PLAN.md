@@ -1447,3 +1447,24 @@ longer goes over the last place's ground as well.
 pick's card, taken when its opening camera move is over at the start of the test
 (`game/last_bridge.gd`), kept beside the save as `<save>_bridge_<world>.webp`. Until a
 bridge has been picked: the home picture, as before.
+
+**World 2, Industrial: the ten places (approved as 2D schematics 2026-12-15).** In
+`world/scenarios.gd INDUSTRIAL`, drawn by `style_test/scenario_card.gd`. Nothing else is built for them (no valleys, vehicles, pools or levels).
+In order: Mill race (5 bays), Canal wharf (6, boats under the left half), Old piers (8,
+two stumps), Full dock (7, water just under the road), Lock flight (7, downhill one bay),
+Between the mills (7, hooks on both sides), Under the gantry (7, crane over the middle),
+Slag bank (8, one soft bank, a stump near it), Railway cutting (7, dry, trains under),
+Chain gorge (9, the longest, two towers).
+A sample of 160 generated bridges in each, with car, van, van+van, gave every result from
+0 to 3 stars in all ten. The generator still needs, before pools are made: props from the
+right side only (Canal wharf), stays from hooks on the right bank as well and from both
+(Between the mills), chains from fixed towers (Chain gorge); and the simulation needs the
+right-hand building as solid ground (`crag_right`).
+
+**Industrial vehicles (2026-12-15): all steam.** `tools/make_industrial.gd` builds them
+into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), steam_wagon (22),
+traction_engine (28), the weights of Green hills' car, van, tractor and truck. No people on
+them. Tried and dropped the same day: a horse and cart and a horse bus. The horses leapt to
+the bank when a bridge broke (so none fell), which looked weird; they also reached far in
+front and were heavy to draw. No sounds for them yet (`game/sfx.gd` ENGINE), and no loads
+(`world/loads.gd`) or pools.

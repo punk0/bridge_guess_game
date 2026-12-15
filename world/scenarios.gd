@@ -191,6 +191,99 @@ const HILLS := [
 ]
 
 
+## World 2, Industrial: the places (approved 2026-12-15), only 2D schematics
+## so far (style_test/scenario_card.gd): no valleys, vehicles, pools or levels.
+## wall "brick": the rock banks are brick walls (the same to the simulation).
+## dry: no water; `water` is then the floor, as low as a bridge may reach.
+## crag_right: as crag, on the right bank ({face, top}); the crags here are mill
+## buildings the road passes through. Drawn only: sim/design_builder.gd and
+## sim/generator.gd know the left one alone.
+## towers: stone towers standing on the banks ({x, top}), drawn only; their
+## tops are "hook" anchors. gantry: a crane rail over the road, at this height.
+const INDUSTRIAL := [
+	{
+		name = "Mill race",
+		idea = "A short hop over the fast channel that turns the mill wheel. Brick walls to pin to on both sides.",
+		bays = 5, rise = 0.0, water = 65.0, wall = "brick",
+		left = {kind = "rock", bottom = 90.0}, right = {kind = "rock", bottom = 90.0},
+		anchors = [[-50, 0, "bank"], [300, 0, "bank"], [0, 0, "bank"], [250, 0, "bank"], [0, 45, "face"], [250, 45, "face"]],
+	},
+	{
+		name = "Canal wharf",
+		idea = "Narrowboats moor on the left, so nothing may hang there. All the help from below is on the right.",
+		bays = 6, rise = 0.0, water = 100.0, wall = "brick",
+		left = {kind = "rock", bottom = 130.0}, right = {kind = "rock", bottom = 130.0},
+		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [300, 45, "face"], [300, 85, "face"]],
+		keep_clear = [{rect = Rect2(4, 10, 171, 90), label = "Narrowboats"}],
+	},
+	{
+		name = "Old piers",
+		idea = "Two stumps left from a bridge that fell. Short spans at the ends, a wider one between.",
+		bays = 8, rise = 0.0, water = 115.0, wall = "brick",
+		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
+		piers = [{x = 100.0, top = 100.0, w = 44.0}, {x = 300.0, top = 100.0, w = 44.0}],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"],
+			[100, 100, "pier"], [300, 100, "pier"]],
+	},
+	{
+		name = "Full dock",
+		idea = "The water stands just under the road: no room for an arch or struts. The bridge has to work from above.",
+		bays = 7, rise = 0.0, water = 24.0, wall = "brick",
+		left = {kind = "rock", bottom = 90.0}, right = {kind = "rock", bottom = 90.0},
+		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"]],
+	},
+	{
+		name = "Lock flight",
+		idea = "The road drops one bay beside the locks. Vehicles roll down onto the low end.",
+		bays = 7, rise = 50.0, water = 140.0, wall = "brick",
+		left = {kind = "rock", bottom = 175.0}, right = {kind = "rock", bottom = 175.0},
+		anchors = [[-50, 0, "bank"], [400, 50, "bank"], [0, 0, "bank"], [350, 50, "bank"], [0, 60, "face"], [350, 108, "face"]],
+	},
+	{
+		name = "Between the mills",
+		idea = "The road runs out of one mill and into another. Chains can hang from both walls; the old footings below take no pins.",
+		bays = 7, rise = 0.0, water = 95.0, wall = "brick",
+		left = {kind = "rock", bottom = 130.0}, right = {kind = "rock", bottom = 130.0},
+		crag = {face = -40.0, top = -150.0}, crag_right = {face = 390.0, top = -150.0},
+		anchors = [[0, 0, "bank"], [350, 0, "bank"], [-40, -70, "hook"], [-40, -120, "hook"],
+			[390, -70, "hook"], [390, -120, "hook"]],
+	},
+	{
+		name = "Under the gantry",
+		idea = "A crane runs low over the middle. Towers fit at the ends, but nothing tall in between.",
+		bays = 7, rise = 0.0, water = 120.0, wall = "brick",
+		left = {kind = "rock", bottom = 155.0}, right = {kind = "rock", bottom = 155.0},
+		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [350, 60, "face"]],
+		keep_clear = [{rect = Rect2(90, -110, 170, 82), label = "Crane"}], gantry = -88.0,
+	},
+	{
+		name = "Slag bank",
+		idea = "Firm brick on the left, loose slag on the right. One stump stands nearer the weak side.",
+		bays = 8, rise = 0.0, water = 110.0, wall = "brick",
+		left = {kind = "rock", bottom = 145.0}, right = {kind = "earth", bottom = 145.0},
+		piers = [{x = 250.0, top = 95.0, w = 44.0}],
+		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [250, 95, "pier"]],
+	},
+	{
+		name = "Railway cutting",
+		idea = "Trains run underneath between loose slopes. Nothing to pin to below: towers and chains, or a truss above the road.",
+		bays = 7, rise = 0.0, water = 110.0, dry = true, wall = "brick",
+		left = {kind = "earth", bottom = 118.0}, right = {kind = "earth", bottom = 118.0},
+		anchors = [[-50, 0, "bank"], [400, 0, "bank"], [0, 0, "bank"], [350, 0, "bank"]],
+		keep_clear = [{rect = Rect2(55, 12, 240, 98), label = "Trains"}],
+	},
+	{
+		name = "Chain gorge",
+		idea = "The longest gap so far, and deep. Two stone towers stand ready for chains; the walls can take an arch.",
+		bays = 9, rise = 0.0, water = 230.0, wall = "brick",
+		left = {kind = "rock", bottom = 265.0}, right = {kind = "rock", bottom = 265.0},
+		towers = [{x = 0.0, top = -90.0}, {x = 450.0, top = -90.0}],
+		anchors = [[-50, 0, "bank"], [500, 0, "bank"], [0, 0, "bank"], [450, 0, "bank"], [0, -90, "hook"], [450, -90, "hook"],
+			[0, 60, "face"], [0, 140, "face"], [450, 60, "face"], [450, 140, "face"]],
+	},
+]
+
+
 ## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".
 static func vehicle_text(entry: String) -> String:
 	var parts := entry.split(" ")

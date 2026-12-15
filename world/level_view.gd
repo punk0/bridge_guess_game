@@ -1431,7 +1431,11 @@ func _drive_off(delta: float) -> void:
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
 const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "delivery-flat"}
+	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "delivery-flat",
+	# Industrial, from tools/make_industrial.gd.
+	steam_car = "res://assets/vehicles/built/steam_car.tscn", steam_bus = "res://assets/vehicles/built/steam_bus.tscn",
+	steam_wagon = "res://assets/vehicles/built/steam_wagon.tscn",
+	traction_engine = "res://assets/vehicles/built/traction_engine.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
