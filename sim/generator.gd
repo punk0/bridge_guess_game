@@ -22,7 +22,10 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	var bays: int = sc.bays
 	raw.append(F.deck_only(sc))
 	# Trusses above and below, every pattern and material mix.
-	for h in [30.0, 44.0, 60.0, -30.0, -44.0]:
+	# 48: a step between 44 and 60, for loads whose two heavier steps are close
+	# (Crag and meadow's "car, van, car+car": a Howe truss at 48 holds the van
+	# and drops the cars with room either way; 2026-12-15).
+	for h in [30.0, 44.0, 48.0, 60.0, -30.0, -44.0]:
 		for pattern in ["warren", "pratt", "howe"]:
 			for chord in RIGID:
 				for web in ALL:
@@ -67,9 +70,13 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	# holding up a truss, a queen post or a deck on knee braces. Cables only:
 	# a rigid stay from a hook is too long past the first deck joint.
 	# Fanned or doubled; never two of them in one round (round_draw SAME_IDEA).
-	for reach in [3, 4, 5]:
+	for reach in [2, 3, 4, 5]:
 		for pattern in ["fan", "double"]:
-			raw.append(F.crag_stays(sc, "pull", reach, pattern))
+			var stays := F.crag_stays(sc, "pull", reach, pattern)
+			raw.append(stays)
+			if reach == 2:
+				for i in 2:
+					raw.append(F.swap(stays, i, "light"))
 	for stay in ["pull"]:
 		for reach in [3, 5]:
 			for role in RIGID:

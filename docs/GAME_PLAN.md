@@ -892,8 +892,11 @@ JavaScript numbers, so a faithful port should match closely.
      round or a level's replay (round_draw `SAME_IDEA`; 3,000 deals per tier clean); also under a Warren truss, a Pratt
      truss below, a queen post and knee braces; cable to light swaps. Cables only: a
      rigid stay is longer than 125 past the first joint. Other scenarios get none (no
-     hooks). 809 candidates, 45-design pool in 9 families, 8 hung from the crag; every
-     load dealable at every tier (tier 1's "car, van, car+car" two stars now exists).
+     hooks). Tier 1's "car, van, car+car" two stars had one bridge (the van and two
+     cars are only x1.37 apart): a probe of 1,305 finer variants found 7 that hold it
+     with 8% to spare, so the generator gained stays to 2 joints (and their timber
+     swaps) and trusses at height 48 (every scenario, next time it is generated).
+     930 candidates, 45-design pool, 3+ designs in every load, tier and star count.
      world/hills_crag.gd (`look = "crag"`, bend -0.15): on the left a grey crag over the
      road, its face sheer near the road (the hooks' steel plates on it) and breaking back
      into ledges along the river; the road enters a tunnel through a dressed-stone
