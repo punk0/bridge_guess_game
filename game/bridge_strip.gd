@@ -273,7 +273,6 @@ func use_blueprint() -> void:
 	status.add_theme_color_override("font_color", Color("C5D7EE"))
 	card.blueprint = true
 	gauge.back = Color(1, 1, 1, 0.18)
-	gauge.tick = Color.WHITE
 	set_border(line, 1)
 
 
