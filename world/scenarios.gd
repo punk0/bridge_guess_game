@@ -361,6 +361,125 @@ const INDUSTRIAL := [
 ]
 
 
+## World 3, Toy room: the places, 2D schematics only so far (2026-12-15). Drawn
+## by style_test/scenario_card.gd; a sheet of them all: tools/schematics.gd.
+## `look` of a bank or pier is what it is in the room: books, blocks, shelf, box
+## (firm: pieces pin to it, kind "rock") or cushion (soft, kind "earth").
+## All dry: `water` is the floor. floor: "wood", or "rug" for the blue one.
+## deck: what runs across, "road" or "rail". Rails take a train, an engine with
+## more wagons each test, and are always level.
+## deck2: a second deck {y, deck} below the first, its ends on the banks. A test
+## may use one deck or both at once.
+## ceiling: something solid over the whole place, its underside at this height.
+## clear_floor: no piece, and no unbroken part of the bridge as it sags, may come
+## closer to the floor than this, except at its anchors (asked 2026-12-15: bridge
+## elements must not touch the ground). It also makes the floor solid to the
+## simulation: what falls lies on it (sim/design_builder.gd).
+## post: a wooden post beside the left road end, hooks up it ({x, top}).
+## tests: the idea of an easy level's three tests, for the sheet; the weights
+## come with the simulation. "top"/"low" say the deck, "&" both at once.
+const TOYS := [
+	{
+		name = "Rug river", world = "toy", deck = "road", floor = "rug", entry = 175, pairs = true,
+		picture = true, look = "rug", bend = 0.0,
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
+		# A bright morning, the sun in through the window behind on the left.
+		light = {sun_color = Color("FFF0D2"), sun = 1.35, sun_dir = Vector3(-0.5, -0.8, -0.42),
+			ambient = 0.8, ambient_color = Color("D6D8E6"), bg = Color("BFD8DC"), sky_top = Color("BFD8DC"),
+			fog_begin = 40.0, fog_end = 80.0},
+		idea = "Books on both sides of the blue rug. Short and firm: a gentle start with the new materials.",
+		bays = 5, rise = 0.0, water = 70.0, dry = true, clear_floor = 8.0,
+		left = {kind = "rock", bottom = 70.0, look = "books"}, right = {kind = "rock", bottom = 70.0, look = "books"},
+		anchors = [[-50, 0, "bank"], [300, 0, "bank"], [0, 0, "bank"], [250, 0, "bank"], [0, 45, "face"], [250, 45, "face"]],
+		tests = ["toy_car", "toy_van", "toy_truck"],
+	},
+	{
+		name = "Cushion landing", world = "toy", deck = "road", floor = "wood",
+		idea = "Firm books on the left, a soft cushion on the right. All the help comes from one side.",
+		bays = 6, rise = 0.0, water = 105.0, dry = true, clear_floor = 8.0,
+		left = {kind = "rock", bottom = 105.0, look = "books"}, right = {kind = "earth", bottom = 105.0, look = "cushion"},
+		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 45, "face"], [0, 85, "face"]],
+		tests = ["toy_car", "toy_van", "toy_car+toy_car"],
+	},
+	{
+		name = "Block viaduct", world = "toy", deck = "rail", floor = "wood",
+		idea = "Two low block footings, close together, to build pillars on. The end spans are the long ones.",
+		bays = 8, rise = 0.0, water = 120.0, dry = true, clear_floor = 8.0,
+		left = {kind = "rock", bottom = 120.0, look = "blocks"}, right = {kind = "rock", bottom = 120.0, look = "blocks"},
+		# One row of blocks each: bridges build their pillars up from them.
+		piers = [{x = 150.0, top = 98.0, w = 44.0, look = "blocks"}, {x = 250.0, top = 98.0, w = 44.0, look = "blocks"}],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [150, 98, "pier"], [250, 98, "pier"]],
+		tests = ["train0", "train2", "train3"],
+	},
+	{
+		name = "Book stairs", world = "toy", deck = "road", floor = "wood",
+		idea = "The road climbs one bay, from a low pile of books to a tall one.",
+		bays = 7, rise = -50.0, water = 115.0, dry = true, clear_floor = 8.0,
+		left = {kind = "rock", bottom = 115.0, look = "books"}, right = {kind = "rock", bottom = 115.0, look = "books"},
+		anchors = [[-50, 0, "bank"], [400, -50, "bank"], [0, 0, "bank"], [350, -50, "bank"], [0, 60, "face"], [350, 10, "face"], [350, 70, "face"]],
+		tests = ["toy_car", "toy_van", "toy_truck"],
+	},
+	{
+		name = "Two shelves", world = "toy", deck = "road", floor = "wood",
+		idea = "The first double decker, between two bookcases: cars on top, the train on the shelf below. The space between the decks can be the truss.",
+		bays = 6, rise = 0.0, water = 185.0, dry = true, clear_floor = 8.0, deck2 = {y = 60.0, deck = "rail"},
+		left = {kind = "rock", bottom = 185.0, look = "shelf"}, right = {kind = "rock", bottom = 185.0, look = "shelf"},
+		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 60, "bank"], [300, 60, "bank"],
+			[0, 120, "face"], [300, 120, "face"]],
+		tests = ["top toy_car", "low train1", "top toy_van & low train1"],
+	},
+	{
+		name = "Under the bed", world = "toy", deck = "rail", floor = "wood",
+		idea = "The bed is low over the whole track: no towers, no tall arch. The bridge has to work from below.",
+		bays = 7, rise = 0.0, water = 110.0, dry = true, clear_floor = 8.0, ceiling = -44.0,
+		left = {kind = "rock", bottom = 110.0, look = "box"}, right = {kind = "rock", bottom = 110.0, look = "box"},
+		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, 40, "face"], [350, 40, "face"], [0, 80, "face"], [350, 80, "face"]],
+		keep_clear = [{rect = Rect2(0, -44, 350, 16), label = ""}],
+		tests = ["train0", "train1", "train3"],
+	},
+	{
+		name = "Sleeping cat", world = "toy", deck = "road", floor = "rug",
+		idea = "The cat sleeps under the middle: nothing may hang over it. Struts fit at the ends only.",
+		bays = 8, rise = 0.0, water = 110.0, dry = true, clear_floor = 8.0, cat = [200.0, 96.0],
+		left = {kind = "rock", bottom = 110.0, look = "books"}, right = {kind = "rock", bottom = 110.0, look = "box"},
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
+		keep_clear = [{rect = Rect2(102, 12, 196, 98), label = "Cat"}],
+		tests = ["toy_car", "toy_van", "toy_van+toy_van"],
+	},
+	{
+		# Two bays up, not one: on a gentler ramp a car drives over the fallen
+		# road, which lies on the floor right under it, and still gets across
+		# (28 of 160 sample bridges). Leave out designs that do it here too.
+		name = "Up from the floor", world = "toy", deck = "road", floor = "wood",
+		idea = "A ramp from the floor to the top of the toy box, the steepest road. No room below at the start, more and more towards the top.",
+		bays = 7, rise = -100.0, water = 8.0, dry = true, clear_floor = 8.0,
+		left = {kind = "rock", bottom = 8.0, look = "mat"}, right = {kind = "rock", bottom = 8.0, look = "box"},
+		piers = [{x = 250.0, top = -14.0, w = 44.0, look = "blocks"}],
+		anchors = [[-50, 0, "bank"], [400, -100, "bank"], [0, 0, "bank"], [350, -100, "bank"], [350, -55, "face"], [350, -15, "face"],
+			[250, -14, "pier"]],
+		tests = ["toy_car", "toy_van", "toy_van+toy_van"],
+	},
+	{
+		name = "Bunk bed", world = "toy", deck = "rail", floor = "wood",
+		idea = "The bed's post stands beside the track on the left, with hooks for yarn. On the right only a soft pillow pile.",
+		bays = 7, rise = 0.0, water = 140.0, dry = true, clear_floor = 8.0, post = {x = 0.0, top = -135.0},
+		left = {kind = "rock", bottom = 140.0, look = "bunk"}, right = {kind = "earth", bottom = 140.0, look = "cushion"},
+		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, -60, "hook"], [0, -120, "hook"], [0, 60, "face"]],
+		tests = ["train0", "train2", "train3"],
+	},
+	{
+		name = "Grand junction", world = "toy", deck = "rail", floor = "wood",
+		idea = "The last and biggest: a double decker the other way up, trains on top and cars below, with one block footing in the middle.",
+		bays = 8, rise = 0.0, water = 190.0, dry = true, clear_floor = 8.0, deck2 = {y = 60.0, deck = "road"},
+		left = {kind = "rock", bottom = 190.0, look = "blocks"}, right = {kind = "rock", bottom = 190.0, look = "shelf"},
+		piers = [{x = 200.0, top = 168.0, w = 66.0, look = "blocks"}],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "bank"], [400, 60, "bank"],
+			[0, 120, "face"], [400, 120, "face"], [200, 168, "pier"]],
+		tests = ["low toy_truck", "top train2", "top train2 & low toy_truck"],
+	},
+]
+
+
 ## --- By world -------------------------------------------------------------
 ## A world's places that can be played, in order (world: a key of
 ## game/worlds.gd; a world with nothing built has none).
@@ -368,17 +487,20 @@ static func of(world: String) -> Array:
 	match world:
 		"hills": return HILLS
 		"industrial": return INDUSTRIAL.filter(func(s): return s.get("picture", false))
+		"toy": return TOYS.filter(func(s): return s.get("picture", false))
 	return []
 
 
 ## Every place that can be played, in every world.
 static func all() -> Array:
-	return of("hills") + of("industrial")
+	return of("hills") + of("industrial") + of("toy")
 
 
 ## A place by the number the tools take: 0 on for Green hills, 100 on for
-## Industrial.
+## Industrial, 200 on for the Toy room.
 static func by_index(i: int) -> Dictionary:
+	if i >= 200:
+		return TOYS[i - 200]
 	return INDUSTRIAL[i - 100] if i >= 100 else HILLS[i]
 
 

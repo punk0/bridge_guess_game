@@ -8,7 +8,8 @@ extends RefCounted
 ## pair crossing together ("car+car": 26).
 ## tier: the first level tier (1 easy, 2, 3 hard) that may draw the load.
 ## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32;
-## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28.
+## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28;
+## toy_car 13, toy_van 19, toy_loader 22, toy_truck 28.
 
 const Scenarios := preload("res://world/scenarios.gd")
 
@@ -71,6 +72,26 @@ const ALL := [
 	{steps = ["steam_bus", "traction_engine", "steam_bus+steam_bus"], tier = 3, pairs = true},
 	{steps = ["steam_bus stop", "traction_engine", "steam_bus+steam_bus"], tier = 3, pairs = true},
 	{steps = ["steam_car", "steam_bus", "steam_wagon"], tier = 3, pairs = true},
+	# Toy room: the same with the toys, again of the same weights.
+	{steps = ["toy_car", "toy_van", "toy_truck"], tier = 1},
+	{steps = ["toy_car stop", "toy_van", "toy_truck"], tier = 2},
+	{steps = ["toy_car stop", "toy_van stop", "toy_truck stop"], tier = 3},
+	{steps = ["toy_car", "toy_van", "toy_car+toy_car"], tier = 1, pairs = true},
+	{steps = ["toy_car", "toy_car+toy_car", "toy_van+toy_van"], tier = 1, pairs = true},
+	{steps = ["toy_car", "toy_loader", "toy_van+toy_van"], tier = 1, pairs = true},
+	{steps = ["toy_van", "toy_car+toy_van", "toy_van+toy_van"], tier = 2, pairs = true},
+	{steps = ["toy_car", "toy_car+toy_car stop", "toy_van+toy_van"], tier = 2, pairs = true},
+	{steps = ["toy_van", "toy_car+toy_car", "toy_van+toy_loader"], tier = 2, pairs = true},
+	{steps = ["toy_car+toy_car", "toy_van+toy_van", "toy_truck+toy_van"], tier = 3, pairs = true},
+	{steps = ["toy_van stop", "toy_van+toy_van", "toy_truck+toy_truck"], tier = 3, pairs = true},
+	{steps = ["toy_car+toy_car stop", "toy_van+toy_van stop", "toy_loader+toy_loader"], tier = 3, pairs = true},
+	{steps = ["toy_car", "toy_loader", "toy_car+toy_van"], tier = 1, pairs = true},
+	{steps = ["toy_car", "toy_van", "toy_car+toy_van"], tier = 1, pairs = true},
+	{steps = ["toy_car", "toy_van stop", "toy_truck"], tier = 2, pairs = true},
+	{steps = ["toy_car", "toy_loader stop", "toy_car+toy_van"], tier = 2, pairs = true},
+	{steps = ["toy_van", "toy_truck", "toy_van+toy_van"], tier = 3, pairs = true},
+	{steps = ["toy_van stop", "toy_truck", "toy_van+toy_van"], tier = 3, pairs = true},
+	{steps = ["toy_car", "toy_van", "toy_loader"], tier = 3, pairs = true},
 ]
 
 

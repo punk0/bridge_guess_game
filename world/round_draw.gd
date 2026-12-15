@@ -28,6 +28,16 @@ const SAME_SHAPE := 0.5
 ## levels, rarer as it goes on. Its weight when picked is multiplied by
 ## MISSING_LATE ^ progress (progress 0 at the first level, 1 at the last).
 const MISSING_LATE := 0.05
+## No design gets more than this share of the picks for its star count while
+## there are others, however well it fits the tier: one bridge used to win nine
+## rounds in ten of some easy levels, and players learned it (2026-12-15).
+const MOST_SHARE := 0.25
+## Per tier: the share of rounds made to read right, where the bridge that
+## carries everything looks the strongest of the four. The share limit brings in
+## winners that look plainer; this gives them plainer company, so a level is as
+## easy to read as before the limit. Not all of them, or the heaviest bridge
+## would always be the answer.
+const READS_RIGHT := [0.65, 0.2, 0.0]
 
 
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
@@ -109,6 +119,7 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 		var best: Array = []
 		var best_score := -999
 		var best_clashes := 0
+		var want_right: bool = READS_RIGHT[tier - 1] > 0.0 and rng.randf() < READS_RIGHT[tier - 1]
 		for attempt in 12:
 			var pick: Array = [null, null, null, null]
 			var clashes := 0
@@ -118,6 +129,10 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				var t = order[i]
 				order[i] = order[j]
 				order[j] = t
+			if want_right:
+				# The winner first: the others are then chosen to look weaker.
+				order.erase(3)
+				order.push_front(3)
 			for s in order:
 				var apart := []
 				for d in opts[s]:
@@ -130,13 +145,20 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				if apart.is_empty():
 					apart = opts[s]
 					clashes += 1
+				if want_right and s < 3:
+					var plainer := apart.filter(func(d): return d.looks < pick[3].looks)
+					if not plainer.is_empty():
+						apart = plainer
 				pick[s] = _choose(apart, s, tier, z, rng, slot, progress)
 			var score := _families(pick) - 10 * clashes
+			var reads: bool = not want_right or pick.all(func(d): return d == pick[3] or d.looks < pick[3].looks)
+			if not reads:
+				score -= 5
 			if score > best_score:
 				best_score = score
 				best_clashes = clashes
 				best = pick
-			if clashes == 0 and _families(pick) >= (4 if tier == 1 else 3):
+			if clashes == 0 and reads and _families(pick) >= (4 if tier == 1 else 3):
 				break
 		# Shuffle with our own generator, so a seed always gives the same round.
 		for i in range(best.size() - 1, 0, -1):
@@ -222,7 +244,6 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 		if not standing.is_empty():
 			usable = standing
 	var weights := []
-	var total := 0.0
 	for d in usable:
 		# Positive when the design looks weaker than its result, or stronger.
 		var surprise: float = -z[d.id] * (stars - 1.5) / 1.5
@@ -245,13 +266,44 @@ static func _choose(list: Array, stars: int, tier: int, z: Dictionary, rng: Rand
 			if stars == 3:
 				w *= 1.0 + (4.0 if tier == 3 else 2.0) * maxf(0.0, lab.peak - 0.7)
 		weights.append(w)
-		total += w
+	var total := _limit_shares(weights)
 	var x := rng.randf() * total
 	for i in usable.size():
 		x -= weights[i]
 		if x <= 0.0:
 			return usable[i]
 	return usable[-1]
+
+
+## Lowers the weights that are over MOST_SHARE of the total (or over an even
+## share and a fifth, when there are few) to that share. Returns the new total.
+static func _limit_shares(weights: Array) -> float:
+	var most := maxf(MOST_SHARE, 1.2 / weights.size())
+	var total := 0.0
+	for w in weights:
+		total += w
+	if most >= 1.0:
+		return total
+	# Lowering one raises the others' shares: again until none is over.
+	var over := {}
+	while true:
+		var rest := 0.0
+		for i in weights.size():
+			if not over.has(i):
+				rest += weights[i]
+		var cap: float = most * rest / (1.0 - most * over.size())
+		var more := false
+		for i in weights.size():
+			if not over.has(i) and weights[i] > most * (rest + cap * over.size()) * 1.0001:
+				over[i] = true
+				more = true
+		if not more:
+			total = rest
+			for i in over:
+				weights[i] = cap
+				total += cap
+			return total
+	return total
 
 
 ## A design's shape: the set of places its pieces run, whatever their material.

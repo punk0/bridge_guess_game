@@ -32,6 +32,11 @@ A world is played as a **run**.
   or playing another world never ends it.
 - Starting a new run is always free and unlimited. There are no lives, energy or timers.
 - A new run uses all-new draws.
+- **Variety, in every world** (decided 15 December 2026). No bridge comes up too often in a
+  level: the draw limits each design's share, and every place's pool has at least 5 whole
+  bridges that fail the first test. Spreading the bridges must not make a level harder.
+- **Difficulty, in every world.** Good judgment finishes a run; picking at random should
+  not be enough. World 2 should still not be hard to finish.
 - **Each world keeps its own open run** (changed 15 December 2026; before, one run was
   open across all worlds). Starting or continuing a run in one world leaves the others
   as they were. Restarting in a world whose run is open ends that run, after the player

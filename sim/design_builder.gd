@@ -19,6 +19,10 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	var bays: int = sc.bays
 	var length := bays * 50.0
 	s.set_gap(length, sc.rise, sc.water, maxf(sc.left.bottom, sc.right.bottom))
+	if sc.has("clear_floor"):
+		# A floor, not a river bed: wheels and pieces lie on it, not in it.
+		s.wheel_floor = sc.water - 7.5
+		s.node_floor = sc.water - 4.0
 	# Where each test's vehicle starts: out of the 3D cards' view of this place
 	# (tools/road_view.gd measures it, on the widest cards, the Sony's 2.9:1).
 	s.spawn_front = float(sc.get("entry", s.spawn_front))

@@ -54,6 +54,11 @@ const WANT := 3               # designs wanted per load, star count and tier
 ## whose results differ (asked 2026-12-14; the draw keeps twins apart).
 const GAP_EXTRA := 5
 const TWINS := 5
+## Every world (asked 2026-12-15): a pool has at least this many whole bridges
+## (no piece left out, standing on their own) that fail the first test, so the
+## same failing bridge does not come up again and again. They look modest: no
+## stronger than half the pool, so they are not traps.
+const WHOLE_FAILS := 5
 
 
 func _init() -> void:
@@ -97,6 +102,11 @@ func _init() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(shard_path))
 	for d: Dictionary in designs:
 		d.labels = labels[d.id]
+	var before := designs.size()
+	designs = designs.filter(func(d): return not d.labels.any(func(l): return l.get("on_floor", false)))
+	if designs.size() < before:
+		gen.dropped["helped by the floor"] = before - designs.size()
+		print("%d helped by the floor, left out" % (before - designs.size()))
 	var data := {
 		scenario = sc.name,
 		loads = loads,
@@ -195,14 +205,18 @@ static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, long
 	s.mass_scale = scale
 	s.wait_longest = longest
 	s.start(steps, false, START_DELAY)
-	s.run(90000)
+	var on_floor := false
+	if sc.has("clear_floor"):
+		on_floor = _run_watched(sc, s)
+	else:
+		s.run(90000)
 	var why := ""
 	if s.first_break_piece >= 0:
 		var i: int = s.first_break_piece
 		var bays: int = sc.bays
 		var role: String = "road" if i < bays else d.pieces[i - bays][2]
 		why = "%s at x %d" % [role, roundi(s.nx[s.ba[i]])]
-	return {
+	var lab := {
 		stars = s.survived(),
 		fell = s.fell_on_its_own(),
 		fail_t = snappedf(s.fail_t, 0.01),
@@ -210,6 +224,33 @@ static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, long
 		peak = snappedf(s.peak, 0.001),
 		why = why,
 	}
+	if on_floor:
+		lab.on_floor = true
+	return lab
+
+
+## Runs a test over a solid floor. True if the floor helped the bridge: part of
+## it touched the floor while it was whole, or a vehicle got across after the
+## road had broken (over the wreck lying there).
+static func _run_watched(sc: Dictionary, s: RefCounted) -> bool:
+	var bays: int = sc.bays
+	var joints: int = s.nx.size()
+	var held_at_break := -1
+	var touched := false
+	for k in 12000:
+		s.run(10)
+		if s.first_break_t < 0.0 and not touched:
+			for j in joints:
+				if not s.nfixed[j] and s.ny[j] > s.node_floor - 2.0:
+					touched = true
+		if held_at_break < 0:
+			for b in bays:
+				if s.bbroken[b]:
+					held_at_break = s.survived()
+					break
+		if s.done:
+			break
+	return touched or (held_at_break >= 0 and s.survived() > held_at_break)
 
 
 ## The pool: approved designs first, then, one at a time, the candidate that
@@ -280,7 +321,46 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 			bays = sc.bays
 	_add_gap_fillers(data, designs, review, pool, by_id, families)
 	_add_twins(designs, review, pool, by_id, bays)
+	# Added by hand on top (a review file's "extra": bridges that fail, 2026-12-15).
+	for d in designs:
+		if review.get(d.id, "") == "extra" and not d.id in pool:
+			pool.append(d.id)
+	_add_whole_fails(data, designs, review, pool, by_id, bays)
 	return pool
+
+
+static func _whole_fail(d: Dictionary, easy: Array) -> bool:
+	return d.variant != "missing piece" and easy.all(func(k): return int(d.labels[k].stars) == 0 \
+		and not d.labels[k].fell and Draw.qualifies(d.labels[k], 1))
+
+
+## Whole bridges that fail under every easy load, until there are WHOLE_FAILS:
+## each time of the family with the fewest, then the least like the others.
+static func _add_whole_fails(data: Dictionary, designs: Array, review: Dictionary, pool: Array,
+		by_id: Dictionary, bays: int) -> void:
+	var easy := Draw.slots(data.loads, 1)
+	var looks: Array = pool.map(func(id): return float(by_id[id].looks))
+	looks.sort()
+	var have: Array = pool.filter(func(id): return _whole_fail(by_id[id], easy)).map(func(id): return by_id[id])
+	while have.size() < WHOLE_FAILS:
+		var best: Dictionary = {}
+		var best_score := -999.0
+		for d in designs:
+			if d.id in pool or review.get(d.id, "") == "rejected" or d.looks > looks[looks.size() / 2] \
+					or not _whole_fail(d, easy):
+				continue
+			var alike := 0.0
+			var kin := 0
+			for q in have:
+				alike = maxf(alike, Draw.similarity(Draw.shape(d, bays, true), Draw.shape(q, bays, true)))
+				kin += int(q.family == d.family)
+			if alike < 0.9 and -1.2 * kin - 1.5 * alike > best_score:
+				best_score = -1.2 * kin - 1.5 * alike
+				best = d
+		if best.is_empty():
+			return
+		pool.append(best.id)
+		have.append(best)
 
 
 ## Whether an arch passes too often to join now: players already find arches

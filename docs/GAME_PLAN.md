@@ -1473,6 +1473,23 @@ A sample of 160 generated bridges in each, with car, van, van+van, gave every re
 0 to 3 stars in all ten. What the last five needed from the generator and the
 simulation is in (see "The last five Industrial places" below).
 
+**To do, Industrial: just a bit more light (asked 2026-12-15).** All its levels are slightly too
+dark. Not done yet. Each place's `light` in `world/scenarios.gd INDUSTRIAL` (sun, ambient).
+
+**World 3, Toy room: ten places (schematics approved 2026-12-15).** In
+`world/scenarios.gd TOYS`; a sheet of them all: `tools/schematics.gd`. Asked: rail bridges for toy
+trains, and two double deckers whose tests may use one deck or both. Five road places (Rug river 5
+bays, Cushion landing 6, Book stairs 7 uphill, Sleeping cat 8, Up from the floor 7, a ramp two bays
+up that starts at floor level), three rail (Block
+viaduct 8, Under the bed 7, Bunk bed 7), two double deckers (Two shelves 6, road over rail; Grand
+junction 8, rail over road). Trains get heavier by adding wagons; rails are always level. The
+simulation does not know trains or a second deck yet.
+The ramp was tried with generated bridges and Green hills' car, van and van+van: 1145, 458, 613 and
+493 bridges with 0 to 3 stars. In 21 of the 2709 a vehicle drove over a broken road lying on the
+floor and still passed: leave those out of its pool. No bridge may touch the floor
+except at its anchors, as built or as it sags (asked; `clear_floor`). An eleventh, First train, was
+dropped: the world stays at ten places and 30 levels.
+
 **Industrial vehicles (2026-12-15): all steam.** `tools/make_industrial.gd` builds them
 into `assets/vehicles/built/`, all our own: steam_car (13), steam_bus (19), steam_wagon (22),
 traction_engine (28), the weights of Green hills' car, van, tractor and truck. No people on
@@ -1535,6 +1552,18 @@ world counts as built by `built = true` in `game/worlds.gd`; the others say "com
 intro has its own subtitle, materials (timber, wrought iron, chain, brick) and piece colours.
 Its picture on Worlds and the intro is a still of Mill race with a whole brick arch made for
 the picture (`tools/render_industrial_tile.gd`; run it again if Mill race's set changes).
+
+**No bridge overused (asked 2026-12-15: spread them, but no level harder).** Drawing every level
+hundreds of times showed the same winner in nine rounds of ten at Green hills 16 and 22, and the
+same failing bridge in up to 88% at Industrial 1. Now (`world/round_draw.gd`): no design gets more
+than `MOST_SHARE` of the picks for its star count under a load, and a share of the rounds
+(`READS_RIGHT`) is made to read right, the winner looking the strongest, so easy levels stay as
+easy. Added to the pools, from the candidates already tested: whole, modest-looking bridges that
+fail the first test, 5 each for Mill race and Between the mills, 4 each for Up the valley, Crag
+and meadow and Soft banks, 2 for Brook (marked "extra" in the `_review.json` files, which
+`generate.gd -- <n> pool` adds on top). The most repeated winner or failing bridge of any level is
+now 45%. A player going by looks alone does as well as before or slightly better. The star targets
+stay (17 and 36 in Industrial): picking at random should not be enough.
 
 **Moving smoke in Industrial (asked 2026-12-15).** The puffs were fixed shapes stuck to the
 engines, so a train that had stopped kept its plume. Now all the smoke of a place (trains, the

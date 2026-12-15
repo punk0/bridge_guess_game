@@ -351,6 +351,8 @@ static func check(sc: Dictionary, d: Dictionary) -> String:
 			return "loose joint"
 		if p.y > sc.water + 1.0 and not pinned:
 			return "joint under water"
+		if sc.has("clear_floor") and not pinned and p.y > sc.water - sc.clear_floor:
+			return "touches the floor"
 	for p in d.pieces:
 		var a: Vector2 = pts[p[0]]
 		var b: Vector2 = pts[p[1]]
@@ -365,10 +367,19 @@ static func check(sc: Dictionary, d: Dictionary) -> String:
 				return "piece through the ground"
 			if q.y > sc.water + 1.0:
 				return "piece under water"
+			# Near an anchor low down, a piece may reach it.
+			if sc.has("clear_floor") and q.y > sc.water - sc.clear_floor \
+					and not (_pinned_end(sc, a, q) or _pinned_end(sc, b, q)):
+				return "touches the floor"
 			for c in sc.get("keep_clear", []):
 				if c.rect.grow(-0.5).has_point(q):
 					return "piece in a keep-clear area"
 	return ""
+
+
+## Whether q is on the last stretch of a piece down to its anchor at `end`.
+static func _pinned_end(sc: Dictionary, end: Vector2, q: Vector2) -> bool:
+	return end.y > sc.water - sc.clear_floor - 8.0 and Builder.is_anchor(sc, end.x, end.y) and q.distance_to(end) < 20.0
 
 
 ## True if p is inside the ground by more than `margin` (a negative margin

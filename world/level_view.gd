@@ -31,7 +31,7 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	dock = preload("res://world/ind_dock.gd"), locks = preload("res://world/ind_locks.gd"),
 	mills = preload("res://world/ind_mills.gd"), gantry = preload("res://world/ind_gantry.gd"),
 	slag = preload("res://world/ind_slag.gd"), cutting = preload("res://world/ind_cutting.gd"),
-	chains = preload("res://world/ind_chains.gd")}
+	chains = preload("res://world/ind_chains.gd"), rug = preload("res://world/toy_rug.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -55,10 +55,12 @@ const GRASS := ["86C25A", "7DBB52", "71B04B", "8CC660"]
 const WORLD_KINDS := {
 	hills = {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PULL: "cable", Sim.PUSH: "stone"},
 	industrial = {Sim.DECK: "d", Sim.LIGHT: "creosote", Sim.STRONG: "wrought", Sim.PULL: "eyebar", Sim.PUSH: "soot_brick"},
+	toy = {Sim.DECK: "d", Sim.LIGHT: "lolly", Sim.STRONG: "plastic", Sim.PULL: "yarn", Sim.PUSH: "blocks"},
 }
 const WORLD_STYLES := {
 	hills = {member = "steel", deck = "steel", pull = "cable", push = "stone"},
 	industrial = {member = "wrought", deck = "wrought", pull = "eyebar", push = "soot_brick"},
+	toy = {member = "plastic", deck = "plastic", pull = "yarn", push = "blocks"},
 }
 
 var data: Dictionary:
@@ -501,7 +503,7 @@ func _build_ground() -> void:
 			c.queue_free()
 	_hills = LOOKS.get(data.get("look", ""), Hills).new(_model)
 	_hills.rng.seed = 11
-	_model.flat_shapes = true
+	_model.flat_shapes = _world() != "toy"    # painted wood and plastic stay round
 	if data.get("picture", false):
 		# The world picture's valley, fitted to this gap.
 		var bed: float = maxf(data.left.bottom, data.right.bottom)
@@ -1205,7 +1207,7 @@ func _build_piece(i: int) -> String:
 	var length: float = sim.bl[i] * U
 	var kind: String = WORLD_KINDS[_world()][sim.btype[i]]
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
-	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind == "soot_brick" else Vector2.ZERO))
+	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO))
 	if i < _pieces.size():
 		_pieces[i] = node
 		_rest[i] = length
@@ -1258,6 +1260,19 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 				_rb._wrought(length, mid + Vector3(0, 0, z), Basis())
 		"eyebar":
 			_rb._eyebar(length, mid, Basis())
+		"lolly":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._lolly(length, mid + Vector3(0, 0, z), Basis())
+		"plastic":
+			# Each beam of the kit in its own colour, the same on both sides.
+			var col: String = RealBridge.TOY[_rb._toy_n % 4]
+			_rb._toy_n += 1
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._plastic(length, mid + Vector3(0, 0, z), Basis(), col)
+		"yarn":
+			_rb._yarn(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
+		"blocks":
+			_rb._blocks(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis())
 		"soot_brick":
 			_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), RealBridge.BRICK_T, RealBridge.WIDE, 3, RealBridge.SOOT_BRICK, "85786C", RealBridge.ENGINEERING_BRICK)
 
@@ -1525,7 +1540,10 @@ const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tracto
 	# Industrial, from tools/make_industrial.gd.
 	steam_car = "res://assets/vehicles/built/steam_car.tscn", steam_bus = "res://assets/vehicles/built/steam_bus.tscn",
 	steam_wagon = "res://assets/vehicles/built/steam_wagon.tscn",
-	traction_engine = "res://assets/vehicles/built/traction_engine.tscn"}
+	traction_engine = "res://assets/vehicles/built/traction_engine.tscn",
+	# Toy room, from tools/make_toys.gd.
+	toy_car = "res://assets/vehicles/built/toy_car.tscn", toy_van = "res://assets/vehicles/built/toy_van.tscn",
+	toy_loader = "res://assets/vehicles/built/toy_loader.tscn", toy_truck = "res://assets/vehicles/built/toy_truck.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
