@@ -24,6 +24,7 @@ const Scenarios := preload("res://world/scenarios.gd")
 const Loads := preload("res://world/loads.gd")
 const Draw := preload("res://world/round_draw.gd")
 const Levels := preload("res://world/levels.gd")
+const Ahead := preload("res://game/level_ahead.gd")
 const View3D := preload("res://world/level_view.gd")
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
@@ -170,7 +171,9 @@ func _ready() -> void:
 	elif Progress.run.is_empty():
 		Progress.start_run(Progress.world)
 	run = Progress.run
-	_use_world(int(run.world))
+	# Back goes to the run's own world, whichever was looked at last.
+	Progress.world = int(run.world)
+	_use_world(Progress.world)
 	# Coming back to a level whose result was already shown: a new round, as
 	# if Next level had been pressed (normally done on leaving, see _exit_tree).
 	if opts.level == "":
@@ -188,7 +191,11 @@ func _ready() -> void:
 		BAD = Color("FF7B6B")
 		GOLD = Color("FFB81C")
 	_build_ui()
-	_enter()
+	# A level to choose in opens as the next level does, its bridges one by
+	# one; one left during its test or on its result, as it was.
+	await _enter(run.stage in ["deal", "choose"])
+	if not is_inside_tree():
+		return
 	if opts.pick != "" and state == "choose":
 		pick(int(opts.pick) - 1)
 	_then = opts.then
@@ -208,8 +215,8 @@ func _use_world(i: int) -> void:
 
 ## Shows the run's current level, at whatever stage it was left: its bridges
 ## (dealt now if it has none yet), or the result of a pick already made.
-## `staged`: from a level to the next, the screen answers the tap at once and
-## the bridges come one a frame (all four in one go held it still for 1.4 s
+## `staged`: whenever a level starts, from a menu or from the level before, the
+## screen answers the tap at once and the bridges come one a frame (all four in one go held it still for 1.4 s
 ## on the Sony).
 func _enter(staged := false) -> void:
 	level_i = Run.level(run)
@@ -247,8 +254,8 @@ func _enter(staged := false) -> void:
 	_replaying = false
 	picked = -1
 	if staged:
-		for st in strips:
-			st.cover()
+		for k in 4:
+			strips[k].cover("ABCD"[k])
 		_set_state("loading")
 		_update_run_info()
 		# Two: the first may be the end of a frame already under way, drawn
@@ -257,6 +264,7 @@ func _enter(staged := false) -> void:
 			await RenderingServer.frame_post_draw
 			if not is_inside_tree():
 				return
+	var shown := Time.get_ticks_msec()
 	for k in 4:
 		if strips[k].card is View3D:
 			strips[k].card.frame_top = top if top < INF else NAN
@@ -272,6 +280,9 @@ func _enter(staged := false) -> void:
 			await RenderingServer.frame_post_draw
 			if not is_inside_tree():
 				return
+	if staged and Ahead.tapped >= 0 and OS.is_debug_build():
+		print("level start: screen after %d ms, all bridges after %d ms" % [shown - Ahead.tapped, Time.get_ticks_msec() - Ahead.tapped])
+	Ahead.tapped = -1
 	_warm_step = 0
 	if run.stage == "choose":
 		_set_state("choose")
@@ -823,6 +834,7 @@ func _move_on_from_result() -> void:
 
 ## On from the result: the next level, or the checkpoint or summary screen.
 func _advance() -> void:
+	Ahead.tapped = Time.get_ticks_msec()
 	if REPEAT_LEVEL:
 		Run.redeal(run)
 		Progress.commit()

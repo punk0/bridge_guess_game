@@ -1040,7 +1040,7 @@ JavaScript numbers, so a faithful port should match closely.
    A card's result is only "Passed all three tests" or "Failed test N" (the first test
    whose vehicle didn't get across): not "Broke in test N", since a bridge can break and
    still get the vehicle across, and no more "Fell on its own" / "Falling apart, still
-   got N across".
+   got N across". The pick's stars come after that text (2026-12-15).
 
    Phones use the Compatibility renderer (OpenGL ES 3; project setting
    rendering_method.mobile). On the test phone (Sony XZ1 Compact, Adreno 540, Android 9)
@@ -1290,7 +1290,8 @@ JavaScript numbers, so a faithful port should match closely.
      one final pick per level, targets after levels 10 and 20, one replay per level
      (free ones first, then three ad ones per set of ten), the score, the stars per set
      and the longest 3-star streak. A run keeps the settings it started with.
-   - `game/progress.gd` holds the best run per world and the one open run, saved to
+   - `game/progress.gd` holds the best run per world and each world's open run (`run` is the one
+    played last, `parked` the others; since 2026-12-15), saved to
      `user://save.json` at every step (`save=<name>` uses another file, `nosave`
      none). The open run counts toward its world's best, so worlds unlock mid-run.
    - The level screen plays the open run: a level's four bridges are saved when shown
@@ -1447,6 +1448,15 @@ screen load on another thread (`level_screen.gd _warm_next`, `level_view.gd
 preload_valley`/`warm`); to the map 0.3 s instead of 0.5 s. The reflection's sorting no
 longer goes over the last place's ground as well.
 
+**Every level starts the same way (asked 2026-12-15).** From a menu a level used to open behind a
+"Loading level…" message with everything already there. Now a level to choose in always opens as
+the next level does: the screen at once with its four cards covered, then the bridges one by
+one (`_enter(staged)`). Home, Worlds and a world's intro load the level screen and the place
+ahead (`game/level_ahead.gd`); a tap before that is done shows a stand-in of the same screen. On
+the Sony, from the tap to the screen and to all bridges: from Home 0.23 and 1.4 s, from a
+world's intro 0.12 and 1.15 s, the next level 0.05 and 1.3 to 1.4 s. A level left during its
+test or on its result still opens as it was. Debug builds print "level start: ..." with both times from the tap.
+
 **The map's picture is the last bridge the player picked (2026-12-15).** A still of the
 pick's card, taken when its opening camera move is over at the start of the test
 (`game/last_bridge.gd`), kept beside the save as `<save>_bridge_<world>.webp`. Until a
@@ -1525,6 +1535,14 @@ world counts as built by `built = true` in `game/worlds.gd`; the others say "com
 intro has its own subtitle, materials (timber, wrought iron, chain, brick) and piece colours.
 Its picture on Worlds and the intro is a still of Mill race with a whole brick arch made for
 the picture (`tools/render_industrial_tile.gd`; run it again if Mill race's set changes).
+
+**Moving smoke in Industrial (asked 2026-12-15).** The puffs were fixed shapes stuck to the
+engines, so a train that had stopped kept its plume. Now all the smoke of a place (trains, the
+tug, chimneys, steam pipes) is one mesh that `world/smoke.gdshader` moves by the test's clock, so
+a replay shows the same. Puffs stay where the engine let them go, so a moving train trails them;
+one that stands gives a small wisp. Trains and the tug also gather speed and slow to their stop
+(`LevelView.glide_at`). `ind_base.gd build_smoke`; one moving engine or boat a place. Green hills'
+smoke is still fixed shapes. `LevelView.WORLD_VERSION` lets one world's places be baked again alone.
 
 **The last five Industrial places in 3D (2026-12-15).** All ten are built: 30 levels. The world
 stays locked until it is opened on purpose.

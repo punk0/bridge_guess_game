@@ -20,7 +20,7 @@ func _init() -> void:
 	_replays()
 	_ad_replays()
 	_free_replays()
-	_one_run_at_a_time()
+	_a_run_in_each_world()
 	_best_and_unlock()
 	_saving()
 	_summary()
@@ -39,6 +39,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _reset() -> void:
 	Progress.run = {}
+	Progress.parked = []
 	Progress.best_runs = []
 	for i in Worlds.LIST.size():
 		Progress.best_runs.append(0)
@@ -106,6 +107,7 @@ func _checkpoints() -> void:
 
 func _replays() -> void:
 	var s := Run.start(0)
+	s.free = 0
 	_play(s, 3)
 	_ok(Run.replay_offer(s) == "", "no replay after 3 stars")
 	Run.advance(s)
@@ -132,6 +134,7 @@ func _replays() -> void:
 
 func _ad_replays() -> void:
 	var s := Run.start(0)
+	s.free = 0
 	for i in 3:
 		_play(s, 2)
 		_ok(Run.use_replay(s, "ad"), "ad replay %d of the set" % (i + 1))
@@ -153,9 +156,18 @@ func _ad_replays() -> void:
 
 func _free_replays() -> void:
 	var s := Run.start(0)
-	_ok(int(s.free) == 0, "no free replay at the start")
+	_ok(int(s.free) == 1, "a run starts with one free replay")
+	_play(s, 1)
+	_ok(Run.replay_offer(s) == "free" and Run.use_replay(s, "free") and int(s.free) == 0, "it can be used at level 1")
+	_play(s, 2)
+	_ok(Run.replay_offer(s) == "", "and not twice on the same level")
+	Run.advance(s)
+	_play(s, 1)
+	_ok(Run.replay_offer(s) == "ad", "with it gone, an ad replay is offered")
+	s = Run.start(0)
 	_levels(s, _spread(30))
-	_ok(int(s.free) == 1, "a free replay for passing checkpoint 1")
+	_ok(int(s.free) == 2, "unused it carries over, and checkpoint 1 adds one")
+	s.free = 1
 	Run.resume(s)
 	_play(s, 1)
 	_ok(Run.replay_offer(s) == "free", "while a free replay is held, the replay uses it")
@@ -173,15 +185,42 @@ func _free_replays() -> void:
 	_ok(Run.score(s) == 30 + 1 + 27 + 1, "a run ended on a result counts that result")
 
 
-func _one_run_at_a_time() -> void:
+func _a_run_in_each_world() -> void:
 	_reset()
 	Progress.start_run(0)
 	_levels(Progress.run, [3, 3, 2])
 	Progress.commit()
-	Progress.best_runs[1] = 60
 	Progress.start_run(1)
-	_ok(int(Progress.run.world) == 1 and Run.level(Progress.run) == 0, "the new run is the open one")
-	_ok(Progress.best_runs[0] == 8, "starting a run ends the open one and records its score")
+	_ok(int(Progress.run.world) == 1 and Run.level(Progress.run) == 0, "the new run is the one in hand")
+	_ok(Progress.open_run(0).get("level") == 4 and Progress.open_run(0).get("stars") == 8, "a run in another world stays open, where it was")
+	_ok(Progress.best_runs[0] == 0 and Progress.world_best(0) == 8 and Progress.grand_total() == 8, "a run left open still counts toward the total")
+	_levels(Progress.run, [1, 1])
+	Progress.take_up(0)
+	_ok(int(Progress.run.world) == 0 and Run.level(Progress.run) == 3 and Progress.open_run(1).get("level") == 3, "going back to a world takes up its run and keeps the other")
+	_ok(Progress.open_run().world == 0, "Continue goes on with the run played last")
+	Progress.start_run(0)
+	_ok(Progress.best_runs[0] == 8 and Run.level(Progress.run) == 0, "a new run in the same world ends the open one and records its score")
+	_ok(Progress.open_run(1).get("level") == 3 and Progress.parked.size() == 1, "and leaves the other world's alone")
+	_levels(Progress.run, _spread(0))
+	Progress.commit()
+	_ok(Progress.report_pending() and Progress.open_run(0).is_empty(), "an ended run is no longer open")
+	Progress.clear_run()
+	_ok(int(Progress.run.world) == 1 and Progress.parked.is_empty(), "after its summary the other world's run is in hand")
+	# Through a save, and from a save of before there were several.
+	Progress.saving = true
+	Progress.start_run(0)
+	Progress._loaded = false
+	Progress.run = {}
+	Progress.parked = []
+	Progress.load_save()
+	_ok(int(Progress.run.world) == 0 and Progress.open_run(1).get("level") == 3, "every open run is saved")
+	var f := FileAccess.open(Progress.save_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({version = 1, best_runs = [40], run = Progress.run_in(1)}))
+	f.close()
+	Progress._loaded = false
+	Progress.load_save()
+	_ok(int(Progress.run.world) == 1 and Progress.parked.is_empty() and Progress.best_runs[0] == 40, "a save from before keeps its run")
+	Progress.saving = false
 
 
 func _best_and_unlock() -> void:
@@ -237,7 +276,7 @@ func _saving() -> void:
 	var s := Progress.run
 	_ok(JSON.stringify(s) == before, "a saved run reads back the same")
 	_ok(Run.level(s) == 12 and Run.score(s) == 23, "a saved run resumes at the right level with the right total")
-	_ok(int(s.free) == 0 and Run.ads_left(s) == 3 and s.replayed, "and with the right replay counts")
+	_ok(int(s.free) == 1 and Run.ads_left(s) == 3 and s.replayed, "and with the right replay counts")
 	_ok(s.stage == "choose" and s.round.designs[2].id == "y", "closing before the pick brings back the same four bridges")
 	Run.pick(s, 3)
 	Progress.commit()

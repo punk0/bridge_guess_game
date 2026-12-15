@@ -115,10 +115,10 @@ func _init() -> void:
 	_stars.add_theme_constant_override("separation", 1)
 	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stars.visible = false
-	row.add_child(_stars)
 	status = _label("", 13, SOFT)
 	status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(status)
+	row.add_child(_stars)
 	# The letter alone (a bridge in play that isn't the pick) is a round chip.
 	status.visibility_changed.connect(_fit_chip)
 	gauge.visibility_changed.connect(_fit_chip)
@@ -296,7 +296,9 @@ func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCou
 
 ## Covers the bridge (and puts away the last one's result) while the next
 ## level's is built; `uncover` fades the cover away.
-func cover() -> void:
+func cover(letter: String) -> void:
+	_letter.letter = letter
+	_letter.queue_redraw()
 	if _cover == null:
 		_cover = ColorRect.new()
 		_cover.color = Color("DCEAF0")
@@ -397,7 +399,7 @@ func _label(text: String, px: int, colour: Color) -> Label:
 ## The option's letter: bold white in a round badge, dark, or the frame's
 ## colour when picked.
 
-## The result's stars before the status: n of `of` filled (0 of 0: none).
+## The result's stars after the status: n of `of` filled (0 of 0: none).
 ## Drawn, not typed (see UI.star_mark).
 func show_stars(n: int, of: int, full := Color("FFB81C"), empty := Color("7A8580")) -> void:
 	while _stars.get_child_count() < of:

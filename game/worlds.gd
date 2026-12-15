@@ -29,3 +29,5 @@ const CHECKPOINT_LEVELS := [10, 20]
 ## levels between checkpoints, and free replays earned by passing a checkpoint.
 const AD_REPLAYS_PER_SET := 3
 const FREE_REPLAYS_PER_CHECKPOINT := 1
+## Free replays a run starts with.
+const FREE_REPLAYS_AT_START := 1

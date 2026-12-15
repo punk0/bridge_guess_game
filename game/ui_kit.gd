@@ -375,34 +375,6 @@ class Chunky extends Button:
 		draw_string(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
 
 
-## Into the level screen. Opening it holds the screen still for a second or
-## two, so first a "Loading" card is drawn over this screen (and further taps
-## are caught), then the change.
-static func open_level(from: Node) -> void:
-	if from.has_meta("opening"):
-		return
-	from.set_meta("opening", true)
-	var layer := CanvasLayer.new()
-	layer.layer = 100
-	from.add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0.03, 0.08, 0.15, 0.35)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	dim.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", box(Color.WHITE, 18, 26, 14))
-	center.add_child(card)
-	card.add_child(label("Loading level…", 18, INK, true))
-	# Two drawn frames, so the card is on screen before the long one.
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	from.get_tree().change_scene_to_file("res://game/level_screen.tscn")
-
-
 ## A short message near the bottom of `on` that fades after two seconds.
 static func toast(on: Control, text: String) -> void:
 	var t: PanelContainer = on.get_node_or_null("Toast")

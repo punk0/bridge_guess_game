@@ -19,7 +19,7 @@ const PAGES := [
 	{ref = "D", title = "Read the materials", draw = "materials",
 		text = "Each world has its own four materials. A light one and a strong one take tension and compression; one takes only tension, one only compression. Look at what each bridge is made of, and where."},
 	{ref = "E", title = "A run of 30 levels", draw = "run",
-		text = "A world is a run of 30 levels. Reach the star target at levels 10 and 20 to go on. Each target you reach gives a free retry: four new bridges for a level."},
+		text = "A world is a run of 30 levels. Reach the star target at levels 10 and 20 to go on. You start with a free retry, four new bridges for a level, and each target you reach gives another."},
 	{ref = "F", title = "Open new worlds", draw = "worlds",
 		text = "Your best run in each world adds to your stars. More stars open new worlds."},
 ]

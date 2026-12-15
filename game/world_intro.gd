@@ -21,7 +21,7 @@ extends Control
 ##
 ## Args (for screenshots and tests): track=3,2,3,... sets the stars of the
 ## levels played so far (an open run), full / compact force the materials
-## view, other=2,12 says another world (number, stars) holds the open run,
+## view,
 ## confirm presses Restart to show its confirmation,
 ## btn=gold draws the main button gold instead of green, look=game|soft|paper|flat
 ## picks the button look (ui_kit.gd), scroll=N scrolls down,
@@ -34,6 +34,7 @@ const Run := preload("res://game/run.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const UI := preload("res://game/ui_kit.gd")
+const Ahead := preload("res://game/level_ahead.gd")
 const Home := preload("res://game/home.gd")
 const LastBridge := preload("res://game/last_bridge.gd")
 
@@ -77,7 +78,6 @@ var _hero_rect: TextureRect
 var _materials_box: VBoxContainer
 var _scroll: ScrollContainer
 var _force := ""
-var _other := {}
 var _btn_colour := "green"
 ## The "drawing sheet" layout (the default; arg `cards` shows the earlier
 ## layout with the three run cards): the screen reads as the
@@ -163,6 +163,9 @@ func _ready() -> void:
 
 	var footer := _footer()
 	add_child(footer)
+	var ahead := Ahead.new()
+	ahead.world = Progress.world
+	add_child(ahead)
 	_render_hero.call_deferred(w)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("scroll="):
@@ -201,9 +204,6 @@ func _read_args() -> void:
 			_demo_report(a.substr(7))
 		elif a == "full" or a == "compact":
 			_force = a
-		elif a.begins_with("other="):
-			var p := a.substr(6).split(",")
-			_other = {world = int(p[0]) - 1, stars = int(p[1])}
 		elif a == "cards":
 			_sheet = false
 		elif a.begins_with("look="):
@@ -412,7 +412,7 @@ func _run_road(w: Dictionary) -> Control:
 	road.stars = _played_stars()
 	road.custom_minimum_size = Vector2(0, 124)
 	col.add_child(road)
-	var rule := UI.label("Reach the ★ on each flag to go on. Each flag you pass earns a free retry.", 13, UI.PAPER_SOFT)
+	var rule := UI.label("Reach the ★ on each flag to go on. You start with a free retry, and each flag you pass earns another.", 13, UI.PAPER_SOFT)
 	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(rule)
 	return col
@@ -458,7 +458,7 @@ func _metro_run(w: Dictionary) -> Control:
 	metro.over = _report == "ended"
 	metro.custom_minimum_size = Vector2(0, 122 if metro.compact else 192)
 	col.add_child(metro)
-	var lines := ["Reach each ★ target to go on. Each one you pass gives a free retry."]
+	var lines := ["Reach each ★ target to go on. You start with a free retry, and each target gives another."]
 	if _report != "":
 		lines = _report_lines()
 	if _report != "ended" and not run.is_empty():
@@ -564,7 +564,7 @@ func _report_lines() -> Array:
 ## The open run's retries: free ones held, and the ad ones left in this set
 ## of ten levels (they come back at each checkpoint).
 func _retries_line() -> String:
-	var r: Dictionary = Progress.run
+	var r := Progress.run_in(Progress.world)
 	if r.is_empty() or not r.has("settings"):
 		return ""
 	var at := Run.level(r)
@@ -629,10 +629,7 @@ func _run_here() -> Dictionary:
 	if _report == "ended":
 		var r: Dictionary = Progress.run
 		return {world = int(r.world), level = Run.level(r), stars = Run.score(r), track = Run.track(r)}
-	var run := Progress.open_run()
-	if run.is_empty() or run.world != Progress.world:
-		return {}
-	return run
+	return Progress.open_run(Progress.world)
 
 
 ## Stars of the levels played in the open run, in order.
@@ -733,7 +730,6 @@ func _footer() -> Control:
 	box.add_theme_constant_override("separation", 2)
 	pad.add_child(box)
 	var here := _run_here()
-	var other := _other_run()
 	var go: Button
 	if _report == "ended":
 		# The run is over, so nothing is lost: no confirmation.
@@ -753,15 +749,6 @@ func _footer() -> Control:
 			"This run ends here and its ★ %d count as its score. You start again at level 1 with new bridges." % here.stars,
 			"Restart", _new_run))
 		box.add_child(fresh)
-	elif not other.is_empty():
-		var ow: Dictionary = Worlds.LIST[other.world]
-		var note := UI.label("Starting ends your %s run (★ %d)." % [ow.name, other.stars], 13, UI.PAPER_SOFT)
-		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(note)
-		go = UI.chunky("Start run", _btn_colour)
-		go.pressed.connect(_ask.bind("End your %s run?" % ow.name,
-			"Its ★ %d count as its score in %s." % [other.stars, ow.name], "Start run", _new_run))
-		box.add_child(go)
 	else:
 		go = UI.chunky("Start run", _btn_colour)
 		go.pressed.connect(_new_run)
@@ -770,25 +757,17 @@ func _footer() -> Control:
 	return foot
 
 
-## An open run in another world, or {}.
-func _other_run() -> Dictionary:
-	if not _other.is_empty():
-		return _other
-	var run := Progress.open_run()
-	if run.is_empty() or run.world == Progress.world:
-		return {}
-	return run
-
-
 ## On to the level screen. From a checkpoint's score screen the run moves on.
 func _play() -> void:
 	if _report == "checkpoint":
 		Run.resume(Progress.run)
 		Progress.commit()
-	UI.open_level(self)
+	Progress.take_up(Progress.world)
+	Ahead.open(self)
 
 
-## A new run in this world. Any open run ends first: its stars are its score.
+## A new run in this world. One open here ends first: its stars are its score.
+## Runs in other worlds stay open.
 func _new_run() -> void:
 	Progress.demo_run = {}
 	Progress.start_run(Progress.world)

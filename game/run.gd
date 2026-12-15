@@ -1,8 +1,8 @@
 extends RefCounted
 ## One run of a world, by the rules of docs/rules.md: the levels in order, one
 ## pick per level, a star target after levels 10 and 20, at most one replay per
-## level (free ones earned at checkpoints, then ad ones, three per set of ten
-## levels), and a score that is the stars earned.
+## level (free ones, one at the start and one for each checkpoint, then ad ones,
+## three per set of ten levels), and a score that is the stars earned.
 ##
 ## A run is a plain Dictionary, so it is saved as JSON at every step
 ## (game/progress.gd) and no screen is needed to play one (tools/test_rules.gd).
@@ -17,7 +17,7 @@ extends RefCounted
 ##               the player moves on (advance)
 ##   checkpoint  a target was reached: the score screen for the set (resume)
 ##   ended       the run is over: `ended` says why (complete, checkpoint, or
-##               replaced: a new run was started)
+##               replaced: a new run was started in the same world)
 ## There is no quitting: a run left at any stage is resumed where it was.
 
 const Worlds := preload("res://game/worlds.gd")
@@ -35,7 +35,7 @@ static func start(world: int) -> Dictionary:
 			free_replays = Worlds.FREE_REPLAYS_PER_CHECKPOINT,
 		},
 		results = [],          # final stars of each finished level
-		free = 0,              # free replays held
+		free = Worlds.FREE_REPLAYS_AT_START,   # free replays held
 		ads_used = 0,          # ad replays used in this set of levels
 		stage = "deal",
 		round = {},            # the level's bridges: {load, steps, stars, designs}

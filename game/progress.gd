@@ -1,7 +1,7 @@
 extends RefCounted
 ## The player's progress, shared by the screens and saved on the device
-## (docs/rules.md, sections 4 and 7): the best run in each world and the one
-## open run. Saved at every step of a run, so closing the app never gives a
+## (docs/rules.md, sections 4 and 7): the best run in each world and the open
+## runs, one a world at most. Saved at every step of a run, so closing the app never gives a
 ## retry.
 
 const Worlds := preload("res://game/worlds.gd")
@@ -11,9 +11,12 @@ const VERSION := 1
 
 ## Best finished run per world (stars). world_best() also counts the open run.
 static var best_runs: Array = []
-## The open run (game/run.gd), or {}. A run that has ended stays here, with
+## The run in hand (game/run.gd): the one played last, or {}. It is what
+## Continue goes on with. A run that has ended stays here, with
 ## `prev_best` (the world's best before it), until its summary is left.
 static var run: Dictionary = {}
+## The other worlds' open runs, the one played last at the end.
+static var parked: Array = []
 ## The world the player opened from world select (index into worlds.gd).
 static var world := 0
 ## Sound on or off (the switch on the level screen).
@@ -52,6 +55,8 @@ static func load_save() -> void:
 	for i in mini(saved.size(), best_runs.size()):
 		best_runs[i] = int(saved[i])
 	run = data.get("run", {})
+	# (Saves from before 2026-12-15 have the one run only.)
+	parked = data.get("parked", [])
 	sound = bool(data.get("sound", true))
 	music = bool(data.get("music", true))
 
@@ -61,7 +66,7 @@ static func save() -> void:
 		return
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run, sound = sound, music = music}))
+		f.store_string(JSON.stringify({version = VERSION, best_runs = best_runs, run = run, parked = parked, sound = sound, music = music}))
 
 
 ## After every step of the run: records a run that has just ended, and saves.
@@ -73,9 +78,34 @@ static func commit() -> void:
 	save()
 
 
-## Starts a run in world `i`. An open run ends first: its stars are its score.
-static func start_run(i: int) -> void:
+## World `i`'s run, open or just ended, or {}.
+static func run_in(i: int) -> Dictionary:
 	load_save()
+	if not run.is_empty() and int(run.world) == i:
+		return run
+	for r in parked:
+		if int(r.world) == i:
+			return r
+	return {}
+
+
+## World `i`'s run ({} if it has none) becomes the one in hand; the one that
+## was stays open in its own world.
+static func take_up(i: int) -> void:
+	var next := run_in(i)
+	if not run.is_empty() and int(run.world) == i:
+		return
+	parked = parked.filter(func(r): return int(r.world) != i)
+	if not run.is_empty() and run.stage != "ended":
+		parked.append(run)
+	run = next
+	save()
+
+
+## Starts a run in world `i`. One already open there ends first: its stars are
+## its score. Runs in other worlds stay open.
+static func start_run(i: int) -> void:
+	take_up(i)
 	if not run.is_empty():
 		Run.quit(run, "replaced")
 		commit()
@@ -83,10 +113,11 @@ static func start_run(i: int) -> void:
 	save()
 
 
-## Leaves an ended run's summary.
+## Leaves an ended run's summary; the run played before it, in another world,
+## is then the one in hand.
 static func clear_run() -> void:
 	if not run.is_empty() and run.stage == "ended":
-		run = {}
+		run = parked.pop_back() if not parked.is_empty() else {}
 		save()
 
 
@@ -102,8 +133,9 @@ static func world_best(i: int) -> int:
 		return demo_best[i] if i < demo_best.size() else 0
 	load_save()
 	var best := int(best_runs[i])
-	if not run.is_empty() and int(run.world) == i:
-		best = maxi(best, Run.score(run))
+	var r := run_in(i)
+	if not r.is_empty():
+		best = maxi(best, Run.score(r))
 	return best
 
 
@@ -126,17 +158,18 @@ static func unlocked(i: int) -> bool:
 	return grand_total() >= Worlds.LIST[i].unlock
 
 
-## The open run, {world, level (1-based), stars, track (stars per level
-## played)}, or {} when none is open.
-static func open_run() -> Dictionary:
+## An open run, {world, level (1-based), stars, track (stars per level
+## played)}, or {} if there is none: world `i`'s, or without `i` the one in hand.
+static func open_run(i := -1) -> Dictionary:
 	if not demo_run.is_empty():
-		return demo_run
+		return demo_run if i in [-1, int(demo_run.world)] else {}
 	load_save()
-	if run.is_empty() or run.stage == "ended":
+	var r := run if i < 0 else run_in(i)
+	if r.is_empty() or r.stage == "ended":
 		return {}
 	return {
-		world = int(run.world),
-		level = mini(Run.level(run) + 1, int(run.settings.levels)),
-		stars = Run.score(run),
-		track = Run.track(run),
+		world = int(r.world),
+		level = mini(Run.level(r) + 1, int(r.settings.levels)),
+		stars = Run.score(r),
+		track = Run.track(r),
 	}

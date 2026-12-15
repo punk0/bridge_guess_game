@@ -534,6 +534,8 @@ func _build_ground() -> void:
 			_ground_from_cache(_ground_cache[key])
 		else:
 			_hills.build()
+			if _hills.has_method("build_smoke"):
+				_hills.build_smoke()
 			for c in _model.get_children():
 				if _moves(c):
 					_merge_part(c)
@@ -543,6 +545,9 @@ func _build_ground() -> void:
 		for c in _model.get_children():
 			if _moves(c) and not c.is_queued_for_deletion():
 				_spinners.append(c)
+				if c.has_meta("smoke"):
+					# Each card has its own clock.
+					c.material_override = c.material_override.duplicate()
 		_cull_reflection()
 		return
 	var rng := RandomNumberGenerator.new()
@@ -706,6 +711,8 @@ func _split_cells(arr: Array, xf: Transform3D) -> Dictionary:
 ## valley's look changes (world/hills_*.gd, the settings above), and bake
 ## again: godot --path . --script res://tools/bake_valleys.gd
 const VALLEY_VERSION := 8
+## Added to it for a world, so one world's places can change alone.
+const WORLD_VERSION := {industrial = ".1"}
 const BAKED := "res://world/baked/%s_valley.scn"
 ## Off while baking (tools/bake_valleys.gd), which must build afresh.
 static var use_baked := true
@@ -713,7 +720,7 @@ static var use_baked := true
 
 static func valley_key(sc: Dictionary, bend: float) -> String:
 	return "%s|%s|%s|%s|%s|v%d" % [sc.name, bend, JSON.stringify(sc.get("piers", [])), merge_static, merge_cell,
-		VALLEY_VERSION]
+		VALLEY_VERSION] + WORLD_VERSION.get(sc.get("world", "hills"), "")
 
 
 static func baked_path(sc: Dictionary) -> String:
@@ -783,7 +790,7 @@ static func _key_of(sc: Dictionary) -> String:
 
 
 static func _moves(n: Node) -> bool:
-	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow")
+	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow") or n.has_meta("smoke")
 
 
 func _ground_to_cache() -> Dictionary:
@@ -1294,8 +1301,22 @@ func _apply_light() -> void:
 ## velocity for that many seconds, then stop (a barge passing under the bridge);
 ## nodes with a "flow" meta, Vector4(velocity x, y, z, seconds), do the same
 ## over and over (foam on fast water: the same again every velocity x seconds
-## along it, so the jump back does not show).
+## along it, so the jump back does not show); nodes with a "smoke" meta get the
+## clock itself (world/smoke.gdshader). A glide with a "gentle" meta (a train)
+## gathers speed and slows to its stop.
 var _spinners: Array = []
+
+
+## How long at full speed a train that runs for `w` seconds has gone after `t`:
+## it gathers speed, and slows to its stop (as in world/smoke.gdshader).
+static func glide_at(t: float, w: float) -> float:
+	var r := minf(2.0, w / 3.0)
+	t = clampf(t, 0.0, w + r)
+	if t < r:
+		return t * t / (2.0 * r)
+	if t < w:
+		return t - r / 2.0
+	return w - (w + r - t) * (w + r - t) / (2.0 * r)
 
 
 ## Places everything where the simulation has it now.
@@ -1304,6 +1325,9 @@ func sync() -> void:
 	if sim == null or _bridge == null:
 		return
 	for sp: Node3D in _spinners:
+		if sp.has_meta("smoke"):
+			(sp as MeshInstance3D).material_override.set_shader_parameter("time", float(sim.t))
+			continue
 		if sp.has_meta("flow"):
 			var fl: Vector4 = sp.get_meta("flow")
 			sp.position = Vector3(fl.x, fl.y, fl.z) * fposmod(float(sim.t), fl.w)
@@ -1312,7 +1336,8 @@ func sync() -> void:
 			var gl: Vector4 = sp.get_meta("glide")
 			if not sp.has_meta("glide_from"):
 				sp.set_meta("glide_from", sp.position)
-			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) * clampf(float(sim.t), 0.0, gl.w)
+			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) \
+				* (glide_at(float(sim.t), gl.w) if sp.has_meta("gentle") else clampf(float(sim.t), 0.0, gl.w))
 			continue
 		var s: Vector4 = sp.get_meta("spin")
 		sp.basis = Basis(Vector3(s.x, s.y, s.z), float(sim.t) * s.w)

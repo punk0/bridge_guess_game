@@ -25,17 +25,19 @@ so they can be tuned from play data without code changes.
 A world is played as a **run**.
 
 - A run plays the world's levels in order, from level 1.
-- The player gets **one pick per level**. There is no free retry of a level (see
-  replays, section 5).
+- The player gets **one pick per level**. A second attempt is a replay (section 5).
 - The run's score is the **total stars** earned in it, up to 90.
 - A run ends when the player completes level 30, fails a checkpoint (section 3), or
-  starts a new run. It can always be resumed until then: leaving it, closing the app
+  starts a new run in the same world. It can always be resumed until then: leaving it, closing the app
   or playing another world never ends it.
 - Starting a new run is always free and unlimited. There are no lives, energy or timers.
 - A new run uses all-new draws.
-- **Only one run can be open at a time**, across all worlds. Starting a run in any world
-  while one is open ends the open run, after the player confirms. Its stars are that
-  run's score.
+- **Each world keeps its own open run** (changed 15 December 2026; before, one run was
+  open across all worlds). Starting or continuing a run in one world leaves the others
+  as they were. Restarting in a world whose run is open ends that run, after the player
+  confirms. Its stars are that run's score.
+- **Continue** (home and world select) goes on with the run played last. The other open
+  runs show their level on their world's tile and continue from their world's screen.
 - There is **no quitting** a run (changed 13 December 2026; a Quit button was tried).
 - There is no "new bridges" button inside a run. "Watch again" for the test just played
   stays.
@@ -90,7 +92,7 @@ levels 11 to 20.
   the others are blacked out and show the stars needed to unlock them.
 - Each unlocked world shows the player's **best run** in that world (its star total).
 - The top of the screen shows the **total**: the sum of the best run in every world.
-- The best run includes the **open run**: its stars count toward the world's best, and
+- The best run includes the world's **open run**: its stars count toward the world's best, and
   so toward the total, as soon as they pass the previous best.
 - A world unlocks when the total reaches its requirement, even in the middle of a run.
   Once unlocked it stays unlocked.
@@ -125,8 +127,9 @@ There are two kinds of replay:
 
 **Free replays**
 
-- The player earns **1 free replay each time they pass a checkpoint** (after level 10
-  and after level 20), so up to 2 per run.
+- A run **starts with 1 free replay** (added 15 December 2026).
+- The player earns **1 more each time they pass a checkpoint** (after level 10 and after
+  level 20), so up to 3 per run.
 - Free replays are in addition to the 3 ad replays of a set.
 - An unused free replay **carries over** to the rest of the run. It is lost when the
   run ends.
@@ -173,7 +176,7 @@ There are two kinds of replay:
 
 - **Stars come from the simulation on the phone.** Every pool design's result was also
   tested in advance. If the two ever differ, the player gets the **higher** of the two.
-- Progress (best runs, unlocked worlds, the open run) is saved on the device.
+- Progress (best runs, unlocked worlds, the open run of each world) is saved on the device.
 - **Backup uses the phone's own backup.** On Android, the export allows user data backup,
   so Auto Backup copies the save to the player's Google account and restores it on a new
   phone. On iOS, the save sits where iCloud device backups include it. There is no
@@ -183,7 +186,7 @@ There are two kinds of replay:
 ## 7a. Run summary
 
 A summary ends a run after level 30 and after a failed checkpoint. (A run ended by
-starting a new one goes straight to the new run.) It shows:
+restarting goes straight to the new run.) It shows:
 
 - the run's stars, for each set of 10 levels and in total;
 - **"New best!"** when the run beat the world's best run, otherwise the best to compare;
@@ -219,11 +222,12 @@ Do not build these.
 - **Hints** of any kind.
 - **Practice mode.**
 - **Daily test.**
-- **Free retries of a level**, including by closing the app (see saving, section 2).
+- **Free retries of a level** beyond the free replays of section 5, including by closing the app (see saving, section 2).
 
 ## 9. Expected outcomes, for tuning
 
-These come from a simulation of the rules above. They are a reference for checking the
+These come from a simulation of the rules before 15 December 2026, when a run started
+without a free replay: with it, reaching level 30 is a little more likely than shown. They are a reference for checking the
 implementation and for tuning, not targets to enforce.
 
 The simulated players choose the 3-star bridge 25% of the time (guesser), 50% (decent),
@@ -272,12 +276,13 @@ Automated tests for the rules, separate from the physics tests:
 - No replay is offered after a 3-star result.
 - A replay never deals one of the four designs just shown, or one with the same shape.
 - The fourth ad replay in a set is refused; the count resets at levels 11 and 21.
-- A free replay is granted on passing each checkpoint, carries over, and is cleared when
-  the run ends.
+- A run starts with one free replay; another is granted on passing each checkpoint. They
+  carry over, and are lost when the run ends.
 - While a free replay is held, a replay uses it and no ad replay is offered.
 - An ad replay is granted on a confirmed reward even if the ad is then closed; an ad
   closed before the reward, or one that fails to load, uses nothing.
-- Starting a run while another is open ends the open one and records its score.
+- A run started in another world leaves the open one as it was, and both are saved.
+  Restarting in the same world ends the open run and records its score.
 - Best run and total update correctly, including for the open run and for runs cut at a
   checkpoint.
 - A world unlocks exactly when the total reaches its requirement, also mid-run.

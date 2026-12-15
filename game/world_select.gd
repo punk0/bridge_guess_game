@@ -4,7 +4,8 @@ extends Control
 ## then cached for the session) or, for worlds without a 3D set yet, its 2D
 ## drawing. Locked worlds are dark silhouettes with the stars they need.
 ## The header has the total of every world's best run and how far the next
-## world is; the open run, if any, has a Continue button.
+## world is; the open run played last, if any, has a Continue button. Every
+## world with an open run has its level on its tile.
 ##
 ## A world that opened since the screen was last shown unlocks in front of
 ## the player: its picture lightens from the silhouette and the lock pops.
@@ -22,6 +23,7 @@ const Levels := preload("res://world/levels.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
 const Pictures := preload("res://game/world_pictures.gd")
 const UI := preload("res://game/ui_kit.gd")
+const Ahead := preload("res://game/level_ahead.gd")
 const Home := preload("res://game/home.gd")
 
 const BG := Color("E3E8E4")
@@ -99,6 +101,7 @@ func _ready() -> void:
 	if _seen_open >= 0 and n_open > _seen_open:
 		_fresh = range(_seen_open, n_open)
 	_seen_open = n_open
+	add_child(Ahead.new())
 	var bg: Control
 	if _blueprint:
 		bg = Blueprint.new()
@@ -141,7 +144,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	page.add_child(grid)
 	for i in Worlds.LIST.size():
-		var tile := _tile(i, run)
+		var tile := _tile(i, Progress.open_run(i))
 		_tiles.append(tile)
 		grid.add_child(tile)
 	_scroll = scroll
@@ -297,7 +300,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 		sb.shadow_color = Color(0.1, 0.18, 0.14, 0.16)
 		sb.shadow_size = 7
 		sb.shadow_offset = Vector2(0, 3)
-	if not run.is_empty() and run.world == i:
+	if not run.is_empty():
 		sb.border_color = UI.BUTTON_GREEN
 		sb.set_border_width_all(2)
 	tile.add_theme_stylebox_override("panel", sb)
@@ -331,7 +334,7 @@ func _tile(i: int, run: Dictionary) -> PanelContainer:
 			_unlock_fx[i].lock = lock
 	var tag := ""
 	var tag_col := UI.BUTTON_GREEN
-	if not run.is_empty() and run.world == i:
+	if not run.is_empty():
 		tag = "Level %d" % run.level
 	elif open and best == 0:
 		tag = "New"
@@ -528,7 +531,7 @@ func _continue(run: Dictionary) -> void:
 	if not Worlds.built(run.world):
 		_show_toast("%s is coming soon." % Worlds.LIST[run.world].name)
 		return
-	UI.open_level(self)
+	Ahead.open(self)
 
 
 func _shake(c: Control) -> void:

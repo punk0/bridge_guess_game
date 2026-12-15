@@ -8,6 +8,7 @@ extends Control
 ## tools/render_home_bg.gd, so the screen shows at once with no 3D running.
 
 const UI := preload("res://game/ui_kit.gd")
+const Ahead := preload("res://game/level_ahead.gd")
 const Progress := preload("res://game/progress.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Sfx := preload("res://game/sfx.gd")
@@ -55,6 +56,7 @@ func _ready() -> void:
 		return
 	_build()
 	ResourceLoader.load_threaded_request(WORLDS_SCENE)
+	add_child(Ahead.new())
 
 
 ## Worlds, loaded in the background while Home is shown (it took 0.4 s on the
@@ -168,7 +170,7 @@ func _continue(run: Dictionary) -> void:
 	if not Worlds.built(run.world):
 		UI.toast(self, "%s is coming soon." % Worlds.LIST[run.world].name)
 		return
-	UI.open_level(self)
+	Ahead.open(self)
 
 
 func _play() -> void:

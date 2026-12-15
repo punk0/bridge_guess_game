@@ -657,32 +657,84 @@ func stack(p: Vector3, hh: float, r: float, smoke := true, sides := 8) -> void:
 		_smoke_plume(p + Vector3(0, hh + 0.1, 0), r)
 
 
+## Every chimney's plume, gathered for build_smoke.
+var _plumes: Array = []
+
+
 ## close: how tightly the puffs follow each other (a small funnel: under 1).
 func _smoke_plume(p: Vector3, r: float, close := 1.0) -> void:
 	for k in 9:
-		var t := float(k)
-		var s := r * (1.1 + 0.5 * t)
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.5
-		mesh.height = 1.0
-		mesh.radial_segments = 7
-		mesh.rings = 4
-		var at := p + Vector3(0.05 * t * t * 0.55 + 0.05 * t, 0.12 * t + 0.02, -0.02 * t * t) * close
-		m._add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s * 1.2, s * 0.85, s)), at),
-			["6E6A68", "7C7875", "8A8682", "989490", "A6A29C", "B3AEA6", "BDB8AE", "C6C0B4", "CEC7B8"][k], false)
+		rng.randf()    # as when the puffs were shapes: the scenery after stays put
+	_plume({at = p + Vector3(0, 0.02, 0), a = Vector3(0.05, 0.12, 0.0) * close, b = Vector3(0.0275, 0.0, -0.02) * close,
+		n = 9, size = r * 1.1, grow = 0.45, every = 0.9 * sqrt(close), smoke = true, idle = 0.8})
 
 
 ## A wisp of white steam, drifting right; it throws no shadow.
 func steam(p: Vector3, r: float, n := 6, rise := 0.085) -> void:
 	for k in n:
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.5
-		mesh.height = 1.0
-		mesh.radial_segments = 7
-		mesh.rings = 4
-		var s := r * (1.0 + 0.55 * k)
-		m._add(mesh, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.2, 0.9, 1.05) * s), p + Vector3(0.07 * k + 0.01 * k * k, rise * k + 0.006 * k * k, 0)),
-			["F2F0EA", "EBE8E0", "E4E0D7", "DDD8CE", "D6D1C5", "D0CABD"][k % 6], false)
+		rng.randf()
+	_plume({at = p, a = Vector3(0.07, rise, 0), b = Vector3(0.01, 0.006, 0), n = n + 1, size = r, grow = 0.5, every = 0.5, smoke = false, idle = 1.0})
+
+
+func _plume(d: Dictionary) -> void:
+	d.moves = false
+	d.child = m.get_child_count()
+	_plumes.append(d)
+
+
+## All the smoke as one mesh, which world/smoke.gdshader moves by the test's
+## clock: meta "smoke", the velocity and time of the place's moving chimney
+## (LevelView "glide"; one a place). Called by LevelView once the place is built.
+func build_smoke() -> void:
+	if _plumes.is_empty():
+		return
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var arr := ball.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in 4:
+		st.set_custom_format(c, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var glide := Vector4(0, 0, 0, 1)
+	var box_all := AABB(_plumes[0].at, Vector3.ZERO)
+	var first := 0
+	for q in _plumes.size():
+		var d: Dictionary = _plumes[q]
+		if d.moves:
+			glide = d.glide
+		for k: int in d.n:
+			for i in v.size():
+				st.set_normal(nn[i])
+				st.set_uv(Vector2(1.0 if d.smoke else 0.0, 1.0 if d.moves else 0.0))
+				st.set_custom(0, Color(d.at.x, d.at.y, d.at.z, k))
+				st.set_custom(1, Color(d.a.x, d.a.y, d.a.z, d.n))
+				st.set_custom(2, Color(d.b.x, d.b.y, d.b.z, d.size))
+				st.set_custom(3, Color(d.grow, d.every, fposmod(0.5 + q * 0.37, 1.0), d.idle if d.moves or not d.smoke else 1.0))
+				st.add_vertex(v[i])
+			for i in ix:
+				st.add_index(first + i)
+			first += v.size()
+		var far: float = d.n
+		var reach: float = d.size * (1.0 + d.grow * far)
+		for end: Vector3 in [d.at, d.at + d.a * far + d.b * far * far]:
+			for along in [0.0, 1.0] if d.moves else [0.0]:
+				box_all = box_all.merge(AABB(end + Vector3(glide.x, glide.y, glide.z) * glide.w * along, Vector3.ZERO).grow(reach))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = box_all
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/smoke.gdshader")
+	mat.set_shader_parameter("glide", glide)
+	mi.material_override = mat
+	mi.set_meta("smoke", glide)
+	m.add_child(mi)
 
 
 ## A row of workers' houses: one long roof, a door and windows each, steps,
@@ -852,6 +904,13 @@ func group(before: int, at: Vector3, meta: String, value: Vector4) -> Node3D:
 	node.set_meta(meta, value)
 	if meta == "glide":
 		node.set_meta("glide_from", at)
+		for d: Dictionary in _plumes:
+			if d.child >= before:
+				# An engine: its smoke moves with it, and it starts and stops
+				# gently.
+				d.moves = true
+				d.glide = value
+				node.set_meta("gentle", true)
 	m.add_child(node)
 	for q: Node in parts:
 		var mi := q as Node3D
@@ -1457,9 +1516,8 @@ func tank_engine(p: Vector3, yaw := 0.0, key := "2E5E46", steam := true) -> void
 	b.call(Vector3(0.022, 0.05, 0.06), Vector3(-0.205, 0.37, -0.05), "E9DDA8", false)
 	b.call(Vector3(0.24, 0.02, 0.28), Vector3(-0.28, 0.43, 0), "3A3F44")
 	if steam:
-		for k in 6:
-			var t := float(k)
-			m._ball(Vector3(1.15, 0.85, 1.0) * (0.09 + 0.045 * t), p + r * Vector3(0.33 - 0.03 * t * t * 0.6 - 0.04 * t, 0.53 + 0.085 * t, 0), ["F2F0EA", "EBE8E0", "E4E0D7", "DDD8CE", "D6D1C5", "D0CABD"][k])
+		_plume({at = p + r * Vector3(0.33, 0.5, 0), a = Vector3(0.012, 0.078, 0.0), b = Vector3(0.0022, -0.0012, 0.0),
+			n = 9, size = 0.1, grow = 0.36, every = 0.36, smoke = false, idle = 0.5})
 
 
 ## An open goods wagon: load "coal", "ore", "rails", "crates" or "".
