@@ -4,14 +4,16 @@ extends Control
 ## play and Settings. Music and sound switches at the top, as on Worlds.
 ## The phone's Back here closes the game. A level's valley fills the
 ## screen, the name and buttons over it (chosen over blueprint paper with a
-## framed picture, 14 December 2026): a picture rendered beforehand by
-## tools/render_home_bg.gd, so the screen shows at once with no 3D running.
+## framed picture, 14 December 2026): pictures rendered beforehand by
+## tools/render_home_bg.gd, so the screen shows at once with no 3D running;
+## vehicles cross the bridge and the turbine turns in it (home_scene.gd).
 
 const UI := preload("res://game/ui_kit.gd")
 const Ahead := preload("res://game/level_ahead.gd")
 const Progress := preload("res://game/progress.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Sfx := preload("res://game/sfx.gd")
+const Scene := preload("res://game/home_scene.gd")
 
 const NAME := "4 Bridges"
 const TAGLINE := "Pick the bridge that holds"
@@ -67,11 +69,7 @@ const WORLDS_SCENE := "res://game/world_select.tscn"
 func _build() -> void:
 	# The picture covers the screen: the full height on narrow phones (the
 	# sides cut), the full width on wider ones (top and bottom cut).
-	var pic := TextureRect.new()
-	pic.texture = load(PICTURE)
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := Scene.new()
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(pic)
 	var shade := Shade.new()
@@ -170,6 +168,7 @@ func _continue(run: Dictionary) -> void:
 	if not Worlds.built(run.world):
 		UI.toast(self, "%s is coming soon." % Worlds.LIST[run.world].name)
 		return
+	Engine.max_fps = 0      # full speed again for the way into the level
 	Ahead.open(self)
 
 

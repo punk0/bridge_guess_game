@@ -55,7 +55,7 @@ func build() -> void:
 	_piers()
 	_farm()
 	_sheep_field()
-	_turbine(Vector3(-1.4, 0, -9.6))
+	_turbine(turbine.at, turbine.size)
 	_river_details()
 	_near_bridge()
 	_scatter()
@@ -819,12 +819,20 @@ func _sheep(p: Vector3, yaw: float) -> void:
 			cyl(0.012, 0.1, p + r * Vector3(lx, 0.05, lz), "3B3533", 6)
 
 
-func _turbine(at: Vector3) -> void:
+## Where the wind turbine stands, and its size (1 in the levels). The home
+## screen's picture has its own (tools/render_home_bg.gd): there the blades
+## would be above the top of the screen.
+static var turbine := {at = Vector3(-1.4, 0, -9.6), size = 1.0}
+
+
+func _turbine(at: Vector3, big := 1.0) -> void:
 	var p := g(at.x, at.z) - Vector3(0, 0.05, 0)
-	cyl(0.05, 2.4, p + Vector3(0, 1.2, 0), "F4F5F2", 14, 0.03)
-	box(Vector3(0.12, 0.1, 0.24), p + Vector3(0, 2.42, 0), "F4F5F2")
+	cyl(0.05 * big, 2.4 * big, p + Vector3(0, 1.2, 0) * big, "F4F5F2", 14, 0.03 * big)
+	box(Vector3(0.12, 0.1, 0.24) * big, p + Vector3(0, 2.42, 0) * big, "F4F5F2")
 	var rotor := Node3D.new()
-	rotor.position = p + Vector3(0, 2.42, 0.14)
+	rotor.name = "Rotor"
+	rotor.position = p + Vector3(0, 2.42, 0.14) * big
+	rotor.scale = Vector3.ONE * big
 	m.add_child(rotor)
 	var hub := MeshInstance3D.new()
 	var hm := SphereMesh.new()

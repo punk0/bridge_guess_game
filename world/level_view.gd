@@ -329,8 +329,15 @@ func look_from(yaw_deg: float, pitch_deg: float, dist_k: float, lift := 0.0) -> 
 	var cam := (_view.vp as SubViewport).get_camera_3d()
 	cam.far = 80.0
 	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+	# The reflection for this camera: with all that the cards' view left out of
+	# it, and drawn anew (else it stays the one of the last camera).
 	_culled_for = "free"
+	for c in _model.get_children():
+		if c is MeshInstance3D and c.layers == UNDER_WATER_LAYER:
+			c.layers = 1
 	_redraw()
+	if not quality.on_demand and _model.has_method("request_reflection"):
+		_model.request_reflection()
 
 
 ## The camera's place part way (0 to 1) through the opening move.

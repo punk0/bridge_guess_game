@@ -1670,7 +1670,20 @@ clatters on the floor (`fall_toy`) and the toy train has its own engine. Made by
 `../sound_packs/oga/toy_2026_12/mix.py`.
 
 **Engines (2026-12-16, user).** One loop for each kind of engine on the followed bridge, so a van and a train are both
-heard (it was the first vehicle's only). Cars, pickups and vans are 3 dB down (`ENGINE_KEY_DB`), the rest as before.
+heard (it was the first vehicle's only). 
+
+**The home screen moves (2026-12-16, user).** A car, a van and a tractor cross the bridge with their shadows, one at a
+time, and the wind turbine turns, at 30 fps at most. No 3D runs: the camera never moves, so `game/home_scene.gd`
+plays pictures rendered by `tools/render_home_bg.gd` (the valley, the blades, 24 views of each vehicle along the road,
+and what stands in front of the road). The still picture shows at once, the rest joins when loaded. Run the tool, then
+`--import`, after changing that valley, bridge, light or the vehicles. The turbine stands lower and nearer than in the
+level (`TURBINE` there), so its blades show on a tall phone. The old picture also had the level camera's reflection in the
+water (a tree that was nowhere): `LevelView.look_from` now draws the reflection anew.
+
+**Loudness (2026-12-16, user).** Everything is 2 dB up (`Sfx.ALL_DB`, through a limiter on the main audio bus), and Industrial and the
+Toy room are matched to Green hills by measured loudness (LUFS): songs about -28, cars and vans -36.5, trucks -31.4,
+backgrounds -45, collapse -24. **Must, for every remaining
+world (user):** its sounds and songs get the same numbers; `python3 tools/loudness.py` measures them.
 
 **1-star gaps (2026-12-16).** Up from the floor, Bunk bed and Under the bed had few kinds of 1-star bridge in easy
 rounds (one came up in 43% of level 19; two in three at level 13 were arches with a piece missing). Filled from the

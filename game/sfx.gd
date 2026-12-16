@@ -70,9 +70,12 @@ const SOUNDS := {
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
 	all_passed = -4.0, fall = -6.0, snap_timber = -6.0, snap_steel = -9.0,
 	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
-	creak = -8.0, snap_toy = -7.0, snap_yarn = -10.0, snap_block = -6.0, fall_toy = -5.0}
+	creak = -8.0, snap_toy = -8.0, snap_yarn = -12.4, snap_block = -1.0, fall_toy = -9.5}
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -26.0
+## Each place's own level on top, so all are as loud as the hills' (measured).
+const AMBIENCE_KIND_DB := {race = -2.5, wharf = -2.6, piers = -2.7, dock = -2.0, locks = -2.5, mills = -2.6, gantry = -2.5, slag = -2.6, cutting = -2.5, chains = -2.5,
+	rug = 4.2, landing = 3.4, viaduct = 4.2, stairs = 6.2, shelves = 5.3, bed = 4.1, cat = 4.2, ramp = 4.1, bunk = 3.2, junction = 2.2}
 const AMBIENCE_FADE := 1.2
 ## Music, under the events and over the background. Each world has three
 ## songs, one for each stage of a run (levels 1-10, 11-20, 21-30): a stage keeps
@@ -86,11 +89,15 @@ const WORLD_MUSIC := {
 	toy = ["toy_soldiers", "activity", "silly_boy"],
 }
 const MUSIC_DB := -14.0
+## Everything (music, background, effects, engines) this much louder, by a
+## limiter on the main audio bus: first asked for Green hills, then the other worlds were
+## matched to it (user, 2026-12-16).
+const ALL_DB := 2.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
-const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0, toy_train = -3.0, steam_light = -8.5, steam_heavy = -5.5}
+const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = -4.4, toy_train = -4.8, steam_light = -9.8, steam_heavy = -3.9}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
 const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0, toy_train = 1.0, steam_light = 1.0, steam_heavy = 1.0}
@@ -105,8 +112,8 @@ const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light",
 	toy_engine = ["toy_train", 1.0],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
 	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
-## Cars and vans a bit quieter than the rest (user, 2026-12-16).
-const ENGINE_KEY_DB := {car = -3.0, pickup = -3.0, van = -3.0, toy_car = -3.0, toy_van = -3.0}
+## The toy car and van share the toy trucks' loop, and are as loud as real cars.
+const ENGINE_KEY_DB := {toy_car = -5.4, toy_van = -5.4}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")
@@ -134,6 +141,11 @@ func _ready() -> void:
 	_me = self
 	_log = "sfxlog" in OS.get_cmdline_user_args()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The boost is the limiter's, so several loud effects at once cannot crackle.
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.pre_gain_db = ALL_DB
+	limiter.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, limiter)
 	for name in SOUNDS:
 		var list := []
 		for f in SOUNDS[name]:
@@ -274,7 +286,8 @@ func _set_ambience(name: String) -> void:
 		_ambience.play(randf() * st.get_length())
 		if _log:
 			print("sfx %.2f ambience %s" % [Time.get_ticks_msec() / 1000.0, name])
-	_ambience_fade.tween_property(_ambience, "volume_db", AMBIENCE_DB, AMBIENCE_FADE)
+	_ambience_fade.tween_property(_ambience, "volume_db",
+			AMBIENCE_DB + float(AMBIENCE_KIND_DB.get(name.trim_prefix("ambience_"), 0.0)), AMBIENCE_FADE)
 
 
 ## The engines of the vehicles on the road: [[vehicle key, how fast of its own
@@ -310,7 +323,8 @@ func _set_engines(vehicles: Array) -> void:
 			_engine_fades.erase(kind)
 		if _engines_on.get(kind, "") != key or not p.playing:
 			if _log:
-				print("sfx %.2f engine %s (%s)" % [Time.get_ticks_msec() / 1000.0, kind, key])
+				print("sfx %.2f engine %s (%s) %.1f dB" % [Time.get_ticks_msec() / 1000.0, kind, key,
+					ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0)) + float(ENGINE_KEY_DB.get(key, 0.0))])
 			_engines_on[kind] = key
 			p.volume_db = ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0)) + float(ENGINE_KEY_DB.get(key, 0.0))
 			if not p.playing:
