@@ -1810,10 +1810,16 @@ places, the sun and the water. 215 meshes became 30, a card 177k triangles becam
 the same (at most 0.13% of the pixels differ). **All 31 places are trimmed** (2026-12-16): a card draws 25-60% fewer triangles and up to half the
 pieces, the baked files went from 52 to 21 MB. Each was compared with its old picture at 30 moments:
 at most 0.15% of the pixels differ (Grand junction 0.5%, a soft shadow in a drawer). The Industrial
-water has never mirrored its buildings (LevelView leaves them out); kept so. To do: time them on the
-Pixel. What limits the
+water has never mirrored its buildings (LevelView leaves them out); kept so. On the Pixel with
+four bridges tested, before -> after (fps): Green hills level 7 36-37 -> 39-42, Industrial level 1
+33-37 -> 36-39 and level 8 31-32 -> 35, Toy room level 8 36-37 -> 37-38 and level 22 45-48 -> 47-49.
+**The released game's levels are capped at 30 fps** (user, 2026-12-16, after trying it; level_screen.gd
+MAX_FPS); the Pixel holds a steady 30 in the heaviest levels. Development (debug) builds are unlocked,
+to measure a level's real speed: before the release, play a release build at 30 on both phones. Menus have no cap: at 60 scrolling looked worse on a
+90 Hz screen. The home screen stays at 30. Android 15+ holds games to 60 Hz by itself. What limits the
 speed now is the number of pixels, not the scenery (52-57 fps at half the sharpness; without shadows
 or reflection only 2-3 more; light per corner instead of per pixel: no gain). A free view
 (`look_from`) must build the valley afresh (`use_baked = false`).
-To do: the Sony, its own sounds and songs (now the Green hills
+On the Sony 37-47 fps with
+all four bridges tested, 52-57 once only one or two move. To do: its own sounds and songs (now the Green hills
 background and the real engines), the other nine places.

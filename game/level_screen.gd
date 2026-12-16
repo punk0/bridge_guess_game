@@ -130,6 +130,17 @@ var _need_tick: Control
 var _need_rest: Label
 
 
+## Frames a second in a level: steady on the phones tried (they reach 35 and
+## more) and even on 60, 90 and 120 Hz screens. The menus have no cap, as
+## scrolling shows every missing frame. Only in the released game: development
+## builds run unlocked, so the timings show what a level really costs.
+const MAX_FPS := 30
+
+
+func _enter_tree() -> void:
+	Engine.max_fps = 0 if OS.is_debug_build() else MAX_FPS
+
+
 func _ready() -> void:
 	var opts := {world = "", level = "", seed = "", pick = "", then = "", load = "", steps = "", ids = ""}
 	for a in OS.get_cmdline_user_args() + PerfLog.level_args():
@@ -766,6 +777,7 @@ func _busy() -> bool:
 
 
 func _exit_tree() -> void:
+	Engine.max_fps = 0
 	# Leaving with a result on screen: the run moves on now, so it opens on a
 	# new round (and the Continue buttons show the level it opens on).
 	if Progress.saving and run:
