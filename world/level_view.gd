@@ -37,7 +37,7 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	shelves = preload("res://world/toy_shelves.gd"),
 	bed = preload("res://world/toy_bed.gd"), cat = preload("res://world/toy_cat.gd"),
 	ramp = preload("res://world/toy_ramp.gd"), bunk = preload("res://world/toy_bunk.gd"),
-	junction = preload("res://world/toy_junction.gd")}
+	junction = preload("res://world/toy_junction.gd"), stream = preload("res://world/jungle_stream.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 const Loads := preload("res://world/loads.gd")
@@ -63,11 +63,13 @@ const WORLD_KINDS := {
 	hills = {Sim.DECK: "d", Sim.LIGHT: "timber", Sim.STRONG: "steel", Sim.PULL: "cable", Sim.PUSH: "stone"},
 	industrial = {Sim.DECK: "d", Sim.LIGHT: "creosote", Sim.STRONG: "wrought", Sim.PULL: "eyebar", Sim.PUSH: "soot_brick"},
 	toy = {Sim.DECK: "d", Sim.LIGHT: "lolly", Sim.STRONG: "plastic", Sim.PULL: "yarn", Sim.PUSH: "blocks"},
+	jungle = {Sim.DECK: "d", Sim.LIGHT: "bamboo", Sim.STRONG: "logs", Sim.PULL: "rope", Sim.PUSH: "dry_stone"},
 }
 const WORLD_STYLES := {
 	hills = {member = "steel", deck = "steel", pull = "cable", push = "stone"},
 	industrial = {member = "wrought", deck = "wrought", pull = "eyebar", push = "soot_brick"},
 	toy = {member = "plastic", deck = "plastic", pull = "yarn", push = "blocks"},
+	jungle = {member = "logs", deck = "logs", pull = "rope", push = "dry_stone"},
 }
 
 var data: Dictionary:
@@ -134,6 +136,11 @@ func _init() -> void:
 	# Edge to edge: the card's frame is drawn over it.
 	(_view.rect as TextureRect).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	resized.connect(_fit)
+
+
+## The same, for the level screen.
+func draw_again() -> void:
+	_redraw()
 
 
 ## Draw the view once more (it is drawn only on demand).
@@ -250,6 +257,8 @@ var _shot := {}
 ## No opening move: the camera starts at the strip's view (a level reopened
 ## after its pick).
 var skip_intro := false
+## The opening move waits at its start (the other cards are still being built).
+var hold_intro := false
 
 
 func start_intro() -> void:
@@ -270,6 +279,8 @@ func _intro_ease() -> float:
 
 func _process(delta: float) -> void:
 	_drive_off(delta)
+	if _intro_on and hold_intro:
+		return
 	if not _intro_on or _shot.is_empty():
 		if _leaving.is_empty():
 			set_process(false)
@@ -280,7 +291,8 @@ func _process(delta: float) -> void:
 		if _leaving.is_empty():
 			set_process(false)
 		return
-	_intro_t += delta
+	# A long frame slows the move instead of making it jump.
+	_intro_t += minf(delta, 0.05)
 	_place_camera(_intro_ease())
 
 
@@ -707,7 +719,7 @@ func _merge_static() -> void:
 					if not groups.has(key):
 						groups[key] = {mat = part[1], shadow = mi.cast_shadow, layers = mi.layers,
 							v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
-					_append(groups[key], cells[c], xf, part[1])
+					_append(groups[key], _shape_of(cells[c]), xf, part[1])
 			done.append(mi)
 			continue
 		for part in parts:
@@ -715,7 +727,7 @@ func _merge_static() -> void:
 			if not groups.has(key):
 				groups[key] = {mat = part[1], shadow = mi.cast_shadow, layers = mi.layers,
 					v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
-			_append(groups[key], mi.mesh.surface_get_arrays(part[0]), xf, part[1])
+			_append(groups[key], _shape(mi.mesh, part[0]), xf, part[1])
 		done.append(mi)
 	for mi in done:
 		mi.get_parent().remove_child(mi)
@@ -915,7 +927,7 @@ func _merge_part(part: Node3D) -> void:
 			if not groups.has(key):
 				groups[key] = {mat = pt[1], shadow = mi.cast_shadow, layers = mi.layers,
 					v = PackedVector3Array(), n = PackedVector3Array(), c = PackedColorArray(), i = PackedInt32Array()}
-			_append(groups[key], mi.mesh.surface_get_arrays(pt[0]), xf, pt[1])
+			_append(groups[key], _shape(mi.mesh, pt[0]), xf, pt[1])
 		done.append(mi)
 	if done.size() < 2:
 		return
@@ -988,16 +1000,70 @@ func _plain_look(m: Material) -> String:
 		int(sm.disable_fog)]
 
 
-## One surface into a group: moved into place, its colour (the material's
-## times the vertex colour it uses) in the vertices.
-func _append(g: Dictionary, arr: Array, xf: Transform3D, mat: StandardMaterial3D) -> void:
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var norms = arr[Mesh.ARRAY_NORMAL]
-	var cols = arr[Mesh.ARRAY_COLOR]
-	var idx = arr[Mesh.ARRAY_INDEX]
+## The shapes being joined, as arrays: {mesh, v, n, c, i (empty: in order),
+## tint (the colours in each tint asked for)}. Most parts are copies of a few
+## shapes, and reading one back from the graphics chip is slow on a phone.
+static var _shapes := {}
+const SHAPES_KEPT := 600
+
+
+static func _shape(mesh: Mesh, si: int) -> Dictionary:
+	var key := "%d|%d" % [mesh.get_instance_id(), si]
+	if mesh is BoxMesh:
+		key = "box%s|%s,%s,%s" % [mesh.size, mesh.subdivide_width, mesh.subdivide_height, mesh.subdivide_depth]
+	if _shapes.has(key):
+		return _shapes[key]
+	# A primitive works its arrays out itself.
+	var arr: Array = (mesh as PrimitiveMesh).get_mesh_arrays() if mesh is PrimitiveMesh else mesh.surface_get_arrays(si)
+	var out := _shape_of(arr)
+	out.mesh = mesh       # kept, so that its id stays its own
+	if _shapes.size() >= SHAPES_KEPT:
+		_shapes.clear()
+	_shapes[key] = out
+	return out
+
+
+static func _shape_of(arr: Array) -> Dictionary:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n = arr[Mesh.ARRAY_NORMAL]
+	if n == null or (n as PackedVector3Array).size() != v.size():
+		n = PackedVector3Array()
+		n.resize(v.size())
+		n.fill(Vector3.UP)
+	var c = arr[Mesh.ARRAY_COLOR]
+	if c == null or (c as PackedColorArray).size() != v.size():
+		c = PackedColorArray()
+	var i = arr[Mesh.ARRAY_INDEX]
+	return {v = v, n = n, c = c, i = i if i != null else PackedInt32Array(), tint = {}}
+
+
+## A shape's colours with a material's: the material's times the vertex
+## colour it uses.
+static func _tinted(shape: Dictionary, mat: StandardMaterial3D) -> PackedColorArray:
+	var use_vc: bool = mat.vertex_color_use_as_albedo and not shape.c.is_empty()
+	var key := "%s%s%s" % [mat.albedo_color, use_vc, mat.vertex_color_is_srgb]
+	if shape.tint.has(key):
+		return shape.tint[key]
 	var base := mat.albedo_color.srgb_to_linear()
-	var use_vc: bool = mat.vertex_color_use_as_albedo and cols != null and (cols as PackedColorArray).size() == verts.size()
-	var nb := xf.basis.inverse().transposed()
+	var out := PackedColorArray()
+	out.resize(shape.v.size())
+	if use_vc:
+		var cols: PackedColorArray = shape.c
+		for k in cols.size():
+			var vc: Color = cols[k].srgb_to_linear() if mat.vertex_color_is_srgb else cols[k]
+			out[k] = Color(base.r * vc.r, base.g * vc.g, base.b * vc.b, 1.0).linear_to_srgb()
+	else:
+		out.fill(Color(base.r, base.g, base.b, 1.0).linear_to_srgb())
+	shape.tint[key] = out
+	return out
+
+
+## 0, 1, 2...: the points of a shape without an index, in order.
+static var _in_order := PackedInt32Array()
+
+
+## One shape into a group: moved into place, its colour in the vertices.
+func _append(g: Dictionary, shape: Dictionary, xf: Transform3D, mat: StandardMaterial3D) -> void:
 	# Taken out of the dictionary while they grow, so they are not copied.
 	var gv: PackedVector3Array = g.v
 	var gn: PackedVector3Array = g.n
@@ -1008,28 +1074,33 @@ func _append(g: Dictionary, arr: Array, xf: Transform3D, mat: StandardMaterial3D
 	g.c = PackedColorArray()
 	g.i = PackedInt32Array()
 	var first: int = gv.size()
-	for k in verts.size():
-		gv.append(xf * verts[k])
-		var nrm: Vector3 = norms[k] if norms != null and (norms as PackedVector3Array).size() == verts.size() else Vector3.UP
-		gn.append((nb * nrm).normalized())
-		var c := base
-		if use_vc:
-			var vc: Color = cols[k]
-			if mat.vertex_color_is_srgb:
-				vc = vc.srgb_to_linear()
-			c = Color(base.r * vc.r, base.g * vc.g, base.b * vc.b)
-		gc.append(Color(c.r, c.g, c.b, 1.0).linear_to_srgb())
-	var tri: PackedInt32Array = idx if idx != null and (idx as PackedInt32Array).size() > 0 else PackedInt32Array(range(verts.size()))
+	var count: int = shape.v.size()
+	gv.append_array(xf * (shape.v as PackedVector3Array))
+	var nb := xf.basis.inverse().transposed()
+	var turned: PackedVector3Array = Transform3D(nb, Vector3.ZERO) * (shape.n as PackedVector3Array)
+	if not xf.basis.is_conformal() or absf(absf(xf.basis.determinant()) - 1.0) > 1e-4:
+		for k in count:
+			turned[k] = turned[k].normalized()
+	gn.append_array(turned)
+	gc.append_array(_tinted(shape, mat))
+	var tri: PackedInt32Array = shape.i
 	var flip := xf.basis.determinant() < 0.0
-	for k in range(0, tri.size() - 2, 3):
-		if flip:
-			gi.append(first + tri[k])
-			gi.append(first + tri[k + 2])
-			gi.append(first + tri[k + 1])
-		else:
-			gi.append(first + tri[k])
-			gi.append(first + tri[k + 1])
-			gi.append(first + tri[k + 2])
+	if tri.is_empty() and not flip:
+		while _in_order.size() < first + count:
+			_in_order.append(_in_order.size())
+		gi.append_array(_in_order.slice(first, first + count - count % 3))
+	else:
+		if tri.is_empty():
+			tri = PackedInt32Array(range(count))
+		var at := gi.size()
+		var n := tri.size() - tri.size() % 3
+		gi.resize(at + n)
+		var second := 2 if flip else 1
+		var third := 1 if flip else 2
+		for k in range(0, n, 3):
+			gi[at + k] = first + tri[k]
+			gi[at + k + 1] = first + tri[k + second]
+			gi[at + k + 2] = first + tri[k + third]
 	g.v = gv
 	g.n = gn
 	g.c = gc
@@ -1317,8 +1388,8 @@ func _build_piece(i: int) -> String:
 	if kind == "d" and data.has("deck2"):
 		_rb.deck = _deck_style(data.deck2.deck if _on_lower(i) else data.deck)
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
-	var masonry := kind in ["stone", "soot_brick", "blocks"]
-	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO,
+	var masonry := kind in ["stone", "soot_brick", "blocks", "dry_stone"]
+	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks", "dry_stone"] else Vector2.ZERO,
 		masonry and _stands_over_road(i)))
 	if i < _pieces.size():
 		_pieces[i] = node
@@ -1388,7 +1459,8 @@ var _clear := 0.0
 ## Tops of the vehicles' models over the road (tools: make_vehicle's bounds).
 const VEHICLE_TOP := {car = 0.24, van = 0.27, pickup = 0.21, truck = 0.37, bus = 0.38, tractor = 0.23, tanker = 0.44,
 	steam_car = 0.31, steam_bus = 0.36, steam_wagon = 0.44, traction_engine = 0.54,
-	toy_car = 0.31, toy_van = 0.4, toy_loader = 0.41, toy_truck = 0.4, toy_engine = 0.36, toy_coach = 0.3, toy_wagon = 0.26}
+	toy_car = 0.31, toy_van = 0.4, toy_loader = 0.41, toy_truck = 0.4, toy_engine = 0.36, toy_coach = 0.3, toy_wagon = 0.26,
+	tuktuk = 0.38, jeep = 0.38, jungle_bus = 0.44, log_truck = 0.43}
 
 
 func _set_roads() -> void:
@@ -1489,6 +1561,17 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 				_rb._plastic(length, mid + Vector3(0, 0, z), Basis(), col)
 		"yarn":
 			_rb._yarn(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
+		"bamboo":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._bamboo(length, mid + Vector3(0, 0, z), Basis())
+		"logs":
+			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+				_rb._log(length, mid + Vector3(0, 0, z), Basis())
+		"rope":
+			_rb._cord(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT, 0.011, RealBridge.ROPE, RealBridge.KNOT, true)
+		"dry_stone":
+			for z in ([-RealBridge.HALF_W, RealBridge.HALF_W] if ribs else [0.0]):
+				_rb._dry_stone(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, z), Basis(), RealBridge.BRICK_T, RealBridge.RIB if ribs else RealBridge.WIDE)
 		"blocks":
 			_rb._blocks(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), 0.1, ribs)
 		"soot_brick":
@@ -1815,7 +1898,10 @@ const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tracto
 	toy_car = "res://assets/vehicles/built/toy_car.tscn", toy_van = "res://assets/vehicles/built/toy_van.tscn",
 	toy_loader = "res://assets/vehicles/built/toy_loader.tscn", toy_truck = "res://assets/vehicles/built/toy_truck.tscn",
 	toy_engine = "res://assets/vehicles/built/toy_engine.tscn", toy_coach = "res://assets/vehicles/built/toy_coach.tscn",
-	toy_wagon = "res://assets/vehicles/built/toy_wagon.tscn"}
+	toy_wagon = "res://assets/vehicles/built/toy_wagon.tscn",
+	# Mountain jungle, from tools/make_jungle.gd.
+	tuktuk = "res://assets/vehicles/built/tuktuk.tscn", jeep = "res://assets/vehicles/built/jeep.tscn",
+	jungle_bus = "res://assets/vehicles/built/jungle_bus.tscn", log_truck = "res://assets/vehicles/built/log_truck.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 const KIT := "res://assets/vehicles/built/kit_%s.scn"

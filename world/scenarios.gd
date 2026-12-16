@@ -537,6 +537,119 @@ const TOYS := [
 ]
 
 
+## World 4, Mountain jungle: 2D schematics only so far (2026-12-16, not yet
+## approved, not yet tried in the simulation). Drawn by
+## style_test/scenario_card.gd; a sheet of them all: tools/schematics.gd -- world=jungle.
+## trees: a great tree on a bank ({x, top, side}), ropes tie to the hooks on it.
+## ledges: a step of the bank, firm ground part way down ({x0, x1, top, look}:
+## "paddy" a rice terrace, "ruin" old masonry); its lip is a "face" anchor.
+## falls: a waterfall through the gap ({x0, x1}). leaning: a tree that leans out
+## over the road ({x0, x1, y}: its bough's underside).
+## ruins: a standing temple tower beside a road end ({x, top}), tops are hooks.
+const JUNGLE := [
+	{
+		name = "Jungle stream", more = true, world = "jungle", deck = "road", entry = 175, pairs = true,
+		picture = true, look = "stream", bend = 0.12,
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
+		# Late morning under the canopy: a high sun through the gap over the
+		# stream, green shade, mist between the trees.
+		light = {sun_color = Color("FFF0C8"), sun = 1.0, sun_dir = Vector3(-0.42, -0.8, -0.44),
+			ambient = 0.5, ambient_color = Color("A3C9BC"), bg = Color("9CC4A6"), sky_top = Color("7FB093"),
+			fog_begin = 5.6, fog_end = 17.0},
+		idea = "Mossy rock on both sides of a quick stream. Short and firm: a gentle start with bamboo, logs, rope and dry stone.",
+		bays = 5, rise = 0.0, water = 70.0,
+		left = {kind = "rock", bottom = 95.0}, right = {kind = "rock", bottom = 95.0},
+		anchors = [[-50, 0, "bank"], [300, 0, "bank"], [0, 0, "bank"], [250, 0, "bank"], [0, 45, "face"], [250, 45, "face"]],
+		tests = ["tuktuk", "jeep", "log_truck"],
+	},
+	{
+		name = "Great fig tree", world = "jungle", deck = "road",
+		idea = "The left bank is soft mud, but a great fig stands on it: ropes can tie to its trunk. The right bank is rock and takes struts.",
+		bays = 6, rise = 0.0, water = 100.0,
+		left = {kind = "earth", bottom = 125.0}, right = {kind = "rock", bottom = 125.0},
+		trees = [{x = 0.0, top = -135.0, side = -1}],
+		anchors = [[0, 0, "bank"], [350, 0, "bank"], [300, 0, "bank"], [0, -55, "hook"], [0, -110, "hook"], [300, 45, "face"], [300, 82, "face"]],
+		tests = ["tuktuk", "jungle_bus", "tuktuk+tuktuk"],
+	},
+	{
+		name = "Three boulders", world = "jungle", deck = "road",
+		idea = "Three low boulders at uneven distances. Four spans, and the second is the long one: a bridge even all along is weakest there.",
+		bays = 9, rise = 0.0, water = 112.0,
+		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
+		piers = [{x = 100.0, top = 98.0, w = 46.0, boulder = true}, {x = 250.0, top = 98.0, w = 46.0, boulder = true},
+			{x = 350.0, top = 98.0, w = 46.0, boulder = true}],
+		anchors = [[-50, 0, "bank"], [500, 0, "bank"], [0, 0, "bank"], [450, 0, "bank"], [100, 98, "pier"], [250, 98, "pier"], [350, 98, "pier"]],
+		tests = ["jeep", "jungle_bus", "log_truck"],
+	},
+	{
+		name = "Rice terraces", world = "jungle", deck = "road",
+		idea = "The road climbs one bay to a hillside cut in steps. Struts can stand on the terraces' stone walls, all of them on the right.",
+		bays = 7, rise = -50.0, water = 125.0,
+		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},
+		ledges = [{x0 = 300.0, x1 = 350.0, top = 25.0, look = "paddy"}, {x0 = 250.0, x1 = 300.0, top = 80.0, look = "paddy"}],
+		anchors = [[-50, 0, "bank"], [400, -50, "bank"], [0, 0, "bank"], [350, -50, "bank"], [0, 60, "face"], [300, 25, "face"], [250, 80, "face"]],
+		tests = ["tuktuk", "jungle_bus", "jeep+jeep"],
+	},
+	{
+		name = "Waterfall", world = "jungle", deck = "road",
+		idea = "A waterfall pours down right of the middle: nothing may hang in it. Struts reach far from the left, hardly at all from the right.",
+		bays = 8, rise = 0.0, water = 140.0,
+		left = {kind = "rock", bottom = 170.0}, right = {kind = "rock", bottom = 170.0},
+		falls = {x0 = 225.0, x1 = 325.0},
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [0, 115, "face"], [400, 60, "face"]],
+		keep_clear = [{rect = Rect2(217, 12, 116, 128), label = "Waterfall"}],
+		tests = ["tuktuk", "jeep", "log_truck"],
+	},
+	{
+		name = "Down to the river", world = "jungle", deck = "road",
+		idea = "The steepest way down: two bays, from a high rock to a muddy shore. Vehicles arrive fast at the low end, which has nothing firm below.",
+		bays = 7, rise = 100.0, water = 150.0,
+		left = {kind = "rock", bottom = 175.0}, right = {kind = "earth", bottom = 175.0},
+		anchors = [[-50, 0, "bank"], [0, 0, "bank"], [350, 100, "bank"], [0, 60, "face"], [0, 120, "face"]],
+		tests = ["tuktuk", "jeep", "jungle_bus"],
+	},
+	{
+		name = "Leaning giant", world = "jungle", deck = "road",
+		idea = "A huge old tree leans low over the first half of the road. Towers and arches above only fit on the right.",
+		bays = 7, rise = 0.0, water = 115.0,
+		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
+		leaning = {x0 = -60.0, x1 = 178.0, y = -46.0},
+		anchors = [[0, 0, "bank"], [400, 0, "bank"], [350, 0, "bank"], [0, 60, "face"], [350, 60, "face"]],
+		keep_clear = [{rect = Rect2(-70, -118, 260, 80), label = ""}],
+		tests = ["tuktuk", "jungle_bus", "log_truck"],
+	},
+	{
+		name = "Temple steps", world = "jungle", deck = "road",
+		idea = "Ruined stairs stand out from both banks, so struts start a bay nearer to the middle. Good for a short arch between two struts.",
+		bays = 8, rise = 0.0, water = 125.0,
+		left = {kind = "rock", bottom = 155.0, masonry = true}, right = {kind = "rock", bottom = 155.0, masonry = true},
+		ledges = [{x0 = 0.0, x1 = 50.0, top = 75.0, look = "ruin"}, {x0 = 350.0, x1 = 400.0, top = 75.0, look = "ruin"}],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [50, 75, "face"], [350, 75, "face"]],
+		tests = ["jeep", "jungle_bus", "log_truck"],
+	},
+	{
+		name = "Tunnel railway", world = "jungle", deck = "road",
+		idea = "A double decker: the road on top, and below it a little mountain train that comes out of a tunnel and into another. Ropes can tie to the tree on the right.",
+		bays = 8, rise = 0.0, water = 165.0, deck2 = {y = 60.0, deck = "rail"},
+		left = {kind = "rock", bottom = 190.0}, right = {kind = "rock", bottom = 190.0},
+		trees = [{x = 400.0, top = -105.0, side = 1}],
+		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "bank"], [400, 60, "bank"],
+			[400, -85, "hook"], [0, 125, "face"], [400, 125, "face"]],
+		tests = ["top tuktuk", "low jtrain1", "top log_truck & low jtrain2"],
+	},
+	{
+		name = "Lost city gorge", world = "jungle", deck = "road",
+		idea = "The last and longest, over a deep misty gorge. A temple tower on the left, a great tree on the right, rock walls far down: every way of building fits.",
+		bays = 10, rise = 0.0, water = 235.0,
+		left = {kind = "rock", bottom = 265.0}, right = {kind = "rock", bottom = 265.0},
+		ruins = [{x = 0.0, top = -110.0}], trees = [{x = 500.0, top = -130.0, side = 1}],
+		anchors = [[-50, 0, "bank"], [550, 0, "bank"], [0, 0, "bank"], [500, 0, "bank"], [0, -100, "hook"], [500, -100, "hook"],
+			[0, 70, "face"], [0, 150, "face"], [500, 70, "face"], [500, 150, "face"]],
+		tests = ["jeep", "jungle_bus", "log_truck+tuktuk"],
+	},
+]
+
+
 ## --- By world -------------------------------------------------------------
 ## A world's places that can be played, in order (world: a key of
 ## game/worlds.gd; a world with nothing built has none).
@@ -545,17 +658,20 @@ static func of(world: String) -> Array:
 		"hills": return HILLS
 		"industrial": return INDUSTRIAL.filter(func(s): return s.get("picture", false))
 		"toy": return TOYS.filter(func(s): return s.get("picture", false))
+		"jungle": return JUNGLE.filter(func(s): return s.get("picture", false))
 	return []
 
 
 ## Every place that can be played, in every world.
 static func all() -> Array:
-	return of("hills") + of("industrial") + of("toy")
+	return of("hills") + of("industrial") + of("toy") + of("jungle")
 
 
 ## A place by the number the tools take: 0 on for Green hills, 100 on for
-## Industrial, 200 on for the Toy room.
+## Industrial, 200 on for the Toy room, 300 on for the Mountain jungle.
 static func by_index(i: int) -> Dictionary:
+	if i >= 300:
+		return JUNGLE[i - 300]
 	if i >= 200:
 		return TOYS[i - 200]
 	return INDUSTRIAL[i - 100] if i >= 100 else HILLS[i]

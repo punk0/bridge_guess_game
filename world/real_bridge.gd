@@ -72,15 +72,17 @@ const COPPER := "C0683E"
 const THREAD := "C8321F"
 const PLASTER := ["F0EDE4", "E7E3D9"]
 const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
-const DRY_STONE := ["6E6A62", "7E786C", "5F5B55", "75705F", "686358"]
+const DRY_STONE := ["A0988A", "AFA695", "8E8778", "A79F86", "978F7E"]
 ## Industrial's materials, in one place (made lighter on 2026-12-16: the first
 ## ones were too dark against the scenery).
 const INDUSTRIAL := {tar = "6E5442", tar_edge = "826750", tar_joint = "5E4838", tar_plate = "46403C",
 	iron = "437A5F", iron_dark = "33604A", bar = "69717A", pin = "4B535A",
 	brick = ["8C574C", "7D4B42", "9B6656", "70463E"], mortar = "A09281", edge = "5C5864"}
 const BAMBOO := "C8B76A"
-const LOG := "5A3E2A"
+const LOG := "6F4C32"
 const LASHING := "B89A6A"
+const ROPE := "D8BE86"
+const KNOT := "A88552"
 const ALUMINIUM := "C9CED4"
 const BOX_STEEL := "3A7CA5"
 const STAY := "EEF0F2"
@@ -232,7 +234,7 @@ func build(d: Dictionary) -> void:
 			"stay":
 				_cord(a, b, mid, dir, 0.009, STAY, "8A9096", false)
 			"rope":
-				_cord(a, b, mid, dir, 0.009, LASHING, "8E7048", true)
+				_cord(a, b, mid, dir, 0.011, ROPE, KNOT, true)
 			"eyebar":
 				_eyebar(length, mid, rot)
 			"concrete":
@@ -504,7 +506,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			var x := -length / 2.0 + 0.025
 			var k := 0
 			while x < length / 2.0:
-				_box(Vector3(0.046, 0.016, 2.0 * HALF_W), Transform3D(rot, mid + rot * Vector3(x, top - 0.008, 0)), "6E4E34" if k % 2 == 0 else "7A573A")
+				_box(Vector3(0.046, 0.016, 2.0 * HALF_W), Transform3D(rot, mid + rot * Vector3(x, top - 0.008, 0)), "86623F" if k % 2 == 0 else "94704A")
 				x += 0.05
 				k += 1
 			for z in [-HALF_W, HALF_W]:
@@ -597,7 +599,7 @@ func _chain(length: float, mid: Vector3, rot: Basis) -> void:
 
 ## One link of a limp cable, chain or string (world/limp.gd), along x from the
 ## origin, on both trusses; and what stays at the joint it hangs from.
-const LIMP_LINK := {"eyebar": 0.15, "cable": 0.06, "yarn": 0.06}
+const LIMP_LINK := {"eyebar": 0.15, "cable": 0.06, "yarn": 0.06, "rope": 0.06}
 
 
 func limp_link(kind: String) -> void:
@@ -608,13 +610,15 @@ func limp_link(kind: String) -> void:
 		return
 	for z in [-HALF_W, HALF_W]:
 		# A little long, so that no gap opens at a bend.
-		m._cyl(0.009 if kind == "yarn" else 0.008, l * 1.12, Transform3D(Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), YARN if kind == "yarn" else "2E3338", 6)
+		m._cyl({yarn = 0.009, rope = 0.011}.get(kind, 0.008), l * 1.12, Transform3D(Basis(Vector3.BACK, -PI / 2.0), mid + Vector3(0, 0, z)), {yarn = YARN, rope = ROPE}.get(kind, "2E3338"), 6)
 
 
 func limp_end(kind: String) -> void:
 	for z in [-HALF_W, HALF_W]:
 		if kind == "yarn":
 			m._ball(Vector3.ONE * 0.032, Vector3(0.03, 0, z), "7E44BF")
+		elif kind == "rope":
+			m._ball(Vector3.ONE * 0.034, Vector3(0.035, 0, z), KNOT)
 		elif kind == "cable":
 			m._cyl(0.014, 0.05, Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0.03, 0, z)), "4A4F55", 6)
 
@@ -954,8 +958,12 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	if kind in ["bamboo", "logs"]:
 		# A rope lashing wrapped round the joint, on both trusses.
 		var r := 0.028 if kind == "bamboo" else 0.046
+		if on_deck:
+			# Round the deck's logs, which hang under the road.
+			c.y -= 0.045
+			r = 0.048
 		for zs in [-1.0, 1.0]:
-			m._cyl(r, 0.06, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), LASHING, 8)
+			m._cyl(r, 0.086 if on_deck or kind == "logs" else 0.06, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), c + Vector3(0, 0, zs * HALF_W)), LASHING, 8)
 		return
 	if kind == "balsa":
 		# A steel pin through each joint, its head showing on both faces.

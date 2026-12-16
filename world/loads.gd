@@ -10,7 +10,8 @@ extends RefCounted
 ## Weights: car 13, pickup 15, van 19, tractor 22, truck 28, tanker 30, bus 32;
 ## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28;
 ## toy_car 13, toy_van 19, toy_loader 22, toy_truck 28; toy_engine 18, toy_coach 10,
-## toy_wagon 15 (a train is one group: "toy_engine+toy_wagon+toy_wagon", 48).
+## toy_wagon 15 (a train is one group: "toy_engine+toy_wagon+toy_wagon", 48);
+## tuktuk 13, jeep 19, jungle_bus 22, log_truck 28.
 
 const Scenarios := preload("res://world/scenarios.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
@@ -196,6 +197,26 @@ const ALL := [
 	{steps = ["toy_engine+toy_wagon", "low:toy_truck+toy_van", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, decks = "rail"},
 	{steps = ["toy_engine+toy_coach stop", "low:toy_truck stop", "low:toy_van+toy_van stop"], tier = 3, decks = "rail"},
 	{steps = ["low:toy_van stop", "toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon stop"], tier = 3, decks = "rail"},
+	# Mountain jungle: the same again, of the same weights (appended: pools keep loads by index).
+	{steps = ["tuktuk", "jeep", "log_truck"], tier = 1},
+	{steps = ["tuktuk stop", "jeep", "log_truck"], tier = 2},
+	{steps = ["tuktuk stop", "jeep stop", "log_truck stop"], tier = 3},
+	{steps = ["tuktuk", "jeep", "tuktuk+tuktuk"], tier = 1, pairs = true},
+	{steps = ["tuktuk", "tuktuk+tuktuk", "jeep+jeep"], tier = 1, pairs = true},
+	{steps = ["tuktuk", "jungle_bus", "jeep+jeep"], tier = 1, pairs = true},
+	{steps = ["jeep", "tuktuk+jeep", "jeep+jeep"], tier = 2, pairs = true},
+	{steps = ["tuktuk", "tuktuk+tuktuk stop", "jeep+jeep"], tier = 2, pairs = true},
+	{steps = ["jeep", "tuktuk+tuktuk", "jeep+jungle_bus"], tier = 2, pairs = true},
+	{steps = ["tuktuk+tuktuk", "jeep+jeep", "log_truck+jeep"], tier = 3, pairs = true},
+	{steps = ["jeep stop", "jeep+jeep", "log_truck+log_truck"], tier = 3, pairs = true},
+	{steps = ["tuktuk+tuktuk stop", "jeep+jeep stop", "jungle_bus+jungle_bus"], tier = 3, pairs = true},
+	{steps = ["tuktuk", "jungle_bus", "tuktuk+jeep"], tier = 1, pairs = true},
+	{steps = ["tuktuk", "jeep", "tuktuk+jeep"], tier = 1, pairs = true},
+	{steps = ["tuktuk", "jeep stop", "log_truck"], tier = 2, pairs = true},
+	{steps = ["tuktuk", "jungle_bus stop", "tuktuk+jeep"], tier = 2, pairs = true},
+	{steps = ["jeep", "log_truck", "jeep+jeep"], tier = 3, pairs = true},
+	{steps = ["jeep stop", "log_truck", "jeep+jeep"], tier = 3, pairs = true},
+	{steps = ["tuktuk", "jeep", "jungle_bus"], tier = 3, pairs = true},
 ]
 
 

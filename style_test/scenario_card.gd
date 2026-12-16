@@ -103,6 +103,8 @@ func _bounds() -> Rect2:
 		top = minf(top, j[1] - 12.0)
 	if data.has("post"):
 		top = minf(top, data.post.top - 10.0)
+	for t in data.get("trees", []) + data.get("ruins", []):
+		top = minf(top, t.top - 45.0)
 	var bottom: float = maxf(data.left.bottom, data.right.bottom) + 8.0
 	return Rect2(-_side, top, length + 2.0 * _side, bottom - top)
 
@@ -114,7 +116,7 @@ func _draw() -> void:
 		var want := size.x / size.y * b.size.y
 		_side = maxf(SIDE, (want - data.bays * 50.0) / 2.0)
 		b = _bounds()
-	elif _toy() and size.y > 0.0:
+	elif (_toy() or _jungle()) and size.y > 0.0:
 		# The room fills the card: more bank at the sides, or more wall above.
 		_side = maxf(SIDE, (size.x / size.y * b.size.y - data.bays * 50.0) / 2.0)
 		b = _bounds()
@@ -146,6 +148,8 @@ func _draw() -> void:
 		draw_rect(Rect2(P.call(-_side, bottom - 8.0), Vector2(b.size.x, 8.0) * s), BED)
 		if _toy():
 			_room(P, s, b)
+		elif _jungle():
+			_valley(P, s, b)
 
 	# The power line: two poles and a sagging wire.
 	if data.has("power_line"):
@@ -166,6 +170,9 @@ func _draw() -> void:
 	_bank(P, s, false, length, rise, data.right, length)
 	for pier in data.get("piers", []):
 		var hw: float = pier.w / 2.0
+		if pier.has("boulder"):
+			_boulder(P, s, pier, bottom)
+			continue
 		if pier.has("look"):
 			_stack(P, s, pier.x - hw, pier.x + hw, pier.top, bottom - 8.0, pier.look)
 			continue
@@ -204,6 +211,9 @@ func _draw() -> void:
 		draw_line(P.call(length / 2.0, gy + 10.0), P.call(length / 2.0, gy + 44.0), INK, 1.4)
 		draw_arc(P.call(length / 2.0, gy + 48.0), 4.0 * s, -PI / 2.0, PI * 0.75, 12, INK, 1.8, true)
 
+	if _jungle():
+		_jungle_things(P, s, b)
+
 	# Keep clear and soft ground.
 	for c in data.get("keep_clear", []):
 		var r: Rect2 = c.rect
@@ -213,7 +223,7 @@ func _draw() -> void:
 		draw_string(font, rr.position + Vector2(5, 14), c.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
 			Color("FFC27A") if blueprint else Color("A8651A"))
 
-	if _toy():
+	if _toy() or _jungle():
 		_decks(P, s, length, rise)
 		return
 	# The road: banks either side, the gap's deck line with its joints.
@@ -335,6 +345,9 @@ func _bank(P: Callable, s: float, left: bool, x: float, y: float, bank: Dictiona
 	var bottom: float = bank.bottom
 	if bank.has("look"):
 		_toy_bank(P, s, minf(x, far), maxf(x, far), y, bank, left)
+		return
+	if _jungle():
+		_jungle_bank(P, s, minf(x, far), maxf(x, far), y, bank, left)
 		return
 	var pts: PackedVector2Array
 	if bank.kind == "earth":
@@ -596,10 +609,15 @@ func _decks(P: Callable, s: float, length: float, rise: float) -> void:
 			draw_circle(q, 2.0, JOINT)
 		# One vehicle of its kind, setting off.
 		var front: Vector2 = P.call(-9.0 if not data.has("post") else -18.0, d.y)
-		if rail:
+		if rail and _jungle():
+			# Half out of the tunnel, its smoke behind it.
+			draw_toy(self, "jtrain1", P.call(27.0, d.y), s)
+			for k in 3:
+				draw_circle(P.call(15.0 - k * 1.0 + k * k * 4.0, d.y - 36.0 - k * 5.0), (3.5 + k * 1.2) * s, Color(1, 1, 1, 0.85))
+		elif rail:
 			_train(self, front, 1, s)
 		else:
-			_toy_car(self, front, "toy_car", s)
+			draw_toy(self, "tuktuk" if _jungle() else "toy_car", front, s)
 	for an in data.anchors:
 		var c: Vector2 = P.call(an[0], an[1])
 		draw_circle(c, 7.6, Color.WHITE)
@@ -674,4 +692,284 @@ static func _train(ci: CanvasItem, at: Vector2, wagons: int, s: float) -> float:
 
 ## Draws one toy ("toy_car", "train2": two wagons) on any control; returns its length.
 static func draw_toy(ci: CanvasItem, key: String, at: Vector2, s: float) -> float:
+	if key.begins_with("jtrain"):
+		return s * _jungle_train(ci, at, int(key.trim_prefix("jtrain")), s)
+	if key in JUNGLE_SIZES:
+		return s * _jungle_car(ci, at, key, s)
 	return s * (_train(ci, at, int(key.trim_prefix("train")), s) if key.begins_with("train") else _toy_car(ci, at, key, s))
+
+
+# ---- World 4, the Mountain jungle -----------------------------------------
+
+const MIST := Color("DDEBE2")
+const RIDGES := [Color("BAD6C4"), Color("9CC3AA"), Color("7FAF90")]
+const JROCK := Color("7F8A7C")
+const JROCK_DARK := Color("66715F")
+const MOSS := Color("5E9A4A")
+const MUD := Color("9A7350")
+const RIVER := Color("69B3AE")
+const LEAF := [Color("3F8A4B"), Color("2F7440"), Color("559F52")]
+const TRUNK := Color("7B5A3E")
+const TRUNK_DARK := Color("5E432E")
+const RUIN := Color("B3AB92")
+
+
+func _jungle() -> bool:
+	return data.get("world", "") == "jungle"
+
+
+## Mist, three forest ridges, the river.
+func _valley(P: Callable, s: float, b: Rect2) -> void:
+	draw_rect(Rect2(P.call(b.position.x, b.position.y), b.size * s), MIST)
+	var w: float = data.water
+	for j in 3:
+		var base := lerpf(b.position.y + 45.0, minf(w, 90.0), (j + 1) / 4.0)
+		var pts := PackedVector2Array([P.call(b.position.x, w)])
+		for k in 41:
+			var x := b.position.x + b.size.x * k / 40.0
+			pts.append(P.call(x, base - 16.0 * sin(x * 0.021 + j * 2.1) - 8.0 * sin(x * 0.057 + j)))
+		pts.append(P.call(b.end.x, w))
+		draw_colored_polygon(pts, RIDGES[j])
+	draw_rect(Rect2(P.call(b.position.x, w), Vector2(b.size.x, b.end.y - w) * s), RIVER)
+	draw_rect(Rect2(P.call(b.position.x, b.end.y - 8.0), Vector2(b.size.x, 8.0) * s), JROCK_DARK)
+	if data.has("falls"):
+		# From a rock lip behind the road, through the gap, into the river.
+		var f: Dictionary = data.falls
+		var y0 := b.position.y + 14.0
+		var cliff := Color("9FB0A0")
+		draw_colored_polygon(PackedVector2Array([P.call(f.x0 - 62.0, w), P.call(f.x0 - 44.0, y0 + 60.0), P.call(f.x0 - 22.0, y0),
+			P.call(b.end.x, y0 - 6.0), P.call(b.end.x, w)]), cliff)
+		draw_colored_polygon(PackedVector2Array([P.call(f.x0 - 62.0, w), P.call(f.x0 - 44.0, y0 + 60.0), P.call(f.x0 - 22.0, y0), P.call(f.x0 - 14.0, w)]), cliff.darkened(0.12))
+		draw_colored_polygon(PackedVector2Array([P.call(f.x1 + 24.0, w), P.call(f.x1 + 40.0, y0 + 30.0), P.call(f.x1 + 76.0, w)]), cliff.darkened(0.08))
+		draw_colored_polygon(PackedVector2Array([P.call(f.x0 - 24.0, y0), P.call(b.end.x, y0 - 6.0), P.call(b.end.x, y0 + 1.0), P.call(f.x0 - 22.0, y0 + 6.0)]), MOSS)
+		draw_rect(Rect2(P.call(f.x0, y0), Vector2(f.x1 - f.x0, w - y0) * s), Color("D9F1F0"))
+		for k in 8:
+			var x: float = lerpf(f.x0 + 6.0, f.x1 - 6.0, k / 7.0)
+			draw_line(P.call(x, y0 + 4.0 + (k * 13) % 22), P.call(x, w - 8.0 - (k * 17) % 26), Color("9FD3D6"), 2.0)
+		for k in 7:
+			draw_circle(P.call(lerpf(f.x0 - 4.0, f.x1 + 4.0, k / 6.0), w + 1.0), (6.0 + k % 3 * 2.0) * s, Color.WHITE)
+
+
+func _jungle_bank(P: Callable, s: float, x0: float, x1: float, y: float, bank: Dictionary, left: bool) -> void:
+	var bottom: float = bank.bottom + 8.0
+	if bank.kind == "earth":
+		var toe := x1 + 48.0 if left else x0 - 48.0
+		var pts := PackedVector2Array([P.call(x0, y), P.call(x1, y), P.call(toe, bottom), P.call(x0, bottom)]) if left \
+			else PackedVector2Array([P.call(x0, y), P.call(x1, y), P.call(x1, bottom), P.call(toe, bottom)])
+		draw_colored_polygon(pts, MUD)
+		_hatch(pts, Color(TRUNK_DARK, 0.5))
+	elif bank.get("masonry", false):
+		_masonry(P, s, x0, x1, y, bottom)
+	else:
+		_crag_face(P, s, x0, x1, y, bottom)
+	if data.has("deck2"):
+		# The lower deck's tunnel, its mouth in cut stone.
+		var ty: float = y + data.deck2.y
+		draw_rect(Rect2(P.call(x0, ty - 35.0), Vector2(x1 - x0, 35.0) * s), Color("2F332C"))
+		_masonry(P, s, x1 - 14.0 if left else x0, x1 if left else x0 + 14.0, ty - 46.0, ty - 35.0)
+		draw_rect(Rect2(P.call(x1 - 14.0 if left else x0, ty - 48.0), Vector2(14.0, 3.0) * s), MOSS)
+	# Grass on top.
+	draw_rect(Rect2(P.call(x0, y), Vector2(x1 - x0, 5.0) * s), MOSS)
+
+
+## Rock in section: flat facets.
+func _crag_face(P: Callable, s: float, x0: float, x1: float, y: float, bottom: float) -> void:
+	draw_rect(Rect2(P.call(x0, y), Vector2(x1 - x0, bottom - y) * s), JROCK)
+	var h := 26.0
+	var k := 0
+	var yy := y + 5.0
+	while yy < bottom - 4.0:
+		var hh := minf(h, bottom - yy)
+		var x := x0
+		while x < x1 - 1.0:
+			var ww := minf(30.0 + (k * 7) % 3 * 8.0, x1 - x)
+			draw_colored_polygon(PackedVector2Array([P.call(x, yy + hh), P.call(x + ww, yy + hh), P.call(x + ww, yy + hh * 0.25)]),
+				JROCK_DARK if k % 2 == 0 else JROCK.lightened(0.08))
+			x += ww
+			k += 1
+		yy += hh
+
+
+## Old cut stone, moss in places.
+func _masonry(P: Callable, s: float, x0: float, x1: float, y: float, bottom: float) -> void:
+	var rows := maxi(1, roundi((bottom - y) / 17.0))
+	var h := (bottom - y) / rows
+	for j in rows:
+		var x := x0 - (12.0 if j % 2 == 1 else 0.0)
+		var k := j * 3
+		while x < x1 - 0.5:
+			var a := maxf(x, x0)
+			var e := minf(x + 25.0, x1)
+			if e > a + 0.5:
+				var r := Rect2(P.call(a, y + h * j), Vector2(e - a, h) * s)
+				draw_rect(r, [RUIN, RUIN.darkened(0.08), RUIN.lightened(0.08), Color("97A67F")][(k * 5 + j) % 4])
+				draw_rect(r, Color(INK, 0.3), false, 1.0)
+			x += 25.0
+			k += 1
+
+
+func _boulder(P: Callable, s: float, pier: Dictionary, bottom: float) -> void:
+	var hw: float = pier.w / 2.0
+	var x: float = pier.x
+	var t: float = pier.top
+	draw_colored_polygon(PackedVector2Array([P.call(x - hw * 0.55, t), P.call(x + hw * 0.5, t), P.call(x + hw, t + 14.0),
+		P.call(x + hw * 1.15, bottom - 8.0), P.call(x - hw * 1.1, bottom - 8.0), P.call(x - hw, t + 11.0)]), JROCK)
+	draw_colored_polygon(PackedVector2Array([P.call(x + hw * 0.5, t), P.call(x + hw, t + 14.0), P.call(x + hw * 1.15, bottom - 8.0), P.call(x + 2.0, bottom - 8.0)]), JROCK_DARK)
+	draw_colored_polygon(PackedVector2Array([P.call(x - hw * 0.55, t), P.call(x + hw * 0.5, t), P.call(x + hw * 0.3, t + 4.0), P.call(x - hw * 0.65, t + 5.0)]), MOSS)
+
+
+func _jungle_things(P: Callable, s: float, _b: Rect2) -> void:
+	for l in data.get("ledges", []):
+		var bottom: float = data.right.bottom + 8.0
+		if l.look == "ruin":
+			_masonry(P, s, l.x0, l.x1, l.top, bottom)
+			draw_rect(Rect2(P.call(l.x0, l.top), Vector2(l.x1 - l.x0, 3.0) * s), MOSS)
+		else:
+			# A terrace: its dry stone wall, flooded rice on top.
+			_masonry(P, s, l.x0, l.x1, l.top, bottom)
+			draw_rect(Rect2(P.call(l.x0 + 7.0, l.top), Vector2(l.x1 - l.x0 - 7.0, 5.0) * s), RIVER)
+			var x: float = l.x0 + 11.0
+			while x < l.x1 - 3.0:
+				for e in [-2.5, 0.0, 2.5]:
+					draw_line(P.call(x, l.top + 1.0), P.call(x + e, l.top - 9.0), LEAF[2], 1.6)
+				x += 8.0
+	for t in data.get("ruins", []):
+		var out := -1.0 if t.x < data.bays * 25.0 else 1.0
+		var x0: float = t.x - 26.0 if out < 0.0 else t.x
+		_masonry(P, s, x0, x0 + 26.0, t.top, 0.0)
+		# A stepped crown, broken on one side.
+		_masonry(P, s, x0 - 4.0, x0 + 30.0, t.top - 10.0, t.top)
+		_masonry(P, s, x0 + 4.0, x0 + 20.0, t.top - 24.0, t.top - 10.0)
+		draw_rect(Rect2(P.call(x0 + 8.0, t.top + 22.0), Vector2(10.0, 20.0) * s), Color("4A4A3C"))
+		draw_rect(Rect2(P.call(x0 - 4.0, t.top - 10.0), Vector2(34.0, 3.0) * s), MOSS)
+	for t in data.get("trees", []):
+		_tree(P, s, t)
+	if data.has("leaning"):
+		_leaning(P, s, data.leaning)
+
+
+## A great tree on a bank, its trunk's inner side in line with the road end.
+func _tree(P: Callable, s: float, t: Dictionary) -> void:
+	var o: float = t.side
+	var x: float = t.x
+	var top: float = t.top
+	var foot: float = 0.0 if x < 1.0 else data.rise
+	# Buttress roots on the bank's side, then the trunk.
+	draw_colored_polygon(PackedVector2Array([P.call(x + o * 2.0, foot), P.call(x + o * 48.0, foot), P.call(x + o * 24.0, foot - 34.0), P.call(x + o * 2.0, foot - 40.0)]), TRUNK_DARK)
+	draw_colored_polygon(PackedVector2Array([P.call(x, foot), P.call(x + o * 27.0, foot), P.call(x + o * 21.0, top), P.call(x, top)]), TRUNK)
+	draw_colored_polygon(PackedVector2Array([P.call(x + o * 15.0, foot), P.call(x + o * 27.0, foot), P.call(x + o * 21.0, top), P.call(x + o * 13.0, top)]), TRUNK_DARK)
+	# The crown: flat clumps, mostly over the bank.
+	for c in [[30.0, 2.0, 34.0, 1], [-14.0, 0.0, 22.0, 1], [8.0, -16.0, 30.0, 0], [44.0, -14.0, 24.0, 2], [-6.0, -20.0, 18.0, 2]]:
+		_clump(P, s, x + o * c[0], top + c[1], c[2], LEAF[c[3]])
+
+
+func _clump(P: Callable, s: float, x: float, y: float, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 7:
+		var a := TAU * k / 7.0 + 0.3
+		pts.append(P.call(x + cos(a) * r, y + sin(a) * r * 0.62))
+	draw_colored_polygon(pts, col)
+
+
+## The tree that leans out over the road.
+func _leaning(P: Callable, s: float, l: Dictionary) -> void:
+	var y: float = l.y
+	var x0: float = l.x0
+	var x1: float = l.x1
+	draw_colored_polygon(PackedVector2Array([P.call(x0 - 12.0, 0.0), P.call(x0 + 26.0, 0.0), P.call(x0 + 44.0, y - 4.0),
+		P.call(x1, y), P.call(x1, y - 12.0), P.call(x0 + 40.0, y - 34.0), P.call(x0 + 4.0, y - 8.0)]), TRUNK)
+	draw_colored_polygon(PackedVector2Array([P.call(x0 + 8.0, 0.0), P.call(x0 + 26.0, 0.0), P.call(x0 + 44.0, y - 4.0), P.call(x1, y),
+		P.call(x1, y - 5.0), P.call(x0 + 36.0, y - 14.0)]), TRUNK_DARK)
+	for c in [[30.0, -48.0, 30.0, 1], [80.0, -42.0, 34.0, 0], [130.0, -40.0, 32.0, 1], [180.0, -32.0, 34.0, 0], [222.0, -20.0, 22.0, 2], [104.0, -58.0, 22.0, 2], [156.0, -52.0, 22.0, 2]]:
+		_clump(P, s, x0 + c[0], y + c[1], c[2], LEAF[c[3]])
+
+
+## A little mountain railway's steam engine and its wagons (logs, fruit), its
+## front at `at` on the rails.
+static func _jungle_train(ci: CanvasItem, at: Vector2, wagons: int, s: float) -> float:
+	var o := at + Vector2(-38.0, -3.0) * s
+	var green := Color("2F7A52")
+	var brass := Color("E0A93B")
+	var R := func(x: float, y: float, w: float, h: float, col: Color) -> void:
+		ci.draw_rect(Rect2(o + Vector2(x, y) * s, Vector2(w, h) * s), col)
+	R.call(0.0, -7.0, 38.0, 5.0, Color("B5432F"))
+	R.call(12.0, -18.0, 23.0, 11.0, green)
+	R.call(18.0, -18.0, 1.6, 11.0, brass)
+	R.call(26.0, -18.0, 1.6, 11.0, brass)
+	R.call(0.0, -24.0, 13.0, 17.0, green)
+	R.call(-2.0, -27.0, 17.0, 3.0, INK)
+	R.call(3.0, -21.5, 7.0, 6.5, Color("DCEEF6"))
+	R.call(20.0, -22.0, 5.0, 4.0, brass)
+	ci.draw_colored_polygon(PackedVector2Array([o + Vector2(29, -18) * s, o + Vector2(33, -18) * s, o + Vector2(35, -27) * s, o + Vector2(27, -27) * s]), INK)
+	for wx in [7.0, 18.0, 29.0]:
+		ci.draw_circle(o + Vector2(wx, -1.5) * s, 4.4 * s, INK)
+		ci.draw_circle(o + Vector2(wx, -1.5) * s, 1.9 * s, Color("B5432F"))
+	for k in wagons:
+		var w := -32.0 * (k + 1)
+		ci.draw_line(o + Vector2(w + 28, -5) * s, o + Vector2(w + 33, -5) * s, INK, 2.0)
+		R.call(w, -7.0, 28.0, 4.0, INK)
+		if k % 2 == 0:
+			for j in 3:
+				R.call(w + 1.0, -11.5 - 4.5 * j, 26.0, 4.0, Color("A9713F").darkened(0.1 * (j % 2)))
+			for x in [5.0, 21.0]:
+				R.call(w + x, -21.5, 1.8, 15.0, INK)
+		else:
+			R.call(w + 1.0, -14.0, 26.0, 7.0, Color("C08A52"))
+			for j in 5:
+				ci.draw_circle(o + Vector2(w + 4.5 + j * 4.8, -15.0) * s, 3.2 * s, Color("F0C23A") if j % 2 == 0 else Color("8FB84A"))
+		for wx in [6.0, 22.0]:
+			ci.draw_circle(o + Vector2(w + wx, -1.5) * s, 3.8 * s, INK)
+	return 38.0 + 32.0 * wagons
+
+
+const JUNGLE_SIZES := {tuktuk = 32.0, jeep = 40.0, jungle_bus = 56.0, log_truck = 60.0}
+
+## A jungle vehicle heading right, its front at `at` on the road.
+static func _jungle_car(ci: CanvasItem, at: Vector2, key: String, s: float) -> float:
+	var l: float = JUNGLE_SIZES[key]
+	var o := at + Vector2(-l, -5.0) * s
+	var glass := Color("DCEEF6")
+	var R := func(x: float, y: float, w: float, h: float, col: Color) -> void:
+		ci.draw_rect(Rect2(o + Vector2(x, y) * s, Vector2(w, h) * s), col)
+	var wheels := [0.2, 0.82]
+	match key:
+		"tuktuk":
+			var col := Color("F0B93A")
+			R.call(0.0, -9.0, 26.0, 9.0, Color("2F8F6B"))
+			ci.draw_colored_polygon(PackedVector2Array([o + Vector2(24, -9) * s, o + Vector2(32, -5) * s, o + Vector2(32, 0) * s, o + Vector2(24, 0) * s]), Color("2F8F6B"))
+			R.call(0.0, -22.0, 2.5, 13.0, INK)
+			R.call(13.0, -22.0, 2.0, 13.0, INK)
+			ci.draw_line(o + Vector2(24, -22) * s, o + Vector2(28, -8) * s, INK, 2.0 * s)
+			R.call(-2.0, -25.0, 28.0, 5.0, col)
+		"jeep":
+			var col := Color("7C8F4E")
+			R.call(0.0, -11.0, 40.0, 11.0, col)
+			R.call(1.0, -22.0, 23.0, 11.0, col.darkened(0.25))
+			R.call(4.0, -19.5, 8.0, 7.0, glass)
+			R.call(14.0, -19.5, 8.0, 7.0, glass)
+			R.call(-4.0, -13.0, 4.0, 9.0, INK)
+			R.call(2.0, -25.0, 20.0, 2.0, INK)
+		"jungle_bus":
+			# A painted country bus, its roof rack loaded.
+			R.call(0.0, -23.0, 46.0, 23.0, Color("D8443C"))
+			R.call(44.0, -13.0, 12.0, 13.0, Color("D8443C"))
+			R.call(0.0, -9.0, 56.0, 3.0, Color("F0B93A"))
+			for k in 4:
+				R.call(3.0 + k * 10.5, -20.0, 8.0, 8.0, glass)
+			R.call(1.0, -26.0, 44.0, 2.0, INK)
+			R.call(5.0, -33.0, 12.0, 7.0, Color("5FB065"))
+			R.call(18.0, -31.0, 10.0, 5.0, Color("E0A93B"))
+			R.call(30.0, -32.0, 9.0, 6.0, Color("4A90D0"))
+		"log_truck":
+			wheels = [0.1, 0.26, 0.85]
+			R.call(0.0, -6.0, 60.0, 4.0, INK)
+			R.call(44.0, -22.0, 15.0, 20.0, Color("3F7CB5"))
+			R.call(49.0, -19.0, 10.0, 8.0, glass)
+			for q in [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1]]:
+				ci.draw_rect(Rect2(o + Vector2(0, -11.0 - 5.0 * q[0]) * s, Vector2(41, 4.4) * s), Color("A9713F").darkened(0.08 * (int(q[0] * 2) % 3)))
+			for x in [8.0, 32.0]:
+				R.call(x, -23.0, 2.0, 18.0, INK)
+	for w in wheels:
+		ci.draw_circle(o + Vector2(l * w, 0) * s, 5.0 * s, INK)
+		ci.draw_circle(o + Vector2(l * w, 0) * s, 2.2 * s, Color("C9CFC9"))
+	return l

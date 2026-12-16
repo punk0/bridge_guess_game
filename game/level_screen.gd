@@ -215,7 +215,9 @@ func _use_world(i: int) -> void:
 ## `staged`: whenever a level starts, from a menu or from the level before, the
 ## screen answers the tap at once and the bridges come one a frame (all four in one go held it still for 1.4 s
 ## on the Sony).
-func _enter(staged := false) -> void:
+## `again`: Try again. The place is there already, only the bridges are new: they
+## are swapped in where the old ones stand, the cameras in place, no title.
+func _enter(staged := false, again := false) -> void:
 	level_i = Run.level(run)
 	Progress.played(int(run.world))
 	Sfx.music_for_world(int(run.world))
@@ -256,16 +258,20 @@ func _enter(staged := false) -> void:
 	_replaying = false
 	picked = -1
 	if staged:
-		for k in 4:
-			strips[k].cover("ABCD"[k])
+		if not again:
+			for k in 4:
+				strips[k].cover("ABCD"[k])
 		_set_state("loading")
 		_update_run_info()
+		if not again:
+			_show_level_title()
 		# Two: the first may be the end of a frame already under way, drawn
 		# without the covers.
 		for f in 2:
 			await RenderingServer.frame_post_draw
 			if not is_inside_tree():
 				return
+	_photo = null
 	var shown := Time.get_ticks_msec()
 	for k in 4:
 		if strips[k].card is View3D:
@@ -277,10 +283,12 @@ func _enter(staged := false) -> void:
 		# ground was kept from the last deal (a restart); none when it comes
 		# back after the pick.
 		if strips[k].card is View3D:
-			strips[k].card.skip_intro = run.stage != "choose"
+			strips[k].card.skip_intro = run.stage != "choose" or again
+			strips[k].card.hold_intro = staged and not again
 			strips[k].card.start_intro()
 		if staged:
-			strips[k].uncover()
+			if not again:
+				strips[k].uncover()
 			await RenderingServer.frame_post_draw
 			if not is_inside_tree():
 				return
@@ -288,6 +296,8 @@ func _enter(staged := false) -> void:
 		print("level start: screen after %d ms, all bridges after %d ms" % [shown - Ahead.tapped, Time.get_ticks_msec() - Ahead.tapped])
 	Ahead.tapped = -1
 	_warm_step = 0
+	if staged and not again:
+		_swing()
 	if run.stage == "choose":
 		_set_state("choose")
 	elif run.stage == "picked" and run.has("test_ticks"):
@@ -304,6 +314,85 @@ func _enter(staged := false) -> void:
 			_record()
 		_set_state("result")
 	_update_run_info()
+
+
+## All four bridges are there: their cameras set off together, once the phone
+## draws them smoothly (its first frames of a new place take up to 0.1 s each;
+## and once after the app starts, some six frames in, the Pixel's graphics
+## driver stops for 0.25 s, which must not fall in the move).
+func _swing() -> void:
+	_swings += 1
+	var mine := _swings
+	var smooth := 0
+	var least := 12 if _first_swing else 2
+	for f in least + 10:
+		for st in strips:
+			if st.card is View3D:
+				st.card.draw_again()
+		var t := Time.get_ticks_msec()
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree() or mine != _swings:
+			return
+		smooth = smooth + 1 if Time.get_ticks_msec() - t < 40 else 0
+		if smooth >= 2 and f + 1 >= least:
+			break
+	_first_swing = false
+	for st in strips:
+		if st.card is View3D:
+			st.card.hold_intro = false
+	_hide_level_title(TITLE_STAYS, 0.5)
+
+
+## "Level 8", big in the middle of the four cards, from the moment the level
+## opens until the cameras are nearly in place; a pick puts it away at once.
+## Taps go through it.
+var _level_title: Label
+var _title_tween: Tween
+## Seconds into the cameras' move (2.4, and the last card 0.45 later).
+const TITLE_STAYS := 2.0
+
+
+func _show_level_title() -> void:
+	if _level_title == null:
+		_level_title = UI.label("", 64, Color.WHITE, true)
+		_level_title.add_theme_color_override("font_outline_color", Color("14284B"))
+		_level_title.add_theme_constant_override("outline_size", 16)
+		_level_title.add_theme_color_override("font_shadow_color", Color(0.05, 0.1, 0.2, 0.35))
+		_level_title.add_theme_constant_override("shadow_offset_x", 0)
+		_level_title.add_theme_constant_override("shadow_offset_y", 5)
+		_level_title.add_theme_constant_override("shadow_outline_size", 16)
+		_level_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_level_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_level_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_level_title.top_level = true
+		_strip_box.add_child(_level_title)
+	if _title_tween:
+		_title_tween.kill()
+	_level_title.text = "Level %d" % (level_i + 1)
+	_level_title.modulate.a = 1.0
+	_level_title.visible = true
+	_place_level_title.call_deferred()
+
+
+func _place_level_title() -> void:
+	_level_title.size = _strip_box.size
+	_level_title.global_position = _strip_box.global_position
+
+
+func _hide_level_title(after: float, takes: float) -> void:
+	if _level_title == null or not _level_title.visible:
+		return
+	if _title_tween:
+		_title_tween.kill()
+	_title_tween = _level_title.create_tween()
+	if after > 0.0:
+		_title_tween.tween_interval(after)
+	_title_tween.tween_property(_level_title, "modulate:a", 0.0, takes)
+	_title_tween.tween_callback(_level_title.hide)
+
+
+var _swings := 0
+static var _first_swing := true
 
 
 ## Four bridges for the level: a fresh draw, or for a replay one without the
@@ -367,10 +456,13 @@ func pick(k: int) -> void:
 		return
 	picked = k
 	_mark_pick(k)
+	_hide_level_title(0.0, 0.15)
 	Sfx.play("pick")
 	_start.disabled = false
 	_start.text = "Start the test"
 	_start.queue_redraw()
+	_wake = WAKE
+	_take_photo(k)
 
 
 ## The pick outlined and tagged, the others a step back.
@@ -401,12 +493,49 @@ func start_test() -> void:
 	_keep_picture()
 
 
+## The picture of the pick (_keep_picture), taken while it waits for Start:
+## in the test's first frames it would hold them up.
+var _photo: Image
+var _photo_of := -1
+
+
+func _take_photo(k: int) -> void:
+	_photo = null
+	var card = strips[k].card
+	if not card is View3D:
+		return
+	var level := level_i
+	var since := Time.get_ticks_msec()
+	# A moment after the tap, so that it does not hold up the answer to it.
+	while card.in_intro() or Time.get_ticks_msec() - since < 250:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if level != level_i or state != "choose" or picked != k:
+		return
+	var img: Image = await card.snapshot(1.5)
+	if is_inside_tree() and level == level_i and picked == k:
+		_photo = img
+		_photo_of = k
+
+
+## Seconds the cards are still drawn though nothing moves: a phone's graphics
+## chip slows down at rest and takes its time (0.1 s) to pick up again, so it is
+## woken as a bridge is picked and as the finger goes down on Start.
+const WAKE := 1.0
+var _wake := 0.0
+
+
 ## A picture of the pick for the world's screen, before the test can break
 ## it: once its card's opening move is over (the vehicle is then still on its
 ## way or on the first metres).
 func _keep_picture() -> void:
 	var card = strips[picked].card
 	if not card is View3D:
+		return
+	if _photo != null and _photo_of == picked:
+		LastBridge.keep(Worlds.LIST[int(run.world)].key, _photo)
+		_photo = null
 		return
 	var level := level_i
 	while card.in_intro():
@@ -594,6 +723,12 @@ func _sounds(delta: float) -> void:
 func _process(delta: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_process_inner(delta)
+	if _wake > 0.0:
+		_wake -= delta
+		if state == "choose":
+			for st in strips:
+				if st.card is View3D:
+					st.card.draw_again()
 	var busy := _busy()
 	_rest(not busy and not _scenery_on)
 	if not busy and _warm_step < 4:
@@ -619,7 +754,7 @@ var _resting := false
 
 
 func _busy() -> bool:
-	if state == "loading" or state == "run" or running.has(true):
+	if state == "loading" or state == "run" or running.has(true) or _wake > 0.0:
 		return true
 	for st in strips:
 		if st.card is View3D and st.card.is_processing():
@@ -900,7 +1035,7 @@ func _on_replay() -> void:
 func _take_replay(kind: String) -> void:
 	if Run.use_replay(run, kind):
 		Progress.commit()
-		_enter(true)
+		_enter(true, true)
 
 
 ## Every vehicle sets off on all bridges at once: a bridge whose vehicle got
@@ -1264,6 +1399,7 @@ func _build_ui() -> void:
 	_start = _chunky("Start the test", true)
 	_start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start.pressed.connect(_on_start_pressed)
+	_start.button_down.connect(func(): _wake = WAKE)
 	_start.set_meta("quiet", true)
 	buttons.add_child(_start)
 	_try = _chunky("Try again", false)

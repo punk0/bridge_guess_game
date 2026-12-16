@@ -22,6 +22,7 @@ extends Node
 ##   nospec        materials without the specular light term
 ##   noshadow      the sun casts no shadows in the 3D cards
 ##   norefl        the water reflections are no longer redrawn
+##   detail        every frame over 30 ms: its script, drawing and waiting time
 ##   level:<args>  the game starts in a level, with the level screen's test
 ##                 arguments, also of a world not open yet; nothing is saved:
 ##                 level:world=1 level=1 seed=3 pick=2 auto
@@ -37,6 +38,10 @@ var _worst := 0.0
 var _drawn := 0
 var _last := 0
 var _flags := ""
+# For the `detail` flag: when this frame's script began, its drawing, and after.
+var _detail := false
+var _t_draw := 0
+var _t_drawn := 0
 
 
 func _ready() -> void:
@@ -47,6 +52,10 @@ func _ready() -> void:
 		_on = true
 		set_process(true)
 		_add_counter()
+	_detail = _on and FileAccess.file_exists(FLAGS) and "detail" in FileAccess.get_file_as_string(FLAGS).split("\n")
+	if _detail:
+		RenderingServer.frame_pre_draw.connect(func(): _t_draw = Time.get_ticks_usec())
+		RenderingServer.frame_post_draw.connect(func(): _t_drawn = Time.get_ticks_usec())
 	if _on and not level_args().is_empty():
 		get_tree().change_scene_to_file.call_deferred("res://game/level_screen.tscn")
 
@@ -117,6 +126,12 @@ func _process(_delta: float) -> void:
 	# hides a single long frame.
 	var now := Time.get_ticks_usec()
 	var delta := (now - _last) / 1000000.0 if _last > 0 else 0.0
+	if _detail and delta > 0.03 and _t_draw > _last:
+		var at := get_tree().current_scene
+		print("perf frame %.0f ms at %.2f s: script %.0f, draw %.0f, wait %.0f; %d shaders, %d draws (%s)" % [delta * 1000.0, now / 1e6,
+			(_t_draw - _last) / 1000.0, (_t_drawn - _t_draw) / 1000.0, (now - _t_drawn) / 1000.0,
+			Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), at.get("state") if at else "-"])
 	_last = now
 	if _counter != null:
 		_count(delta)

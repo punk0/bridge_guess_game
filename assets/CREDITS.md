@@ -1,25 +1,48 @@
 # Third-party assets
 
+The credits screen (`game/credits.gd`) shows these tables, each under its heading: put a new asset in the
+table it belongs to.
+
+## Music
+
+| Folder | Pack | Author | License | Source |
+|---|---|---|---|---|
+| `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
+| `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
+| `assets/music/menu_course_2` (menu music) | Apple Cider Juiced: Course 2 (loop) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider-juiced |
+| `assets/music/shepherd_dog` (Green hills music) | Shepherd Dog (Day 13) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/shepherd-dog-day-13 |
+| `assets/music/ragtime_jazz` (Industrial music) | ragtime jazz | Tarush Singhal | CC0 1.0 | https://opengameart.org/content/ragtime-jazz |
+| `assets/music/joy_ride` (Industrial music) | Joy Ride | Pro Sensory | CC0 1.0 | https://opengameart.org/content/joy-ride |
+| `assets/music/banjo_something` (Industrial music) | Banjo_something | G_P | CC0 1.0 | https://opengameart.org/content/banjosomething |
+| `assets/music/gone_fishin` (Green hills music) | Gone Fishin' (from Just for the Halibut) | Memoraphile (posted by You're Perfect Studio) | CC0 1.0 | https://opengameart.org/content/gone-fishin |
+| `assets/music/toy_soldiers` (Toy room music) | Toy Soldiers | Zane Little Music | CC0 1.0 | https://opengameart.org/content/toy-soldiers |
+| `assets/music/activity` (Toy room music) | Children's Game Music 4 - Activity | heartade | CC0 1.0 | https://opengameart.org/content/childrens-game-music-4-activity |
+| `assets/music/silly_boy` (Toy room music) | Silly Boy | Rafael Krux | CC0 1.0 | https://freepd.com/comedy.php (site closed; copy: https://archive.org/details/freepd) |
+
+## Vehicles
+
 | Folder | Pack | Author | License | Source |
 |---|---|---|---|---|
 | `assets/vehicles/kenney_car_kit/` | Car Kit 3.1 (GLB models, colormap texture) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/car-kit |
 | `assets/vehicles/quaternius_public_transport/` | Public Transport Pack (FBX, Feb 2017) | Quaternius | CC0 1.0 | https://quaternius.com/packs/publictransport.html |
 | `assets/vehicles/quaternius_cars/` | Cars Pack (FBX, Nov 2018) | Quaternius | CC0 1.0 | https://quaternius.com/packs/cars.html |
-| `assets/sounds/` (tap, pick, start, star, fail, all_passed) | Interface Sounds 1.0, UI Audio 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/interface-sounds, https://kenney.nl/assets/ui-audio |
-| `assets/sounds/` (snap_steel, snap_cable, snap_stone) | Impact Sounds 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/impact-sounds |
-| `assets/sounds/` (splash_0 to 2, splash_big_1) | 40 CC0 water / splash / slime SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
-| `assets/sounds/` (splash_3, splash_4) | 6 Short water splashes (from pdsounds.org, cut by qubodup) | ezwa | CC0 1.0 | https://opengameart.org/content/6-short-water-splashes |
-| `assets/sounds/` (splash_big_0) | Ocean splash | Thimras | CC0 1.0 | https://opengameart.org/content/ocean-splash |
-| `assets/sounds/` (creak_0) | Tree Creaking (by Department64) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking |
-| `assets/sounds/` (creak_1, creak_2) | 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
+
+## Vehicle sounds
+
+| Folder | Pack | Author | License | Source |
+|---|---|---|---|---|
 | `assets/sounds/engine_light` (cars, pickups, vans) | Car Engine Loop (engine-loop-1-normalized) | qubodup | CC BY 3.0 (**credit required**) | https://opengameart.org/content/car-engine-loop-96khz-4s |
 | `assets/sounds/engine_heavy` (trucks, buses, tankers, tractors) | Engine loop (heavy vehicle/tank) | Nayckron | CC BY 3.0 (**credit required**) | https://opengameart.org/content/engine-loop-heavy-vehicletank |
 | `assets/sounds/engine_toy` (the Toy room's toy car) | Toy car motor loop | qubodup | CC BY 3.0 (**credit required**) | https://opengameart.org/content/toy-car-motor-loop |
 | `assets/sounds/engine_steam_light` (steam car, steam bus) | Steam engine (narrow-gauge engine, Huntsville, Ontario, 2008) | pdsounds.org, on Wikimedia Commons | Public domain | https://commons.wikimedia.org/wiki/File:Steam_engine.ogg |
 | `assets/sounds/engine_steam_heavy` (steam wagon, traction engine) | Passing Steam Traction Engine 2 | mike_stranks | CC0 1.0 | https://freesound.org/people/mike_stranks/sounds/407391/ |
 | `assets/sounds/engine_train` (kept for a steam train, not used yet) | R20-25-Steam Train Radio Effect | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/480817/ |
-| `assets/sounds/` (snap_timber, snap_deck) | 35 wooden cracks/hits/destructions | Independent.nu | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions |
-| `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
+
+## Background sounds
+
+| Folder | Pack | Author | License | Source |
+|---|---|---|---|---|
 | `assets/sounds/ambience_hills` (birds) | Ambient Bird Sounds | isaiah658 | CC0 1.0 | https://opengameart.org/content/ambient-bird-sounds |
 | `assets/sounds/ambience_hills` (water) | 30 CC0 SFX loops (water_flowing) | rubberduck | CC0 1.0 | https://opengameart.org/content/30-cc0-sfx-loops |
 | `assets/sounds/ambience_mill`, `ambience_gorge` (weir, waterfall, wind) | Park ambiences (river over a low step; open field wind) | OGA user "Park ambiences" page | CC0 1.0 | https://opengameart.org/content/park-ambiences |
@@ -35,14 +58,6 @@
 | `assets/sounds/ambience_*`, Industrial (forge hammer: race, piers, slag) | Blacksmith | LarsErikErtzgaardRingen | CC0 1.0 | https://freesound.org/people/LarsErikErtzgaardRingen/sounds/609757/ |
 | `assets/sounds/ambience_*`, Industrial (engine standing in steam: cutting, slag) | d_s478_idlesteamhiss | relwin | CC0 1.0 | https://freesound.org/people/relwin/sounds/686057/ |
 | `assets/sounds/ambience_*`, Industrial (ship's whistle: dock) | Steam whistle | OGA "steam whistle" page | CC0 1.0 | https://opengameart.org/content/steam-whistle |
-| `assets/music/apple_cider` (level music) | Apple Cider | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider |
-| `assets/music/happy_lullaby` (kept for the end or credits screen) | Happy Lullaby (song17) | cynicmusic (The Cynic Project) | CC0 1.0 | https://opengameart.org/content/happy-lullaby-song17 |
-| `assets/music/menu_course_2` (menu music) | Apple Cider Juiced: Course 2 (loop) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/apple-cider-juiced |
-| `assets/music/shepherd_dog` (Green hills music) | Shepherd Dog (Day 13) | Zane Little Music | CC0 1.0 | https://opengameart.org/content/shepherd-dog-day-13 |
-| `assets/music/ragtime_jazz` (Industrial music) | ragtime jazz | Tarush Singhal | CC0 1.0 | https://opengameart.org/content/ragtime-jazz |
-| `assets/music/joy_ride` (Industrial music) | Joy Ride | Pro Sensory | CC0 1.0 | https://opengameart.org/content/joy-ride |
-| `assets/music/banjo_something` (Industrial music) | Banjo_something | G_P | CC0 1.0 | https://opengameart.org/content/banjosomething |
-| `assets/music/gone_fishin` (Green hills music) | Gone Fishin' (from Just for the Halibut) | Memoraphile (posted by You're Perfect Studio) | CC0 1.0 | https://opengameart.org/content/gone-fishin |
 | `assets/sounds/`, Toy room (the room: all ten places) | Very Quiet Indoor Roomtone | IENBA | CC0 1.0 | https://freesound.org/people/IENBA/sounds/761024/ |
 | `assets/sounds/`, Toy room (the clock: viaduct, stairs, shelves, bed, cat, bunk, junction) | Clock ticking.wav | ZoeVixen | CC0 1.0 | https://freesound.org/people/ZoeVixen/sounds/417593/ |
 | `assets/sounds/`, Toy room (children outside: ramp) | Kids Playing | brunoboselli | CC0 1.0 | https://freesound.org/people/brunoboselli/sounds/469613/ |
@@ -53,16 +68,28 @@
 | `assets/sounds/`, Toy room (clockwork: landing, shelves) | clockwork.wav | ChemiCatz | CC0 1.0 | https://freesound.org/people/ChemiCatz/sounds/586150/ |
 | `assets/sounds/`, Toy room (toy bricks: rug, bed; `snap_toy`) | LEGO Bricks pops | C_Sander | CC0 1.0 | https://freesound.org/people/C_Sander/sounds/721042/ |
 | `assets/sounds/`, Toy room (wood on wood: viaduct; `snap_toy`, `snap_block`, `fall_toy`) | Wooden Coasters Falling.wav | RossBell | CC0 1.0 | https://freesound.org/people/RossBell/sounds/389431/ |
+
+## Sound effects
+
+| Folder | Pack | Author | License | Source |
+|---|---|---|---|---|
+| `assets/sounds/` (tap, pick, start, star, fail, all_passed) | Interface Sounds 1.0, UI Audio 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/interface-sounds, https://kenney.nl/assets/ui-audio |
+| `assets/sounds/` (snap_steel, snap_cable, snap_stone) | Impact Sounds 1.0 (OGG) | Kenney | CC0 1.0 (credit not required) | https://kenney.nl/assets/impact-sounds |
+| `assets/sounds/` (splash_0 to 2, splash_big_1) | 40 CC0 water / splash / slime SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| `assets/sounds/` (splash_3, splash_4) | 6 Short water splashes (from pdsounds.org, cut by qubodup) | ezwa | CC0 1.0 | https://opengameart.org/content/6-short-water-splashes |
+| `assets/sounds/` (splash_big_0) | Ocean splash | Thimras | CC0 1.0 | https://opengameart.org/content/ocean-splash |
+| `assets/sounds/` (creak_0) | Tree Creaking (by Department64) | AntumDeluge | CC0 1.0 | https://opengameart.org/content/tree-creaking |
+| `assets/sounds/` (creak_1, creak_2) | 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `assets/sounds/` (snap_timber, snap_deck) | 35 wooden cracks/hits/destructions | Independent.nu | CC0 1.0 | https://opengameart.org/content/35-wooden-crackshitsdestructions |
+| `assets/sounds/` (fall) | Crash Collision | qubodup | CC0 1.0 | https://opengameart.org/content/crash-collision |
 | `assets/sounds/`, Toy room (`snap_block`) | Wooden blocks falling 2.wav | sophiehall3535 | CC0 1.0 | https://freesound.org/people/sophiehall3535/sounds/245922/ |
 | `assets/sounds/`, Toy room (`snap_toy`) | Lego Piece Pressed.wav | 18hiltc | CC0 1.0 | https://freesound.org/people/18hiltc/sounds/203939/ |
 | `assets/sounds/`, Toy room (`snap_yarn`) | Rubber Band Snap.wav | baidonovan | CC0 1.0 | https://freesound.org/people/baidonovan/sounds/187354/ |
 | `assets/sounds/`, Toy room (`snap_yarn`) | Rubber Band Twang | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/882279/ |
 | `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707543/ |
 | `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor 2.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707542/ |
-| `assets/music/toy_soldiers` (Toy room music) | Toy Soldiers | Zane Little Music | CC0 1.0 | https://opengameart.org/content/toy-soldiers |
-| `assets/music/activity` (Toy room music) | Children's Game Music 4 - Activity | heartade | CC0 1.0 | https://opengameart.org/content/childrens-game-music-4-activity |
-| `assets/music/silly_boy` (Toy room music) | Silly Boy | Rafael Krux | CC0 1.0 | https://freepd.com/comedy.php (site closed; copy: https://archive.org/details/freepd) |
-| `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
+
+## Notes
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
 

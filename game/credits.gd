@@ -1,7 +1,8 @@
 extends Control
 ## Credits, from Settings. Made from `assets/CREDITS.md`, the one list of the
-## game's outside assets (GAME_PLAN, section 9): each author with their packs
-## and licences, then the Godot Engine's own licence. "‹" and Back: Settings.
+## game's outside assets (GAME_PLAN, section 9): a card for each of its headings
+## (Music, Vehicles ...), each author with their packs and licences, then the
+## Godot Engine's own licence. "‹" and Back: Settings.
 
 const UI := preload("res://game/ui_kit.gd")
 const Blueprint := preload("res://game/blueprint_bg.gd")
@@ -53,15 +54,22 @@ func _ready() -> void:
 	var thanks := UI.label("Thank you to everyone who shares their work.", 15, SOFT)
 	thanks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(thanks)
-	for author in _by_author():
+	for part in _by_category():
+		_heading(page, part.name)
 		var block := _card(page)
-		var who := UI.label(author.name, 19, INK, true)
-		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		block.add_child(who)
-		for item in author.items:
-			var l := UI.label("%s · %s" % [item.pack, item.license], 14, SOFT)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			block.add_child(l)
+		for author in part.authors:
+			if author != part.authors[0]:
+				var gap := Control.new()
+				gap.custom_minimum_size = Vector2(0, 4)
+				block.add_child(gap)
+			var who := UI.label(author.name, 17, INK, true)
+			who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			block.add_child(who)
+			for item in author.items:
+				var l := UI.label("%s · %s" % [item.pack, item.license], 14, SOFT)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				block.add_child(l)
+	_heading(page, "Game engine")
 	var godot := _card(page)
 	godot.add_child(UI.label("Made with Godot Engine", 19, INK, true))
 	# The licence text breaks its lines at 80 columns: joined into
@@ -70,6 +78,16 @@ func _ready() -> void:
 	var lic := UI.label(text, 11, SOFT)
 	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	godot.add_child(lic)
+
+
+## A category's name, on the paper above its card.
+func _heading(page: VBoxContainer, text: String) -> void:
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 4)
+	m.add_theme_constant_override("margin_top", 10)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(UI.label(text, 22, Color.WHITE, true))
+	page.add_child(m)
 
 
 func _card(page: VBoxContainer) -> VBoxContainer:
@@ -84,28 +102,29 @@ func _card(page: VBoxContainer) -> VBoxContainer:
 	return box
 
 
-## The list's table rows grouped by author, in the list's order:
-## [{name, items: [{pack, license}]}]. Notes in brackets are left out.
-func _by_author() -> Array:
+## The list's tables: [{name, authors: [{name, items: [{pack, license}]}]}], in the
+## list's order. Notes in brackets are left out, and a pack used twice in a
+## category is named once.
+func _by_category() -> Array:
 	var out := []
 	var at := {}
-	var text := FileAccess.get_file_as_string(LIST)
-	for line in text.split("\n"):
-		if not line.begins_with("| `"):
+	for line in FileAccess.get_file_as_string(LIST).split("\n"):
+		if line.begins_with("## "):
+			out.append({name = line.substr(3).strip_edges(), authors = []})
+			at = {}
+		if not line.begins_with("| `") or out.is_empty():
 			continue
 		var cells := line.split("|")
 		if cells.size() < 6:
 			continue
-		var pack := _plain(cells[2])
 		var author := _plain(cells[3])
-		var license := _plain(cells[4])
 		if not at.has(author):
 			at[author] = {name = author, items = []}
-			out.append(at[author])
-		var item := {pack = pack, license = license}
+			out.back().authors.append(at[author])
+		var item := {pack = _plain(cells[2]), license = _plain(cells[4])}
 		if not item in at[author].items:
 			at[author].items.append(item)
-	return out
+	return out.filter(func(c): return not c.authors.is_empty())
 
 
 func _plain(cell: String) -> String:

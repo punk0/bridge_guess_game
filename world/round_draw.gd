@@ -39,7 +39,7 @@ const MOST_SHARE := 0.25
 ## would always be the answer.
 ## By world, set so that going by looks does as well as it did before the pools
 ## were made again for the calmer bridges (2026-12-15).
-const READS_RIGHT := {hills = [0.7, 0.28, 0.18], industrial = [0.95, 0.5, 0.32], toy = [0.65, 0.35, 0.2]}
+const READS_RIGHT := {hills = [0.7, 0.28, 0.18], industrial = [0.95, 0.5, 0.32], toy = [0.65, 0.35, 0.2], jungle = [0.65, 0.35, 0.2]}
 
 
 ## Double deckers, by tier: the share of rounds where one of the losers would

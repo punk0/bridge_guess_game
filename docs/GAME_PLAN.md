@@ -1690,6 +1690,32 @@ point of each view where the sun's ray to it passes, and how dark it gets. They 
 3D's own sit a little higher and to the right (its shadow normal bias). The old picture also had the level camera's reflection in the
 water (a tree that was nowhere): `LevelView.look_from` now draws the reflection anew.
 
+**Less stutter at a level's and a test's start (2026-12-16, user; timed on the Pixel).** Joining a bridge's parts
+(`LevelView._append`) moves whole lists at once and reads each shape back from the graphics chip only once: the same
+meshes (3333 compared), in a third of the time on the desktop; on the Pixel the next level's four bridges are there after
+0.53 s instead of 0.76 s (Toy room). The four cameras wait until all bridges are there and frames come smoothly
+(`level_screen.gd _swing`). Once after each app start, some six frames after four cards are first drawn, the Pixel's
+driver stops for 0.25 s: the first level's cameras wait for that too. The picture of the pick is taken while it waits for
+Start, and the graphics chip is woken as the finger goes down on Start: its first frame 55 ms instead of 84.
+`detail` in perf_flags.txt logs where every frame over 30 ms went.
+
+**"Level 8" over the opening (2026-12-16, user).** Big in the middle of the four cards from the moment a level opens,
+while the cameras wait and swing in; it fades as they settle, or at once when a bridge is picked. Taps go through it.
+Try again has neither: the place is there already, so its four new bridges are swapped in where the old ones stood,
+the cameras in place (asked the same day; `level_screen.gd _enter(true, true)`).
+
+**Credits in categories (2026-12-16, user).** Music, Vehicles, Vehicle sounds, Background sounds, Sound effects, Game
+engine: the headings of `assets/CREDITS.md`, each with its own table. A new asset goes in the table it belongs to.
+
+**World 4, Mountain jungle: ten places as 2D schematics (2026-12-16, waiting for approval).** `world/scenarios.gd
+JUNGLE`; the sheet: `tools/schematics.gd -- world=jungle`. Not tried in the simulation yet. Jungle stream 5 bays, Great
+fig tree 6, Three boulders 9, Rice terraces 7 up one, Waterfall 8, Down to the river 7 down two, Leaning giant 7,
+Temple steps 8, Tunnel railway 8 (asked: a double decker, a train
+coming out of a tunnel under the road; it took the place of Two giants, 8 bays, mud and a tree on both sides), Lost city gorge 10 (the longest gap in the game). New: trees as anchors for ropes, ledges part way down a bank,
+a tree over half the road. Vehicles proposed, not decided: tuk-tuk, jeep, country bus, log truck (as heavy as Green
+hills' car, van, tractor and truck), and a little steam train for Tunnel railway (as heavy as the toy train). To check when building: whether a vehicle rolls over a fallen road at Down to the
+river, as on the Toy room's ramp, and whether 10 bays still read on a small card.
+
 **Loudness (2026-12-16, user).** Everything is 2 dB up (`Sfx.ALL_DB`, through a limiter on the main audio bus), and Industrial and the
 Toy room are matched to Green hills by measured loudness (LUFS): songs about -28, cars and vans -36.5, trucks -31.4,
 backgrounds -45, collapse -24. **Must, for every remaining

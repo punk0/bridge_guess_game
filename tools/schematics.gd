@@ -1,8 +1,8 @@
 extends SceneTree
-## A sheet of World 3's places as 2D schematics (style_test/scenario_card.gd),
+## A sheet of a world's places as 2D schematics (style_test/scenario_card.gd),
 ## each with its idea and an easy level's three tests.
 ## Run: godot --path . --rendering-method gl_compatibility --script
-##   res://tools/schematics.gd -- out=/abs/sheet.png
+##   res://tools/schematics.gd -- [world=toy|jungle] out=/abs/sheet.png
 const Scenarios := preload("res://world/scenarios.gd")
 const Card := preload("res://style_test/scenario_card.gd")
 const INK := Color("1E2328")
@@ -29,7 +29,7 @@ class Tests extends Control:
 				part = part.trim_prefix("low ").trim_prefix("top ")
 				var at := x + w - 12.0
 				for key in part.split("+"):
-					at -= Card.draw_toy(self, key, Vector2(at, y), 1.15) + 10.0
+					at -= Card.draw_toy(self, key, Vector2(at, y), 1.15 if key.begins_with("to") or key.begins_with("tr") else 1.0) + 10.0
 			for y in ([40.0, 82.0] if two else [40.0]):
 				draw_line(Vector2(x + 22, y), Vector2(x + w - 6, y), Color("8A9299"), 2.0)
 
@@ -49,9 +49,12 @@ func _label(text: String, px: int, col: Color) -> Label:
 
 func _go() -> void:
 	var out := "user://schematics.png"
+	var places := Scenarios.TOYS
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		elif a == "world=jungle":
+			places = Scenarios.JUNGLE
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.content_scale_factor = 1.0
 	var vp := SubViewport.new()
@@ -69,14 +72,14 @@ func _go() -> void:
 	grid.add_theme_constant_override("v_separation", 18)
 	vp.add_child(grid)
 	var i := 0
-	for sc: Dictionary in Scenarios.TOYS:
+	for sc: Dictionary in places:
 		i += 1
 		var col := VBoxContainer.new()
 		col.custom_minimum_size = Vector2(W, 0)
 		col.add_theme_constant_override("separation", 6)
 		grid.add_child(col)
 		var kind := "Double decker" if sc.has("deck2") else ("Rail" if sc.deck == "rail" else "Road")
-		col.add_child(_label("%d. %s  ·  %s  ·  %d bays%s" % [i, sc.name, kind, sc.bays, ", up %d" % roundi(-sc.rise / 50.0) if sc.rise < 0.0 else ""], 22, INK))
+		col.add_child(_label("%d. %s  ·  %s  ·  %d bays%s" % [i, sc.name, kind, sc.bays, (", up %d" % roundi(-sc.rise / 50.0) if sc.rise < 0.0 else (", down %d" % roundi(sc.rise / 50.0) if sc.rise > 0.0 else ""))], 22, INK))
 		var text := _label(sc.idea, 15, SOFT)
 		text.custom_minimum_size = Vector2(W, 42)
 		col.add_child(text)

@@ -77,6 +77,11 @@ const VEHICLES := {
 	toy_engine = {name = "Toy engine", mass = 18.0, wb = 26.0, r = 6.5, speed = 60.0},
 	toy_coach = {name = "Coach", mass = 10.0, wb = 22.0, r = 5.5, speed = 60.0, follow = 11.0},
 	toy_wagon = {name = "Brick wagon", mass = 15.0, wb = 22.0, r = 5.5, speed = 60.0, follow = 11.0},
+	# Mountain jungle.
+	tuktuk = {name = "Tuk-tuk", mass = 13.0, wb = 25.0, r = 6.0, speed = 74.0},
+	jeep = {name = "Jeep", mass = 19.0, wb = 30.0, r = 8.0, speed = 72.0},
+	jungle_bus = {name = "Country bus", mass = 22.0, wb = 42.0, r = 8.0, speed = 62.0},
+	log_truck = {name = "Log truck", mass = 28.0, wb = 46.0, r = 8.0, speed = 62.0},
 }
 ## A convoy entry is a vehicle key, optionally followed by " stop": that vehicle
 ## brakes to a stop in the middle of the span, waits STOP_TIME, and drives on.
