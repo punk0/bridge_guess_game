@@ -8,7 +8,10 @@ extends Control
 const PICTURE := "res://assets/home/hills.webp"
 const SHEET := "res://assets/home/vehicles.webp"
 const FRONT := "res://assets/home/front.webp"
+const BEAMS := "res://assets/home/beams.webp"
+const SUN := "res://assets/home/sun.webp"
 const ROTOR := "res://assets/home/rotor.webp"
+const ALL := [SHEET, FRONT, BEAMS, SUN, ROTOR]
 const LAYERS := "res://assets/home/layers.json"
 
 ## The screen is drawn this often while it shows (user, 2026-12-16: the
@@ -22,11 +25,17 @@ const GAP := [1.5, 4.0]
 const TURN := 7.0             # seconds for the blades to go round
 
 ## One vehicle: blends the two views nearest to where it is, each laid around
-## its point of the road, and leaves out what stands in front of the road.
+## its point of the road, with the bridge's shadows sliding over it, and
+## leaves out what stands in front of the road.
 const SHADER := """
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
 uniform sampler2D front : filter_linear;
+uniform sampler2D beams : filter_linear;     // the bridge as the sun sees it
+uniform vec4 beams_at;      // where that lies on the plane along the road
+uniform sampler2D sun : filter_nearest;      // each point's shade, and its ray there
+uniform vec4 ray;           // the rays' numbers: from, and how far
+uniform float x;            // the vehicle's place on the road
 uniform vec4 around;        // this quad, around the road's point, at scale 1
 uniform vec4 cell_a;        // a view's place in the sheet (pixels)
 uniform vec4 cell_b;
@@ -42,8 +51,12 @@ vec4 view(sampler2D sheet, vec2 px, vec2 at, vec4 cell, vec4 lie) {
 	if (p.x < 0.0 || p.y < 0.0 || p.x > cell.z || p.y > cell.w) {
 		return vec4(0.0);
 	}
-	vec4 c = texture(sheet, (cell.xy + clamp(p, vec2(0.5), cell.zw - 0.5)) * px);
-	return vec4(c.rgb * c.a, c.a);
+	vec2 uv = (cell.xy + clamp(p, vec2(0.5), cell.zw - 0.5)) * px;
+	vec4 c = texture(sheet, uv);
+	vec3 s = texture(sun, uv).rgb;
+	vec2 q = ray.xy + s.gb * ray.zw + vec2(x, 0.0);
+	float shade = texture(beams, (q - beams_at.xy) / beams_at.zw).r;
+	return vec4(c.rgb * c.a * mix(1.0, s.r, shade), c.a);
 }
 
 void fragment() {
@@ -80,7 +93,7 @@ func _ready() -> void:
 	pic.mouse_filter = MOUSE_FILTER_IGNORE
 	pic.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(pic)
-	for path in [SHEET, FRONT, ROTOR]:
+	for path in ALL:
 		ResourceLoader.load_threaded_request(path)
 
 
@@ -95,7 +108,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if _road == null:
-		for path in [SHEET, FRONT, ROTOR]:
+		for path in ALL:
 			var status := ResourceLoader.load_threaded_get_status(path)
 			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return
@@ -133,6 +146,10 @@ func _build() -> void:
 	_mat.shader = Shader.new()
 	_mat.shader.code = SHADER
 	_mat.set_shader_parameter("front", ResourceLoader.load_threaded_get(FRONT))
+	_mat.set_shader_parameter("beams", ResourceLoader.load_threaded_get(BEAMS))
+	_mat.set_shader_parameter("sun", ResourceLoader.load_threaded_get(SUN))
+	_mat.set_shader_parameter("beams_at", _vec(_data.beams))
+	_mat.set_shader_parameter("ray", _vec(_data.ray))
 	_mat.set_shader_parameter("strip", _vec(_data.front))
 	_mat.set_shader_parameter("around", _vec(_data.around))
 	_car = Sprite2D.new()
@@ -173,6 +190,7 @@ func _place() -> void:
 		_mat.set_shader_parameter("cell_" + tag, _vec(c))
 		_mat.set_shader_parameter("lie_" + tag, Vector4(c[4], c[5], c[6], 0))
 	_mat.set_shader_parameter("mix_b", u - i)
+	_mat.set_shader_parameter("x", _x)
 	_mat.set_shader_parameter("point", point)
 	_mat.set_shader_parameter("big", big)
 	var a := _vec(_data.around)

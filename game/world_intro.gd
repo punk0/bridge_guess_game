@@ -44,10 +44,12 @@ const HERO_DISTANCE := 7.6
 const SUBTITLE := {
 	hills = "FARMLAND · RIVERS · GORGES",
 	industrial = "MILLS · CANALS · RAILWAYS",
+	toy = "SHELVES · RUGS · TOY TRAINS",
 }
 const BLURB := {
 	hills = "Farmland, rivers and gorges: ten crossings, three times each.",
 	industrial = "Mills, canals and railways: ten crossings, three times each.",
+	toy = "Shelves, rugs and toy trains: ten crossings, three times each.",
 }
 
 ## Each material: what forces it takes (tension, compression or both) and
@@ -66,6 +68,12 @@ const MATERIALS := {
 		["strong", "Wrought iron", "both", "Strong"],
 		["pull", "Chain", "tension", "Lightest"],
 		["push", "Brick", "compression", "Strongest"],
+	],
+	toy = [
+		["light", "Lolly sticks", "both", "Light"],
+		["strong", "Plastic", "both", "Strong"],
+		["pull", "Yarn", "tension", "Lightest"],
+		["push", "Toy blocks", "compression", "Strongest"],
 	],
 }
 
@@ -1015,6 +1023,7 @@ static func _sheet_frame(c: CanvasItem, r: Rect2) -> void:
 ## The pieces' colours in worlds whose materials are not Green hills'.
 const PIECE_COLOURS := {
 	industrial = {light = Color("6B4E38"), strong = Color("2F6B57"), pull = Color("3B444E"), push = Color("A34E36")},
+	toy = {light = Color("DDBB84"), strong = Color("E8432E"), pull = Color("9B5DE5"), push = Color("3FA85A")},
 }
 
 

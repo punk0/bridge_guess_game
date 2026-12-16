@@ -10,7 +10,10 @@ extends SceneTree
 ## tower), rotor.webp (its blades from the front), vehicles.webp (each vehicle
 ## with its shadow from VIEWS places along the road), front.webp (what stands
 ## in front of the road and covers a vehicle: red; where the valley's own
-## shadows lie, so a vehicle's does not darken them twice: green) and layers.json (where all
+## shadows lie, so a vehicle's does not darken them twice: green), beams.webp
+## (the bridge as the sun sees it from the road), sun.webp (for each point of
+## the vehicles, where the sun's ray to it passes, and how dark it gets in the
+## shade: the bridge's shadows slide over them) and layers.json (where all
 ## of it goes). Then run --import.
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
@@ -28,7 +31,7 @@ const VEHICLES := ["car", "van", "tractor"]
 const VIEWS := 24
 ## The wind turbine stands lower than in the level, so its blades show on every
 ## phone, clear of the name (user, 2026-12-16).
-const TURBINE := {at = Vector3(-0.6, 0, -6.2), size = 0.5}
+const TURBINE := {at = Vector3(-0.45, 0, -7.0), size = 0.85, tower = 1.4}
 ## The plane between the road's vehicles and the bridge's near side.
 const FRONT_Z := 0.215
 ## How far across the road a vehicle's shadow falls, from and to.
@@ -36,6 +39,10 @@ const ROAD_FAR := -0.36
 const ROAD_EDGE := 0.25
 ## How much a full shadow takes off the road's light.
 const DARK := 0.4
+## Where the sun's ray to a point of a vehicle crosses the plane along the
+## road's middle, from the vehicle's place there: from, and how far (x, y).
+const RAY := Rect2(-0.9, -0.5, 1.8, 1.4)
+const BEAMS_PX := 200         # beams.webp's pixels a unit
 const ONLY := 1 << 10         # the camera's layer for a vehicle by itself
 
 var _v
@@ -43,6 +50,8 @@ var _vp: SubViewport
 var _cam: Camera3D
 var _env: Environment
 var _f := 0
+var _sun_dir := Vector3.DOWN
+var _rays: Image              # _vehicle's second picture, for sun.webp
 
 
 func _initialize() -> void:
@@ -160,6 +169,9 @@ func _render() -> void:
 	var pb := _proj(Vector3(1, y, 0)) - pa
 	data.road = {from = lo, to = hi, at = [pa.x, pa.y, pa.z], step = [pb.x, pb.y, pb.z]}
 	print("road from %.2f to %.2f, y %.3f" % [lo, hi, y])
+	_sun_dir = -sun.global_basis.z
+	data.beams = await _beams(lo, hi, y)
+	data.ray = [RAY.position.x, RAY.position.y, RAY.size.x, RAY.size.y]
 	var cells := []
 	var all := Rect2()          # every view's picture around its point of the road, at scale 1
 	for key: String in VEHICLES:
@@ -175,6 +187,7 @@ func _render() -> void:
 			var p := _at(Vector3(x, y, 0))
 			var k := 1.0 / _proj(Vector3(x, y, 0)).z * _proj(Vector3(0, y, 0)).z
 			cells.append({img = img.get_region(used) if used.has_area() else Image.create_empty(2, 2, false, Image.FORMAT_RGBA8),
+				rays = _rays.get_region(used) if used.has_area() else null,
 				at = Vector2(used.position) - Vector2(PAD, 0) - p, k = k})
 			if used.has_area():
 				var r := Rect2((Vector2(used.position) - Vector2(PAD, 0) - p) / k, Vector2(used.size) / k)
@@ -270,12 +283,44 @@ func _vehicle(node: Node3D, sun: DirectionalLight3D) -> Image:
 	var under := (await _shot()).get_data()
 	node.visible = true
 	bare.free()
-	# The vehicle, on black and on white.
+	# The vehicle, before the sky, which lights it a little.
+	_env.background_mode = bg[0]
+	_env.background_color = bg[1]
+	node.visible = false
+	var empty := (await _shot()).get_data()
+	node.visible = true
 	for p: GeometryInstance3D in parts:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var black := (await _shot()).get_data()
-	_env.background_color = Color.WHITE
-	var white := (await _shot()).get_data()
+	var lit := (await _shot()).get_data()
+	# All of it in the shade.
+	var lid := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(3, 3, 0.02)
+	lid.mesh = box
+	lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	lid.layers = ONLY
+	_v._model.add_child(lid)
+	lid.global_transform = Transform3D(Basis.looking_at(_sun_dir), node.global_position - _sun_dir * 1.2)
+	var shady := (await _shot()).get_data()
+	lid.free()
+	# Where the sun's ray to each point passes, as a colour.
+	var ray := ShaderMaterial.new()
+	ray.shader = Shader.new()
+	ray.shader.code = RAY_SHADER
+	ray.set_shader_parameter("from", node.global_position)
+	ray.set_shader_parameter("sun", _sun_dir)
+	ray.set_shader_parameter("area", Vector4(RAY.position.x, RAY.position.y, RAY.size.x, RAY.size.y))
+	for p: GeometryInstance3D in parts:
+		p.material_override = ray
+	# Without the valley's colour grading, which would change the numbers.
+	var plain := Environment.new()
+	plain.background_mode = Environment.BG_COLOR
+	plain.background_color = Color.BLACK
+	_cam.environment = plain
+	var rays := (await _shot()).get_data()
+	_cam.environment = null
+	for p: GeometryInstance3D in parts:
+		p.material_override = null
 	_env.background_mode = bg[0]
 	_env.background_color = bg[1]
 	_cam.cull_mask = mask
@@ -283,23 +328,122 @@ func _vehicle(node: Node3D, sun: DirectionalLight3D) -> Image:
 	_env.fog_enabled = true
 	var out := PackedByteArray()
 	out.resize(WIDE * H * 4)
-	var full := float(white[1] - black[1])      # an empty corner
+	var second := PackedByteArray()
+	second.resize(WIDE * H * 3)
+	second.fill(255)
 	for i in WIDE * H:
 		var j := i * 3
-		var a := clampf(1.0 - (white[j + 1] - black[j + 1]) / full, 0.0, 1.0)
-		var lum := under[j] * 0.3 + under[j + 1] * 0.59 + under[j + 2] * 0.11
+		# Not from a shot on black and one on white: the body takes some light
+		# from the white.
+		var a := rays[j + 2] / 255.0
+		# The shadow: as dark as the colour it takes most of, and a little of
+		# the sky's blue, which is left in it.
 		var dark := 0.0
-		if lum > 4.0:
-			dark = 1.0 - (shade[j] * 0.3 + shade[j + 1] * 0.59 + shade[j + 2] * 0.11) / lum
-			dark = clampf(dark, 0.0, 1.0) if dark > 0.03 else 0.0
+		for k in 3:
+			if under[j + k] > 4:
+				dark = maxf(dark, 1.0 - float(shade[j + k]) / under[j + k])
+		if dark < 0.03:
+			dark = 0.0
 		var both := a + (1.0 - a) * dark
 		if both < 0.012:
 			continue
-		# The vehicle's colour over black (`black` has it times its share).
+		# The vehicle's colour times its share: without the sky at its edges.
 		for k in 3:
-			out[i * 4 + k] = clampi(roundi((black[j + k]) / both), 0, 255)
+			var blue := maxf(shade[j + k] - under[j + k] * (1.0 - dark), 0.0) if dark > 0.0 else 0.0
+			out[i * 4 + k] = clampi(roundi((lit[j + k] - empty[j + k] * (1.0 - a) + blue * (1.0 - a)) / both), 0, 255)
 		out[i * 4 + 3] = roundi(both * 255.0)
+		if a > 0.2:
+			var sky := (empty[j] * 0.3 + empty[j + 1] * 0.59 + empty[j + 2] * 0.11) * (1.0 - a)
+			var sunny := lit[j] * 0.3 + lit[j + 1] * 0.59 + lit[j + 2] * 0.11 - sky
+			var dim := shady[j] * 0.3 + shady[j + 1] * 0.59 + shady[j + 2] * 0.11 - sky
+			second[j] = clampi(roundi(255.0 * dim / maxf(sunny, 1.0)), 0, 255)
+			second[j + 1] = clampi(roundi(rays[j] / a), 0, 255)
+			second[j + 2] = clampi(roundi(rays[j + 1] / a), 0, 255)
+	_rays = Image.create_from_data(WIDE, H, false, Image.FORMAT_RGB8, second)
 	return Image.create_from_data(WIDE, H, false, Image.FORMAT_RGBA8, out)
+
+
+const RAY_SHADER := """
+shader_type spatial;
+render_mode unshaded, fog_disabled;
+uniform vec3 from;
+uniform vec3 sun;
+uniform vec4 area;
+varying vec3 p;
+void vertex() {
+	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - from;
+}
+void fragment() {
+	vec2 at = (p.xy - sun.xy / sun.z * p.z - area.xy) / area.zw;
+	// Compatibility writes an unshaded colour as it is: the number itself.
+	// Blue is how much of the pixel the vehicle fills.
+	ALBEDO = clamp(vec3(at, 1.0), 0.0, 1.0);
+}
+"""
+
+
+## The bridge (and all else on the near side) as the sun sees it from the
+## road, laid on the upright plane along the road's middle: white where it
+## keeps the sun off a vehicle. Returns where it lies there (x, y, size).
+func _beams(lo: float, hi: float, y: float) -> Array:
+	var area := Rect2(lo + RAY.position.x, RAY.position.y, hi - lo + RAY.size.x, RAY.size.y)
+	var cam := Camera3D.new()
+	_vp.add_child(cam)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = 9.0
+	var mid := Vector3(area.get_center().x, y + area.get_center().y, 0)
+	cam.transform = Transform3D(Basis.looking_at(_sun_dir), mid - _sun_dir * 9.0)
+	cam.far = 20.0
+	cam.cull_mask = 1
+	var walls := []
+	for w in [[Vector3(0, y + 0.02, -FRONT_Z + 10.0), Vector3(40, 0.002, 20)], [Vector3(0, y + 10.0, -FRONT_Z), Vector3(40, 20, 0.002)]]:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = w[1]
+		mi.mesh = box
+		mi.position = w[0]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_v._model.add_child(mi)
+		walls.append(mi)
+	var was := [_vp.size, _env.fog_enabled]
+	_vp.size = Vector2i(3600, 1600)
+	_env.fog_enabled = false
+	cam.make_current()
+	var pics := []
+	for col in [Color.BLACK, Color.WHITE]:
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = col
+		for mi in walls:
+			mi.material_override = mat
+		for i in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var img := _vp.get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		pics.append(img)
+	var seen := _matte(pics[0], pics[1])
+	var o := cam.unproject_position(Vector3(0, y, 0))
+	var ax := cam.unproject_position(Vector3(1, y, 0)) - o
+	var ay := cam.unproject_position(Vector3(0, y + 1, 0)) - o
+	var out := Image.create_empty(ceili(area.size.x * BEAMS_PX), ceili(area.size.y * BEAMS_PX), false, Image.FORMAT_L8)
+	for v in out.get_height():
+		for u in out.get_width():
+			var sum := 0.0
+			for k in 25:        # a soft edge, as the valley's shadows have
+				var at := area.position + (Vector2(u, v) + Vector2(k % 5, k / 5) * 1.5 - Vector2(2.5, 2.5)) / BEAMS_PX
+				var q := o + ax * at.x + ay * at.y
+				sum += seen.get_pixel(clampi(int(q.x), 0, 3599), clampi(int(q.y), 0, 1599)).r
+			out.set_pixel(u, v, Color(sum / 25.0, 0, 0))
+	_save(out, "beams", 0.0)
+	for mi in walls:
+		mi.free()
+	_vp.size = was[0]
+	_env.fog_enabled = was[1]
+	_cam.make_current()
+	cam.queue_free()
+	return [area.position.x, area.position.y, area.size.x, area.size.y]
 
 
 ## The blades from the front, hub in the middle, tips at the edge.
@@ -368,13 +512,18 @@ func _pack(cells: Array, data: Dictionary) -> void:
 		x += s.x + 2
 		row = maxi(row, s.y)
 	var sheet := Image.create_empty(wide, y + row, false, Image.FORMAT_RGBA8)
+	var rays := Image.create_empty(wide, y + row, false, Image.FORMAT_RGB8)
+	rays.fill(Color.WHITE)
 	data.sheet = [wide, y + row]
 	data.cells = []
 	for c in cells:
 		sheet.blit_rect(c.img, Rect2i(Vector2i.ZERO, c.img.get_size()), c.pos)
+		if c.rays:
+			rays.blit_rect(c.rays, Rect2i(Vector2i.ZERO, c.rays.get_size()), c.pos)
 		data.cells.append([c.pos.x, c.pos.y, c.img.get_width(), c.img.get_height(), snappedf(c.at.x, 0.01), snappedf(c.at.y, 0.01), snappedf(c.k, 0.0001)])
 	sheet.fix_alpha_edges()
 	_save(sheet, "vehicles", 0.9)
+	_save(rays, "sun", 0.0)
 
 
 ## `quality` 0: without loss.

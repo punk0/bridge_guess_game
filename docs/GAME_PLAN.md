@@ -1575,6 +1575,13 @@ the picture (`tools/render_place_tiles.gd`; run it again if Mill race's set chan
 room's is made the same way from Rug river (`-- world=toy`, 2026-12-16): the old one, from the first
 style test, was too bright and hot.
 
+**The Toy room is open (user, 2026-12-16).** Players open it at 108 stars; development builds have it open. Opening a
+world takes: `built = true` in `game/worlds.gd`; its subtitle, blurb, materials and `PIECE_COLOURS` in
+`game/world_intro.gd`; `designs/<world>/*.json` in `export_presets.cfg` (and the full, non-pool files left out); the
+check in `tools/test_rules.gd`; then `tools/autoplay.gd -- world=<n>`.
+On the Pixel 5 all ten places run faster than Green hills and Industrial do: 41-55 fps with four cards once running
+(35-46 at Block viaduct, the slowest; Green hills 36-45, Industrial 32-43), 60 and more as bridges fall.
+
 **No bridge overused (asked 2026-12-15: spread them, but no level harder).** Drawing every level
 hundreds of times showed the same winner in nine rounds of ten at Green hills 16 and 22, and the
 same failing bridge in up to 88% at Industrial 1. Now (`world/round_draw.gd`): no design gets more
@@ -1677,7 +1684,10 @@ time, and the wind turbine turns, at 30 fps at most. No 3D runs: the camera neve
 plays pictures rendered by `tools/render_home_bg.gd` (the valley, the blades, 24 views of each vehicle along the road,
 and what stands in front of the road). The still picture shows at once, the rest joins when loaded. Run the tool, then
 `--import`, after changing that valley, bridge, light or the vehicles. The turbine stands lower and nearer than in the
-level (`TURBINE` there), so its blades show on a tall phone. The old picture also had the level camera's reflection in the
+level (`TURBINE` there), its hub just under the star counter on a tall phone; a blade may leave the screen (user).
+The bridge's shadows slide over the vehicles (user): `beams.webp` is the bridge as the sun sees it, `sun.webp` has for each
+point of each view where the sun's ray to it passes, and how dark it gets. They lie where the sun really puts them; the
+3D's own sit a little higher and to the right (its shadow normal bias). The old picture also had the level camera's reflection in the
 water (a tree that was nowhere): `LevelView.look_from` now draws the reflection anew.
 
 **Loudness (2026-12-16, user).** Everything is 2 dB up (`Sfx.ALL_DB`, through a limiter on the main audio bus), and Industrial and the
