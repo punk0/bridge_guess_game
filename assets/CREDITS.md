@@ -61,6 +61,7 @@
 | `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor 2.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707542/ |
 | `assets/music/toy_soldiers` (Toy room music) | Toy Soldiers | Zane Little Music | CC0 1.0 | https://opengameart.org/content/toy-soldiers |
 | `assets/music/activity` (Toy room music) | Children's Game Music 4 - Activity | heartade | CC0 1.0 | https://opengameart.org/content/childrens-game-music-4-activity |
+| `assets/music/silly_boy` (Toy room music) | Silly Boy | Rafael Krux | CC0 1.0 | https://freepd.com/comedy.php (site closed; copy: https://archive.org/details/freepd) |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -96,7 +97,7 @@ Steam engines (2026-12-15): 2.5 to 3 s loops cut on whole beats by
 `../sound_packs/oga/steam_2026_12/make_loops.py` and `export.py` (the Freesound ones from
 the site's preview files), level evened, 60 ms crossfade, mono, about -12 dB mean.
 Composers to name on the credits screen: Zane Little Music (Apple Cider, Shepherd Dog,
-Course 2, Toy Soldiers), heartade (Activity), Memoraphile (Gone Fishin'), Tarush Singhal (ragtime jazz), Pro Sensory (Joy
+Course 2, Toy Soldiers), heartade (Activity), Rafael Krux (Silly Boy), Memoraphile (Gone Fishin'), Tarush Singhal (ragtime jazz), Pro Sensory (Joy
 Ride), G_P (Banjo_something), cynicmusic / The Cynic Project (Happy Lullaby,
 when used).
 Shepherd Dog lengthened to 2:52: from 51.7 s it jumps back to 14.8 s (10 bars) three

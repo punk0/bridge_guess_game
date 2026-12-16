@@ -1395,12 +1395,13 @@ JavaScript numbers, so a faithful port should match closely.
   (cynicmusic, CC0) is kept for the end of the game or the credits screen; play it with
   `Sfx.music("happy_lullaby")`. Green hills plays Apple Cider, Shepherd Dog and
   Gone Fishin'; Industrial plays ragtime jazz, Joy Ride and Banjo something (chosen by ear
-  2026-12-15), one to start each stage of a run.
+  2026-12-15). One song for each stage of a run (levels 1-10, 11-20, 21-30), repeating
+  through all its levels (asked 2026-12-16: the levels are too short to change song in).
 - **Music in the menus (asked 2026-12-15, done).** Home, Worlds, a world's screen and the
   score screens play the music of the world played last, carrying on from the level where
   it was (`Sfx.music_for_menu`, saved as `last_world`). Before any game: Green hills.
-  The old menu song (`menu_course_2`) is no longer played. The Toy room plays Toy Soldiers and
-  Activity (chosen by ear 2026-12-16); its third song is still to be chosen.
+  The old menu song (`menu_course_2`) is no longer played. The Toy room plays Toy Soldiers,
+  Activity and Silly Boy (chosen by ear 2026-12-16).
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads

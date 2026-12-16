@@ -74,16 +74,16 @@ const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -26.0
 const AMBIENCE_FADE := 1.2
-## Music, under the events and over the background. Each world has a playlist
-## played in turn (each song once, then the next), starting at the song for
-## the run's stage (levels 1-10, 11-20, 21-30), so a long run hears them all.
+## Music, under the events and over the background. Each world has three
+## songs, one for each stage of a run (levels 1-10, 11-20, 21-30): a stage keeps
+## its song, repeating, through all its levels (asked 2026-12-16).
 ## The menus play on with the world played last; happy_lullaby is kept for a later
 ## screen (end of the game or credits).
 const MUSIC_DIR := "res://assets/music/"
 const WORLD_MUSIC := {
 	hills = ["apple_cider", "shepherd_dog", "gone_fishin"],
 	industrial = ["ragtime_jazz", "joy_ride", "banjo_something"],
-	toy = ["toy_soldiers", "activity"],     # the third is still to be chosen
+	toy = ["toy_soldiers", "activity", "silly_boy"],
 }
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
@@ -124,9 +124,7 @@ var _ambience_fade: Tween
 var _music: AudioStreamPlayer
 var _music_streams := {}
 var _music_want := ""
-var _song := ""              # of the playlist, kept while the music is faded out
 var _music_fade: Tween
-var _playlist: Array = []       # the songs of the world being played, or played last
 var _next := 0
 
 
@@ -150,7 +148,6 @@ func _ready() -> void:
 	add_child(_ambience)
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
-	_music.finished.connect(_on_music_finished)
 	for i in PLAYERS:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -178,18 +175,14 @@ static func ambience(name: String) -> void:
 		_me._set_ambience(name)
 
 
-## World `i`'s music. If it was already playing (the level before, or a menu)
-## the song carries on; otherwise it starts at the song for the stage the
-## world's run is in.
+## World `i`'s music: the song of the stage its run is in. If that is already
+## playing (the level before, or a menu) it carries on.
 static func music_for_world(i: int) -> void:
 	if not _me:
 		return
 	var songs: Array = WORLD_MUSIC.get(String(Worlds.LIST[i].key), WORLD_MUSIC.hills)
-	if _me._playlist != songs or not _me._song in songs:
-		var r := Progress.run_in(i)
-		_me._playlist = songs
-		_me._song = songs[(0 if r.is_empty() else Run.stage_number(r)) % songs.size()]
-	_me._set_music(_me._song)
+	var r := Progress.run_in(i)
+	_me._set_music(songs[mini(0 if r.is_empty() else Run.stage_number(r), songs.size() - 1)])
 
 
 ## The menus' music (Home, Worlds, a world's intro and its score screens): that
@@ -197,14 +190,6 @@ static func music_for_world(i: int) -> void:
 static func music_for_menu() -> void:
 	Progress.load_save()
 	music_for_world(Progress.last_world)
-
-
-## A playlist song has ended: the next one.
-func _on_music_finished() -> void:
-	if _playlist.is_empty() or _music_want == "" or not Progress.music:
-		return
-	_song = _playlist[(_playlist.find(_song) + 1) % _playlist.size()]
-	_set_music(_song)
 
 
 ## Music off ("") or on, fading.
@@ -252,11 +237,9 @@ func _set_music(name: String) -> void:
 		return
 	if not _music_streams.has(name):
 		var st: AudioStream = load(MUSIC_DIR + name + ".ogg")
-		# Playlist songs play once (then the next); a lone song loops.
-		st.loop = not name in _playlist
+		st.loop = true
 		_music_streams[name] = st
 	var st: AudioStream = _music_streams[name]
-	st.loop = not name in _playlist
 	_music_fade = create_tween()
 	if _music.stream != st or not _music.playing:
 		if _music.playing:
