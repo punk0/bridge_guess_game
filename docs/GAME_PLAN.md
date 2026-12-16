@@ -1644,9 +1644,23 @@ with `decks = true`. `tools/fill_gaps.gd` does not know double deckers yet. A pl
 **Cards and test row (2026-12-16, user).** Vehicles in the test row are one size in every level (24); a
 row too long for the line is scaled down as a whole (`_fit_load_row`). The camera stands higher when the
 road would be above a card's middle, and no bridge piece should be behind the name chip
-(`LevelView._aim`, `frame_left`). The picked card's border reaches 8 out, all the gap to the next.
+(`LevelView._aim`, `frame_left`). The picked card's border reaches 6 past
+the card and 4 over the picture (`FRAME_OUT`, `FRAME_IN`); a card cuts its children to its own shape, so the
+card grows with it, and the glow is drawn by the parent, or the view's square corners show in it.
 Industrial's bridge materials are lighter (`RealBridge.INDUSTRIAL`): their details must be easy to see
 in every world.
+
+**Vehicles never pass through a bridge (2026-12-16, user).** The two sides stand at 0.25 (were 0.2), wider
+than any vehicle. Masonry and toy blocks over a road are two ribs, one a side (`RealBridge.RIB`,
+`LevelView._stands_over_road`); below every road they stay full width. Struts across the bridge are left
+out where they are lower than the place's tallest vehicle (`_clear`, `VEHICLE_TOP`: add new vehicles
+there). Drawing only: labels unchanged. Toy pieces that cross each other also get their own depth.
+
+**Trains keep going (2026-12-16, user).** A scenery train ("gentle") drives on after its card's test until
+it has gone by (`LevelView.drive_on`), but a card that has gone grey is still: on the Pixel, Railway
+cutting ran 33 fps with the grey cards drawn, 42 in a test and 54 at the result without. Pixel, steady in
+a test: Two shelves 50, Book stairs 48. Stray steam taken out of Between the mills and Railway cutting.
+Scenery changes show only after `tools/bake_valleys.gd -- "<place>"`.
 
 
 **Limp cables and toy joints (2026-12-15).** Pieces that only pull (cable, eyebar chain, yarn) are

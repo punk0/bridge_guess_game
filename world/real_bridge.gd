@@ -47,7 +47,7 @@
 ## a road between brick parapets, or a cast slab with railings.
 extends RefCounted
 
-const HALF_W := 0.2
+const HALF_W := 0.25       # distance from the centre line to each truss: the widest vehicles (0.21) fit between
 const DECK_T := 0.03
 # Strong pieces are drawn about twice as deep as light ones, so players read
 # them as stronger at a glance.
@@ -58,7 +58,10 @@ const FLANGE_T := 0.011
 const WEB_T := 0.009
 const PLATE_T := 0.006
 const STRONG := ["steel", "box_steel", "wrought", "logs", "scrap_steel", "alloy", "plastic", "copper"]
-const WIDE := 0.44          # width of brick and concrete pieces
+## Masonry standing on or over a road is two ribs of this width, one a side
+## (middles at HALF_W), so that what drives there passes between them.
+const RIB := 0.09
+const WIDE := 0.54          # width of brick and concrete pieces
 const BRICK_T := 0.085
 const CONCRETE_T := 0.075
 const TRUSS := ["steel", "timber", "scrap_steel", "scrap_wood", "carbon", "alloy", "lolly", "plastic",
@@ -724,14 +727,17 @@ func _yarn(a: Vector3, b: Vector3, mid: Vector3, dir: Vector3) -> void:
 
 
 ## Toy blocks across the full width: chunky painted wooden blocks, two across.
-func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1) -> void:
+func _blocks(length: float, mid: Vector3, rot: Basis, thick := 0.1, ribs := false) -> void:
 	var segs := maxi(1, roundi(length / 0.14))
 	var seg := length / segs
 	var across := 2
-	var cw := WIDE / across
+	var cw := RIB if ribs else WIDE / across
 	for k in segs:
 		for j in across:
-			var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0) + Vector3(0, 0, -WIDE / 2.0 + (j + 0.5) * cw)
+			var z := -WIDE / 2.0 + (j + 0.5) * cw
+			if ribs:
+				z = HALF_W * (j * 2.0 - 1.0)
+			var at := mid + rot * Vector3(-length / 2.0 + (k + 0.5) * seg, 0, 0) + Vector3(0, 0, z)
 			at.z += signf(at.z) * layer_z
 			# A random colour, never the same as the block before.
 			_toy_n = (_toy_n + rng.randi_range(1, TOY.size() - 1)) % TOY.size()
@@ -885,28 +891,31 @@ func _brick(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := W
 
 # ---------------------------------------------------------------- joints
 
-func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
+## over: how high the joint is over a road under it (negative: there is none);
+## clear: how high what drives on that road is. Nothing crosses from side to
+## side lower than that.
+func _joint(c: Vector3, links: Array, on_deck: bool, over := -1.0, clear := 0.0) -> void:
 	var kinds := {}
 	for l in links:
 		kinds[l[1]] = true
 	# Brick and concrete joints sit under the deck where they meet it.
 	var under := c - Vector3(0, 0.05, 0) if on_deck else c
 	if kinds.has("concrete"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), Transform3D(Basis(), under), "B2B5B4")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), under, over > 0.02 and not on_deck, "B2B5B4")
 	if kinds.has("stone"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D6C49A")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, "D6C49A")
 	if kinds.has("soot_brick"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), INDUSTRIAL.edge)
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, INDUSTRIAL.edge)
 	if kinds.has("plaster"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "DCD8CE")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), under, over > 0.02 and not on_deck, "DCD8CE")
 	if kinds.has("precast"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "C4C7C5")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), under, over > 0.02 and not on_deck, "C4C7C5")
 	if kinds.has("regolith"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "8E8C86")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), under, over > 0.02 and not on_deck, "8E8C86")
 	if kinds.has("old_concrete"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "9A9488")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), under, over > 0.02 and not on_deck, "9A9488")
 	if kinds.has("brick"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D2C29E")
+		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, "D2C29E")
 	for kind in TRUSS:
 		if not kinds.has(kind):
 			continue
@@ -923,9 +932,18 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 			"bamboo": BAMBOO, "logs": LOG, "balsa": BALSA, "copper": COPPER}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
-		else:
+		elif over < 0.0 or over > clear:
 			_box(Vector3(0.028, 0.034, 2.0 * HALF_W), Transform3D(Basis(), c), key)
 		break
+
+
+## A joint's block of masonry, right across or one on each rib.
+func _block(size: Vector3, c: Vector3, ribs: bool, key: String) -> void:
+	if not ribs:
+		_box(size, Transform3D(Basis(), c), key)
+		return
+	for zs in [-HALF_W, HALF_W]:
+		_box(Vector3(size.x, size.y, RIB + 0.01), Transform3D(Basis(), c + Vector3(0, 0, zs)), key)
 
 
 ## Plates on both faces of each truss: gussets on steel, smaller black

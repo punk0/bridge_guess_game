@@ -583,7 +583,7 @@ func _process(delta: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_process_inner(delta)
 	var busy := _busy()
-	_rest(not busy)
+	_rest(not busy and not _scenery_on)
 	if not busy and _warm_step < 4:
 		_warm_next()
 	perf_all_usec = Time.get_ticks_usec() - t_all
@@ -635,7 +635,12 @@ func perf_text(_frames: int) -> String:
 	return " (%s%s, sim %.2f ms)" % [state, ", resting" if OS.low_processor_usage_mode else "", perf_sim_usec / 1000.0]
 
 
+## A train in the scenery still driving after its card's test (LevelView.drive_on).
+var _scenery_on := false
+
+
 func _process_inner(delta: float) -> void:
+	_scenery_on = false
 	if state == "choose" or state == "loading":
 		return
 	if state == "run" and not _replaying:
@@ -650,6 +655,9 @@ func _process_inner(delta: float) -> void:
 	perf_sim_usec = Time.get_ticks_usec() - ts
 	for k in 4:
 		if not running[k]:
+			# A card gone grey is out of it, and still.
+			if strips[k].card is View3D and not _is_grey(strips[k]):
+				_scenery_on = strips[k].card.drive_on(delta) or _scenery_on
 			continue
 		var s = strips[k].sim
 		var tr := Time.get_ticks_usec()
@@ -923,6 +931,12 @@ func _grey_out(delta := 0.0) -> void:
 		# Only on change: a material change costs the renderer an update.
 		if a != was:
 			m.set_shader_parameter("amount", a)
+
+
+## Whether a card has faded all the way to grey.
+func _is_grey(st) -> bool:
+	var m := st.card.material as ShaderMaterial
+	return m != null and float(m.get_shader_parameter("amount")) >= 1.0
 
 
 func _set_state(s: String) -> void:

@@ -151,7 +151,11 @@ func _tunnels() -> void:
 	box(Vector3(0.2, 1.2, 0.12), Vector3(0, bed_y + 0.6, z), "A8997E")
 	box(Vector3(0.5, 0.18, 0.04), Vector3(0, TOP - 0.06, z + 0.07), "E6DCC2", 0.0, false)
 	label("1846", Vector3(0, TOP - 0.06, z + 0.095), Vector3.BACK, 60)
-	steam(Vector3(0.7, bed_y + 0.75, z + 0.1), 0.16, 5, 0.11)
+	# (Steam drifted out of the right tunnel here: from the card, white balls over
+	# the footbridge with nothing under them. Taken out 2026-12-16; the random
+	# numbers it drew stay, so the rest of the place does not move.)
+	for k in 5:
+		rng.randf()
 
 
 # ---------------------------------------------------------------- the station
@@ -337,13 +341,14 @@ func _trains() -> void:
 	# Coal wagons on the far right track, coming toward us.
 	for k in 5:
 		wagon(Vector3(0.92, y, 1.5 + k * 0.58), PI / 2.0, "coal" if k % 4 < 3 else "empty", ["8A4A38", "4A5A6A", "7A7266"][k % 3])
-	# The train that comes through.
+	# The train that comes through: long, its last carriage still in the tunnel
+	# at the start, and gone by under the bridge before it slows.
 	var before: int = m.get_child_count()
 	var at := Vector3(-0.46, 0, -1.5)
 	tank_engine(Vector3(at.x, y, at.z), -PI / 2.0, "7A2E30")
-	for k in 3:
+	for k in 6:
 		carriage(Vector3(at.x, y, at.z - 1.08 - k * 1.22), -PI / 2.0, "7A2E30")
-	group(before, at, "glide", Vector4(0, 0, 0.34, 12.0))
+	group(before, at, "glide", Vector4(0, 0, 0.34, 44.0))
 	# And the near end of a goods train on the other track behind.
 	for k in 4:
 		wagon(Vector3(-0.92, y, -3.2 - k * 0.58), PI / 2.0, "coal", ["7A7266", "8A4A38"][k % 2])

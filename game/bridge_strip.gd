@@ -38,8 +38,14 @@ const LINE_H := 26.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
 ## How far the picked card's border reaches past the card's edge.
-## All of the gap to the next card.
-const FRAME_OUT := 8
+## The gap to the next card is 8.
+const FRAME_OUT := 6
+## And how far it comes in over the picture.
+const FRAME_IN := 4
+## Its outer corners' radius. The view behind has square corners, not cut on
+## phones: at this radius the band covers them by 1.4 (at 14 + FRAME_OUT they
+## reached its edge and showed in the glow).
+const FRAME_R := 17
 var _stage: Control
 ## On the picked card after the test: watch it again, and try the level again
 ## (its text set by the level screen: free, an ad, or none left).
@@ -332,7 +338,12 @@ func set_border(colour: Color, width: int) -> void:
 	_frame_box.set_border_width_all(width)
 	_frame_box.set_expand_margin_all(0)
 	_frame_box.set_corner_radius_all(14)
-	_box.shadow_size = 0
+	_glow = null
+	_redraw_glow()
+	_box.set_expand_margin_all(0)
+	if not blueprint:
+		_box.bg_color = Color.WHITE
+	_box.set_corner_radius_all(14)
 	queue_redraw()
 
 
@@ -341,16 +352,54 @@ func highlight(colour: Color) -> void:
 	_letter.fill = colour
 	_letter.queue_redraw()
 	_frame_box.border_color = colour
-	# Thick, and reaching past the card's edge: the 3D view's square corners
-	# show outside the rounded clip on phones, and this covers them. Out by
-	# FRAME_OUT with the radius grown to match, the band takes in the view's
-	# corner (14 * (sqrt 2 - 1) = 5.8 needed).
-	_frame_box.set_border_width_all(FRAME_OUT + 6)
+	# Thick, and reaching past the card's edge, over the view's corners.
+	_frame_box.set_border_width_all(FRAME_OUT + FRAME_IN)
 	_frame_box.set_expand_margin_all(FRAME_OUT)
-	_frame_box.set_corner_radius_all(14 + FRAME_OUT)
-	_box.shadow_color = Color(colour, 0.45)
-	_box.shadow_size = 7
+	_frame_box.set_corner_radius_all(FRAME_R)
+	# The card cuts its children to its own shape, the frame too: it must grow
+	# as far, or the part outside never shows.
+	_box.set_expand_margin_all(FRAME_OUT)
+	_box.set_corner_radius_all(FRAME_R)
+	if not blueprint:
+		_box.bg_color = colour     # white would show as a line around the band
+	_glow = StyleBoxFlat.new()
+	_glow.draw_center = false
+	_glow.set_corner_radius_all(FRAME_R)
+	_glow.set_expand_margin_all(FRAME_OUT)
+	_glow.shadow_color = Color(colour, 0.45)
+	_glow.shadow_size = 5
+	_redraw_glow()
 	queue_redraw()
+
+
+## The glow around the picked card is drawn by its parent, behind the cards: as
+## this card's own shadow it would be part of the shape its children are cut
+## to, and the view's square corners would show in it.
+var _glow: StyleBoxFlat = null
+
+
+func _enter_tree() -> void:
+	var p := get_parent() as Control
+	if p and not p.draw.is_connected(_draw_glow):
+		p.draw.connect(_draw_glow)
+		item_rect_changed.connect(_redraw_glow)
+
+
+func _exit_tree() -> void:
+	var p := get_parent() as Control
+	if p and p.draw.is_connected(_draw_glow):
+		p.draw.disconnect(_draw_glow)
+		item_rect_changed.disconnect(_redraw_glow)
+
+
+func _draw_glow() -> void:
+	if _glow and visible:
+		(get_parent() as Control).draw_style_box(_glow, get_rect())
+
+
+func _redraw_glow() -> void:
+	if get_parent() is Control:
+		(get_parent() as Control).queue_redraw()
 
 
 func show_tag(text: String, colour: Color) -> void:

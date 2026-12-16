@@ -388,7 +388,7 @@ func _train() -> void:
 	tank_engine(Vector3(x, y + 0.02, z), 0.0, "8E2A22")
 	for k in 7:
 		wagon(Vector3(x - 0.72 - k * 0.57, y + 0.02, z), 0.0, ["coal", "ore", "coal", "rails"][k % 4], ["8A4A38", "5E6A5A", "5A5450"][k % 3])
-	group(before, Vector3(x, y, z), "glide", Vector4(0.34, 0, 0, 24.0))
+	group(before, Vector3(x, y, z), "glide", Vector4(0.34, 0, 0, 44.0))
 
 
 # ---------------------------------------------------------------- in front

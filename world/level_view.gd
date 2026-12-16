@@ -37,6 +37,7 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	shelves = preload("res://world/toy_shelves.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
+const Loads := preload("res://world/loads.gd")
 
 const U := 0.01               # one simulation unit, in 3D units
 const Splash := preload("res://world/splash.gd")
@@ -1190,6 +1191,7 @@ func _build_bridge() -> void:
 	var links := {}
 	var chord := {}
 	_set_layers()
+	_set_roads()
 	for i in sim.ba.size():
 		_pieces.append(null)
 		_rest.append(0.0)
@@ -1213,7 +1215,7 @@ func _build_bridge() -> void:
 		links.get_or_add(b, []).append([-d, role])
 	for j in links:
 		var at := _p(sim.nx[j], sim.ny[j])
-		var node := _capture(func(): _rb._joint(at, links[j], deck_joint.has(j)))
+		var node := _capture(func(): _rb._joint(at, links[j], deck_joint.has(j), _over_road(at), _clear))
 		for c in node.get_children():
 			c.transform = Transform3D(Basis(), -at) * c.transform
 		node.position = at
@@ -1260,8 +1262,8 @@ func _capture(build: Callable) -> Node3D:
 var _in_test := false
 
 
-## Each toy piece's layer, so that no two meeting at a joint share one: they are
-## set a little in front of each other, as real construction beams are.
+## Each toy piece's layer, so that no two meeting at a joint or crossing share one:
+## they are set a little in front of each other, as real construction beams are.
 const LAYERS := 6
 const LAYER_STEP := 0.003
 var _layers := PackedInt32Array()
@@ -1274,6 +1276,11 @@ func _set_layers() -> void:
 	var used := {}          # joint -> the layers taken there, as bits
 	for i in sim.ba.size():
 		var taken: int = used.get(sim.ba[i], 0) | used.get(sim.bb[i], 0)
+		var a := Vector2(sim.nx[sim.ba[i]], sim.ny[sim.ba[i]])
+		var b := Vector2(sim.nx[sim.bb[i]], sim.ny[sim.bb[i]])
+		for j in i:
+			if Geometry2D.segment_intersects_segment(a, b, Vector2(sim.nx[sim.ba[j]], sim.ny[sim.ba[j]]), Vector2(sim.nx[sim.bb[j]], sim.ny[sim.bb[j]])) != null:
+				taken |= 1 << _layers[j]
 		var l := 0
 		while l < LAYERS - 1 and taken & (1 << l):
 			l += 1
@@ -1299,7 +1306,9 @@ func _build_piece(i: int) -> String:
 	if kind == "d" and data.has("deck2"):
 		_rb.deck = _deck_style(data.deck2.deck if _on_lower(i) else data.deck)
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
-	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO))
+	var masonry := kind in ["stone", "soot_brick", "blocks"]
+	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO,
+		masonry and _stands_over_road(i)))
 	if i < _pieces.size():
 		_pieces[i] = node
 		_rest[i] = length
@@ -1360,6 +1369,57 @@ func _sync_limp(i: int) -> bool:
 	return true
 
 
+## The roads as built, each a line of points (3D, left to right), and how high
+## over one a piece must be to cross it from side to side: the tallest vehicle
+## of the place's tests, and a little.
+var _roads: Array = []
+var _clear := 0.0
+## Tops of the vehicles' models over the road (tools: make_vehicle's bounds).
+const VEHICLE_TOP := {car = 0.24, van = 0.27, pickup = 0.21, truck = 0.37, bus = 0.38, tractor = 0.23, tanker = 0.44,
+	steam_car = 0.31, steam_bus = 0.36, steam_wagon = 0.44, traction_engine = 0.54,
+	toy_car = 0.31, toy_van = 0.4, toy_loader = 0.41, toy_truck = 0.4, toy_engine = 0.36, toy_coach = 0.3, toy_wagon = 0.26}
+
+
+func _set_roads() -> void:
+	var main := PackedVector2Array()
+	for k in int(data.bays) + 1:
+		var p := _p(sim.nx[k], sim.ny[k])
+		main.append(Vector2(p.x, p.y))
+	_roads = [main]
+	if data.has("deck2"):
+		var y := _p(0.0, float(data.deck2.y)).y
+		_roads.append(PackedVector2Array([Vector2(main[0].x, y), Vector2(main[-1].x, y)]))
+	_clear = 0.0
+	for l in Loads.for_scenario(data):
+		for key in Loads.vehicles(l):
+			_clear = maxf(_clear, VEHICLE_TOP.get(key, 0.45))
+	_clear += 0.05
+
+
+## How high a point is over the nearest road under it; -1 if there is none.
+func _over_road(p: Vector3) -> float:
+	var out := -1.0
+	for road: PackedVector2Array in _roads:
+		var y := road[-1].y
+		for k in road.size() - 1:
+			if p.x <= road[k + 1].x:
+				y = lerpf(road[k].y, road[k + 1].y, clampf((p.x - road[k].x) / (road[k + 1].x - road[k].x), 0.0, 1.0))
+				break
+		if p.y > y + 0.001 and (out < 0.0 or p.y - y < out):
+			out = p.y - y
+	return out
+
+
+## Whether any of piece i is over a road, not just touching it.
+func _stands_over_road(i: int) -> bool:
+	var a := _p(sim.nx[sim.ba[i]], sim.ny[sim.ba[i]])
+	var b := _p(sim.nx[sim.bb[i]], sim.ny[sim.bb[i]])
+	for u in [0.0, 0.5, 1.0]:
+		if _over_road(a.lerp(b, u)) > 0.02:
+			return true
+	return false
+
+
 ## How far a brick piece stops short of each end, so that its corner does not
 ## come up through the road where it meets it.
 func _brick_ends(i: int) -> Vector2:
@@ -1380,7 +1440,7 @@ func _brick_ends(i: int) -> Vector2:
 	return out
 
 
-func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZERO) -> void:
+func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZERO, ribs := false) -> void:
 	var mid := Vector3(length / 2.0, 0, 0)
 	match kind:
 		"d":
@@ -1394,7 +1454,11 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 		"cable":
 			_rb._cable(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
 		"stone":
-			_rb._stone(length, mid, Basis())
+			if ribs:
+				for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
+					_rb._stone(length, mid + Vector3(0, 0, z), Basis(), RealBridge.BRICK_T, RealBridge.RIB)
+			else:
+				_rb._stone(length, mid, Basis())
 		"creosote":
 			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
 				_rb._timber(length, mid + Vector3(0, 0, z), Basis(), RealBridge.INDUSTRIAL.tar, RealBridge.INDUSTRIAL.tar_edge)
@@ -1415,9 +1479,10 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 		"yarn":
 			_rb._yarn(Vector3.ZERO, Vector3(length, 0, 0), mid, Vector3.RIGHT)
 		"blocks":
-			_rb._blocks(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis())
+			_rb._blocks(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), 0.1, ribs)
 		"soot_brick":
-			_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), RealBridge.BRICK_T, RealBridge.WIDE, 3, RealBridge.INDUSTRIAL.brick, RealBridge.INDUSTRIAL.mortar, RealBridge.INDUSTRIAL.edge)
+			for z in ([-RealBridge.HALF_W, RealBridge.HALF_W] if ribs else [0.0]):
+				_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, z), Basis(), RealBridge.BRICK_T, RealBridge.RIB if ribs else RealBridge.WIDE, 3, RealBridge.INDUSTRIAL.brick, RealBridge.INDUSTRIAL.mortar, RealBridge.INDUSTRIAL.edge)
 
 
 func _angle(i: int) -> float:
@@ -1477,28 +1542,55 @@ static func glide_at(t: float, w: float) -> float:
 	return w - (w + r - t) * (w + r - t) / (2.0 * r)
 
 
-## Places everything where the simulation has it now.
-func sync() -> void:
+## Seconds the scenery has gone on for since this card's test ended.
+var _over := 0.0
+
+
+## A place with a train: it drives on when the card's test is over, until it
+## has gone by. False when there is nothing left to move.
+func drive_on(delta: float) -> bool:
+	if sim == null or not sim.done:
+		return false
+	var left := false
+	for sp: Node3D in _spinners:
+		if sp.has_meta("gentle") and float(sim.t) + _over < float((sp.get_meta("glide") as Vector4).w) + 2.0:
+			left = true
+	if not left:
+		return false
+	_over += delta
 	_redraw()
-	if sim == null or _bridge == null:
-		return
+	_move_scenery(float(sim.t) + _over)
+	return true
+
+
+func _move_scenery(t: float) -> void:
 	for sp: Node3D in _spinners:
 		if sp.has_meta("smoke"):
-			(sp as MeshInstance3D).material_override.set_shader_parameter("time", float(sim.t))
+			(sp as MeshInstance3D).material_override.set_shader_parameter("time", t)
 			continue
 		if sp.has_meta("flow"):
 			var fl: Vector4 = sp.get_meta("flow")
-			sp.position = Vector3(fl.x, fl.y, fl.z) * fposmod(float(sim.t), fl.w)
+			sp.position = Vector3(fl.x, fl.y, fl.z) * fposmod(t, fl.w)
 			continue
 		if sp.has_meta("glide"):
 			var gl: Vector4 = sp.get_meta("glide")
 			if not sp.has_meta("glide_from"):
 				sp.set_meta("glide_from", sp.position)
 			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) \
-				* (glide_at(float(sim.t), gl.w) if sp.has_meta("gentle") else clampf(float(sim.t), 0.0, gl.w))
+				* (glide_at(t, gl.w) if sp.has_meta("gentle") else clampf(t, 0.0, gl.w))
 			continue
 		var s: Vector4 = sp.get_meta("spin")
-		sp.basis = Basis(Vector3(s.x, s.y, s.z), float(sim.t) * s.w)
+		sp.basis = Basis(Vector3(s.x, s.y, s.z), t * s.w)
+
+
+## Places everything where the simulation has it now.
+func sync() -> void:
+	_redraw()
+	if sim == null or _bridge == null:
+		return
+	if not sim.done:
+		_over = 0.0
+	_move_scenery(float(sim.t) + _over)
 	# Halves of snapped pieces, added since the last frame.
 	_in_test = true
 	while _pieces.size() < sim.ba.size():
