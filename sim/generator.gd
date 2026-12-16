@@ -271,7 +271,7 @@ static func _own(sc: Dictionary) -> Array:
 				for m in [3, 4]:
 					out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", role, role, 0, m),
 						F.crag_stays(sc, "pull", reach, "fan", "right"), "Half truss, half wall stays"))
-	if sc.has("gantry"):
+	if sc.has("gantry") or sc.has("ceiling"):
 		for h in [20.0, 26.0]:
 			for pattern in ["warren", "pratt", "howe"]:
 				for chord in RIGID:
@@ -424,6 +424,22 @@ static func _two_decks(sc: Dictionary) -> Array:
 			for role in RIGID:
 				for web in RIGID:
 					below.append(F.truss(low, h, pattern, role, web))
+	# On a footing in the middle (Grand junction): pillars, and arches to it.
+	if not sc.get("piers", []).is_empty():
+		for role in ["light", "strong", "push"]:
+			for braced in [false, true]:
+				below.append(F.with_piers(low, F.deck_only(low), role, braced))
+				for reach in [1, 2]:
+					for brace in ["light", "push"]:
+						below.append(F.with_piers(low, F.struts(low, reach, brace), role, braced))
+		for rib in ["light", "strong", "push"]:
+			for web in RIGID + ["push"]:
+				for braced in [false, true]:
+					for gap in [12.0, 26.0]:
+						below.append(F.arches(low, rib, web, braced, gap))
+		for role in RIGID:
+			for pattern in ["warren", "pratt", "howe"]:
+				below.append(F.with_piers(low, F.truss(low, -25.0, pattern, role, role), role))
 	below = below.filter(func(d): return not d.is_empty())
 	for d in below:
 		for stand in [F.decks_web(sc, "posts", "", "light"), F.decks_web(sc, "posts", "", "strong"), F.decks_web(sc, "posts", "", "push", odd)]:
@@ -632,6 +648,11 @@ static func _in_a_tower(sc: Dictionary, d: Dictionary) -> bool:
 	for t in sc.get("towers", []):
 		for j in d.joints:
 			if absf(j[0] - t.x) < 1.0 and j[1] < 0.0 and not Builder.is_anchor(sc, j[0], j[1]):
+				return true
+	# Or where the bed's post stands (Bunk bed): its hooks are there instead.
+	if sc.has("post"):
+		for j in d.joints:
+			if absf(j[0] - sc.post.x) < 1.0 and j[1] < 0.0 and not Builder.is_anchor(sc, j[0], j[1]):
 				return true
 	# The same stays and chains, but with a tower piece up the stone one.
 	if sc.has("towers"):

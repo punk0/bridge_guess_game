@@ -301,6 +301,8 @@ static func crag_stays(sc: Dictionary, stay: String, reach: int, pattern := "fan
 			else:
 				pieces.append([low if n <= split else high, k, stay])
 	var name := "Crag stays" if pattern == "fan" else "Crag stays, doubled"
+	if sc.has("post"):
+		name = "Cable stays from the post" if pattern == "fan" else "Cable stays from the post, doubled"
 	if sc.has("crag_right"):
 		name = "Cable stays from %s" % {left = "the left wall", right = "the right wall", both = "both walls"}[sides]
 		if pattern != "fan":
@@ -569,7 +571,7 @@ static func arches(sc: Dictionary, rib: String, web_role: String, braced := fals
 		if a[2] == "pier":
 			springs.append(Vector2(a[0], a[1]))
 	springs.append(_deepest_face(sc, bays * 50.0))
-	if springs.size() < 4 or springs[0] == Vector2.INF or springs[-1] == Vector2.INF:
+	if springs.size() < 3 or springs[0] == Vector2.INF or springs[-1] == Vector2.INF:
 		return {}
 	springs.sort_custom(func(a, b): return a.x < b.x)
 	var joints := []

@@ -458,15 +458,27 @@ const TOYS := [
 	{
 		name = "Under the bed", world = "toy", deck = "rail", floor = "wood",
 		idea = "The bed is low over the whole track: no towers, no tall arch. The bridge has to work from below.",
+		pairs = true, entry = 115, picture = true, look = "bed", bend = 0.0,
+		vehicles = ["toy_engine", "toy_coach", "toy_wagon"],
+		# Morning light coming in low under the bed from the near side.
+		light = {sun_color = Color("FFF0D8"), sun = 1.02, sun_dir = Vector3(-0.36, -0.5, -0.78),
+			ambient = 0.66, ambient_color = Color("D0D4EA"), bg = Color("D9DCE6"), sky_top = Color("D9DCE6"),
+			fog_begin = 13.0, fog_end = 52.0},
 		bays = 7, rise = 0.0, water = 110.0, dry = true, clear_floor = 8.0, ceiling = -44.0,
 		left = {kind = "rock", bottom = 110.0, look = "box"}, right = {kind = "rock", bottom = 110.0, look = "box"},
 		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, 40, "face"], [350, 40, "face"], [0, 80, "face"], [350, 80, "face"]],
-		keep_clear = [{rect = Rect2(0, -44, 350, 16), label = ""}],
+		keep_clear = [{rect = Rect2(-70, -400, 490, 372), label = ""}],
 		tests = ["train0", "train1", "train3"],
 	},
 	{
 		name = "Sleeping cat", world = "toy", deck = "road", floor = "rug",
 		idea = "The cat sleeps under the middle: nothing may hang over it. Struts fit at the ends only.",
+		pairs = true, entry = 158, picture = true, look = "cat", bend = 0.0,
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
+		# A slow, warm afternoon.
+		light = {sun_color = Color("FFE9C8"), sun = 1.05, sun_dir = Vector3(-0.5, -0.74, -0.46),
+			ambient = 0.62, ambient_color = Color("D2D2E8"), bg = Color("E7E0D4"), sky_top = Color("E7E0D4"),
+			fog_begin = 12.0, fog_end = 46.0},
 		bays = 8, rise = 0.0, water = 110.0, dry = true, clear_floor = 8.0, cat = [200.0, 96.0],
 		left = {kind = "rock", bottom = 110.0, look = "books"}, right = {kind = "rock", bottom = 110.0, look = "box"},
 		anchors = [[-50, 0, "bank"], [450, 0, "bank"], [0, 0, "bank"], [400, 0, "bank"], [0, 60, "face"], [400, 60, "face"]],
@@ -479,6 +491,12 @@ const TOYS := [
 		# (28 of 160 sample bridges). Leave out designs that do it here too.
 		name = "Up from the floor", world = "toy", deck = "road", floor = "wood",
 		idea = "A ramp from the floor to the top of the toy box, the steepest road. No room below at the start, more and more towards the top.",
+		pairs = true, entry = 184, picture = true, look = "ramp", bend = 0.0,
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
+		# Mid morning, clear.
+		light = {sun_color = Color("FFF3DE"), sun = 1.0, sun_dir = Vector3(-0.52, -0.76, -0.4),
+			ambient = 0.62, ambient_color = Color("CDD6EC"), bg = Color("DBE4E0"), sky_top = Color("DBE4E0"),
+			fog_begin = 14.0, fog_end = 54.0},
 		bays = 7, rise = -100.0, water = 8.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 8.0, look = "mat"}, right = {kind = "rock", bottom = 8.0, look = "box"},
 		piers = [{x = 250.0, top = -14.0, w = 44.0, look = "blocks"}],
@@ -489,6 +507,12 @@ const TOYS := [
 	{
 		name = "Bunk bed", world = "toy", deck = "rail", floor = "wood",
 		idea = "The bed's post stands beside the track on the left, with hooks for yarn. On the right only a soft pillow pile.",
+		pairs = true, entry = 275, picture = true, look = "bunk", bend = 0.0,
+		vehicles = ["toy_engine", "toy_coach", "toy_wagon"],
+		# Early evening, soft and a little rosy; never dark.
+		light = {sun_color = Color("FFE6CC"), sun = 1.0, sun_dir = Vector3(-0.46, -0.66, -0.58),
+			ambient = 0.64, ambient_color = Color("CFCFEC"), bg = Color("DCDCEA"), sky_top = Color("DCDCEA"),
+			fog_begin = 14.0, fog_end = 54.0},
 		bays = 7, rise = 0.0, water = 140.0, dry = true, clear_floor = 8.0, post = {x = 0.0, top = -135.0},
 		left = {kind = "rock", bottom = 140.0, look = "bunk"}, right = {kind = "earth", bottom = 140.0, look = "cushion"},
 		anchors = [[0, 0, "bank"], [350, 0, "bank"], [0, -60, "hook"], [0, -120, "hook"], [0, 60, "face"]],
@@ -497,6 +521,12 @@ const TOYS := [
 	{
 		name = "Grand junction", world = "toy", deck = "rail", floor = "wood",
 		idea = "The last and biggest: a double decker the other way up, trains on top and cars below, with one block footing in the middle.",
+		pairs = true, entry = 175, frame_bottom = 176.0, picture = true, look = "junction", bend = 0.0,
+		# Midday, bright: the last place.
+		light = {sun_color = Color("FFF4E0"), sun = 1.0, sun_dir = Vector3(-0.44, -0.7, -0.54),
+			ambient = 0.62, ambient_color = Color("D0DAF0"), bg = Color("DAE4EA"), sky_top = Color("DAE4EA"),
+			fog_begin = 16.0, fog_end = 60.0},
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck", "toy_engine", "toy_coach", "toy_wagon"],
 		bays = 8, rise = 0.0, water = 190.0, dry = true, clear_floor = 8.0, deck2 = {y = 60.0, deck = "road"},
 		left = {kind = "rock", bottom = 190.0, look = "blocks"}, right = {kind = "rock", bottom = 190.0, look = "shelf"},
 		piers = [{x = 200.0, top = 168.0, w = 66.0, look = "blocks"}],

@@ -1633,12 +1633,21 @@ families; the road climbs 50 from a low pile of books to a tall one, over an ope
 pop-up castle behind. 5, Two shelves: `world/toy_shelves.gd`, entry 158, 52 bridges in 14 families; the
 first double decker, road over rail between two low bookcases, a dolls' house and a big wheel behind.
 
+**Places 6 to 10 (2026-12-16).** 6, Under the bed: `world/toy_bed.gd`, entry 115; the bed's rail over the
+whole track (`ceiling`), so nothing stands more than 28 high. 7, Sleeping cat: `world/toy_cat.gd`, entry 158;
+the cat lies just behind the road, so that nothing falls on her, and breathes while a test runs ("breathe" in
+`LevelView._move_scenery`). 8, Up from the floor: `world/toy_ramp.gd`, entry 184. 9, Bunk bed:
+`world/toy_bunk.gd`, entry 275; yarn is tied to hooks on the bed's end frame (`post`). 10, Grand junction:
+`world/toy_junction.gd`, entry 175; trains above, cars below. `decks` in `world/loads.gd` now says what runs on
+top, "road" or "rail", and each double decker draws only its own tests. Bed and desk in Bunk bed are painted,
+not bare wood: lolly sticks must stand out from what is behind them.
+
 **Second deck (2026-12-16).** `deck2 = {y, deck}` in a place. A test step names what drives below after
 "low:", and "&" joins the two decks: "toy_van&low:toy_engine+toy_wagon stop". Each deck is a lane with its
 own vehicles (`BridgeSim.lanes`); the test holds when both are across and fails as soon as one fails.
 Single tests may use one deck or both, but every set of three uses each deck at least once (user).
 The lower road is pieces of role "deck". Designs: `Families.double`, `decks_web`, `through_arch`. 20 loads
-with `decks = true`. `tools/fill_gaps.gd` does not know double deckers yet. A place must have
+with `decks = "road"`, 21 with `"rail"`. `tools/fill_gaps.gd` does not know double deckers yet. A place must have
 `picture = true` before `tools/generate.gd` runs on it.
 
 **Cards and test row (2026-12-16, user).** Vehicles in the test row are one size in every level (24); a

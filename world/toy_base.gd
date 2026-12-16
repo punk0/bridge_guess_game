@@ -837,3 +837,36 @@ func bookcase(p: Vector3, w: float, hh: float, shelves: int, d := 0.95) -> void:
 				tint(Color(COVERS[rng.randi() % COVERS.size()]), rng.randf_range(0.92, 1.1)), 0.008)
 			x += bw + lean * bh
 	solid()
+
+
+## An upright ellipse facing us, into the mesh being made.
+func oval(c: Vector3, r: Vector2, col: Color, n := 16) -> void:
+	for k in n:
+		var a := TAU * k / n
+		var b := TAU * (k + 1) / n
+		tri3(c, c + Vector3(cos(a) * r.x, sin(a) * r.y, 0), c + Vector3(cos(b) * r.x, sin(b) * r.y, 0), Vector3.BACK, col)
+
+
+## A window, its curtains drawn back, sky and a tree outside.
+func room_window(c: Vector3, size: Vector2, sky := "CFE3EA", cloth := "E4D0C6") -> void:
+	var w := size.x
+	var hh := size.y
+	start()
+	quad(c + Vector3(-w / 2.0, -hh / 2.0, 0), Vector3(w, 0, 0), Vector3(0, hh, 0), Vector3.BACK, Color(sky))
+	oval(c + Vector3(0.6, -0.5, 0.003), Vector2(0.62, 0.5), Color("B5CBA9"))
+	oval(c + Vector3(0.2, -0.62, 0.005), Vector2(0.55, 0.4), Color("A9C29C"))
+	quad(c + Vector3(-w / 2.0, -hh / 2.0, 0.007), Vector3(w, 0, 0), Vector3(0, 0.3, 0), Vector3.BACK, Color("BFD2AE"))
+	oval(c + Vector3(-0.6, 0.55, 0.003), Vector2(0.34, 0.12), Color("F4F8F8"))
+	oval(c + Vector3(-0.42, 0.62, 0.004), Vector2(0.2, 0.12), Color("F4F8F8"))
+	var fr := Color("F6F0E2")
+	for x in [-w / 2.0, 0.0, w / 2.0]:
+		bb(Vector3(0.1 if x != 0.0 else 0.06, hh + 0.1, 0.08), at(c + Vector3(x, 0, 0.02)), fr, 0.01)
+	for yy in [-hh / 2.0, 0.1, hh / 2.0]:
+		bb(Vector3(w + 0.1, 0.1 if yy != 0.1 else 0.06, 0.08), at(c + Vector3(0, yy, 0.02)), fr, 0.01)
+	bb(Vector3(w + 0.4, 0.07, 0.26), at(c + Vector3(0, -hh / 2.0 - 0.06, 0.12)), fr, 0.015)
+	# Curtains in folds.
+	for side in [-1.0, 1.0]:
+		for k in 5:
+			bb(Vector3(0.12, hh + 0.5, 0.1), at(c + Vector3(side * (w / 2.0 + 0.04 + k * 0.1), 0.02, 0.12 + 0.03 * (k % 2))), Color(cloth).darkened(0.06 * (k % 2)), 0.04)
+	done(true)
+	beam(c + Vector3(-w / 2.0 - 0.75, hh / 2.0 + 0.3, 0.16), c + Vector3(w / 2.0 + 0.75, hh / 2.0 + 0.3, 0.16), 0.03, "B99468", 8)

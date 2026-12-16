@@ -116,26 +116,48 @@ const ALL := [
 	{steps = ["toy_engine+toy_coach stop", "toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon stop"], tier = 3, pairs = true},
 	# The double deckers (`decks`): cars on top, trains below ("low:"), and tests
 	# with one on each ("&"). Every load uses both decks at least once (user, 2026-12-16).
-	{steps = ["toy_car", "low:toy_engine", "toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = true},
-	{steps = ["toy_car", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = true},
-	{steps = ["low:toy_engine", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = true},
-	{steps = ["toy_car", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 1, decks = true},
-	{steps = ["low:toy_engine", "low:toy_engine+toy_wagon", "toy_car+toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = true},
-	{steps = ["toy_car", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_wagon"], tier = 1, decks = true},
-	{steps = ["toy_van", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = true},
-	{steps = ["toy_van", "toy_car+toy_car", "toy_car+toy_van&low:toy_engine"], tier = 2, decks = true},
-	{steps = ["toy_car", "toy_car&low:toy_engine stop", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = true},
-	{steps = ["low:toy_engine+toy_coach", "toy_van&low:toy_engine", "toy_truck&low:toy_engine+toy_wagon"], tier = 2, decks = true},
-	{steps = ["low:toy_engine stop", "toy_truck", "toy_car&low:toy_engine+toy_wagon+toy_wagon"], tier = 2, decks = true},
-	{steps = ["toy_van", "toy_van&low:toy_engine", "toy_car+toy_van&low:toy_engine+toy_wagon"], tier = 2, decks = true},
-	{steps = ["toy_loader", "low:toy_engine+toy_wagon", "toy_loader&low:toy_engine+toy_coach"], tier = 2, decks = true},
-	{steps = ["toy_truck", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_coach"], tier = 3, decks = true},
-	{steps = ["toy_van&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_truck&low:toy_engine+toy_wagon"], tier = 3, decks = true},
-	{steps = ["toy_van stop", "toy_van&low:toy_engine stop", "toy_truck&low:toy_engine+toy_coach stop"], tier = 3, decks = true},
-	{steps = ["toy_van+toy_van", "low:toy_engine+toy_wagon+toy_wagon", "toy_van+toy_van&low:toy_engine+toy_wagon"], tier = 3, decks = true},
-	{steps = ["toy_car&low:toy_engine", "toy_van&low:toy_engine", "toy_van&low:toy_engine+toy_coach"], tier = 3, decks = true},
-	{steps = ["low:toy_engine+toy_wagon", "toy_truck+toy_van", "toy_truck&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = true},
-	{steps = ["toy_car&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_van+toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = true},
+	{steps = ["toy_car", "low:toy_engine", "toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["toy_car", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:toy_engine", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["toy_car", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:toy_engine", "low:toy_engine+toy_wagon", "toy_car+toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["toy_car", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_wagon"], tier = 1, decks = "road"},
+	{steps = ["toy_van", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = "road"},
+	{steps = ["toy_van", "toy_car+toy_car", "toy_car+toy_van&low:toy_engine"], tier = 2, decks = "road"},
+	{steps = ["toy_car", "toy_car&low:toy_engine stop", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = "road"},
+	{steps = ["low:toy_engine+toy_coach", "toy_van&low:toy_engine", "toy_truck&low:toy_engine+toy_wagon"], tier = 2, decks = "road"},
+	{steps = ["low:toy_engine stop", "toy_truck", "toy_car&low:toy_engine+toy_wagon+toy_wagon"], tier = 2, decks = "road"},
+	{steps = ["toy_van", "toy_van&low:toy_engine", "toy_car+toy_van&low:toy_engine+toy_wagon"], tier = 2, decks = "road"},
+	{steps = ["toy_loader", "low:toy_engine+toy_wagon", "toy_loader&low:toy_engine+toy_coach"], tier = 2, decks = "road"},
+	{steps = ["toy_truck", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_coach"], tier = 3, decks = "road"},
+	{steps = ["toy_van&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_truck&low:toy_engine+toy_wagon"], tier = 3, decks = "road"},
+	{steps = ["toy_van stop", "toy_van&low:toy_engine stop", "toy_truck&low:toy_engine+toy_coach stop"], tier = 3, decks = "road"},
+	{steps = ["toy_van+toy_van", "low:toy_engine+toy_wagon+toy_wagon", "toy_van+toy_van&low:toy_engine+toy_wagon"], tier = 3, decks = "road"},
+	{steps = ["toy_car&low:toy_engine", "toy_van&low:toy_engine", "toy_van&low:toy_engine+toy_coach"], tier = 3, decks = "road"},
+	{steps = ["low:toy_engine+toy_wagon", "toy_truck+toy_van", "toy_truck&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = "road"},
+	{steps = ["toy_car&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_van+toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = "road"},
+	# The same the other way up (Grand junction): trains on top, cars below.
+	{steps = ["low:toy_car", "toy_engine", "toy_engine+toy_wagon&low:toy_car"], tier = 1, decks = "rail"},
+	{steps = ["low:toy_car", "toy_engine+toy_coach", "toy_engine+toy_wagon&low:toy_van"], tier = 1, decks = "rail"},
+	{steps = ["toy_engine", "toy_engine&low:toy_car", "toy_engine+toy_wagon&low:toy_van"], tier = 1, decks = "rail"},
+	{steps = ["low:toy_van", "toy_engine+toy_wagon", "toy_engine+toy_wagon&low:toy_truck"], tier = 1, decks = "rail"},
+	{steps = ["low:toy_car", "toy_engine&low:toy_car", "toy_engine+toy_wagon+toy_wagon&low:toy_van"], tier = 1, decks = "rail"},
+	{steps = ["toy_engine", "low:toy_truck", "toy_engine+toy_wagon+toy_wagon&low:toy_car"], tier = 1, decks = "rail"},
+	{steps = ["low:toy_car", "low:toy_car+toy_car", "toy_engine+toy_wagon&low:toy_van+toy_van"], tier = 1, decks = "rail"},
+	{steps = ["low:toy_van", "toy_engine+toy_coach", "toy_engine+toy_coach&low:toy_van"], tier = 2, decks = "rail"},
+	{steps = ["low:toy_van", "low:toy_car+toy_car", "toy_engine&low:toy_car+toy_van"], tier = 2, decks = "rail"},
+	{steps = ["low:toy_car", "toy_engine&low:toy_car stop", "toy_engine+toy_coach&low:toy_van"], tier = 2, decks = "rail"},
+	{steps = ["toy_engine+toy_coach", "toy_engine&low:toy_van", "toy_engine+toy_wagon&low:toy_truck"], tier = 2, decks = "rail"},
+	{steps = ["toy_engine stop", "low:toy_truck", "toy_engine+toy_wagon+toy_wagon&low:toy_car"], tier = 2, decks = "rail"},
+	{steps = ["low:toy_van", "toy_engine&low:toy_van", "toy_engine+toy_wagon&low:toy_car+toy_van"], tier = 2, decks = "rail"},
+	{steps = ["low:toy_loader", "toy_engine+toy_wagon", "toy_engine+toy_coach&low:toy_loader"], tier = 2, decks = "rail"},
+	{steps = ["low:toy_truck", "toy_engine+toy_wagon", "toy_engine+toy_coach&low:toy_truck"], tier = 3, decks = "rail"},
+	{steps = ["toy_engine&low:toy_van", "toy_engine+toy_coach&low:toy_loader", "toy_engine+toy_wagon&low:toy_truck"], tier = 3, decks = "rail"},
+	{steps = ["low:toy_van stop", "toy_engine&low:toy_van stop", "toy_engine+toy_coach&low:toy_truck stop"], tier = 3, decks = "rail"},
+	{steps = ["low:toy_van+toy_van", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon&low:toy_van+toy_van"], tier = 3, decks = "rail"},
+	{steps = ["toy_engine&low:toy_car", "toy_engine&low:toy_van", "toy_engine+toy_coach&low:toy_van"], tier = 3, decks = "rail"},
+	{steps = ["toy_engine+toy_wagon", "low:toy_truck+toy_van", "toy_engine+toy_wagon+toy_wagon&low:toy_truck"], tier = 3, decks = "rail"},
+	{steps = ["toy_engine&low:toy_car", "toy_engine+toy_coach&low:toy_loader", "toy_engine+toy_wagon+toy_wagon&low:toy_van+toy_van"], tier = 3, decks = "rail"},
 ]
 
 
@@ -143,7 +165,8 @@ const ALL := [
 static func for_scenario(sc: Dictionary) -> Array:
 	var out := []
 	for i in ALL.size():
-		if ALL[i].get("decks", false) != sc.has("deck2"):
+		# Double deckers: "road" or "rail", whichever runs on top.
+		if String(ALL[i].get("decks", "")) != (String(sc.deck) if sc.has("deck2") else ""):
 			continue
 		if ALL[i].get("pairs", false) and not sc.get("pairs", false):
 			continue

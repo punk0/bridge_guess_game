@@ -34,7 +34,10 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	chains = preload("res://world/ind_chains.gd"), rug = preload("res://world/toy_rug.gd"),
 	landing = preload("res://world/toy_landing.gd"), viaduct = preload("res://world/toy_viaduct.gd"),
 	stairs = preload("res://world/toy_stairs.gd"),
-	shelves = preload("res://world/toy_shelves.gd")}
+	shelves = preload("res://world/toy_shelves.gd"),
+	bed = preload("res://world/toy_bed.gd"), cat = preload("res://world/toy_cat.gd"),
+	ramp = preload("res://world/toy_ramp.gd"), bunk = preload("res://world/toy_bunk.gd"),
+	junction = preload("res://world/toy_junction.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 const Loads := preload("res://world/loads.gd")
@@ -836,7 +839,8 @@ static func _key_of(sc: Dictionary) -> String:
 
 
 static func _moves(n: Node) -> bool:
-	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow") or n.has_meta("smoke")
+	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow") or n.has_meta("smoke") \
+		or n.has_meta("breathe")
 
 
 func _ground_to_cache() -> Dictionary:
@@ -1578,6 +1582,11 @@ func _move_scenery(t: float) -> void:
 				sp.set_meta("glide_from", sp.position)
 			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) \
 				* (glide_at(t, gl.w) if sp.has_meta("gentle") else clampf(t, 0.0, gl.w))
+			continue
+		if sp.has_meta("breathe"):
+			# Rises and falls on its foot: [how much, seconds a breath].
+			var br: Vector4 = sp.get_meta("breathe")
+			sp.scale = Vector3(1.0 + br.x * 0.3 * sin(TAU * t / br.y), 1.0 + br.x * sin(TAU * t / br.y), 1.0)
 			continue
 		var s: Vector4 = sp.get_meta("spin")
 		sp.basis = Basis(Vector3(s.x, s.y, s.z), t * s.w)
