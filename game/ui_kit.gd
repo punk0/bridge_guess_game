@@ -564,3 +564,36 @@ class BackButton extends Button:
 		return Rect2(-REACH[0], -REACH[1], size.x + REACH[0] + REACH[2],
 			size.y + REACH[1] + REACH[3]).has_point(p)
 
+
+
+## A road stop sign, drawn: a red octagon with a white rim and STOP on it.
+class StopSign extends Control:
+	const RED := Color("D3302F")
+	static var _font: FontVariation
+
+	func _init(px := 18.0) -> void:
+		custom_minimum_size = Vector2(px, px)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0
+		for q in [[1.08, Color.WHITE], [0.99, RED], [0.88, Color.WHITE], [0.81, RED]]:
+			var pts := PackedVector2Array()
+			for k in 8:
+				pts.append(c + Vector2.from_angle(TAU * (k + 0.5) / 8.0) * r * float(q[0]))
+			draw_colored_polygon(pts, q[1])
+			pts.append(pts[0])
+			draw_polyline(pts, q[1], 0.5, true)
+		# The word drawn large and scaled down, so it is as sharp as the screen allows.
+		if _font == null:
+			_font = FontVariation.new()
+			_font.base_font = ThemeDB.fallback_font
+			_font.variation_embolden = 0.8
+		var font := _font
+		var px := 32
+		var tw := font.get_string_size("STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var k := r * 1.36 / tw
+		draw_set_transform(c, 0.0, Vector2(k, k * 1.25))
+		draw_string(font, Vector2(-tw / 2.0, (font.get_ascent(px) - font.get_descent(px)) / 2.0 - 1.0), "STOP", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.WHITE)
+		draw_set_transform(Vector2.ZERO)

@@ -17,7 +17,7 @@ const Gen := preload("res://tools/generate.gd")
 
 const FIELDS := ["nx", "ny", "nvx", "nvy", "nm", "bk", "bstress", "bbroken", "wx", "wy", "wvx",
 	"wvy", "t", "done", "result", "results", "breaks", "peak", "first_break_t", "fail_t",
-	"on_span_t", "vi", "waiting", "stop_t"]
+	"on_span_t", "vi", "waiting", "lane_stop", "lane_stuck", "lane_res", "lane_to", "wlane"]
 
 var runs := 0
 var failures := 0
@@ -39,7 +39,7 @@ func _init() -> void:
 		_compare("prototype %s %s" % [e.design, e.vehicle], func(): return Designs.build(e.design),
 			func(s): s.prototype = true; s.start([e.vehicle]))
 	# The game's scenarios: saved designs and their loads, with the labelling's options.
-	for si in range(Scenarios.HILLS.size()) + range(100, 100 + Scenarios.of("industrial").size()) + [200, 201, 202]:    # Toy room: the places with bridges so far
+	for si in range(Scenarios.HILLS.size()) + range(100, 100 + Scenarios.of("industrial").size()) + [200, 201, 202, 203, 204]:    # Toy room: the places with bridges so far
 		if only >= 0 and si != only:
 			continue
 		var sc: Dictionary = Scenarios.by_index(si)

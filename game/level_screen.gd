@@ -120,7 +120,6 @@ var _steps_arg := ""
 ## After the test: "Result" and the pick's stars.
 var _result_row: HBoxContainer
 const FOOT_LINE_H := 30.0
-const MINI_W := 330.0
 var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
@@ -238,12 +237,20 @@ func _enter(staged := false) -> void:
 	# Levels have numbers, not names: scenario names are for the data files only.
 	_subtitle.text = "LEVEL %d OF %d" % [level_i + 1, levels.size()]
 	_fit_title()
-	_build_load_row(_mini_row, minf(_icon_height(MINI_W), 22.0))
+	(_mini_row.get_parent() as Control).custom_minimum_size.y = FOOT_LINE_H + (10.0 if sc.has("deck2") else 0.0)
+	_build_load_row(_mini_row, ICON_H)
 	# One framing for the four 3D cards: the tallest bridge's.
 	var top := INF
 	for d in designs:
 		for j in d.get("joints", []):
 			top = minf(top, float(j[1]) - 15.0)
+	var low := float(sc.rise)
+	var left := 0.0
+	for d in designs:
+		for j in d.get("joints", []):
+			low = maxf(low, float(j[1]))
+			if float(j[0]) < float(sc.bays) * 50.0 * View3D.CHIP_SPAN:
+				left = minf(left, float(j[1]))
 	running = [false, false, false, false]
 	stars = []
 	_releases = {}
@@ -265,6 +272,8 @@ func _enter(staged := false) -> void:
 	for k in 4:
 		if strips[k].card is View3D:
 			strips[k].card.frame_top = top if top < INF else NAN
+			strips[k].card.frame_low = low
+			strips[k].card.frame_left = left
 		strips[k].setup(sc, designs[k], "ABCD"[k], _new_sim(designs[k]))
 		# The opening camera move every time the level starts, also when the
 		# ground was kept from the last deal (a restart); none when it comes
@@ -494,7 +503,7 @@ func _engine_sound(s) -> void:
 	if s.done or s.vi < 0 or s.result == "failed" or s.veh.is_empty():
 		Sfx.engine("")
 		return
-	var key: String = String(s.convoy[s.vi]).get_slice(" ", 0).get_slice("+", 0)
+	var key: String = Sim.keys_of(s.convoy[s.vi])[0]
 	var top: float = float(s.VEHICLES[key].speed) if s.VEHICLES.has(key) else 70.0
 	Sfx.engine(key, absf(s.wvx[0]) / top)
 
@@ -536,7 +545,7 @@ func _sounds(delta: float) -> void:
 	_engine_sound(s)
 	# Creaks as the strain climbs; a level creaks again only after the strain
 	# has eased well below it.
-	var strain: float = strips[_heard].gauge.now
+	var strain: float = strips[_heard].strain
 	while _creak_step > 0 and strain < CREAK_AT[_creak_step - 1] - 0.12:
 		_creak_step -= 1
 	if _creak_step < CREAK_AT.size() and strain >= CREAK_AT[_creak_step] and _creak_quiet <= 0.0:
@@ -926,15 +935,12 @@ func _set_state(s: String) -> void:
 			st.card.material = null
 	else:
 		_grey_out(1.0 / 60.0)
-	# During the test no bridge shows how loaded it is: a gauge or reddening
-	# tells whether it will hold the next test. The results show the highest
-	# stress; a replay shows the pick's live.
+	# During the test no bridge shows how loaded it is: reddening tells whether
+	# it will hold the next test. With the result and in a replay the pick's
+	# pieces redden; the other bridges' never do.
 	for k in 4:
 		var replay: bool = s == "run" and _replaying
-		# The gauge while a replay runs, on the pick alone; the result takes its place.
-		strips[k].gauge.visible = replay and k == picked and not strips[k].has_result
-		strips[k].card.tint = replay or s == "result"
-		_show_most(k)
+		strips[k].card.tint = k == picked and (replay or s == "result")
 	# Share and watch again: buttons on the pick's card.
 	for k in 4:
 		strips[k].watch_button.visible = s == "result" and k == picked
@@ -999,19 +1005,9 @@ func _show_result(k: int) -> void:
 	strips[k].show_stars(n, steps.size() if k == picked else 0, GOLD, SOFT)
 	strips[k].status.text = _reason(s, n)
 	strips[k].status.visible = true
-	# The line shows the result now, instead of the gauge.
 	strips[k].has_result = true
-	strips[k].gauge.visible = false
-	_show_most(k)
 	# On the blue, the green text of a full result is lighter than the green frames.
 	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
-
-
-## Card k's highest stress: with the results, once its own test is over (the
-## others may still be running when the pick's result comes). In a replay only
-## the pick's.
-func _show_most(k: int) -> void:
-	strips[k].show_most(strips[k].has_result and (k == picked if _replaying else state == "result"))
 
 
 func _reason(_s, n: int) -> String:
@@ -1205,7 +1201,12 @@ func _build_ui() -> void:
 	_mini_row.add_theme_constant_override("separation", 4)
 	_mini_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_mini_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Longer than the line, it sticks out on both sides alike, then is scaled.
+	_mini_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_mini_row.grow_vertical = Control.GROW_DIRECTION_BOTH
 	line.add_child(_mini_row)
+	_mini_row.minimum_size_changed.connect(_fit_load_row, CONNECT_DEFERRED)
+	_mini_row.resized.connect(_fit_load_row)
 	# After the test: the next target and the retries left.
 	_info_row = HBoxContainer.new()
 	_info_row.add_theme_constant_override("separation", 6)
@@ -1365,21 +1366,14 @@ func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 		var num := UI.label(str(i + 1), 13, SOFT, true)
 		num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(num)
-		var cars := HBoxContainer.new()
-		row.add_child(cars)
 		var entry := String(steps[i])
-		var keys := entry.get_slice(" ", 0).split("+")
-		# A pair overlaps, the one behind partly hidden.
-		cars.add_theme_constant_override("separation", -roundi(icon_h * _overlap(keys)))
-		for j in keys.size():
-			var icon := _vehicle_icon(keys[j], icon_h)
-			# The left one drawn over the one on its right.
-			icon.z_index = keys.size() - j
-			cars.add_child(icon)
+		if sc.has("deck2"):
+			row.add_child(_deck_icons(entry, icon_h))
+		else:
+			row.add_child(_group_icons(Sim.keys_of(entry), icon_h))
 		if entry.ends_with(" stop"):
 			# Stops halfway across.
-			var stop := UI.label("STOP", 9, Color.WHITE, true)
-			stop.add_theme_stylebox_override("normal", UI.box(BAD, 4, 3, 0))
+			var stop := UI.StopSign.new(STOP_ICON)
 			stop.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(stop)
 		var star := UI.star_mark(15, false, SOFT)
@@ -1391,7 +1385,9 @@ func _build_load_row(into: HBoxContainer, icon_h: float) -> void:
 
 ## A vehicle's icon (assets/vehicles/icons, from tools/make_vehicle_icons.gd)
 ## trimmed to its own width; all icons share one height, so sizes compare.
-const ICON_H := 30.0
+## Every level's are the same size (see _fit_load_row).
+const ICON_H := 24.0
+const STOP_ICON := 19.0       # the stop sign beside a vehicle that stops halfway
 ## How far the second of a pair slides over the first, in icon heights.
 const PAIR_OVERLAP := 0.65
 ## A train's wagons only touch, so that they can be counted.
@@ -1399,7 +1395,46 @@ const TRAIN_OVERLAP := 0.12
 static var _icons := {}
 
 
-static func _overlap(keys: PackedStringArray) -> float:
+## A group of vehicles crossing together, in a row: a pair overlaps, the one
+## behind partly hidden.
+func _group_icons(keys: Array, h: float) -> HBoxContainer:
+	var cars := HBoxContainer.new()
+	cars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cars.add_theme_constant_override("separation", -roundi(h * _overlap(keys)))
+	for j in keys.size():
+		var icon := _vehicle_icon(keys[j], h)
+		# The left one drawn over the one on its right.
+		icon.z_index = keys.size() - j
+		cars.add_child(icon)
+	return cars
+
+
+## A double decker's test: both decks as lines, one over the other, each with
+## what drives on it (nothing on a deck this test leaves empty).
+const DECK_ICON := 0.75       # its vehicles' height, as a share of one deck's
+
+func _deck_icons(entry: String, h: float) -> VBoxContainer:
+	var out := VBoxContainer.new()
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	out.add_theme_constant_override("separation", 0)
+	out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for low in [false, true]:
+		var on := HBoxContainer.new()
+		for l in Sim.lanes(entry):
+			if l.low == low:
+				on = _group_icons(l.keys, h * DECK_ICON)
+		on.custom_minimum_size.y = h * DECK_ICON
+		on.alignment = BoxContainer.ALIGNMENT_CENTER
+		out.add_child(on)
+		var line := ColorRect.new()
+		line.color = SOFT
+		line.custom_minimum_size = Vector2(h, 2)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		out.add_child(line)
+	return out
+
+
+static func _overlap(keys: Array) -> float:
 	return TRAIN_OVERLAP if keys.size() > 1 and Sim.VEHICLES[keys[1]].has("follow") else PAIR_OVERLAP
 
 
@@ -1415,23 +1450,16 @@ func _vehicle_icon(key: String, h := ICON_H) -> TextureRect:
 	return r
 
 
-## The icons' height: ICON_H, or less when a load's vehicles would not fit
-## across the bar (three chips, one of them a pair of trucks).
-func _icon_height(bar: float) -> float:
-	const PER_CHIP := 60.0       # number, star, padding and gaps
-	const ARROW := 20.0
-	var icons := 0.0             # their width at height 1
-	var fixed := ARROW * (steps.size() - 1)
-	for entry: String in steps:
-		fixed += PER_CHIP
-		if entry.ends_with(" stop"):
-			fixed += 30.0
-		var keys := entry.get_slice(" ", 0).split("+")
-		for key in keys:
-			var t: AtlasTexture = _icon(key)
-			icons += float(t.get_width()) / t.get_height()
-		icons -= _overlap(keys) * (keys.size() - 1)
-	return clampf((bar - fixed) / icons, 16.0, ICON_H)
+## A row of tests too long for the footer is made smaller as a whole: numbers,
+## vehicles, stop signs and stars keep their proportions.
+func _fit_load_row() -> void:
+	var room: Vector2 = (_mini_row.get_parent() as Control).size
+	var need := _mini_row.get_combined_minimum_size()
+	if room.x <= 0.0 or need.x <= 0.0:
+		return
+	_mini_row.pivot_offset = _mini_row.size / 2.0
+	# The 4 above and below a chip are empty, and may lie outside the line.
+	_mini_row.scale = Vector2.ONE * minf(1.0, minf(room.x / need.x, (room.y + 8.0) / need.y))
 
 
 func _icon(key: String) -> AtlasTexture:

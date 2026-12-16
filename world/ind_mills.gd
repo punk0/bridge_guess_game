@@ -256,10 +256,11 @@ func _pipes() -> void:
 			beam(Vector3(side * (fx - 0.03), TOP, z), Vector3(side * (fx - 0.03), TOP + 2.2, z), 0.018, "3A3F44", 6)
 			for y in [0.4, 1.0, 1.6]:
 				box(Vector3(0.02, 0.02, 0.07), Vector3(side * (fx - 0.02), TOP + y, z), IRON, 0.0, false)
-	# The engine's waste steam out of the left wall.
-	var p := Vector3(-fx, TOP + 0.5, -1.45)
-	beam(p, p + Vector3(0.12, 0, 0), 0.03, "7A4632", 7)
-	steam(p + Vector3(0.17, 0.03, 0), 0.09, 5)
+	# (Waste steam blew out of a small pipe in the left wall here: at card size only
+	# white balls by the wall could be seen. Taken out 2026-12-16; the random numbers
+	# it drew stay, so the rest of the place does not move.)
+	for k in 5:
+		rng.randf()
 
 
 ## The hoists over the water: covered beams out of the top floors, bales on

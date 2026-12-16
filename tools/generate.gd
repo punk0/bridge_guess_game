@@ -216,7 +216,7 @@ static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, long
 	if s.first_break_piece >= 0:
 		var i: int = s.first_break_piece
 		var bays: int = sc.bays
-		var role: String = "road" if i < bays else d.pieces[i - bays][2]
+		var role: String = "road" if i < bays else String(d.pieces[i - bays][2]).replace("deck", "lower road")
 		why = "%s at x %d" % [role, roundi(s.nx[s.ba[i]])]
 	var lab := {
 		stars = s.survived(),
@@ -235,7 +235,10 @@ static func _run(sc: Dictionary, d: Dictionary, steps: Array, scale: float, long
 ## it touched the floor while it was whole, or a vehicle got across after the
 ## road had broken (over the wreck lying there).
 static func _run_watched(sc: Dictionary, s: RefCounted) -> bool:
-	var bays: int = sc.bays
+	var roads := []            # the road's pieces, both decks'
+	for i in s.btype.size():
+		if s.btype[i] == s.DECK:
+			roads.append(i)
 	var joints: int = s.nx.size()
 	var held_at_break := -1
 	var touched := false
@@ -246,7 +249,7 @@ static func _run_watched(sc: Dictionary, s: RefCounted) -> bool:
 				if not s.nfixed[j] and s.ny[j] > s.node_floor - 2.0:
 					touched = true
 		if held_at_break < 0:
-			for b in bays:
+			for b in roads:
 				if s.bbroken[b]:
 					held_at_break = s.survived()
 					break
@@ -321,6 +324,9 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 	for sc: Dictionary in Scenarios.all():
 		if sc.name == data.scenario:
 			bays = sc.bays
+	if bays == 0:
+		push_error("%s is not among Scenarios.all(): give it picture = true" % data.scenario)
+		return []
 	_add_gap_fillers(data, designs, review, pool, by_id, families)
 	_add_twins(designs, review, pool, by_id, bays)
 	# Added by hand on top (a review file's "extra": bridges that fail, 2026-12-15).

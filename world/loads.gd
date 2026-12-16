@@ -13,6 +13,7 @@ extends RefCounted
 ## toy_wagon 15 (a train is one group: "toy_engine+toy_wagon+toy_wagon", 48).
 
 const Scenarios := preload("res://world/scenarios.gd")
+const Sim := preload("res://sim/bridge_sim.gd")
 
 ## Each step must be heavy enough over the one before that the level's margin
 ## (see world/round_draw.gd) can tell them apart: at least x1.35 for tier 1 (a
@@ -113,6 +114,28 @@ const ALL := [
 	{steps = ["toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon", "toy_engine+toy_wagon+toy_wagon+toy_wagon"], tier = 3, pairs = true},
 	{steps = ["toy_engine", "toy_engine+toy_coach", "toy_engine+toy_wagon"], tier = 3, pairs = true},
 	{steps = ["toy_engine+toy_coach stop", "toy_engine+toy_wagon stop", "toy_engine+toy_wagon+toy_wagon stop"], tier = 3, pairs = true},
+	# The double deckers (`decks`): cars on top, trains below ("low:"), and tests
+	# with one on each ("&"). Every load uses both decks at least once (user, 2026-12-16).
+	{steps = ["toy_car", "low:toy_engine", "toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = true},
+	{steps = ["toy_car", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = true},
+	{steps = ["low:toy_engine", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon"], tier = 1, decks = true},
+	{steps = ["toy_car", "toy_car&low:toy_engine", "toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 1, decks = true},
+	{steps = ["low:toy_engine", "low:toy_engine+toy_wagon", "toy_car+toy_car&low:toy_engine+toy_wagon"], tier = 1, decks = true},
+	{steps = ["toy_car", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_wagon"], tier = 1, decks = true},
+	{steps = ["toy_van", "low:toy_engine+toy_coach", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = true},
+	{steps = ["toy_van", "toy_car+toy_car", "toy_car+toy_van&low:toy_engine"], tier = 2, decks = true},
+	{steps = ["toy_car", "toy_car&low:toy_engine stop", "toy_van&low:toy_engine+toy_coach"], tier = 2, decks = true},
+	{steps = ["low:toy_engine+toy_coach", "toy_van&low:toy_engine", "toy_truck&low:toy_engine+toy_wagon"], tier = 2, decks = true},
+	{steps = ["low:toy_engine stop", "toy_truck", "toy_car&low:toy_engine+toy_wagon+toy_wagon"], tier = 2, decks = true},
+	{steps = ["toy_van", "toy_van&low:toy_engine", "toy_car+toy_van&low:toy_engine+toy_wagon"], tier = 2, decks = true},
+	{steps = ["toy_loader", "low:toy_engine+toy_wagon", "toy_loader&low:toy_engine+toy_coach"], tier = 2, decks = true},
+	{steps = ["toy_truck", "low:toy_engine+toy_wagon", "toy_truck&low:toy_engine+toy_coach"], tier = 3, decks = true},
+	{steps = ["toy_van&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_truck&low:toy_engine+toy_wagon"], tier = 3, decks = true},
+	{steps = ["toy_van stop", "toy_van&low:toy_engine stop", "toy_truck&low:toy_engine+toy_coach stop"], tier = 3, decks = true},
+	{steps = ["toy_van+toy_van", "low:toy_engine+toy_wagon+toy_wagon", "toy_van+toy_van&low:toy_engine+toy_wagon"], tier = 3, decks = true},
+	{steps = ["toy_car&low:toy_engine", "toy_van&low:toy_engine", "toy_van&low:toy_engine+toy_coach"], tier = 3, decks = true},
+	{steps = ["low:toy_engine+toy_wagon", "toy_truck+toy_van", "toy_truck&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = true},
+	{steps = ["toy_car&low:toy_engine", "toy_loader&low:toy_engine+toy_coach", "toy_van+toy_van&low:toy_engine+toy_wagon+toy_wagon"], tier = 3, decks = true},
 ]
 
 
@@ -120,6 +143,8 @@ const ALL := [
 static func for_scenario(sc: Dictionary) -> Array:
 	var out := []
 	for i in ALL.size():
+		if ALL[i].get("decks", false) != sc.has("deck2"):
+			continue
 		if ALL[i].get("pairs", false) and not sc.get("pairs", false):
 			continue
 		if sc.has("vehicles") and not vehicles(i).all(func(v): return v in sc.vehicles):
@@ -133,7 +158,7 @@ static func for_scenario(sc: Dictionary) -> Array:
 static func vehicles(i: int) -> Array:
 	var out := []
 	for step: String in ALL[i].steps:
-		for k in step.get_slice(" ", 0).split("+"):
+		for k in Sim.keys_of(step):
 			if not k in out:
 				out.append(k)
 	return out

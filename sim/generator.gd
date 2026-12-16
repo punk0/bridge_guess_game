@@ -19,6 +19,8 @@ const MAX_CABLE := 320.0      # longest cable
 ## Every valid candidate for a scenario, each with an id, and the count of
 ## candidates dropped for each rule.
 static func candidates(sc: Dictionary) -> Dictionary:
+	if sc.has("deck2"):
+		return _finish(sc, _two_decks(sc))
 	var raw := []
 	var bays: int = sc.bays
 	raw.append(F.deck_only(sc))
@@ -209,7 +211,11 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			flawed.name += ", one piece missing"
 			flawed.variant = "missing piece"
 			raw.append(flawed)
+	return _finish(sc, raw)
 
+
+## What breaks no rule, once each, with ids.
+static func _finish(sc: Dictionary, raw: Array) -> Dictionary:
 	var out := []
 	var dropped := {}
 	var seen := {}
@@ -338,6 +344,154 @@ static func _own(sc: Dictionary) -> Array:
 			for reach in [1, 2, 3]:
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_stays(sc, 4, "pull", "both", reach), "Tower stays and knee braces"))
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_chain(sc, 60.0, "pull", "pull"), "Chain bridge on knee braces"))
+	return out
+
+
+## A double decker's candidates: trusses with the decks as chords; the road's
+## bridge above with the lower deck hung from it; the lower deck's bridge below
+## with the road on posts; each deck on its own; one arch for both; and the same
+## with one piece weaker, stronger or missing.
+static func _two_decks(sc: Dictionary) -> Array:
+	var out := []
+	var low := F.lower_scenario(sc)
+	var bays: int = sc.bays
+	var inner := range(1, bays)
+	var odd := inner.filter(func(k): return k % 2 == 1)
+	var even := inner.filter(func(k): return k % 2 == 0)
+	var none := {}
+	out.append(F.double(sc, "deck only", "The two roads alone", none, [], none))
+	# Both decks joined: posts alone, or a truss between them.
+	var webs := []       # [pieces, family, name]
+	for role in ALL:
+		for at in [inner, odd, even, [bays / 2]]:
+			webs.append([F.decks_web(sc, "posts", role, role, at), "posts between", "Posts between the decks"])
+		for reach in [1, 2]:
+			webs.append([F.decks_web(sc, "braces", role, "", [], reach), "knee braces", "Knee braces between the decks"])
+			webs.append([F.decks_web(sc, "braces", role, "", [], reach) + F.decks_web(sc, "posts", role, "light"), "knee braces",
+				"Knee braces and posts between the decks"])
+	var trusses := []
+	for web in ALL:
+		for pattern in ["pratt", "howe", "cross", "warren"]:
+			for post in (["light", "strong", "pull"] if pattern != "warren" else ["light", "strong", "pull", ""]):
+				var t := [F.decks_web(sc, pattern, web, post), "truss between", "%s truss between the decks" % pattern.capitalize()]
+				trusses.append(t)
+				for at in [odd, even]:
+					if post != "":
+						webs.append([F.decks_web(sc, pattern, web, post, at), "truss between", "%s truss between the decks, few posts" % pattern.capitalize()])
+	webs.append_array(trusses)
+	for w in webs:
+		out.append(F.double(sc, w[1], w[2], none, w[0], none))
+	# The road's own bridge above it, the lower deck hung from the road.
+	var above := []
+	# No taller than 46: the cards have to show both decks and what is under them.
+	for h in [24.0, 34.0, 44.0]:
+		for pattern in ["warren", "pratt", "howe"]:
+			for chord in RIGID:
+				for web in ["light", "strong", "pull"]:
+					above.append(F.truss(sc, h, pattern, chord, web))
+	for rise in [30.0, 42.0]:
+		for rib in RIGID + ["push"]:
+			for hangers in ["pull", "light"]:
+				for braced in [false, true]:
+					above.append(F.bowstring(sc, rise, rib, hangers, braced))
+	for h in [34.0, 44.0]:
+		for queen in [false, true]:
+			for top in ["light", "strong", "push"]:
+				above.append(F.kingpost(sc, h, queen, top, "light"))
+				above.append(F.kingpost(sc, h, queen, top, "pull"))
+	for h in [38.0, 46.0]:
+		for tower in ["light", "strong", "push"]:
+			for reach in [2, 3]:
+				above.append(F.cable_stay(sc, h, tower, "pull", reach))
+		for tower in RIGID:
+			above.append(F.suspension(sc, h, 26.0, tower, "pull"))
+	above = above.filter(func(d): return not d.is_empty())
+	for d in above:
+		for hang in [F.decks_web(sc, "posts", "", "pull"), F.decks_web(sc, "posts", "", "light"), F.decks_web(sc, "posts", "", "strong", odd)]:
+			out.append(F.double(sc, d.family, d.name + ", the lower deck hung from it", d, hang, none))
+	# The lower deck's bridge under it, the road standing on posts.
+	var below := []
+	for shape in ["parabola", "loads"]:
+		for rib in ["push", "light", "strong"]:
+			for web in ["posts", "braced", "solid"]:
+				for role in ["push", "light", "strong"]:
+					below.append(F.arch(low, shape, rib, web, role))
+	for reach in [1, 2, 3]:
+		for role in ["light", "strong", "push"]:
+			below.append(F.struts(low, reach, role))
+	for h in [-25.0, -40.0]:
+		for pattern in ["warren", "pratt", "howe"]:
+			for role in RIGID:
+				for web in RIGID:
+					below.append(F.truss(low, h, pattern, role, web))
+	below = below.filter(func(d): return not d.is_empty())
+	for d in below:
+		for stand in [F.decks_web(sc, "posts", "", "light"), F.decks_web(sc, "posts", "", "strong"), F.decks_web(sc, "posts", "", "push", odd)]:
+			out.append(F.double(sc, d.family, d.name + ", the road on posts", none, stand, d))
+	# Each deck on its own, nothing between them.
+	var top_own := [none] + _some(above, 14) + [F.truss(sc, -24.0, "warren", "light", "light"), F.truss(sc, -24.0, "pratt", "strong", "strong"),
+		F.truss(sc, -30.0, "howe", "light", "light")]
+	var low_own := [none] + _some(below, 12)
+	for a in top_own:
+		for b in low_own:
+			if a.is_empty() and b.is_empty():
+				continue
+			out.append(F.double(sc, "each on its own", "Each deck on its own bridge", a, [], b))
+		# The lower deck on a low truss of its own, standing up between the decks.
+		if not a.is_empty() and a.family != "truss below":
+			for role in RIGID:
+				out.append(F.double(sc, "each on its own", "Each deck on its own bridge", a, [], F.truss(low, 26.0, "warren", role, role)))
+	# One arch for both.
+	for rise in [46.0, 52.0, 82.0, 94.0, 104.0]:
+		for rib in ["light", "strong", "push"]:
+			for web in ["light", "strong", "pull"]:
+				for braced in [false, true]:
+					out.append(F.through_arch(sc, rise, rib, web, braced))
+	# Hybrids: a truss between the decks and something above or below as well.
+	var light := F.decks_web(sc, "warren", "light", "light")
+	var pulled := F.decks_web(sc, "pratt", "pull", "light")
+	for web in [light, pulled]:
+		for role in RIGID:
+			out.append(F.double(sc, "hybrid", "Truss between the decks and a king post", F.kingpost(sc, 42.0, false, role, role), web, none))
+			out.append(F.double(sc, "hybrid", "Truss between the decks and cable stays", F.cable_stay(sc, 44.0, role, "pull", 2), web, none))
+		for role in ["light", "push"]:
+			out.append(F.double(sc, "hybrid", "Truss between the decks on knee braces", none, web, F.struts(low, 1, role)))
+			out.append(F.double(sc, "hybrid", "Truss between the decks on an arch", none, web, F.arch(low, "parabola", role, "posts", "light")))
+	for d in _some(below, 8):
+		for a in _some(above, 8):
+			out.append(F.double(sc, "hybrid", "Both decks held from above and below", a, F.decks_web(sc, "posts", "", "light"), d))
+	# One piece weaker or stronger, or left out: the trusses between the decks,
+	# and a few of each other kind.
+	var bases := []
+	for t in trusses:
+		bases.append(F.double(sc, t[1], t[2], none, t[0], none))
+	for d in _some(above, 8):
+		bases.append(F.double(sc, d.family, d.name + ", the lower deck hung from it", d, F.decks_web(sc, "posts", "", "light"), none))
+	for d in _some(below, 8):
+		bases.append(F.double(sc, d.family, d.name + ", the road on posts", none, F.decks_web(sc, "posts", "", "light"), d))
+	for rib in RIGID:
+		bases.append(F.through_arch(sc, 100.0, rib, "light"))
+		bases.append(F.through_arch(sc, 46.0, rib, "light"))
+	for base in bases:
+		for i in range(bays, base.pieces.size()):
+			if (i - bays) % 3 == 0:
+				out.append(F.swap(base, i, {light = "pull", strong = "light", pull = "light", push = "light"}[base.pieces[i][2]]))
+			elif (i - bays) % 3 == 1:
+				out.append(F.swap(base, i, {light = "strong", strong = "pull", pull = "strong", push = "strong"}[base.pieces[i][2]]))
+			else:
+				var flawed: Dictionary = base.duplicate(true)
+				flawed.pieces.remove_at(i)
+				flawed.name += ", one piece missing"
+				flawed.variant = "missing piece"
+				out.append(flawed)
+	return out
+
+
+## `n` of a list, evenly spread.
+static func _some(list: Array, n: int) -> Array:
+	var out := []
+	for i in mini(n, list.size()):
+		out.append(list[i * list.size() / n if list.size() > n else i])
 	return out
 
 
@@ -518,7 +672,7 @@ static func _key(d: Dictionary) -> String:
 ## it has, with steel and stone counting for more than timber and cable, per
 ## bay of span. Hard levels pick designs whose results go against this.
 static func looks_strong(sc: Dictionary, d: Dictionary) -> float:
-	var weight := {light = 1.0, strong = 1.6, pull = 0.35, push = 1.8}
+	var weight := {light = 1.0, strong = 1.6, pull = 0.35, push = 1.8, deck = 0.0}
 	var pts := Builder.deck(sc)
 	for j in d.joints:
 		pts.append(Vector2(j[0], j[1]))
@@ -532,5 +686,7 @@ static func looks_strong(sc: Dictionary, d: Dictionary) -> float:
 static func _materials(d: Dictionary) -> Dictionary:
 	var m := {}
 	for p in d.pieces:
+		if p[2] == "deck":
+			continue
 		m[p[2]] = m.get(p[2], 0) + 1
 	return m

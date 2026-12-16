@@ -4,13 +4,14 @@ extends RefCounted
 ## A design is data:
 ##   joints: [[x, y], ...]   extra joints, in scenario units. Ids follow the deck
 ##                           joints: the deck has ids 0..bays, these start at bays + 1.
-##   pieces: [[a, b, role], ...]   role is "light", "strong", "pull" or "push".
+##   pieces: [[a, b, role], ...]   role is "light", "strong", "pull" or "push";
+##                           "deck" for the lower deck's road of a double decker.
 ## The road (deck pieces between the deck joints) is always there. A joint is
 ## pinned if it sits on one of the scenario's anchors; the deck ends always are.
 
 const Sim := preload("res://sim/bridge_sim.gd")
 
-const ROLES := {light = Sim.LIGHT, strong = Sim.STRONG, pull = Sim.PULL, push = Sim.PUSH}
+const ROLES := {light = Sim.LIGHT, strong = Sim.STRONG, pull = Sim.PULL, push = Sim.PUSH, deck = Sim.DECK}
 const SNAP := 0.5     # how close a joint must be to an anchor to be pinned
 
 
@@ -19,6 +20,8 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	var bays: int = sc.bays
 	var length := bays * 50.0
 	s.set_gap(length, sc.rise, sc.water, maxf(sc.left.bottom, sc.right.bottom))
+	if sc.has("deck2"):
+		s.deck2_y = sc.deck2.y
 	if sc.has("clear_floor"):
 		# A floor, not a river bed: wheels and pieces lie on it, not in it.
 		s.wheel_floor = sc.water - 7.5

@@ -1,6 +1,6 @@
 extends PanelContainer
 ## One of the four bridges on the level screen: a letter, the bridge on its
-## gap (drawn from its simulation), a stress gauge and a status line. Tapping
+## gap (drawn from its simulation) and a status line. Tapping
 ## it emits `tapped`. The bridge's name stays hidden until the results, since
 ## names such as "one strong piece in light" would give the answer away.
 ## The drawing is style_test/scenario_card.gd for now; the 3D view replaces it.
@@ -8,7 +8,6 @@ extends PanelContainer
 signal tapped
 
 const Card := preload("res://style_test/scenario_card.gd")
-const Gauge := preload("res://game/stress_gauge.gd")
 const View3D := preload("res://world/level_view.gd")
 const UI := preload("res://game/ui_kit.gd")
 
@@ -18,7 +17,9 @@ const LINE := Color("D3DAD5")
 const GOOD := Color("2E7D4F")
 
 var card: Control
-var gauge: Control
+## How loaded its most loaded whole piece is now, as a share of breaking: for the
+## creaks only, never shown (the stress gauge went on 2026-12-16).
+var strain := 0.0
 var status: Label
 var _stars: HBoxContainer
 var tag: Label
@@ -37,7 +38,8 @@ const LINE_H := 26.0
 var _frame: Panel
 var _frame_box: StyleBoxFlat
 ## How far the picked card's border reaches past the card's edge.
-const FRAME_OUT := 6
+## All of the gap to the next card.
+const FRAME_OUT := 8
 var _stage: Control
 ## On the picked card after the test: watch it again, and try the level again
 ## (its text set by the level screen: free, an ad, or none left).
@@ -45,7 +47,7 @@ var watch_button: Pill
 var share_button: Pill
 var try_button: Pill
 var _chip_box: StyleBoxFlat
-## Its result is on the line (the gauge no longer shows).
+## Its result is on the line.
 var has_result := false
 
 
@@ -61,9 +63,8 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
-	# The bridge fills the card. Over its top edge: a chip with the letter, the
-	# stress gauge while a replay runs and the name or the result; the tag
-	# ("Your pick", "Best") on the right.
+	# The bridge fills the card. Over its top edge: a chip with the letter
+	# and the name or the result; the tag ("Your pick", "Best") on the right.
 	_stage = Control.new()
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_stage)
@@ -106,11 +107,6 @@ func _init() -> void:
 	_letter.custom_minimum_size = Vector2(21, 21)
 	_letter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_letter)
-	gauge = Gauge.new()
-	gauge.custom_minimum_size = Vector2(90, 8)
-	gauge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(gauge)
 	_stars = HBoxContainer.new()
 	_stars.add_theme_constant_override("separation", 1)
 	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,7 +117,6 @@ func _init() -> void:
 	row.add_child(_stars)
 	# The letter alone (a bridge in play that isn't the pick) is a round chip.
 	status.visibility_changed.connect(_fit_chip)
-	gauge.visibility_changed.connect(_fit_chip)
 	_fit_chip.call_deferred()
 	tag = _label("", 14, Color.WHITE)
 	tag.add_theme_font_override("font", UI._bold())
@@ -144,33 +139,6 @@ func _init() -> void:
 	card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage.add_child(card)
 	_stage.add_child(pad)
-
-	# After the test, at the bottom left: the highest stress it reached.
-	_most = PanelContainer.new()
-	_most.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var most_box: StyleBoxFlat = chip_box.duplicate()
-	most_box.set_corner_radius_all(10)
-	most_box.content_margin_left = 9
-	most_box.content_margin_right = 9
-	_most.add_theme_stylebox_override("panel", most_box)
-	var most_row := HBoxContainer.new()
-	most_row.add_theme_constant_override("separation", 6)
-	most_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_most.add_child(most_row)
-	_most_bar = Gauge.new()
-	_most_bar.custom_minimum_size = Vector2(44, 7)
-	_most_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_most_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	most_row.add_child(_most_bar)
-	_most_text = _label("", 12, INK)
-	most_row.add_child(_most_text)
-	_most.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_most.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_most.offset_left = 8
-	_most.offset_bottom = -8
-	_most.offset_top = -8
-	_most.visible = false
-	_stage.add_child(_most)
 
 	# After the test, on the pick: share, try again and watch again, in a row
 	# across the middle of the picture (the view matters less by then).
@@ -213,23 +181,6 @@ func _init() -> void:
 
 
 var _acts: HBoxContainer
-var _most: PanelContainer
-var _most_bar: Control
-var _most_text: Label
-
-
-## The highest stress the bridge reached over its tests, as a share of
-## breaking (a bridge with a broken piece reached all of it). Only with the
-## results: during a test it would tell whether the next one holds.
-func show_most(on: bool) -> void:
-	_most.visible = on
-	if not on:
-		return
-	var f := 1.0 if sim.bbroken.has(1) else minf(sim.peak, 0.99)
-	_most_bar.now = f
-	_most_bar.peak = f
-	_most_bar.queue_redraw()
-	_most_text.text = "Max stress %d%%" % roundi(f * 100.0)
 var _flash: PanelContainer
 
 
@@ -316,7 +267,6 @@ func use_blueprint() -> void:
 	_box.set_corner_radius_all(6)
 	status.add_theme_color_override("font_color", Color("C5D7EE"))
 	card.blueprint = true
-	gauge.back = Color(1, 1, 1, 0.18)
 	set_border(line, 1)
 
 
@@ -333,8 +283,7 @@ func setup(scenario: Dictionary, design: Dictionary, letter: String, run: RefCou
 	status.text = ""
 	show_stars(0, 0)
 	tag.visible = false
-	gauge.now = 0.0
-	gauge.peak = 0.0
+	strain = 0.0
 	set_border(line, 1 if blueprint else 2)
 
 
@@ -352,7 +301,6 @@ func cover(letter: String) -> void:
 		_stage.move_child(_cover, card.get_index() + 1)
 	_cover.modulate.a = 1.0
 	_cover.visible = true
-	show_most(false)
 	show_name("")
 	show_stars(0, 0)
 	tag.visible = false
@@ -411,7 +359,7 @@ func show_tag(text: String, colour: Color) -> void:
 	tag.visible = true
 
 
-## After one simulation frame: redraw, gauge.
+## After one simulation frame: redraw, and how strained the bridge is.
 func refresh() -> void:
 	if card is View3D:
 		card.sync()
@@ -421,9 +369,7 @@ func refresh() -> void:
 	for p in sim.ba.size():
 		if not sim.bbroken[p] and not sim.bstub[p]:
 			now = maxf(now, sim.bstress[p])
-	gauge.now = now
-	gauge.peak = sim.peak
-	gauge.queue_redraw()
+	strain = now
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -458,7 +404,7 @@ func show_stars(n: int, of: int, full := Color("FFB81C"), empty := Color("7A8580
 
 
 func _fit_chip() -> void:
-	var alone := not status.visible and not gauge.visible
+	var alone := not status.visible
 	_chip_box.content_margin_right = 3 if alone else 11
 
 class LetterBadge extends Control:

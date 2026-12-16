@@ -34,6 +34,8 @@ extends RefCounted
 ## The Green hills sky, the same blue in every valley (asked 14 December
 ## 2026; each valley had its own pale haze): the horizon and fog colour, and
 ## the colour high overhead. Each valley keeps its own sun and shade.
+const Sim := preload("res://sim/bridge_sim.gd")
+
 const SKY_HORIZON := Color("B4D8F4")
 const SKY_TOP := Color("4F92E0")
 
@@ -425,7 +427,13 @@ const TOYS := [
 		tests = ["train0", "train2", "train3"],
 	},
 	{
-		name = "Book stairs", world = "toy", deck = "road", floor = "wood",
+		name = "Book stairs", more = true, world = "toy", deck = "road", floor = "wood", entry = 265, pairs = true,
+		picture = true, look = "stairs", bend = 0.0,
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck"],
+		# Evening: a low golden sun from the right, long soft shadows.
+		light = {sun_color = Color("FFEBD0"), sun = 0.98, sun_dir = Vector3(-0.6, -0.68, -0.42),
+			ambient = 0.58, ambient_color = Color("C6CEEC"), bg = Color("D9D8DA"), sky_top = Color("D9D8DA"),
+			fog_begin = 16.0, fog_end = 60.0},
 		idea = "The road climbs one bay, from a low pile of books to a tall one.",
 		bays = 7, rise = -50.0, water = 115.0, dry = true, clear_floor = 8.0,
 		left = {kind = "rock", bottom = 115.0, look = "books"}, right = {kind = "rock", bottom = 115.0, look = "books"},
@@ -439,6 +447,12 @@ const TOYS := [
 		left = {kind = "rock", bottom = 185.0, look = "shelf"}, right = {kind = "rock", bottom = 185.0, look = "shelf"},
 		anchors = [[-50, 0, "bank"], [350, 0, "bank"], [0, 0, "bank"], [300, 0, "bank"], [0, 60, "bank"], [300, 60, "bank"],
 			[0, 120, "face"], [300, 120, "face"]],
+		pairs = true, entry = 158, frame_bottom = 132.0, picture = true, look = "shelves", bend = 0.0,
+		# Midday, clear and cool: bright on the lower shelf too.
+		light = {sun_color = Color("FFF6E6"), sun = 0.95, sun_dir = Vector3(0.42, -0.62, -0.66),
+			ambient = 0.6, ambient_color = Color("D3DDF0"), bg = Color("DCE4E6"), sky_top = Color("DCE4E6"),
+			fog_begin = 16.0, fog_end = 60.0},
+		vehicles = ["toy_car", "toy_van", "toy_loader", "toy_truck", "toy_engine", "toy_coach", "toy_wagon"],
 		tests = ["top toy_car", "low train1", "top toy_van & low train1"],
 	},
 	{
@@ -539,9 +553,11 @@ static func load_pool(sc: Dictionary) -> Dictionary:
 
 ## A convoy entry (see world/loads.gd) as players read it: "truck stop" is "Truck (stops halfway)".
 static func vehicle_text(entry: String) -> String:
-	var parts := entry.split(" ")
-	var text := " + ".join(Array(parts[0].split("+")).map(func(k): return k.capitalize()))
-	if parts.size() > 1 and parts[1] == "stop":
+	var decks := []
+	for l in Sim.lanes(entry):
+		decks.append(" + ".join(l.keys.map(func(k): return k.capitalize())) + (" below" if l.low else ""))
+	var text := ", ".join(decks)
+	if entry.ends_with(" stop"):
 		text += " (stops halfway)"
 	return text
 

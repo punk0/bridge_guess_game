@@ -324,9 +324,17 @@ static func _limit_shares(weights: Array) -> float:
 ## with `pattern`, only by position along the span and above or below the road.
 static func shape(d: Dictionary, bays: int, pattern := false) -> Dictionary:
 	var out := {}
+	# A double decker's lower road is in all of them: not part of the shape.
+	var low := {}
 	for p in d.pieces:
-		var a := _point(d, int(p[0]), bays, pattern)
-		var b := _point(d, int(p[1]), bays, pattern)
+		if p[2] == "deck":
+			low[int(p[0])] = true
+			low[int(p[1])] = true
+	for p in d.pieces:
+		if p[2] == "deck":
+			continue
+		var a := _point(d, int(p[0]), bays, pattern and not low.has(int(p[0])))
+		var b := _point(d, int(p[1]), bays, pattern and not low.has(int(p[1])))
 		out[a + "|" + b if a < b else b + "|" + a] = true
 	return out
 

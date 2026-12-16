@@ -32,7 +32,9 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	mills = preload("res://world/ind_mills.gd"), gantry = preload("res://world/ind_gantry.gd"),
 	slag = preload("res://world/ind_slag.gd"), cutting = preload("res://world/ind_cutting.gd"),
 	chains = preload("res://world/ind_chains.gd"), rug = preload("res://world/toy_rug.gd"),
-	landing = preload("res://world/toy_landing.gd"), viaduct = preload("res://world/toy_viaduct.gd")}
+	landing = preload("res://world/toy_landing.gd"), viaduct = preload("res://world/toy_viaduct.gd"),
+	stairs = preload("res://world/toy_stairs.gd"),
+	shelves = preload("res://world/toy_shelves.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 
@@ -162,6 +164,20 @@ func _p(x: float, y: float, z := 0.0) -> Vector3:
 ## The top of the tallest bridge among the level's cards (sim units, y
 ## down), set by the level screen; NAN: this card's own bridge alone.
 var frame_top := NAN
+## The lowest joint of the level's four bridges, and the highest in their left
+## part, where the name chip is (both set the same way).
+var frame_low := NAN
+var frame_left := NAN
+## The name chip: it covers this much of the card's top (points), over this
+## share of the span from the left.
+const CHIP_H := 36.0
+const CHIP_SPAN := 0.36
+## To clear the chip the road may go this far below the middle (share of half
+## the card's height).
+const ROAD_BELOW := 0.3
+## How far the camera rises from the middle of what must show towards the
+## road's own height (1: the road at the card's middle).
+const ROAD_TO_MIDDLE := 0.7
 
 
 func _aim() -> void:
@@ -181,7 +197,7 @@ func _aim() -> void:
 	# the cars, banks and bridges stand at the same places in all four.
 	if not is_nan(frame_top):
 		top = minf(top, frame_top)
-	var bottom: float = minf(data.water + 10.0, 150.0)
+	var bottom: float = data.get("frame_bottom", minf(data.water + 10.0, 150.0))
 	var cam := (_view.vp as SubViewport).get_camera_3d()
 	var yaw := deg_to_rad(8.0)
 	var pitch := deg_to_rad(9.0)
@@ -192,7 +208,26 @@ func _aim() -> void:
 	# Fit the wider of the two at the strip's aspect (the camera keeps width).
 	var need := maxf(width, height * size.x / size.y)
 	var dist := need / 2.0 / tan(deg_to_rad(fov) / 2.0)
-	var target := _p(length / 2.0, (top + bottom) / 2.0)
+	# The road near the middle of the card, so that the chips along its top lie
+	# over the sky and not over the bridge's ends; but the lowest pieces and
+	# anchors of the four stay in the picture.
+	var low := frame_low
+	if is_nan(low):
+		low = float(data.rise)
+		for j in design.get("joints", []):
+			low = maxf(low, j[1])
+	var road: float = float(data.rise) / 2.0
+	if data.has("deck2"):
+		road = data.deck2.y / 2.0
+	var half_h := need * size.y / size.x / 2.0 / U
+	var middle := (top + bottom) / 2.0
+	var want := minf(middle, lerpf(middle, road, ROAD_TO_MIDDLE))
+	if not is_nan(frame_left):
+		# No piece behind the name chip: one missing there would not be seen.
+		var clear := frame_left - 5.0 + half_h * (1.0 - 2.0 * CHIP_H / size.y)
+		want = minf(want, maxf(clear, road - ROAD_BELOW * half_h))
+	middle = minf(middle, maxf(want, low + 16.0 - half_h))
+	var target := _p(length / 2.0, middle)
 	cam.fov = fov
 	cam.near = 0.5
 	cam.far = 60.0
@@ -1142,8 +1177,7 @@ func _build_bridge() -> void:
 	_bridge = Node3D.new()
 	_model.add_child(_bridge)
 	var style: Dictionary = WORLD_STYLES[_world()].duplicate()
-	if data.get("deck", "road") == "rail":
-		style.deck = "toy_rail"
+	style.deck = _deck_style(data.get("deck", "road"))
 	_rb = RealBridge.new(_model, style)
 	_limp = {}
 	_pieces = []
@@ -1189,6 +1223,16 @@ func _build_bridge() -> void:
 				refs.append([i, _angle(i)])
 		_joints.append([node, j, refs])
 	sync()
+
+
+func _deck_style(deck: String) -> String:
+	return "toy_rail" if deck == "rail" else String(WORLD_STYLES[_world()].deck)
+
+
+## Whether road piece i is the lower deck's (or half of one: by the older of its
+## joints, the bridge's own; the top deck's come first).
+func _on_lower(i: int) -> bool:
+	return mini(sim.ba[i], sim.bb[i]) > int(data.bays)
 
 
 func _world() -> String:
@@ -1252,6 +1296,8 @@ func _build_piece(i: int) -> String:
 	var length: float = sim.bl[i] * U
 	var kind: String = WORLD_KINDS[_world()][sim.btype[i]]
 	_rb.layer_z = _layer_z(i)
+	if kind == "d" and data.has("deck2"):
+		_rb.deck = _deck_style(data.deck2.deck if _on_lower(i) else data.deck)
 	var chord := [""]          # an array: a lambda cannot assign to an outer local
 	var node := _capture(_piece_meshes.bind(kind, length, chord, _brick_ends(i) if kind in ["soot_brick", "blocks"] else Vector2.ZERO))
 	if i < _pieces.size():
@@ -1351,7 +1397,7 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 			_rb._stone(length, mid, Basis())
 		"creosote":
 			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
-				_rb._timber(length, mid + Vector3(0, 0, z), Basis(), "4A382B", "5A4636")
+				_rb._timber(length, mid + Vector3(0, 0, z), Basis(), RealBridge.INDUSTRIAL.tar, RealBridge.INDUSTRIAL.tar_edge)
 		"wrought":
 			for z in [-RealBridge.HALF_W, RealBridge.HALF_W]:
 				_rb._wrought(length, mid + Vector3(0, 0, z), Basis())
@@ -1371,7 +1417,7 @@ func _piece_meshes(kind: String, length: float, chord: Array, ends := Vector2.ZE
 		"blocks":
 			_rb._blocks(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis())
 		"soot_brick":
-			_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), RealBridge.BRICK_T, RealBridge.WIDE, 3, RealBridge.SOOT_BRICK, "85786C", RealBridge.ENGINEERING_BRICK)
+			_rb._brick(length - ends.x - ends.y, mid + Vector3((ends.x - ends.y) / 2.0, 0, 0), Basis(), RealBridge.BRICK_T, RealBridge.WIDE, 3, RealBridge.INDUSTRIAL.brick, RealBridge.INDUSTRIAL.mortar, RealBridge.INDUSTRIAL.edge)
 
 
 func _angle(i: int) -> float:
@@ -1547,7 +1593,6 @@ func _sync_vehicle() -> void:
 	# The step on the road: its vehicle keys and each one's two wheel points.
 	var step := ""
 	var points := []
-	var spin_rear := 0.0
 	if sim.done and not sim.results.is_empty() and sim.results[-1] == "held":
 		# The last test got across: it drives on out of view (_drive_off).
 		pass
@@ -1560,15 +1605,15 @@ func _sync_vehicle() -> void:
 		# while gravity comes on) it waits where the simulation will set it
 		# off from standstill, near the bridge.
 		step = String(sim.convoy[0]).get_slice(" ", 0)
-		var keys := step.split("+")
-		var rear: float = sim.gap_left - sim.spawn_back
-		spin_rear = rear
-		for j in keys.size():
-			var v: Dictionary = sim.VEHICLES[keys[j]]
-			if j > 0:
-				rear -= sim.VEHICLES[keys[j - 1]].r + v.get("follow", sim.FOLLOW) + v.r + v.wb
-			points.append(_p(rear, sim.gap_ly - v.r))
-			points.append(_p(rear + v.wb, sim.gap_ly - v.r))
+		for l in Sim.lanes(step):
+			var rear: float = sim.gap_left - sim.spawn_back
+			var road: float = sim.gap_ly + (sim.deck2_y if l.low else 0.0)
+			for j in l.keys.size():
+				var v: Dictionary = sim.VEHICLES[l.keys[j]]
+				if j > 0:
+					rear -= sim.VEHICLES[l.keys[j - 1]].r + v.get("follow", sim.FOLLOW) + v.r + v.wb
+				points.append(_p(rear, road - v.r))
+				points.append(_p(rear + v.wb, road - v.r))
 	if step != _vehicle_key:
 		# Vehicles that got across drive on out of view; the next test's may
 		# already be coming in meanwhile. Others (fallen) go at once.
@@ -1583,9 +1628,13 @@ func _sync_vehicle() -> void:
 		_vehicles = []
 		_vehicle_key = step
 		if step != "":
-			for key in step.split("+"):
-				_vehicles.append(_build_vehicle(key))
-	var spin_x: float = sim.wx[0] if sim.vi >= 0 else spin_rear
+			for l in Sim.lanes(step):
+				var slowest := 1e9
+				for key in l.keys:
+					slowest = minf(slowest, float(sim.VEHICLES[key].speed))
+				for key in l.keys:
+					_vehicles.append(_build_vehicle(key))
+					_vehicles[-1].speed = slowest
 	for j in _vehicles.size():
 		var v: Dictionary = _vehicles[j]
 		var w0: Vector3 = points[2 * j]
@@ -1599,7 +1648,7 @@ func _sync_vehicle() -> void:
 		_reflect(v.node, v.node.position.y + r)
 		_wet(v.node, v.node.position + Vector3(0, r, 0), true)
 		# Wheels roll with the distance driven.
-		var spin: float = spin_x * U / v.wheel_r
+		var spin: float = (w0.x + data.bays * 25.0 * U) / v.wheel_r
 		for w in v.wheels:
 			w[0].basis = Basis(Vector3.RIGHT, spin) * w[1]
 		# Where it is, for driving off (simulation units).
@@ -1610,9 +1659,6 @@ func _sync_vehicle() -> void:
 			v.wb = float(sim.VEHICLES[v.key].wb)
 			v.r = float(sim.VEHICLES[v.key].r)
 			v.exit = sim.gap_right + sim.spawn_front + float(sim.VEHICLES[v.key].wb) + 20.0
-			v.speed = float(sim.VEHICLES[_vehicles[0].key].speed)
-			for o in _vehicles:
-				v.speed = minf(v.speed, float(sim.VEHICLES[o.key].speed))
 
 
 ## Vehicles that got across, after the simulation let go of them: they keep

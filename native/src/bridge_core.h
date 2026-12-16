@@ -38,6 +38,9 @@ private:
 	};
 	struct ConvoyStep {
 		std::vector<Vehicle> vehicles;
+		// Where each lane's vehicles end, and whether it is the lower deck's.
+		std::vector<int> ends;
+		std::vector<uint8_t> low;
 		bool stops;
 	};
 
@@ -51,7 +54,7 @@ private:
 
 	// The gap and settings.
 	double gap_left = 0, gap_right = 0, gap_ly = 0, gap_ry = 0;
-	double node_floor = 0, wheel_floor = 0, spawn_back = 0, spawn_front = 0, max_speed = 0, gravity_ramp = 0;
+	double node_floor = 0, wheel_floor = 0, deck2_y = 0, spawn_back = 0, spawn_front = 0, max_speed = 0, gravity_ramp = 0;
 	double damp = 0.25;
 	double mass_scale = 1.0;
 	bool prototype = false, sync = false, wait_longest = false;
@@ -75,9 +78,10 @@ private:
 	int vi = -1;
 	std::vector<Vehicle> group;
 	int nw = 2;
-	double g_speed = 0, g_extra = 0, g_travel = 0, v_start = 0;
+	std::vector<double> lane_y = { 0 }, lane_speed = { 0 }, lane_extra = { 0 }, lane_travel = { 0 }, lane_stop = { -1 }, lane_stuck = { 0 }, drive = { 0 };
+	std::vector<int> lane_to = { 2 }, lane_res = { 0 }, wlane = { 0, 0 };
+	double v_start = 0;
 	bool stops = false;
-	double stop_t = -1.0;
 	std::vector<double> wx, wy, wvx, wvy, wm, wfx, wfy, wr;
 
 	// State. result: 0 none yet, 1 held, 2 failed.
@@ -88,7 +92,7 @@ private:
 	int breaks = 0;
 	double peak = 0, first_break_t = -1.0, on_span_t = -1.0;
 	bool settling = true;
-	double end_timer = 0, start_delay = 0, fail_t = -1.0, stuck_t = 0;
+	double end_timer = 0, start_delay = 0, fail_t = -1.0;
 	bool waiting = false;
 	int first_break_piece = -1;
 
@@ -99,7 +103,7 @@ private:
 	void _corner_forces();
 	void _snap(int i);
 	double _time_limit() const;
-	bool _stuck();
+	bool _stuck(size_t l, int from);
 	double road_y(double x) const;
 	void _vehicle_forces();
 	void _vehicle_move();

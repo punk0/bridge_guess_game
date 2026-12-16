@@ -83,6 +83,10 @@ const VEHICLES := {
 ## Keys joined by "+" ("car+van") are a pair: they cross together, the second
 ## FOLLOW behind the first, at the slower one's speed, and stop together. A
 ## pair passes when the second is across.
+## On a double decker a group starting "low:" drives on the lower deck
+## ("low:toy_engine"), and groups joined by "&" cross at the same time, one on
+## each deck ("toy_van&low:toy_engine+toy_wagon"): the test passes when both are
+## across and fails as soon as one of them does. lanes() takes a step apart.
 ## Game mode's spawn_front (see there).
 const SPAWN_FRONT := 70.0
 const STOP_TIME := 2.0
@@ -107,6 +111,7 @@ var gap_ly := DECK_Y          # road height on the left bank
 var gap_ry := DECK_Y          # road height on the right bank
 var node_floor := WATER_Y + 60.0
 var wheel_floor := WATER_Y + 30.0
+var deck2_y := 0.0            # a double decker: how far the lower deck is below the road
 var spawn_back := 52.0        # vehicles start this far before the left road end
 ## Game mode: instead, the second and later tests' first vehicle starts with
 ## its front wheel this far before the left road end, whatever its length: out
@@ -168,12 +173,19 @@ var veh: Dictionary           # the step's first vehicle
 var group: Array = []         # the step's vehicles: wheels 2j (rear) and 2j+1 (front) are vehicle j's
 var group_keys: Array = []
 var nw := 2                   # wheels on the road
-var g_speed := 0.0            # the step's driving speed
-var g_extra := 0.0            # a pair: how much further back the second vehicle starts
-var g_travel := 0.0           # how far the last wheel drives until it is across
+# The step's lanes: one, or two on a double decker (each deck's group of vehicles).
+var lane_y := PackedFloat64Array([0])        # the lane's road, below the top one
+var lane_to := PackedInt32Array([2])         # its wheels end before this one
+var lane_speed := PackedFloat64Array([0])    # its driving speed
+var lane_extra := PackedFloat64Array([0])    # a pair: how much further back the second vehicle starts
+var lane_travel := PackedFloat64Array([0])   # how far its last wheel drives until it is across
+var lane_stop := PackedFloat64Array([-1])    # when it stopped halfway; -2 once it has driven on
+var lane_stuck := PackedFloat64Array([0])    # how long it has sat still below its road
+var lane_res := PackedInt32Array([0])        # 0 on its way, 1 across, 2 failed
+var _drive := PackedFloat64Array([0])        # the speed its wheels are driven at now
+var wlane := PackedInt32Array([0, 0])        # each wheel's lane
 var v_start := 0.0            # when the current vehicle set off
 var stops := false            # the current vehicle stops halfway
-var stop_t := -1.0            # when it stopped; -2 once it has driven on
 var wx := PackedFloat64Array([0, 0])
 var wy := PackedFloat64Array([0, 0])
 var wvx := PackedFloat64Array([0, 0])
@@ -205,7 +217,6 @@ var end_timer := 0.0
 var start_delay := 0.0
 var mass_scale := 1.0         # labelling: reruns with lighter and heavier vehicles
 var fail_t := -1.0            # when the first vehicle failed
-var stuck_t := 0.0            # how long the current vehicle has sat still below the road
 ## Passes (game mode). With `sync`, a bridge whose vehicle got across waits for
 ## release() before the next one sets off, so the level screen can start each
 ## vehicle on all four bridges at once. `wait_longest` (labelling) waits as long
@@ -380,11 +391,28 @@ func start(keys: Array, settle := true, delay := 0.0) -> void:
 		_next_vehicle()
 
 
+## A step's groups of vehicles: [{low (on the lower deck), keys}, ...].
+static func lanes(step: String) -> Array:
+	var out := []
+	for g in step.get_slice(" ", 0).split("&"):
+		var low := g.begins_with("low:")
+		out.append({low = low, keys = Array(g.trim_prefix("low:").split("+"))})
+	return out
+
+
+## All the vehicles of a step, in order.
+static func keys_of(step: String) -> Array:
+	var out := []
+	for l in lanes(step):
+		out.append_array(l.keys)
+	return out
+
+
 ## Puts the next vehicle of the convoy on the road behind the left bank.
 func _next_vehicle() -> void:
 	vi += 1
-	var parts: PackedStringArray = String(convoy[vi]).split(" ")
-	group_keys = Array(parts[0].split("+"))
+	var step_lanes := lanes(convoy[vi])
+	group_keys = keys_of(convoy[vi])
 	group = group_keys.map(func(k): return VEHICLES[k])
 	veh = group[0]
 	nw = 2 * group.size()
@@ -396,35 +424,51 @@ func _next_vehicle() -> void:
 	wfx.resize(nw)
 	wfy.resize(nw)
 	wr.resize(nw)
-	g_speed = group.map(func(v): return v.speed).min()
-	stops = parts.size() > 1 and parts[1] == "stop"
-	stop_t = -1.0
+	wlane.resize(nw)
+	for a in [lane_y, lane_to, lane_speed, lane_extra, lane_travel, lane_stop, lane_stuck, lane_res, _drive]:
+		a.resize(step_lanes.size())
+	stops = String(convoy[vi]).ends_with(" stop")
 	v_start = t
 	result = ""
-	stuck_t = 0.0
 	waiting = false
-	var rear := gap_left - spawn_back
-	if spawn_front > 0.0 and vi > 0:
-		rear = gap_left - spawn_front - float(group[0].wb)
-	var set_off := 0.0 if spawn_front > 0.0 and vi == 0 else g_speed
-	g_extra = 0.0
-	for j in group.size():
-		var v: Dictionary = group[j]
-		if j > 0:
-			var gap: float = group[j - 1].r + v.get("follow", FOLLOW) + v.r + v.wb
-			rear -= gap
-			g_extra += gap
-		g_travel = gap_right + 14.0 - rear
-		var half: float = v.mass * mass_scale / 2.0
-		for k in [2 * j, 2 * j + 1]:
-			wx[k] = rear + (v.wb if k == 2 * j + 1 else 0.0)
-			wy[k] = gap_ly - v.r
-			wvx[k] = set_off
-			wvy[k] = 0.0
-			wm[k] = half
-			wfx[k] = 0.0
-			wfy[k] = 0.0
-			wr[k] = v.r
+	var first := 0
+	for l in step_lanes.size():
+		var n: int = step_lanes[l].keys.size()
+		lane_y[l] = deck2_y if step_lanes[l].low else 0.0
+		lane_stop[l] = -1.0
+		lane_stuck[l] = 0.0
+		lane_res[l] = 0
+		var speed: float = group[first].speed
+		for j in range(first + 1, first + n):
+			if group[j].speed < speed:
+				speed = group[j].speed
+		lane_speed[l] = speed
+		_drive[l] = speed
+		var rear := gap_left - spawn_back
+		if spawn_front > 0.0 and vi > 0:
+			rear = gap_left - spawn_front - float(group[first].wb)
+		var set_off := 0.0 if spawn_front > 0.0 and vi == 0 else speed
+		lane_extra[l] = 0.0
+		for j in range(first, first + n):
+			var v: Dictionary = group[j]
+			if j > first:
+				var gap: float = group[j - 1].r + v.get("follow", FOLLOW) + v.r + v.wb
+				rear -= gap
+				lane_extra[l] += gap
+			lane_travel[l] = gap_right + 14.0 - rear
+			var half: float = v.mass * mass_scale / 2.0
+			for k in [2 * j, 2 * j + 1]:
+				wx[k] = rear + (v.wb if k == 2 * j + 1 else 0.0)
+				wy[k] = gap_ly + lane_y[l] - v.r
+				wvx[k] = set_off
+				wvy[k] = 0.0
+				wm[k] = half
+				wfx[k] = 0.0
+				wfy[k] = 0.0
+				wr[k] = v.r
+				wlane[k] = l
+		first += n
+		lane_to[l] = 2 * first
 	end_timer = 0.0
 
 
@@ -639,28 +683,32 @@ func release() -> void:
 ## longer approach and span ran out of time on a bridge that held (a van and
 ## tractor pair on the Mill river: 592 to drive at 40). So also: the distance its
 ## last wheel has to drive at its speed, plus TIME_SLACK.
+## With two lanes, the longer one's.
 func _time_limit() -> float:
 	var stop := STOP_TIME if stops else 0.0
-	var old := 13.0 + stop + g_extra / g_speed
-	return maxf(old, g_travel / g_speed + TIME_SLACK + stop)
+	var limit := 0.0
+	for l in lane_to.size():
+		var old := 13.0 + stop + lane_extra[l] / lane_speed[l]
+		limit = maxf(limit, maxf(old, lane_travel[l] / lane_speed[l] + TIME_SLACK + stop))
+	return limit
 
 
-## Both wheels well below the road and barely moving for a second, other than
-## while stopped halfway on purpose.
-func _stuck() -> bool:
+## Lane l's wheels (from `from`) all well below their road and barely moving
+## for a second, other than while stopped halfway on purpose.
+func _stuck(l: int, from: int) -> bool:
 	var low := true
 	var moving := 0.0
-	for k in nw:
-		low = low and wy[k] > road_y(wx[k]) + 20.0
+	for k in range(from, lane_to[l]):
+		low = low and wy[k] > road_y(wx[k]) + lane_y[l] + 20.0
 		moving += absf(wvx[k])
 		moving += absf(wvy[k])
-	var slow := moving < 12.0 * nw / 2
-	var parked := stops and stop_t >= 0.0
+	var slow := moving < 12.0 * (lane_to[l] - from) / 2
+	var parked := stops and lane_stop[l] >= 0.0
 	if low and slow and not parked:
-		stuck_t += DT
+		lane_stuck[l] += DT
 	else:
-		stuck_t = 0.0
-	return stuck_t > 1.0
+		lane_stuck[l] = 0.0
+	return lane_stuck[l] > 1.0
 
 
 func road_y(x: float) -> float:
@@ -672,28 +720,34 @@ func road_y(x: float) -> float:
 
 
 func _vehicle_forces() -> void:
-	var speed: float = g_speed
-	if stops and stop_t > -2.0:
-		var mid := 0.0
-		for k in nw:
-			mid += wx[k]
-		if stop_t < 0.0 and mid / nw >= (gap_left + gap_right) / 2.0:
-			stop_t = t
-		if stop_t >= 0.0:
-			speed = 0.0
-			if t - stop_t > STOP_TIME:
-				stop_t = -2.0
+	var from := 0
+	for l in lane_to.size():
+		_drive[l] = lane_speed[l]
+		if stops and lane_stop[l] > -2.0:
+			var mid := 0.0
+			for k in range(from, lane_to[l]):
+				mid += wx[k]
+			if lane_stop[l] < 0.0 and mid / (lane_to[l] - from) >= (gap_left + gap_right) / 2.0:
+				lane_stop[l] = t
+			if lane_stop[l] >= 0.0:
+				_drive[l] = 0.0
+				if t - lane_stop[l] > STOP_TIME:
+					lane_stop[l] = -2.0
+		# On a double decker a vehicle that fell does not drive on along the deck below.
+		if deck2_y > 0.0 and lane_res[l] == 2:
+			_drive[l] = 0.0
+		from = lane_to[l]
 	for k in nw:
 		wfx[k] = 0.0
 		wfy[k] = wm[k] * G
 	# Once the vehicle has failed (its result is settled) it lands dead, without
 	# bouncing on the wreckage: its contacts and axles are near critically damped.
 	# Before that nothing changes, so no result can.
-	var dead := not prototype and result == "failed"
 	# Axle links.
 	for j in group.size():
 		var wb: float = group[j].wb
 		var k0 := 2 * j
+		var dead := not prototype and lane_res[wlane[k0]] == 2
 		# The axle: near critically damped (two wheels of mass wm on a spring of
 		# 90000 / wb per unit stretch).
 		var axle_d := 40.0
@@ -714,6 +768,9 @@ func _vehicle_forces() -> void:
 		wfy[k1] -= f * uy
 	for k in nw:
 		var r: float = wr[k]
+		var speed := _drive[wlane[k]]
+		var low := lane_y[wlane[k]]
+		var dead := not prototype and lane_res[wlane[k]] == 2
 		var cd := CD
 		if dead:
 			cd = 1.8 * sqrt(KC * wm[k])
@@ -721,7 +778,7 @@ func _vehicle_forces() -> void:
 			cd = TYRE_ZETA * 2.0 * sqrt(KC * wm[k])
 		# Banks: the road on either side of the gap.
 		var on_bank := wx[k] < gap_left or wx[k] > gap_right
-		var ground := gap_ly if wx[k] < gap_left else gap_ry
+		var ground := (gap_ly if wx[k] < gap_left else gap_ry) + low
 		if on_bank and wy[k] + r > ground and wy[k] < ground + r:
 			var pen := wy[k] + r - ground
 			# Penetrating (wvy > 0, y down) pushes back harder. The prototype had
@@ -803,16 +860,17 @@ func _vehicle_forces() -> void:
 func _vehicle_move() -> void:
 	for k in nw:
 		var r: float = wr[k]
+		var low := lane_y[wlane[k]]
 		wvx[k] += wfx[k] / wm[k] * DT
 		wvy[k] += wfy[k] / wm[k] * DT
 		wx[k] += wvx[k] * DT
 		wy[k] += wvy[k] * DT
 		# Inside the gap: the bank walls.
-		if wy[k] > gap_ly + r and wx[k] < gap_left + r:
+		if wy[k] > gap_ly + low + r and wx[k] < gap_left + r:
 			wx[k] = gap_left + r
 			if wvx[k] < 0.0:
 				wvx[k] = 0.0
-		if wy[k] > gap_ry + r and wx[k] > gap_right - r:
+		if wy[k] > gap_ry + low + r and wx[k] > gap_right - r:
 			wx[k] = gap_right - r
 			if wvx[k] > 0.0:
 				wvx[k] = 0.0
@@ -835,21 +893,31 @@ func _vehicle_move() -> void:
 				wvy[k] *= 0.9
 	if on_span_t < 0.0 and wx[0] > gap_left:
 		on_span_t = t
-	var last := nw - 2           # the last vehicle's rear wheel
-	var fallen := false
-	for k in nw:
-		fallen = fallen or wy[k] > road_y(wx[k]) + 45.0
 	if result == "":
-		if wx[last] > gap_right + 14.0 and wy[last] < gap_ry:
+		var from := 0
+		var across := true
+		for l in lane_to.size():
+			if lane_res[l] == 0:
+				var last := lane_to[l] - 2       # the last vehicle's rear wheel
+				var fallen := false
+				for k in range(from, lane_to[l]):
+					fallen = fallen or wy[k] > road_y(wx[k]) + lane_y[l] + 45.0
+				if wx[last] > gap_right + 14.0 and wy[last] < gap_ry + lane_y[l]:
+					lane_res[l] = 1
+				elif fallen:
+					lane_res[l] = 2
+				elif t - v_start > _time_limit():
+					lane_res[l] = 2
+				elif max_speed > 0.0 and _stuck(l, from):
+					# Game mode: lying still well below the road (on wreckage in a
+					# shallow gap) is a failure; no need to wait for the time limit.
+					lane_res[l] = 2
+			if lane_res[l] == 2:
+				result = "failed"
+			across = across and lane_res[l] == 1
+			from = lane_to[l]
+		if across:
 			result = "held"
-		elif fallen:
-			result = "failed"
-		elif t - v_start > _time_limit():
-			result = "failed"
-		elif max_speed > 0.0 and _stuck():
-			# Game mode: lying still well below the road (on wreckage in a shallow
-			# gap) is a failure; no need to wait for the time limit.
-			result = "failed"
 		if result != "":
 			results.append(result)
 			if result == "failed" and fail_t < 0.0:
@@ -894,7 +962,7 @@ func _native_params(settle: bool) -> Dictionary:
 		vehicles = VEHICLES, convoy = convoy, settling = settle or settling,
 	}
 	for key in ["gap_left", "gap_right", "gap_ly", "gap_ry", "node_floor", "wheel_floor",
-			"spawn_back", "spawn_front", "max_speed", "gravity_ramp", "damp", "mass_scale", "prototype", "sync",
+			"deck2_y", "spawn_back", "spawn_front", "max_speed", "gravity_ramp", "damp", "mass_scale", "prototype", "sync",
 			"wait_longest", "g0", "gx", "gy", "gnx", "gny", "gbox", "gwheel_y", "corners",
 			"nx", "ny", "nvx", "nvy", "nm", "nfx", "nfy", "nfixed",
 			"ba", "bb", "btype", "bl", "bstress", "bk", "bbroken", "bstub",
@@ -927,12 +995,17 @@ func _pull() -> void:
 	wm = st.wm
 	wr = st.wr
 	nw = st.nw
-	g_speed = st.g_speed
-	g_extra = st.g_extra
-	g_travel = st.g_travel
+	lane_y = st.lane_y
+	lane_to = st.lane_to
+	lane_speed = st.lane_speed
+	lane_extra = st.lane_extra
+	lane_travel = st.lane_travel
+	lane_stop = st.lane_stop
+	lane_stuck = st.lane_stuck
+	lane_res = st.lane_res
+	wlane = st.wlane
 	v_start = st.v_start
 	stops = st.stops
-	stop_t = st.stop_t
 	t = st.t
 	done = st.done
 	result = st.result
@@ -945,11 +1018,10 @@ func _pull() -> void:
 	settling = st.settling
 	end_timer = st.end_timer
 	fail_t = st.fail_t
-	stuck_t = st.stuck_t
 	waiting = st.waiting
 	if st.vi != vi:
 		vi = st.vi
 		if vi >= 0:
-			group_keys = Array(String(convoy[vi]).get_slice(" ", 0).split("+"))
+			group_keys = keys_of(convoy[vi])
 			group = group_keys.map(func(k): return VEHICLES[k])
 			veh = group[0]

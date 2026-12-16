@@ -70,10 +70,11 @@ const THREAD := "C8321F"
 const PLASTER := ["F0EDE4", "E7E3D9"]
 const STONE := ["C2A878", "B39A6C", "CDB688", "A88F62", "BBA070"]
 const DRY_STONE := ["6E6A62", "7E786C", "5F5B55", "75705F", "686358"]
-const SOOT_BRICK := ["6B3D36", "5C3530", "784840", "50322F"]
-const ENGINEERING_BRICK := "3E3B44"
-const WROUGHT := "2F5A45"
-const EYEBAR := "3F4448"
+## Industrial's materials, in one place (made lighter on 2026-12-16: the first
+## ones were too dark against the scenery).
+const INDUSTRIAL := {tar = "6E5442", tar_edge = "826750", tar_joint = "5E4838", tar_plate = "46403C",
+	iron = "437A5F", iron_dark = "33604A", bar = "69717A", pin = "4B535A",
+	brick = ["8C574C", "7D4B42", "9B6656", "70463E"], mortar = "A09281", edge = "5C5864"}
 const BAMBOO := "C8B76A"
 const LOG := "5A3E2A"
 const LASHING := "B89A6A"
@@ -204,7 +205,7 @@ func build(d: Dictionary) -> void:
 			"dry_stone":
 				_dry_stone(length, mid, rot)
 			"soot_brick":
-				_brick(length, mid, rot, BRICK_T, WIDE, 3, SOOT_BRICK, "85786C", ENGINEERING_BRICK)
+				_brick(length, mid, rot, BRICK_T, WIDE, 3, INDUSTRIAL.brick, INDUSTRIAL.mortar, INDUSTRIAL.edge)
 			"precast":
 				_precast(length, mid, rot)
 			"aluminium":
@@ -215,7 +216,7 @@ func build(d: Dictionary) -> void:
 					_box(Vector3(length, BEAM_H, BEAM_W), Transform3D(rot, mid + Vector3(0, 0, z)), BOX_STEEL)
 			"creosote":
 				for z in [-HALF_W, HALF_W]:
-					_timber(length, mid + Vector3(0, 0, z), rot, "3E3026", "4A3A2E")
+					_timber(length, mid + Vector3(0, 0, z), rot, INDUSTRIAL.tar, INDUSTRIAL.tar_edge)
 			"wrought":
 				for z in [-HALF_W, HALF_W]:
 					_wrought(length, mid + Vector3(0, 0, z), rot)
@@ -425,12 +426,12 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			return ""
 		"soot_brick":
 			# Cobbled setts between sooty brick parapets with dark coping.
-			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2, SOOT_BRICK, "85786C", ENGINEERING_BRICK)
+			_brick(length, mid + rot * Vector3(0, top - 0.025, 0), rot, 0.05, WIDE, 2, INDUSTRIAL.brick, INDUSTRIAL.mortar, INDUSTRIAL.edge)
 			_box(Vector3(length, 0.004, WIDE - 0.08), Transform3D(rot, mid + rot * Vector3(0, top + 0.002, 0)), "6E665C", false)
 			for z in [-1.0, 1.0]:
 				var wall := mid + rot * Vector3(0, top + 0.035, 0) + Vector3(0, 0, z * (WIDE / 2.0 - 0.02))
-				_brick(length, wall, rot, 0.07, 0.04, 3, SOOT_BRICK, "85786C")
-				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), ENGINEERING_BRICK)
+				_brick(length, wall, rot, 0.07, 0.04, 3, INDUSTRIAL.brick, INDUSTRIAL.mortar)
+				_box(Vector3(length, 0.014, 0.05), Transform3D(rot, wall + rot * Vector3(0, 0.042, 0)), INDUSTRIAL.edge)
 			return ""
 		"precast":
 			# A precast deck with asphalt, kerbs and a slim steel railing.
@@ -469,7 +470,7 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-0.08, 0.08]:
 				_box(Vector3(length, 0.014, 0.012), Transform3D(rot, mid + rot * Vector3(0, top + 0.007, z)), "6E7074")
 			for z in [-HALF_W, HALF_W]:
-				_timber(length, mid + Vector3(0, -0.024, z), rot, "3E3026", "4A3A2E")
+				_timber(length, mid + Vector3(0, -0.024, z), rot, INDUSTRIAL.tar, INDUSTRIAL.tar_edge)
 			return "creosote"
 		"wrought":
 			# Granite setts on iron deck plates, on wrought iron girders.
@@ -793,11 +794,11 @@ func _aluminium(length: float, mid: Vector3, rot: Basis) -> void:
 
 ## Wrought iron: a green girder with darker riveted cover plates along it.
 func _wrought(length: float, mid: Vector3, rot: Basis) -> void:
-	_ibeam(length, mid, rot, BEAM_H, WROUGHT)
+	_ibeam(length, mid, rot, BEAM_H, INDUSTRIAL.iron)
 	var n := maxi(1, int(length / 0.12))
 	for k in n:
 		var x := -length / 2.0 + (k + 0.5) * length / n
-		_box(Vector3(0.026, BEAM_H + 0.004, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x, 0, 0)), "24473A", false)
+		_box(Vector3(0.026, BEAM_H + 0.004, BEAM_W + 0.006), Transform3D(rot, mid + rot * Vector3(x, 0, 0)), INDUSTRIAL.iron_dark, false)
 
 
 ## Bamboo: a pale round pole with a darker ring at each node.
@@ -842,10 +843,10 @@ func _eyebar(length: float, mid: Vector3, rot: Basis) -> void:
 	for z in [-HALF_W, HALF_W]:
 		for k in n:
 			var x := -length / 2.0 + (k + 0.5) * step
-			_box(Vector3(step - 0.03, 0.022, 0.007), Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), EYEBAR, false)
+			_box(Vector3(step - 0.03, 0.022, 0.007), Transform3D(rot, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), INDUSTRIAL.bar, false)
 		for k in n + 1:
 			var x := -length / 2.0 + k * step
-			m._cyl(0.021, 0.012, Transform3D(across, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), "2E3336", 8)
+			m._cyl(0.021, 0.012, Transform3D(across, mid + rot * Vector3(x, 0, 0) + Vector3(0, 0, z)), INDUSTRIAL.pin, 8)
 
 
 ## A cast concrete member across the full width, with faint board marks
@@ -895,7 +896,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 	if kinds.has("stone"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), "D6C49A")
 	if kinds.has("soot_brick"):
-		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), ENGINEERING_BRICK)
+		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), Transform3D(Basis(), under), INDUSTRIAL.edge)
 	if kinds.has("plaster"):
 		_box(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.01), Transform3D(Basis(), under), "DCD8CE")
 	if kinds.has("precast"):
@@ -918,7 +919,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool) -> void:
 		# along the top.
 		var key: String = {"steel": paint, "timber": "8F6136", "scrap_steel": "5E6468", "scrap_wood": "6E4E30",
 			"carbon": CARBON, "alloy": ALLOY, "lolly": LOLLY[0], "plastic": "F2B92E",
-			"aluminium": ALUMINIUM, "box_steel": BOX_STEEL, "creosote": "3E3026", "wrought": WROUGHT,
+			"aluminium": ALUMINIUM, "box_steel": BOX_STEEL, "creosote": INDUSTRIAL.tar_joint, "wrought": INDUSTRIAL.iron,
 			"bamboo": BAMBOO, "logs": LOG, "balsa": BALSA, "copper": COPPER}[kind]
 		if on_deck:
 			_box(Vector3(0.032, 0.04, 2.0 * HALF_W), Transform3D(Basis(), c + Vector3(0, -0.04, 0)), key)
@@ -962,7 +963,7 @@ func _plates(c: Vector3, dirs: Array, on_deck: bool, kind: String) -> void:
 	var reach := 0.08 if deep else 0.048
 	var colour: String = {"steel": Color(paint).darkened(0.1).to_html(false), "timber": "574A40",
 		"scrap_steel": "4E5458", "scrap_wood": "4A3A2C", "carbon": CARBON_LUG, "alloy": "B8BEC6",
-		"aluminium": "B4BAC1", "wrought": "24473A", "creosote": "2A2826"}[kind]
+		"aluminium": "B4BAC1", "wrought": INDUSTRIAL.iron_dark, "creosote": INDUSTRIAL.tar_plate}[kind]
 	var rough := kind.begins_with("scrap")
 	var pts := PackedVector2Array()
 	for u: Vector2 in dirs:

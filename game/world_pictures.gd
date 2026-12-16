@@ -12,8 +12,8 @@ const SceneView := preload("res://world/scene_view.gd")
 ## boost turned the grass neon and the canyon hot orange.
 const RELIT := ["hills", "wasteland"]
 ## Worlds whose picture is a still of one of their own places, large enough for
-## the world's intro too (tools/render_industrial_tile.gd).
-const STILLS := {industrial = "res://assets/worlds/tile_industrial.webp"}
+## the world's intro too (tools/render_place_tiles.gd).
+const STILLS := {industrial = "res://assets/worlds/tile_industrial.webp", toy = "res://assets/worlds/tile_toy.webp"}
 
 static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 
@@ -23,8 +23,8 @@ static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 ## not one from the levels, so it gives nothing away. Each world shows a
 ## different kind of bridge, and no kind is shown much more than the others,
 ## so the pictures do not hint that one kind is the strongest:
-##   Green hills steel truss, Industrial a brick arch (STILLS), Toy room plastic-beam
-##   camelback truss, Mountain jungle rope suspension, Workbench arch, Urban
+##   Green hills steel truss, Industrial a brick arch, Toy room a plastic bow
+##   hung with yarn (both STILLS), Mountain jungle rope suspension, Workbench arch, Urban
 ##   cable-stayed, Wasteland cable-stayed, Space carbon fibre truss (the 2D
 ##   ones are drawn in world_art.gd).
 static func style(key: String, distance: float) -> Dictionary:
@@ -34,11 +34,6 @@ static func style(key: String, distance: float) -> Dictionary:
 		"lab":
 			s = SceneView.LAB.duplicate()
 			s.merge({bridge = "real", push = "plaster", deck = "plaster", design = "arch"}, true)
-		"toy":
-			s = SceneView.TOY.duplicate()
-			for k in ["stick", "stick_palette", "piece_colors"]:
-				s.erase(k)
-			s.merge({bridge = "real", member = "plastic", deck = "plastic", design = "bow"}, true)
 		"wasteland": s = SceneView.wasteland({member = "scrap_steel", pull = "chain", design = "string"})
 		"space":
 			s = SceneView.MOON.duplicate()

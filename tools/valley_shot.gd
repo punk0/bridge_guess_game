@@ -5,6 +5,7 @@ extends SceneTree
 ##   res://tools/valley_shot.gd -- scenario=1 out=/abs/prefix [w=1400 h=560]
 ##   [cam=yaw,pitch,dist,x,y,z] (degrees; a free view instead of the three)
 ##   [look=<name or none>] [bend=<b>] (another valley for the scenario, to compare)
+##   [design=<json list of designs>:<which>] [steps=<a,b,c> at=<sim steps>] (another bridge; partway through a test)
 ##   [rel=yaw,pitch,dist_k[,lift]] (LevelView.look_from: the home screen's view)
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
@@ -17,6 +18,8 @@ var _cam := ""
 var _look := ""
 var _bend := ""
 var _rel := ""
+var _steps := ""
+var _at := 0
 var _frames := 0
 var _shots := []
 
@@ -25,6 +28,7 @@ func _initialize() -> void:
 	var si := 0
 	var w := 1400
 	var hh := 560
+	var which := ""
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=", true, 1)
 		match kv[0]:
@@ -36,6 +40,9 @@ func _initialize() -> void:
 			"look": _look = kv[1]
 			"bend": _bend = kv[1]
 			"rel": _rel = kv[1]
+			"design": which = kv[1]
+			"steps": _steps = kv[1]
+			"at": _at = int(kv[1])
 	View3D.use_baked = false
 	View3D.quality.on_demand = false    # drawn every frame, so camera moves show
 	var sc: Dictionary = Scenarios.by_index(si).duplicate()
@@ -51,16 +58,24 @@ func _initialize() -> void:
 	_v.data = sc
 	# No bridges made for it yet: a plain truss.
 	_v.design = pool.designs[0] if not pool.get("designs", []).is_empty() else F.truss(sc, 44.0, "warren", "light", "light")
+	if which != "":
+		var k := which.rfind(":")
+		_v.design = JSON.parse_string(FileAccess.get_file_as_string(which.left(k)))[int(which.substr(k + 1))]
 
 
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 1:
 		_v.sim = Builder.build(_v.data, _v.design)
+		if _steps != "":
+			_v.sim.start(_steps.split(","), false, 1.0)
+			_v.sim.run(_at)
 		_v._fit()    # its size was set before it was ready
 		return false
 	if _frames == 4:
 		_v._intro_on = false    # no opening move
+		if _steps != "":
+			_v.sync()
 		# The valley's size: joined meshes and their triangles, other nodes.
 		var cached: Dictionary = View3D._ground_cache[View3D.valley_key(_v.data, _v._hills.bend)]
 		var tris := 0

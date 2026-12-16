@@ -604,6 +604,116 @@ static func arches(sc: Dictionary, rib: String, web_role: String, braced := fals
 	return _design("arch", "Arches from pier to pier" + (", braced" if braced else ""), joints, pieces)
 
 
+# ---------------------------------------------------------------- double deckers
+
+## A double decker (the scenario's `deck2`): the lower deck's road and, around
+## it, three parts, each of them optional: a design on the road above (`above`,
+## made for `sc`), pieces between the decks (`between`, from decks_web) and a
+## design on the lower deck (`below`, made for lower_scenario). The lower deck's
+## joints come first, ids bays + 1 + k for deck joint k, its ends on the banks.
+static func double(sc: Dictionary, family: String, name: String, above: Dictionary, between: Array,
+		below: Dictionary) -> Dictionary:
+	var bays: int = sc.bays
+	var low: float = sc.deck2.y
+	var joints := []
+	var pieces := []
+	for k in bays + 1:
+		joints.append([k * 50.0, low])
+	for k in bays:
+		pieces.append([bays + 1 + k, bays + 2 + k, "deck"])
+	for p in between:
+		pieces.append(p.duplicate())
+	if not above.is_empty():
+		var by := joints.size()
+		joints.append_array(above.joints.duplicate(true))
+		for p in above.pieces:
+			pieces.append([p[0] + by if p[0] > bays else p[0], p[1] + by if p[1] > bays else p[1], p[2]])
+	if not below.is_empty():
+		var by := joints.size()
+		for j in below.joints:
+			joints.append([j[0], j[1] + low])
+		for p in below.pieces:
+			pieces.append([p[0] + by if p[0] > bays else bays + 1 + p[0], p[1] + by if p[1] > bays else bays + 1 + p[1], p[2]])
+	return _design(family, name, joints, pieces)
+
+
+## The place as the lower deck sees it: everything measured from that deck.
+static func lower_scenario(sc: Dictionary) -> Dictionary:
+	var out := sc.duplicate(true)
+	var low: float = sc.deck2.y
+	out.erase("deck2")
+	out.water -= low
+	out.left.bottom -= low
+	out.right.bottom -= low
+	for a in out.anchors:
+		a[1] -= low
+	return out
+
+
+## Pieces between the two decks. pattern: "posts" (one at every deck joint in
+## `at`), "braces" (from the lower deck's ends up to the first joints of the
+## road, `reach` a side), or a truss with the decks as its chords: "pratt",
+## "howe", "cross" (both diagonals) and "warren" (a zigzag over two bays, no posts).
+static func decks_web(sc: Dictionary, pattern: String, web: String, post: String, at := [], reach := 1) -> Array:
+	var bays: int = sc.bays
+	var low := bays + 1
+	var out := []
+	if pattern == "braces":
+		for k in range(1, reach + 1):
+			out.append([low, k, web])
+			out.append([low + bays, bays - k, web])
+		return out
+	if pattern == "warren":
+		for k in bays:
+			if k % 2 == 0:
+				out.append([low + k, k + 1, web])
+			else:
+				out.append([k, low + k + 1, web])
+	elif pattern != "posts":
+		for k in bays:
+			var inward := k + 0.5 < bays / 2.0       # the left half: towards the middle is right
+			if pattern == "cross" or (pattern == "pratt") == inward:
+				out.append([k, low + k + 1, web])
+			if pattern == "cross" or (pattern == "howe") == inward:
+				out.append([low + k, k + 1, web])
+	if post != "":
+		for k in (at if not at.is_empty() else range(1, bays)):
+			out.append([k, low + k, post])
+	return out
+
+
+## One arch for both decks, from the lower deck's ends: `rise` over them, so it
+## passes up through the road (or stays between the decks, when low). The road
+## stands on it or hangs from it, the lower deck hangs.
+static func through_arch(sc: Dictionary, rise: float, rib: String, web: String, braced := false) -> Dictionary:
+	var bays: int = sc.bays
+	var low: float = sc.deck2.y
+	var out := double(sc, "through arch", "One arch for both decks" + (", braced" if braced else ""), {}, [], {})
+	var first: int = bays + 1 + out.joints.size()
+	var ys := []
+	for k in range(1, bays):
+		var u := float(k) / bays
+		var y := low - rise * 4.0 * u * (1.0 - u)
+		if absf(y) < 3.0:
+			y = -3.0       # not on the road's own joint
+		out.joints.append([k * 50.0, y])
+		ys.append(y)
+	var rib_id := func(k: int) -> int:
+		return bays + 1 if k <= 0 else (2 * bays + 1 if k >= bays else first + k - 1)
+	for k in bays:
+		out.pieces.append([rib_id.call(k), rib_id.call(k + 1), rib])
+	for k in range(1, bays):
+		out.pieces.append([rib_id.call(k), k, web])
+		# Under the road the lower deck hangs from the arch, over it from the road.
+		out.pieces.append([k if ys[k - 1] < 0.0 else rib_id.call(k), bays + 1 + k, web])
+		if braced:
+			if k < bays - 1:
+				out.pieces.append([rib_id.call(k), bays + 2 + k, web])
+			if k > 1:
+				out.pieces.append([rib_id.call(k), bays + k, web])
+	return out
+
+
 # ---------------------------------------------------------------- helpers
 
 static func _design(family: String, name: String, joints: Array, pieces: Array) -> Dictionary:

@@ -630,7 +630,7 @@ JavaScript numbers, so a faithful port should match closely.
    dark pill, then the next target and replays. The tests bar shows each test's number,
    its vehicle (both for a pair) as rendered from the 3D models
    (`tools/make_vehicle_icons.gd` -> assets/vehicles/icons, one scale for all, so sizes
-   compare), a STOP badge when it stops, and its star. The picked bridge gets a thick
+   compare), a small stop sign when it stops, and its star. The picked bridge gets a thick
    bright-green frame with a glow and a bigger "Your pick" tag; the other three dim while
    choosing. Buttons are the world screen's: the flat green one to go on, the white
    "paper" one beside it (ui_kit Chunky now takes Button text and fades when disabled).
@@ -638,7 +638,7 @@ JavaScript numbers, so a faithful port should match closely.
    **Bridge cards (2026-12-13):** nothing on the level screen changes height between
    choosing, the test and the result, so the cards keep theirs. Each card has one line
    above the bridge: the letter in a round badge (green when picked), then the bridge's
-   name while choosing, the stress gauge while the test runs, and the result after;
+   name while choosing, nothing more while the test runs, and the result after;
    the tag at the end. The 3D view fills the rest of the card edge to edge, closer in
    (the gap plus 40 either side). The footer is a line over a 58-px slot: while
    choosing, the tests in brief over the start button ("Pick a bridge" until one is
@@ -1026,7 +1026,7 @@ JavaScript numbers, so a faithful port should match closely.
    differently from their labels (the user: physics for level 1 only, for now).
 
    Level screen, more room for the bridges (2026-12-13): the 3D view fills each card;
-   the letter, gauge and name or result sit on a white chip over its top left, the tag
+   the letter and name or result sit on a white chip over its top left, the tag
    ("Your pick", "Best") on the top right. The header is the world, the level and the
    run's stars only; the next target and the retries left show after the test on the
    footer's line. After the test the footer holds the result (stars) beside Next level,
@@ -1036,7 +1036,7 @@ JavaScript numbers, so a faithful port should match closely.
    off, reading "Test 2 / 3". Once the pick is done the result and Next come up while
    the others go on at normal speed (no more speed-up). The result is "Result ★★☆" on
    a dark pill, as the run's stars are in the header. While a bridge is in play its
-   chip holds only the letter (and the gauge on the pick): the footer shows the test.
+   chip holds only the letter: the footer shows the test.
    A card's result is only "Passed all three tests" or "Failed test N" (the first test
    whose vehicle didn't get across): not "Broke in test N", since a bridge can break and
    still get the vehicle across, and no more "Fell on its own" / "Falling apart, still
@@ -1185,15 +1185,15 @@ JavaScript numbers, so a faithful port should match closely.
    other worlds say "coming soon".
    **Give little away (decided 2026-12-12, stricter 2026-12-15):** during the test no
    bridge shows a stress gauge or reddens, the pick included: after test 1 a gauge under
-   50% meant a 98% chance of passing test 2, over 90% about 8%. Each bridge shows its
-   highest stress once its result is in ("Max stress 92%"), and a replay shows the live
-   gauge on the pick only. When the
+   50% meant a 98% chance of passing test 2, over 90% about 8%. There is
+   no stress gauge at all and no "Max stress" label (removed 2026-12-16); the pick's
+   pieces redden with its result and in a replay, the other bridges' never. When the
    next vehicle sets off, bridges that have already failed turn grey, so the eye goes
    to the ones still in the test (decided 2026-12-12); colour returns in the results. The test does not stop
    when the pick breaks: seeing which bridge did best is how players learn, so once the
    pick has finished the rest plays three times faster. Each play draws a
    fresh round (`world/round_draw.gd`); the stars come from the live simulation. During
-   the test each strip has a stress gauge and its result appears as it finishes ("Carried
+   the test each strip's result appears as it finishes ("Carried
    all three", "Broke under the van", "Fell on its own"). Results: the picked strip's
    border and tag in the colour of its stars, the best bridge tagged, the bridges' names
    revealed (hidden before, since a name like "one strong piece in light" gives the answer
@@ -1557,7 +1557,9 @@ open whatever the stars: `Progress.dev_open`; run with `-- locks` to see the pla
 world counts as built by `built = true` in `game/worlds.gd`; the others say "coming soon". Its
 intro has its own subtitle, materials (timber, wrought iron, chain, brick) and piece colours.
 Its picture on Worlds and the intro is a still of Mill race with a whole brick arch made for
-the picture (`tools/render_industrial_tile.gd`; run it again if Mill race's set changes).
+the picture (`tools/render_place_tiles.gd`; run it again if Mill race's set changes). The Toy
+room's is made the same way from Rug river (`-- world=toy`, 2026-12-16): the old one, from the first
+style test, was too bright and hot.
 
 **No bridge overused (asked 2026-12-15: spread them, but no level harder).** Drawing every level
 hundreds of times showed the same winner in nine rounds of ten at Green hills 16 and 22, and the
@@ -1624,7 +1626,27 @@ one being tested. Labelling took 34 min (road places 3 to 5): a train has up to 
 an engine and three wagons. Engine 18, coach 10, brick wagon 15. `follow` in VEHICLES couples a
 wagon 11 behind the one before (instead of FOLLOW), in `bridge_sim.gd` and `native/` (all three
 libraries rebuilt). Each piece drives itself; nothing pulls between them. 19 train loads at the end
-of `world/loads.gd`; `deck = "rail"` in a place gives its bridges rails. Second deck: not yet.
+of `world/loads.gd`; `deck = "rail"` in a place gives its bridges rails.
+
+**Places 4 and 5 (2026-12-16).** 4, Book stairs: `world/toy_stairs.gd`, entry 265, 50 bridges in 10
+families; the road climbs 50 from a low pile of books to a tall one, over an open picture book, a
+pop-up castle behind. 5, Two shelves: `world/toy_shelves.gd`, entry 158, 52 bridges in 14 families; the
+first double decker, road over rail between two low bookcases, a dolls' house and a big wheel behind.
+
+**Second deck (2026-12-16).** `deck2 = {y, deck}` in a place. A test step names what drives below after
+"low:", and "&" joins the two decks: "toy_van&low:toy_engine+toy_wagon stop". Each deck is a lane with its
+own vehicles (`BridgeSim.lanes`); the test holds when both are across and fails as soon as one fails.
+Single tests may use one deck or both, but every set of three uses each deck at least once (user).
+The lower road is pieces of role "deck". Designs: `Families.double`, `decks_web`, `through_arch`. 20 loads
+with `decks = true`. `tools/fill_gaps.gd` does not know double deckers yet. A place must have
+`picture = true` before `tools/generate.gd` runs on it.
+
+**Cards and test row (2026-12-16, user).** Vehicles in the test row are one size in every level (24); a
+row too long for the line is scaled down as a whole (`_fit_load_row`). The camera stands higher when the
+road would be above a card's middle, and no bridge piece should be behind the name chip
+(`LevelView._aim`, `frame_left`). The picked card's border reaches 8 out, all the gap to the next.
+Industrial's bridge materials are lighter (`RealBridge.INDUSTRIAL`): their details must be easy to see
+in every world.
 
 
 **Limp cables and toy joints (2026-12-15).** Pieces that only pull (cable, eyebar chain, yarn) are
