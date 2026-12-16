@@ -105,6 +105,8 @@ const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light",
 	toy_engine = ["toy_train", 1.0],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
 	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
+## Cars and vans a bit quieter than the rest (user, 2026-12-16).
+const ENGINE_KEY_DB := {car = -3.0, pickup = -3.0, van = -3.0, toy_car = -3.0, toy_van = -3.0}
 const PLAYERS := 8
 
 const Progress := preload("res://game/progress.gd")
@@ -115,9 +117,9 @@ static var _me: Node = null
 var _log := false             # arg `sfxlog`: prints each sound played (for tests)
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
-var _engine: AudioStreamPlayer
-var _engine_kind := ""
-var _engine_fade: Tween
+var _engines := {}            # engine kind → its player, kept for the next time
+var _engine_fades := {}       # kind → Tween, while it fades out
+var _engines_on := {}         # kind → vehicle key: the ones running now
 var _ambience: AudioStreamPlayer
 var _ambience_want := ""      # the background the screen asked for, kept while sound is off
 var _ambience_fade: Tween
@@ -142,8 +144,6 @@ func _ready() -> void:
 			continue
 		for st in _streams[kind]:
 			st.loop = true
-	_engine = AudioStreamPlayer.new()
-	add_child(_engine)
 	_ambience = AudioStreamPlayer.new()
 	add_child(_ambience)
 	_music = AudioStreamPlayer.new()
@@ -277,45 +277,59 @@ func _set_ambience(name: String) -> void:
 	_ambience_fade.tween_property(_ambience, "volume_db", AMBIENCE_DB, AMBIENCE_FADE)
 
 
-## The engine of the vehicle being followed: `key` its kind (car, van, ...),
-## `speed` its speed as a share of its driving speed; "" stops it (fading).
-static func engine(key: String, speed := 1.0) -> void:
+## The engines of the vehicles on the road: [[vehicle key, how fast of its own
+## driving speed], ...], [] for none. One loop for each kind of engine, so a van
+## and a train are both heard, and two cars are one sound (user, 2026-12-16).
+static func engines(vehicles: Array) -> void:
 	if _me:
-		_me._set_engine(key, speed)
+		_me._set_engines(vehicles)
 
 
-func _set_engine(key: String, speed: float) -> void:
-	var kind: String = ENGINE[key][0] if key != "" and ENGINE.has(key) and Progress.sound else ""
-	if kind == "":
-		if _engine_kind != "":
+func _set_engines(vehicles: Array) -> void:
+	var now := {}
+	if Progress.sound:
+		for v in vehicles:
+			# Coaches and wagons have none. The first of a kind speaks for it.
+			if ENGINE.has(v[0]) and not now.has(ENGINE[v[0]][0]):
+				now[ENGINE[v[0]][0]] = v
+	for kind in _engines_on.keys():
+		if not now.has(kind):
 			if _log:
-				print("sfx %.2f engine off" % [Time.get_ticks_msec() / 1000.0])
-			_engine_kind = ""
-			_fade_engine()
-		return
-	if _engine_fade:
-		_engine_fade.kill()
-		_engine_fade = null
-	if kind != _engine_kind or not _engine.playing:
-		if _log:
-			print("sfx %.2f engine %s (%s)" % [Time.get_ticks_msec() / 1000.0, kind, key])
-		_engine_kind = kind
-		_engine.stream = _streams["engine_" + kind][0]
-		_engine.volume_db = ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0))
-		_engine.play()
-	# Idles low when stopped, revs a little with speed.
-	var rev: float = ENGINE_KIND_REV.get(kind, 0.32)
-	var want: float = ENGINE[key][1] * float(ENGINE_KIND_PITCH.get(kind, 1.0)) \
-			* (1.04 - rev + rev * clampf(speed, 0.0, 1.2))
-	_engine.pitch_scale = lerpf(_engine.pitch_scale, want, 0.15)
+				print("sfx %.2f engine %s off" % [Time.get_ticks_msec() / 1000.0, kind])
+			_engines_on.erase(kind)
+			_fade_engine(kind)
+	for kind in now:
+		var key: String = now[kind][0]
+		if not _engines.has(kind):
+			_engines[kind] = AudioStreamPlayer.new()
+			_engines[kind].stream = _streams["engine_" + kind][0]
+			add_child(_engines[kind])
+		var p: AudioStreamPlayer = _engines[kind]
+		if _engine_fades.has(kind):
+			_engine_fades[kind].kill()
+			_engine_fades.erase(kind)
+		if _engines_on.get(kind, "") != key or not p.playing:
+			if _log:
+				print("sfx %.2f engine %s (%s)" % [Time.get_ticks_msec() / 1000.0, kind, key])
+			_engines_on[kind] = key
+			p.volume_db = ENGINE_DB + float(ENGINE_KIND_DB.get(kind, 0.0)) + float(ENGINE_KEY_DB.get(key, 0.0))
+			if not p.playing:
+				p.play()
+		# Idles low when stopped, revs a little with speed.
+		var rev: float = ENGINE_KIND_REV.get(kind, 0.32)
+		var want: float = ENGINE[key][1] * float(ENGINE_KIND_PITCH.get(kind, 1.0)) \
+				* (1.04 - rev + rev * clampf(now[kind][1], 0.0, 1.2))
+		p.pitch_scale = lerpf(p.pitch_scale, want, 0.15)
 
 
-func _fade_engine() -> void:
-	if not _engine.playing:
+func _fade_engine(kind: String) -> void:
+	var p: AudioStreamPlayer = _engines[kind]
+	if not p.playing:
 		return
-	_engine_fade = create_tween()
-	_engine_fade.tween_property(_engine, "volume_db", -45.0, 0.3)
-	_engine_fade.tween_callback(_engine.stop)
+	var t := create_tween()
+	_engine_fades[kind] = t
+	t.tween_property(p, "volume_db", -45.0, 0.3)
+	t.tween_callback(p.stop)
 
 
 func _play(name: String, pitch: float, db: float) -> void:
@@ -340,8 +354,9 @@ func _play(name: String, pitch: float, db: float) -> void:
 
 
 func _stop_all() -> void:
-	_engine_kind = ""
-	_engine.stop()
+	_engines_on.clear()
+	for kind in _engines:
+		_engines[kind].stop()
 	for p in _players:
 		p.stop()
 

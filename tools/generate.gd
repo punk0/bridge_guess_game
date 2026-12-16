@@ -335,7 +335,36 @@ static func choose_pool(data: Dictionary, review: Dictionary) -> Array:
 			pool.append(d.id)
 	_add_whole_fails(data, designs, review, pool, by_id, bays)
 	_add_winners(data, designs, review, pool, by_id, bays)
+	if Loads.ALL[data.loads[0]].has("decks"):
+		_add_rivals(designs, review, pool, by_id)
 	return pool
+
+
+## Double deckers: bridges that beat some of the pool under one load and lose to
+## the same ones under another, as one of their decks is much the stronger. Each
+## time the one with the most such rivals, spread over the types (user, 2026-12-16).
+const RIVALS := 14
+
+
+static func _add_rivals(designs: Array, review: Dictionary, pool: Array, by_id: Dictionary) -> void:
+	var types := {}
+	for n in RIVALS:
+		var best: Dictionary = {}
+		var best_score := 0.0
+		for d in designs:
+			if d.id in pool or review.get(d.id, "") == "rejected" or d.variant == "missing piece":
+				continue
+			var rivals := 0
+			for id in pool:
+				rivals += int(Draw.are_rivals(d, by_id[id]))
+			var score: float = float(rivals) / (1.0 + 0.5 * types.get(d.family, 0))
+			if score > best_score:
+				best_score = score
+				best = d
+		if best.is_empty():
+			return
+		types[best.family] = types.get(best.family, 0) + 1
+		pool.append(best.id)
 
 
 static func _whole_fail(d: Dictionary, easy: Array) -> bool:

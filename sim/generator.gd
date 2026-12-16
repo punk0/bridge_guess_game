@@ -20,7 +20,8 @@ const MAX_CABLE := 320.0      # longest cable
 ## candidates dropped for each rule.
 static func candidates(sc: Dictionary) -> Dictionary:
 	if sc.has("deck2"):
-		return _finish(sc, _two_decks(sc))
+		# Lopsided ones, one deck much the stronger (tools/fill_decks.gd).
+		return _finish(sc, _two_decks(sc) + _added(sc))
 	var raw := []
 	var bays: int = sc.bays
 	raw.append(F.deck_only(sc))
@@ -167,11 +168,7 @@ static func candidates(sc: Dictionary) -> Dictionary:
 	if sc.get("more", false):
 		raw.append_array(_between(sc))
 	# Found by a search for this place's gaps (tools/fill_gaps.gd).
-	var added := Scenarios.designs_path(sc).replace(".json", "_added.json")
-	if FileAccess.file_exists(added):
-		for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(added)):
-			d.pieces = d.pieces.map(func(p): return [int(p[0]), int(p[1]), p[2]])
-			raw.append(d)
+	raw.append_array(_added(sc))
 	# Bridges that also stand on a rock in the river; on two of them (Old piers),
 	# more kinds than one rock has use for.
 	var on_piers := ["truss above", "deck only", "king post"]
@@ -212,6 +209,17 @@ static func candidates(sc: Dictionary) -> Dictionary:
 			flawed.variant = "missing piece"
 			raw.append(flawed)
 	return _finish(sc, raw)
+
+
+## The designs saved beside the place's own by a search for what its pool lacked.
+static func _added(sc: Dictionary) -> Array:
+	var path := Scenarios.designs_path(sc).replace(".json", "_added.json")
+	if not FileAccess.file_exists(path):
+		return []
+	var out: Array = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for d: Dictionary in out:
+		d.pieces = d.pieces.map(func(p): return [int(p[0]), int(p[1]), p[2]])
+	return out
 
 
 ## What breaks no rule, once each, with ids.

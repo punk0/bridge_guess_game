@@ -499,15 +499,20 @@ func _on_splash(big: bool, k: int) -> void:
 		Sfx.play("splash_big" if big else "splash", randf_range(0.92, 1.08))
 
 
-## The engine of the vehicle on the followed bridge: from when it sets off
-## until it is lost or the test ends (one that got across fades as it goes).
+## The engines of the vehicles on the followed bridge: from when they set off
+## until they are lost or the test ends. On a double decker the deck whose
+## vehicles are across goes quiet while the other's drive on.
 func _engine_sound(s) -> void:
-	if s.done or s.vi < 0 or s.result == "failed" or s.veh.is_empty():
-		Sfx.engine("")
-		return
-	var key: String = Sim.keys_of(s.convoy[s.vi])[0]
-	var top: float = float(s.VEHICLES[key].speed) if s.VEHICLES.has(key) else 70.0
-	Sfx.engine(key, absf(s.wvx[0]) / top)
+	var on := []
+	if not (s.done or s.vi < 0 or s.result == "failed" or s.veh.is_empty()):
+		var lane := 0
+		for i in s.group_keys.size():
+			while lane < s.lane_to.size() - 1 and 2 * i >= s.lane_to[lane]:
+				lane += 1
+			if s.lane_res[lane] == 0:
+				var key: String = s.group_keys[i]
+				on.append([key, absf(s.wvx[2 * i]) / float(s.VEHICLES[key].speed)])
+	Sfx.engines(on)
 
 
 ## The place's background loop: its own (the weir and wheel, the waterfall,
@@ -541,7 +546,7 @@ func _sounds(delta: float) -> void:
 			_heard = -1
 			Sfx.ambience("")
 	if _heard < 0:
-		Sfx.engine("")
+		Sfx.engines([])
 		return
 	var s = strips[_heard].sim
 	_engine_sound(s)
@@ -632,7 +637,7 @@ func _exit_tree() -> void:
 		_save_test_time()
 		_move_on_from_result()
 	_rest(false)
-	Sfx.engine("")
+	Sfx.engines([])
 	Sfx.ambience("")
 	Sfx.music("")
 

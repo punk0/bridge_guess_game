@@ -1669,6 +1669,13 @@ through the window, toys being handled). Pieces break as toys (`TOY_SOUND` in `l
 clatters on the floor (`fall_toy`) and the toy train has its own engine. Made by
 `../sound_packs/oga/toy_2026_12/mix.py`.
 
+**Engines (2026-12-16, user).** One loop for each kind of engine on the followed bridge, so a van and a train are both
+heard (it was the first vehicle's only). Cars, pickups and vans are 3 dB down (`ENGINE_KEY_DB`), the rest as before.
+
+**1-star gaps (2026-12-16).** Up from the floor, Bunk bed and Under the bed had few kinds of 1-star bridge in easy
+rounds (one came up in 43% of level 19; two in three at level 13 were arches with a piece missing). Filled from the
+tested ones and with new ones; no level in any world now shows one bridge in 40% of rounds.
+
 **One faceted style (2026-12-16, user: a MUST, see "Visual style").** The Toy room was partly smooth. Now
 `ToyBase.facets()` starts every place's `build()`: balls ten sides at most, other round shapes twelve. Bodies
 of animals are made with `lump` (a ball of flat faces; `paint` colours it by rows) and `tube`. Toy vehicles
@@ -1681,7 +1688,15 @@ that shades tyres and bonnets smooth: the game drives flat-faced copies, `assets
 own vehicles (`BridgeSim.lanes`); the test holds when both are across and fails as soon as one fails.
 Single tests may use one deck or both, but every set of three uses each deck at least once (user).
 The lower road is pieces of role "deck". Designs: `Families.double`, `decks_web`, `through_arch`. 20 loads
-with `decks = "road"`, 21 with `"rail"`. `tools/fill_gaps.gd` does not know double deckers yet. A place must have
+with `decks = "road"`, 21 with `"rail"`. `tools/fill_gaps.gd` does not know double deckers; `tools/fill_decks.gd` makes theirs.
+
+**Which deck takes the heavy load (2026-12-16, user: one deck may hold more than the other, so the answer
+depends on which one it is).** Before, the order of two bridges swapped between loads for under 2% of pairs: nearly
+every last test filled both decks, and every bridge tied them together well. Now 18 more loads for each place, in
+pairs where the top deck decides and then the bottom one; lopsided bridges (`tools/fill_decks.gd`: one deck holds
+1.6 times the other or more) in the pools (`_add_rivals`); and the draw puts a loser that would win under another
+load beside the winner (`RoundDraw.DECK_MATTERS`). It now matters in 33-39% of rounds in Two shelves and 8, 56 and
+76% in Grand junction (tiers 1 to 3; it was 0-8%). Going by looks still beats picking blind (`READS_RIGHT_DECKS`). A place must have
 `picture = true` before `tools/generate.gd` runs on it.
 
 **Cards and test row (2026-12-16, user).** Vehicles in the test row are one size in every level (24); a

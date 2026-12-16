@@ -42,6 +42,31 @@ const MOST_SHARE := 0.25
 const READS_RIGHT := {hills = [0.7, 0.28, 0.18], industrial = [0.95, 0.5, 0.32], toy = [0.65, 0.35, 0.2]}
 
 
+## Double deckers, by tier: the share of rounds where one of the losers would
+## beat the winner under another of the place's loads, so the answer hangs on
+## which deck takes the heavy one (user, 2026-12-16).
+const DECK_MATTERS := [0.5, 0.65, 0.75]
+## READS_RIGHT for them: the lopsided ones fool the eye more, and going by looks
+## should still do a little better than picking blind.
+const READS_RIGHT_DECKS := [0.65, 0.45, 0.5]
+
+
+## Whether each of two designs beats the other under some load, clearly enough.
+static func are_rivals(a: Dictionary, b: Dictionary) -> bool:
+	var up := false
+	var down := false
+	for i in a.labels.size():
+		var p: Dictionary = a.labels[i]
+		var q: Dictionary = b.labels[i]
+		if p.stars == q.stars or p.margin < NEED_MARGIN[2] or q.margin < NEED_MARGIN[2]:
+			continue
+		up = up or p.stars > q.stars
+		down = down or p.stars < q.stars
+		if up and down:
+			return true
+	return false
+
+
 ## Whether a result is clear enough for a tier. A bridge that starts breaking
 ## under its own weight still scores every vehicle that gets across first.
 static func qualifies(lab: Dictionary, tier: int) -> bool:
@@ -95,8 +120,8 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 	var designs: Array = pool.designs
 	var z := _looks_z(designs)
 	var candidates := slots(pool.loads, tier)
-	if force_load >= 0 and pool.loads.has(force_load):
-		candidates = [pool.loads.find(force_load)]
+	if force_load >= 0 and pool.loads.any(func(l): return int(l) == force_load):
+		candidates = range(pool.loads.size()).filter(func(i): return int(pool.loads[i]) == force_load)
 	# Try loads in random order until one has all four star counts, without two
 	# bridges alike; failing that, the first load that has all four.
 	var fallback := {}
@@ -121,7 +146,16 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 		var best: Array = []
 		var best_score := -999
 		var best_clashes := 0
-		var want_right: bool = rng.randf() < READS_RIGHT[pool.get("world", "hills")][tier - 1]
+		var decks: bool = Loads.ALL[pool.loads[slot]].has("decks")
+		var want_rival: bool = decks and rng.randf() < DECK_MATTERS[tier - 1]
+		var want_right: bool = rng.randf() < (READS_RIGHT_DECKS if decks else READS_RIGHT[pool.get("world", "hills")])[tier - 1]
+		# Who is whose rival, worked out once: the same winner comes back.
+		var known := {}
+		var rival := func(d: Dictionary, win: Dictionary) -> bool:
+			var key: String = d.id + win.id
+			if not known.has(key):
+				known[key] = are_rivals(d, win)
+			return known[key]
 		# The same winner through the first attempts: a new one each time favoured
 		# the heaviest-looking, which then won half the rounds of a level.
 		var winner: Dictionary = {}
@@ -137,8 +171,8 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				var t = order[i]
 				order[i] = order[j]
 				order[j] = t
-			if want_right:
-				# The winner first: the others are then chosen to look weaker.
+			if want_right or want_rival:
+				# The winner first: the others are then chosen to look weaker, or to be its rivals.
 				order.erase(3)
 				order.push_front(3)
 			for s in order:
@@ -153,6 +187,10 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 				if apart.is_empty():
 					apart = opts[s]
 					clashes += 1
+				if want_rival and s in [1, 2] and pick[3] != null and not pick.any(func(q): return q != null and q.id != pick[3].id and rival.call(q, pick[3])):
+					var rivals := apart.filter(func(d): return rival.call(d, pick[3]))
+					if not rivals.is_empty():
+						apart = rivals
 				if want_right and s < 3:
 					var plainer := apart.filter(func(d): return d.looks < pick[3].looks)
 					if not plainer.is_empty():
@@ -167,11 +205,14 @@ static func draw(pool: Dictionary, tier: int, rng: RandomNumberGenerator, progre
 			var reads: bool = not want_right or pick.all(func(d): return d == pick[3] or d.looks < pick[3].looks)
 			if not reads:
 				score -= 5
+			var hangs: bool = not want_rival or pick.any(func(d): return d.id != pick[3].id and rival.call(d, pick[3]))
+			if not hangs:
+				score -= 5
 			if score > best_score:
 				best_score = score
 				best_clashes = clashes
 				best = pick
-			if clashes == 0 and reads and _families(pick) >= types:
+			if clashes == 0 and reads and hangs and _families(pick) >= types:
 				break
 		# Shuffle with our own generator, so a seed always gives the same round.
 		for i in range(best.size() - 1, 0, -1):
