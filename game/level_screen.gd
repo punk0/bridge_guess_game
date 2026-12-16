@@ -117,19 +117,17 @@ var _chip_stars: Array = []
 var _mini_row: HBoxContainer
 ## For checking screens (arg `steps=car,van,truck+truck`): the tests shown.
 var _steps_arg := ""
-## After the test: "Result" and the pick's stars.
-var _result_row: HBoxContainer
 const FOOT_LINE_H := 30.0
 var _strip_box: VBoxContainer
 var _prompt: Label
 var _start: Button
-var _result_box: PanelContainer
+var _try: Button
 var _info_row: HBoxContainer
 var _next: Button
 var _need: Label
 var _need_star: Control
+var _need_tick: Control
 var _need_rest: Label
-var _replays: Label
 
 
 func _ready() -> void:
@@ -959,27 +957,25 @@ func _set_state(s: String) -> void:
 	for k in 4:
 		strips[k].watch_button.visible = s == "result" and k == picked
 		strips[k].share_button.visible = s == "result" and k == picked
+		strips[k].result_box.visible = s == "result" and k == picked
 	var offer := Run.replay_offer(run) if s == "result" else ""
-	# "Try again", on the pick's card: four new bridges for the level; the
-	# better result counts.
-	for k in 4:
-		var tb: Button = strips[k].try_button
-		tb.visible = s == "result" and k == picked and offer != ""
-		tb.disabled = offer == "ad" and not Ads.available()
-		# An "AD" tag on its icon when it costs an ad; greyed when none is
-		# available (the retries line under the cards says how many are left).
-		tb.set_words("Try again")
-		tb.badge = "AD" if offer == "ad" else ""
+	# "Try again", beside Next level: four new bridges for the level; the better
+	# result counts. It says how many are left, free ones first,
+	# then those for an ad (with the "AD" chip); greyed when no ad is available.
+	_try.visible = offer != ""
+	_try.disabled = offer == "ad" and not Ads.available()
+	_try.text = "Try again (%d)" % (int(run.free) if offer == "free" else Run.ads_left(run))
+	_try.ad = offer == "ad"
+	_try.queue_redraw()
 	_next.visible = s == "result"
 	var done := level_i + 1
 	_next.text = "Checkpoint" if done in run.settings.checkpoint_levels.map(func(v): return int(v)) \
 		else ("Finish run" if done >= levels.size() else "Next level")
 	# The footer: the tests (chips, their stars filling as the pick carries
 	# them) over the button, which during the test is off and names the test;
-	# after it, the next target and retries over the result and Next.
+	# after it, the next target over Try again and Next.
 	_mini_row.visible = s != "result"
 	_prompt.visible = false
-	_result_box.visible = s == "result"
 	_info_row.visible = s == "result"
 	_start.visible = s != "result"
 	_start.disabled = s == "run" or picked < 0
@@ -1015,13 +1011,15 @@ func _live_text(s) -> String:
 func _show_result(k: int) -> void:
 	var s = strips[k].sim
 	var n: int = s.survived()
-	# Stars only on the pick: on the others they slow the reading of the result.
-	strips[k].show_stars(n, steps.size() if k == picked else 0, GOLD, SOFT)
-	strips[k].status.text = _reason(s, n)
-	strips[k].status.visible = true
-	strips[k].has_result = true
 	# On the blue, the green text of a full result is lighter than the green frames.
-	strips[k].status.add_theme_color_override("font_color", Color("8BE3A9") if _bp and n == steps.size() else _colour(n))
+	var ink := Color("8BE3A9") if _bp and n == steps.size() else _colour(n)
+	# In words and stars of one colour; on the pick neither: its card has the
+	# result, its chip the letter alone.
+	strips[k].show_stars(n, steps.size() if k != picked else 0, ink, ink)
+	strips[k].status.text = _reason(s, n)
+	strips[k].status.visible = k != picked
+	strips[k].has_result = true
+	strips[k].status.add_theme_color_override("font_color", ink)
 
 
 func _reason(_s, n: int) -> String:
@@ -1034,21 +1032,24 @@ func _reason(_s, n: int) -> String:
 
 func _show_summary() -> void:
 	var mine: int = strips[picked].sim.survived()
-	for c in _result_row.get_children():
+	var col: VBoxContainer = strips[picked].result_box
+	for c in col.get_children():
+		col.remove_child(c)
 		c.queue_free()
 	# The pick's stars on a dark pill, as the run's stars are in the header.
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	_result_row.add_child(col)
 	# The same pill as the run's stars in the header: box, text and star sizes.
 	var pill := PanelContainer.new()
 	pill.add_theme_stylebox_override("panel", UI.box(UI.INK, 16, 12, 5))
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pill)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 0)
+	pill.add_child(lines)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 5)
-	pill.add_child(row)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_child(row)
 	var word := UI.label("Result", 18, Color.WHITE, true)
 	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(word)
@@ -1057,20 +1058,23 @@ func _show_summary() -> void:
 	row.add_child(marks)
 	for i in steps.size():
 		marks.add_child(UI.star(18) if i < mine else UI.star_mark(20, false, Color(1, 1, 1, 0.45)))
+	if mine == steps.size():
+		UI.celebrate(marks.get_children())
 	if run.replayed and run.stage == "result":
 		# A second go: the level keeps the better of the two.
 		var keeps := HBoxContainer.new()
 		keeps.add_theme_constant_override("separation", 4)
 		keeps.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_child(keeps)
-		keeps.add_child(UI.label("Level keeps", 12, SOFT, true))
-		keeps.add_child(_star_row(int(run.stars), 12))
+		lines.add_child(keeps)
+		keeps.add_child(UI.label("Level keeps", 12, Color(1, 1, 1, 0.75), true))
+		keeps.add_child(_star_row(int(run.stars), 12, Color(1, 1, 1, 0.45)))
 	# The best, once all four are done.
 	var best_k := stars.find(stars.max()) if stars.size() == 4 else -1
 	for k in 4:
 		if k == picked:
 			strips[k].highlight(_colour(mine))
-			strips[k].show_tag("Your pick", _colour(mine))
+			# Its frame and the result on it say which is the pick.
+			strips[k].tag.visible = false
 		elif k == best_k:
 			strips[k].set_border(LINE, 1 if _bp else 2)
 			strips[k].show_tag("Best", GOOD)
@@ -1121,7 +1125,7 @@ static func _vehicle(entry: String) -> String:
 	return Scenarios.vehicle_text(entry).get_slice(" (", 0)
 
 
-## The run's stars, the next target and the replays left.
+## The run's stars and the next target.
 func _update_run_info() -> void:
 	_total.text = "%d" % Run.score(run)
 	var t := Run.target(run)
@@ -1130,7 +1134,8 @@ func _update_run_info() -> void:
 	_need_rest.visible = not t.is_empty()
 	if not t.is_empty():
 		_need_rest.text = "%d by level %d" % [t.stars, t.level]
-	_replays.text = "Retries: %d free · %d" % [int(run.free), Run.ads_left(run)]
+	# Reached already: a tick after it.
+	_need_tick.visible = not t.is_empty() and Run.score(run) >= int(t.stars)
 
 
 # --- Building ---------------------------------------------------------------
@@ -1185,7 +1190,6 @@ func _build_ui() -> void:
 		var st := Strip.new()
 		st.tapped.connect(_on_strip.bind(k))
 		st.watch_button.pressed.connect(watch_again)
-		st.try_button.pressed.connect(_on_replay)
 		st.share_button.pressed.connect(_on_share.bind(k))
 		_strip_box.add_child(st)
 		if _bp:
@@ -1221,7 +1225,7 @@ func _build_ui() -> void:
 	line.add_child(_mini_row)
 	_mini_row.minimum_size_changed.connect(_fit_load_row, CONNECT_DEFERRED)
 	_mini_row.resized.connect(_fit_load_row)
-	# After the test: the next target and the retries left.
+	# After the test: the next target.
 	_info_row = HBoxContainer.new()
 	_info_row.add_theme_constant_override("separation", 6)
 	_info_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1234,11 +1238,8 @@ func _build_ui() -> void:
 	_info_row.add_child(_need_star)
 	_need_rest = _label("", 14, SOFT)
 	_info_row.add_child(_need_rest)
-	_info_row.add_child(_label("·", 14, SOFT))
-	_replays = _label("", 14, SOFT)
-	_info_row.add_child(_replays)
-	# The ad retries: the same yellow tag as on Try again's icon.
-	_info_row.add_child(UI.ad_tag(10))
+	_need_tick = UI.tick(14, GOOD)
+	_info_row.add_child(_need_tick)
 	var slot := Control.new()
 	slot.custom_minimum_size = Vector2(0, 58)
 	foot.add_child(slot)
@@ -1251,17 +1252,10 @@ func _build_ui() -> void:
 	_start.pressed.connect(_on_start_pressed)
 	_start.set_meta("quiet", true)
 	buttons.add_child(_start)
-	# The result, where a second button would be: the pick's stars.
-	_result_box = PanelContainer.new()
-	_result_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_result_box.custom_minimum_size = Vector2(0, 58)
-	# No box: a caption over big stars reads as a score, not a button.
-	_result_box.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	buttons.add_child(_result_box)
-	_result_row = HBoxContainer.new()
-	_result_row.add_theme_constant_override("separation", 8)
-	_result_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_result_box.add_child(_result_row)
+	_try = _chunky("Try again", false)
+	_try.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_try.pressed.connect(_on_replay)
+	buttons.add_child(_try)
 	_next = _chunky("Next level", true)
 	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_next.pressed.connect(_advance)

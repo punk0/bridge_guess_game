@@ -97,7 +97,7 @@ func _process(_delta: float) -> bool:
 			if offer != "" and replays[offer] < 1:
 				replays[offer] += 1
 				_say("    taking the %s replay" % offer)
-				sc.strips[int(run.pick)].try_button.pressed.emit()
+				sc._try.pressed.emit()
 			elif lv == sc.levels.size() and lv < int(run.settings.levels):
 				_say("last level built so far: %d" % lv)
 				return true

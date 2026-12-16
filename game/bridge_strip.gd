@@ -51,7 +51,8 @@ var _stage: Control
 ## (its text set by the level screen: free, an ad, or none left).
 var watch_button: Pill
 var share_button: Pill
-var try_button: Pill
+## The result after the test (the level screen fills it).
+var result_box: VBoxContainer
 var _chip_box: StyleBoxFlat
 ## Its result is on the line.
 var has_result := false
@@ -146,31 +147,34 @@ func _init() -> void:
 	_stage.add_child(card)
 	_stage.add_child(pad)
 
-	# After the test, on the pick: share, try again and watch again, in a row
-	# across the middle of the picture (the view matters less by then).
+	# After the test, on the pick: the result, and under it share and watch
+	# again, in the middle of the picture (the view matters less by then).
+	var after := VBoxContainer.new()
+	after.add_theme_constant_override("separation", 18)
+	after.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	after.set_anchors_preset(Control.PRESET_CENTER)
+	after.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	after.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_stage.add_child(after)
+	result_box = VBoxContainer.new()
+	result_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	result_box.visible = false
+	after.add_child(result_box)
 	var acts := HBoxContainer.new()
 	acts.add_theme_constant_override("separation", 8)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
 	acts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	acts.set_anchors_preset(Control.PRESET_CENTER)
-	acts.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	acts.grow_vertical = Control.GROW_DIRECTION_BOTH
-	# A little below the middle, clear of the name tag at the top.
-	acts.offset_top = 12
-	acts.offset_bottom = 12
-	_stage.add_child(acts)
+	after.add_child(acts)
 	_acts = acts
 	acts.resized.connect(fit_actions)
 	_stage.resized.connect(fit_actions)
-	share_button = Pill.new("share", "Share", Color("6D4AB8"))
+	share_button = Pill.new("share", "Share clip", Color("6D4AB8"))
 	share_button.visible = false
 	acts.add_child(share_button)
-	try_button = Pill.new("retry", "Try again", Color("2F5FA8"))
-	try_button.visible = false
-	acts.add_child(try_button)
 	watch_button = Pill.new("play", "Watch again", Color("2E7D4F"))
 	watch_button.visible = false
 	acts.add_child(watch_button)
-	for b in [share_button, try_button, watch_button]:
+	for b in [share_button, watch_button]:
 		b.words_changed.connect(fit_actions)
 		b.visibility_changed.connect(fit_actions)
 
@@ -473,16 +477,10 @@ class LetterBadge extends Control:
 
 
 ## A white pill on the bridge: a round mark and the words. "play" (watch the
-## test again) and "retry" (try the level again) differ in mark and colour, so
-## watching never reads as trying again.
+## test again) and "share" differ in mark and colour.
 class Pill extends Button:
 	var kind := "play"
 	var words := ""
-	## A small tag on the icon (try again's "AD" when it costs an ad), or "".
-	var badge := "":
-		set(v):
-			badge = v
-			queue_redraw()
 	var ink := Color("2E7D4F")
 	const PX := 16
 	const H := 42.0
@@ -545,7 +543,7 @@ class Pill extends Button:
 		if kind == "play":
 			var s := r * 0.5
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 1.1, 0), c + Vector2(-s * 0.7, s)]), Color.WHITE)
-		elif kind == "share":
+		else:
 			# Three linked dots: one left, two right.
 			var a := c + Vector2(-r * 0.36, 0)
 			var b := c + Vector2(r * 0.34, -r * 0.4)
@@ -554,16 +552,7 @@ class Pill extends Button:
 			draw_line(a, d, Color.WHITE, 1.8, true)
 			for p in [a, b, d]:
 				draw_circle(p, r * 0.2, Color.WHITE, true, -1.0, true)
-		else:
-			# A circular arrow.
-			var ar := r * 0.5
-			draw_arc(c, ar, deg_to_rad(-60.0), deg_to_rad(220.0), 20, Color.WHITE, 2.2, true)
-			var tip := c + Vector2(cos(deg_to_rad(-60.0)), sin(deg_to_rad(-60.0))) * ar
-			draw_colored_polygon(PackedVector2Array([tip + Vector2(-4.2, -1.6), tip + Vector2(2.4, -3.4), tip + Vector2(1.4, 3.2)]), Color.WHITE)
 		var font: Font = UI._bold()
 		if show_words:
 			draw_string(font, o + Vector2(h + 3.0, h / 2.0 + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
 				words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)
-		if badge != "":
-			# On the icon's lower right (the arrow's head is at its top right).
-			UI.draw_ad_tag(self, c + Vector2(r * 0.7, r * 0.85), 9)

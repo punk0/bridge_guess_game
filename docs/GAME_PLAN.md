@@ -407,7 +407,7 @@ bridges with track. Listed in `assets/CREDITS.md`.
 
 ### Sharing a test as a clip (planned 2026-12-14, not built)
 
-After a test, the pick's card has a Share button (beside Try again and Watch again; for
+After a test, the pick's card has a "Share clip" button (beside Watch again; for
 now it says "coming soon"). It makes a short video of the test and opens the phone's
 share sheet, so the player can post it to TikTok, YouTube Shorts, Instagram Reels and
 similar sites, or send it to a friend.
@@ -1037,6 +1037,13 @@ JavaScript numbers, so a faithful port should match closely.
    the others go on at normal speed (no more speed-up). The result is "Result ★★☆" on
    a dark pill, as the run's stars are in the header. While a bridge is in play its
    chip holds only the letter: the footer shows the test.
+   THE END OF A LEVEL, CHANGED 2026-12-16 (the user, over the two paragraphs above):
+   the result pill is on the picked card, over "Share clip" and "Watch again"; that card
+   has no "Failed test N" and no "Your pick" (the frame says it). The other cards' chips
+   show their stars too, in the colour of the words. The footer holds "Try again (N)"
+   left of "Next level": N is the free retries left, then those for an ad, with the AD
+   chip only then; no button after 3 stars or a second try. Its line is only the target,
+   with a green tick once the run has the stars. No retries line any more.
    A card's result is only "Passed all three tests" or "Failed test N" (the first test
    whose vehicle didn't get across): not "Broke in test N", since a bridge can break and
    still get the vehicle across, and no more "Fell on its own" / "Falling apart, still

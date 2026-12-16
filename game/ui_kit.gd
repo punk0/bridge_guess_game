@@ -38,6 +38,23 @@ static func star(px: int, muted := false) -> Control:
 	return s
 
 
+## Three stars won: they pop in one after another, then glow, breathing three
+## times and staying a little lit.
+static func celebrate(stars: Array) -> void:
+	for i in stars.size():
+		var s: Star = stars[i]
+		s.pop = 0.0
+		var t := s.create_tween()
+		t.tween_interval(0.15 + 0.17 * i)
+		t.tween_property(s, "pop", 1.35, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(s, "glow", 1.0, 0.16)
+		t.tween_property(s, "pop", 1.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		t.tween_interval(0.17 * (stars.size() - 1 - i))
+		for k in 3:
+			t.tween_property(s, "glow", 0.3, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			t.tween_property(s, "glow", 0.9 if k < 2 else 0.45, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 static func label(text: String, px: int, col: Color, bold := false) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -93,11 +110,36 @@ class Lock extends Control:
 class Star extends Control:
 	var fill := Color("FFB81C")
 	var edge := Color("C97A00")
+	## For celebrate(): the size it is drawn at (1 its own) and the light
+	## behind it (0 none).
+	var pop := 1.0:
+		set(v):
+			pop = v
+			queue_redraw()
+	var glow := 0.0:
+		set(v):
+			glow = v
+			queue_redraw()
+	static var _light: GradientTexture2D
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var c := size / 2.0 + Vector2(0, size.y * 0.04)
-		var r := minf(size.x, size.y) * 0.5
+		var r := minf(size.x, size.y) * 0.5 * pop
+		if r <= 0.1:
+			return
+		if glow > 0.0:
+			if _light == null:
+				var g := Gradient.new()
+				g.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+				g.colors = PackedColorArray([Color("FFD75E"), Color("FFC22E", 0.5), Color("FFB81C", 0.0)])
+				_light = GradientTexture2D.new()
+				_light.gradient = g
+				_light.fill = GradientTexture2D.FILL_RADIAL
+				_light.fill_from = Vector2(0.5, 0.5)
+				_light.fill_to = Vector2(1.0, 0.5)
+			var l := r * (1.7 + 0.4 * glow)
+			draw_texture_rect(_light, Rect2(c - Vector2(l, l), Vector2(l, l) * 2.0), false, Color(1, 1, 1, glow))
 		var pts := PackedVector2Array()
 		for k in 10:
 			var a := -PI / 2.0 + PI * float(k) / 5.0
@@ -113,34 +155,15 @@ class Star extends Control:
 ## A star as text would be a font fallback search each time a label is made
 ## (the game's font has no star: 8 ms a label on a desktop, far more on a
 ## phone). This draws it: `full` filled, else an outline, in `colour`.
-## The yellow "AD" tag: on Try again's icon when a retry costs an ad, and
-## after the number of ad retries left under the cards, so the two read as one.
 
 
-static func ad_tag(px := 10) -> AdTag:
-	var t := AdTag.new()
-	t.px = px
-	t.custom_minimum_size = ad_tag_size(px)
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
-
-
+## The yellow "AD" tag, on Try again when a retry costs an ad.
 static func ad_tag_size(px: int) -> Vector2:
 	return Vector2(_bold().get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + px * 0.7, px * 1.35)
 
 
 ## Draws the tag centred on `centre` in `on`'s drawing.
-static func draw_ad_tag(on: CanvasItem, centre: Vector2, px: int) -> void:
-	AdTag.draw_on(on, centre, px)
-
-
-class AdTag extends Control:
-	var px := 10
-
-	func _draw() -> void:
-		draw_on(self, size / 2.0, px)
-
+class AdTag:
 	static func draw_on(on: CanvasItem, centre: Vector2, px: int) -> void:
 		var font: Font = load("res://game/ui_kit.gd")._bold()
 		var tw := font.get_string_size("AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -155,6 +178,26 @@ class AdTag extends Control:
 		on.draw_style_box(box, tag)
 		on.draw_string(font, Vector2(centre.x - tw / 2.0, centre.y + (font.get_ascent(px) - font.get_descent(px)) / 2.0),
 			"AD", HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("2A2F36"))
+
+
+## A green tick: a target reached.
+static func tick(px: int, colour: Color) -> Tick:
+	var t := Tick.new()
+	t.colour = colour
+	t.custom_minimum_size = Vector2(px, px)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+class Tick extends Control:
+	var colour := Color.WHITE
+	func _draw() -> void:
+		var r := minf(size.x, size.y) / 2.0
+		var c := size / 2.0
+		draw_circle(c, r, colour, true, -1.0, true)
+		draw_polyline(PackedVector2Array([c + Vector2(-0.45, 0.03) * r, c + Vector2(-0.12, 0.36) * r,
+			c + Vector2(0.48, -0.32) * r]), Color.WHITE, r * 0.27, true)
 
 
 static func star_mark(px: int, full: bool, colour: Color) -> StarMark:
@@ -258,6 +301,12 @@ class Chunky extends Button:
 	var px := 23
 	## A smaller second line under the caption ("flat" look only).
 	var sub := ""
+	## The yellow "AD" chip after the caption: what it does costs an ad.
+	var ad := false:
+		set(v):
+			if v != ad:
+				ad = v
+				queue_redraw()
 	const LIP := 6.0
 	static var _font: FontVariation
 	func _init() -> void:
@@ -286,7 +335,11 @@ class Chunky extends Button:
 	func _text(rect: Rect2, col: Color, size_px: int) -> void:
 		var font := _font_bold()
 		var tw := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		var base := Vector2((size.x - tw) / 2.0, rect.get_center().y + (font.get_ascent(size_px) - font.get_descent(size_px)) / 2.0)
+		var chip_w := 0.0
+		if ad:
+			chip_w = load("res://game/ui_kit.gd").ad_tag_size(11).x + 7.0
+			AdTag.draw_on(self, Vector2((size.x + tw + 7.0) / 2.0, rect.get_center().y), 11)
+		var base := Vector2((size.x - tw - chip_w) / 2.0, rect.get_center().y + (font.get_ascent(size_px) - font.get_descent(size_px)) / 2.0)
 		draw_string(font, base, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, col)
 	func _draw() -> void:
 		if text != "":
