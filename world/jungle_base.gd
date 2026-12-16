@@ -21,11 +21,57 @@ const FLOWER := ["E8443C", "F0792E", "F2B630", "E65C93", "B774D6"]
 
 # ---------------------------------------------------------------- pieces
 
-## Ends a mesh of plants: cut into squares when joined, as the ground is.
-func plants_done(shadow := true) -> void:
-	var mi := done(true)
-	if shadow:
+## The places the cards' camera stands at, at rest and in the opening move (with
+## a low bridge and a tall one). A leaf's side that none of them sees is not
+## made: half of the triangles. Set by unseen_out().
+var _eyes: Array[Vector3] = []
+## Drop all faces turned away, not only leaves' sides: only for what throws no
+## shadow and is not in the water's reflection.
+var _drop_backs := false
+
+
+func unseen_out() -> void:
+	_eyes = []
+	for q in [[8.0, 9.0, 2.4], [8.0, 9.0, 4.5], [21.0, 20.0, 3.2], [21.0, 20.0, 5.5], [34.0, 30.0, 3.6], [34.0, 30.0, 7.5]]:
+		var yaw := deg_to_rad(q[0])
+		var pitch := deg_to_rad(q[1])
+		_eyes.append(Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(q[2]))
+
+
+func _seen(p: Vector3, n: Vector3) -> bool:
+	if _eyes.is_empty():
+		return true
+	for e in _eyes:
+		if n.dot((e - p).normalized()) > -0.03:
+			return true
+	return false
+
+
+func tri3(a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color) -> void:
+	if _drop_backs:
+		var t := (b - a).cross(c - a).normalized()
+		if t.dot(n) < 0.0:
+			t = -t
+		if not _seen((a + b + c) / 3.0, t):
+			return
+	super(a, b, c, n, col)
+
+
+## Starts a mesh of plants. `far`: they throw no shadow and are not in the
+## water's reflection (small plants and the forest behind), so the faces no
+## camera sees are left out.
+func plants(far := false) -> void:
+	_drop_backs = far
+	start()
+
+
+## Ends it: cut into squares when joined, as the ground is. `mirrored`: in the
+## water's reflection too.
+func plants_done(mirrored := false) -> void:
+	var mi := done(true, 1 if mirrored else 2)
+	if not _drop_backs:
 		mi.cast_shadow = SHADOW
+	_drop_backs = false
 
 
 ## A flat piece of a leaf, seen from both sides. Light comes through leaves:
@@ -38,7 +84,10 @@ func two(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 	if n.y < 0.0:
 		n = -n
 	var vs := [a, c, b] if (b - a).cross(c - a).dot(n) > 0.0 else [a, b, c]
+	var mid := (a + b + c) / 3.0
 	for q in [[vs, (n + Vector3.UP * 0.5).normalized(), col], [[vs[0], vs[2], vs[1]], (Vector3.UP * 1.5 - n).normalized(), tint(col, 0.86)]]:
+		if not _seen(mid, n if q[0] == vs else -n):
+			continue
 		for v: Vector3 in q[0]:
 			_st.set_normal(q[1])
 			_st.set_color(q[2])
@@ -168,21 +217,23 @@ func tree_fern(p: Vector3, s: float) -> void:
 		frond(top, dir_of(a0 + 0.4 + TAU * k / 4.0), s * 0.26, s * 0.07, 1.4, 0.9, tint(c, 1.15), 4)
 
 
-## A heliconia: upright leaves and a zigzag of red and yellow bracts.
-func heliconia(p: Vector3, s: float, key := "E8443C") -> void:
-	for k in 5:
-		var a := rng.randf() * TAU
-		leaf(p, dir_of(a), s * rng.randf_range(0.34, 0.44), s * 0.06, rng.randf_range(1.3, 1.8), 0.7, pick(LEAF), 4)
-	for st in 2:
-		var b := p + dir_of(rng.randf() * TAU) * 0.05 * s
-		var top := b + Vector3(0.03 * s * (st * 2 - 1), 0.42 * s, 0.05 * s)
-		tube([b, top], [0.007 * s, 0.006 * s], Transform3D.IDENTITY, [Color("6E9A3E")], 4)
+## Red ginger: leafy canes, each with an upright cone of waxy bracts.
+func ginger(p: Vector3, s: float, key := "E0384A") -> void:
+	for st in 3:
+		var a := rng.randf() * TAU + st * 2.1
+		var b := p + dir_of(a) * 0.05 * s
+		var top := b + dir_of(a) * 0.07 * s + Vector3(0, s * (0.3 + 0.07 * st), 0)
+		tube([b, top], [0.008 * s, 0.006 * s], Transform3D.IDENTITY, [Color("5F8F3C")], 4)
 		for k in 5:
-			var q := b.lerp(top, 0.52 + k * 0.11)
-			var sg := 1.0 if k % 2 == 0 else -1.0
-			var out := Vector3(sg * (0.085 - 0.009 * k), 0.035, 0.012) * s
-			two(q, q + Vector3(0, 0.036 * s, 0), q + out, Color(key))
-			two(q + Vector3(0, 0.036 * s, 0), q + Vector3(0, 0.05 * s, 0), q + out, Color("F4C63C"))
+			leaf(b.lerp(top, 0.22 + 0.15 * k), dir_of(a + k * 2.6), s * 0.21, s * 0.034, 0.55, 0.75, pick(LEAF), 3)
+		var up := (top - b).normalized()
+		for tier in 4:
+			var q := top + up * 0.026 * s * tier
+			var r := (0.034 - 0.006 * tier) * s
+			for j in 5:
+				var d := dir_of(j * TAU / 5.0 + tier * 0.63)
+				var e := dir_of((j + 0.9) * TAU / 5.0 + tier * 0.63)
+				two(q + d * r * 0.5, q + e * r * 0.5, q + (d + e) * r * 0.62 + up * 0.044 * s, tint(Color(key), 0.88 + 0.08 * ((j + tier) % 3)))
 
 
 ## Small bright flowers among leaves.
@@ -381,6 +432,56 @@ func waterfall(lip: Vector3, w: float, y1: float, out := 0.28) -> void:
 	done(true)
 
 
+## Moving water, one mesh for a place (world/stream.gdshader, meta "smoke": it
+## gets the test's clock). `still`: faces that stay and glimmer, [a, b, c,
+## colour]; `bits`: foam running from one point to another over and over,
+## [from, to, seconds, corners about its middle (three or four), facing, colour].
+func run_water(still: Array, bits: Array) -> void:
+	# Its own chance, so the place around it stays as it is.
+	var rw := RandomNumberGenerator.new()
+	rw.seed = 41
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var box := AABB(still[0][0], Vector3.ZERO)
+	for f: Array in still:
+		var mid: Vector3 = (f[0] + f[1] + f[2]) / 3.0
+		var ph := rw.randf()
+		var turned: bool = (f[1] - f[0]).cross(f[2] - f[0]).y > 0.0
+		for k: int in [0, 2, 1] if turned else [0, 1, 2]:
+			st.set_normal(Vector3.UP)
+			st.set_color(f[3])
+			st.set_custom(0, Color(mid.x, mid.y, mid.z, ph))
+			st.set_custom(1, Color(0, 0, 0, 0))
+			st.add_vertex(f[k])
+			box = box.expand(f[k])
+	for b: Array in bits:
+		var d: Vector3 = b[1] - b[0]
+		var ph := rw.randf()
+		var c: Array = b[3]
+		var order := [0, 1, 2] if c.size() == 3 else [0, 1, 2, 0, 2, 3]
+		if (c[1] - c[0]).cross(c[2] - c[0]).dot(b[4]) > 0.0:
+			order.reverse()
+		for k: int in order:
+			st.set_normal(b[4])
+			st.set_color(b[5])
+			st.set_custom(0, Color(b[0].x, b[0].y, b[0].z, ph))
+			st.set_custom(1, Color(d.x, d.y, d.z, b[2]))
+			st.add_vertex(c[k])
+		box = box.expand(b[0]).expand(b[1])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = box.grow(0.15)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = 2
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/stream.gdshader")
+	mi.material_override = mat
+	mi.set_meta("smoke", Vector4(0, 0, 0, 1))
+	m.add_child(mi)
+
+
 ## Shafts of sun coming down through the canopy: thin sheets of light, nothing
 ## at the edges. Each [top, foot, width].
 func sunbeams(list: Array, col := Color("FFF6CF"), strength := 0.26) -> void:
@@ -500,32 +601,40 @@ func rope_posts() -> void:
 
 # ---------------------------------------------------------------- animals
 
-## A toucan, perched, looking along yaw.
-func toucan(p: Vector3, yaw: float, s := 1.0) -> void:
+## A great hornbill, perched, looking along yaw: black, white neck and tail,
+## a long yellow bill with its casque on top.
+func hornbill(p: Vector3, yaw: float, s := 1.0) -> void:
 	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
+	var black := Color("2A2D33")
 	start()
-	tube([Vector3(-0.09, 0.0, 0), Vector3(-0.03, 0.05, 0), Vector3(0.015, 0.1, 0), Vector3(0.02, 0.14, 0)], [0.012, 0.036, 0.034, 0.026], xf, [Color("2A2D33"), Color("2A2D33"), Color("33373E")], 7)
-	tube([Vector3(-0.07, 0.015, 0), Vector3(-0.16, -0.05, 0)], [0.016, 0.02], xf, [Color("23262B")], 5)
-	lump(Vector3(0.05, 0.075, 0.052), Transform3D(xf.basis, xf * Vector3(0.034, 0.108, 0)), Color("FBF3D6"), 6, 4)
-	tube([Vector3(0.035, 0.15, 0), Vector3(0.09, 0.152, 0), Vector3(0.135, 0.125, 0)], [0.02, 0.018, 0.005], xf, [Color("F59A2C"), Color("F2742A")], 6)
+	tube([Vector3(-0.1, 0.0, 0), Vector3(-0.04, 0.045, 0), Vector3(0.0, 0.1, 0)], [0.014, 0.04, 0.032], xf, [black, Color("33373E")], 7)
+	tube([Vector3(0.0, 0.1, 0), Vector3(0.012, 0.135, 0), Vector3(0.022, 0.165, 0)], [0.03, 0.023, 0.026], xf, [Color("F6E7B4"), Color("F3D98E")], 7)
+	# The tail, white with a black band.
+	tube([Vector3(-0.085, 0.012, 0), Vector3(-0.13, -0.03, 0), Vector3(-0.155, -0.055, 0), Vector3(-0.185, -0.085, 0)], [0.015, 0.018, 0.019, 0.02], xf, [Color("F4F0E4"), black, Color("F4F0E4")], 5)
+	lump(Vector3(0.05, 0.05, 0.052), Transform3D(xf.basis, xf * Vector3(0.03, 0.172, 0)), black, 7, 4)
+	tube([Vector3(0.04, 0.172, 0), Vector3(0.095, 0.166, 0), Vector3(0.15, 0.128, 0)], [0.02, 0.016, 0.004], xf, [Color("F6BE3A"), Color("F09A2C")], 6)
+	tube([Vector3(0.012, 0.196, 0), Vector3(0.05, 0.207, 0), Vector3(0.092, 0.196, 0)], [0.011, 0.017, 0.007], xf, [Color("F9D04C"), Color("F2A935")], 6)
 	for sg in [-1.0, 1.0]:
-		lump(Vector3.ONE * 0.016, Transform3D(xf.basis, xf * Vector3(0.03, 0.156, 0.022 * sg)), Color("4FB3D9"), 5, 3)
+		lump(Vector3.ONE * 0.013, Transform3D(xf.basis, xf * Vector3(0.04, 0.18, 0.023 * sg)), Color("D8402F"), 5, 3)
+		# A white bar across the folded wing.
+		two(xf * Vector3(-0.055, 0.052, 0.037 * sg), xf * Vector3(-0.015, 0.03, 0.04 * sg), xf * Vector3(-0.045, 0.026, 0.037 * sg), Color("F4F0E4"))
 	solid()
 
 
-## A macaw on the wing: red, the wings yellow to blue.
-func macaw(p: Vector3, yaw: float, s := 1.0, up := 0.35, key := "DE3B33") -> void:
+## A parakeet on the wing: green, a long blue tail, a red beak.
+func parakeet(p: Vector3, yaw: float, s := 1.0, up := 0.35) -> void:
 	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
+	var green := "6CC03F"
 	start()
-	tube([Vector3(-0.1, 0, 0), Vector3(-0.02, 0.0, 0), Vector3(0.06, 0.012, 0), Vector3(0.095, 0.015, 0)], [0.016, 0.034, 0.03, 0.022], xf, [Color(key)], 7)
-	tube([Vector3(0.1, 0.018, 0), Vector3(0.13, 0.0, 0)], [0.016, 0.004], xf, [Color("F5EFDC")], 5)
+	tube([Vector3(-0.08, 0, 0), Vector3(-0.02, 0.0, 0), Vector3(0.05, 0.01, 0), Vector3(0.08, 0.013, 0)], [0.013, 0.028, 0.026, 0.02], xf, [Color(green)], 7)
+	tube([Vector3(0.088, 0.013, 0), Vector3(0.11, 0.0, 0)], [0.012, 0.003], xf, [Color("E23B2E")], 5)
 	for k in 3:
-		two(xf * Vector3(-0.09, 0.0, -0.012 + 0.012 * k), xf * Vector3(-0.09, 0.0, 0.012 * k), xf * Vector3(-0.3 + 0.03 * absf(k - 1.0), -0.02, 0.016 * (k - 1.0)), Color([key, "3C7FD0", key][k]))
+		two(xf * Vector3(-0.075, 0.0, -0.01 + 0.01 * k), xf * Vector3(-0.075, 0.0, 0.01 * k), xf * Vector3(-0.25 + 0.04 * absf(k - 1.0), -0.015, 0.012 * (k - 1.0)), Color(["4FA33C", "3E8FC4", "4FA33C"][k]))
 	for sg in [-1.0, 1.0]:
 		var q := []
-		for v in [[0.055, 0.0], [-0.045, 0.0], [0.05, 0.1], [-0.07, 0.1], [0.02, 0.18], [-0.1, 0.17], [-0.05, 0.27]]:
-			q.append(xf * Vector3(v[0], 0.01 + up * v[1], sg * (0.025 + v[1])))
-		for t in [[0, 1, 2, key], [1, 3, 2, key], [2, 3, 4, "F3BE36"], [3, 5, 4, "F3BE36"], [4, 5, 6, "3C7FD0"]]:
+		for v in [[0.05, 0.0], [-0.04, 0.0], [0.045, 0.085], [-0.06, 0.085], [0.015, 0.15], [-0.08, 0.145], [-0.04, 0.22]]:
+			q.append(xf * Vector3(v[0], 0.01 + up * v[1], sg * (0.02 + v[1])))
+		for t in [[0, 1, 2, green], [1, 3, 2, green], [2, 3, 4, "4DA83A"], [3, 5, 4, "4DA83A"], [4, 5, 6, "2F7F5E"]]:
 			two(q[t[0]], q[t[1]], q[t[2]], Color(t[3]))
 	solid()
 
@@ -540,24 +649,27 @@ func butterfly(p: Vector3, yaw: float, key: String, s := 1.0) -> void:
 	done()
 
 
-## A brown monkey hanging by an arm and its tail from a point, belly out.
-func monkey(p: Vector3, yaw: float, s := 1.0) -> void:
+## A gibbon hanging by one long arm: golden, a dark face in a pale ring, no
+## tail.
+func gibbon(p: Vector3, yaw: float, s := 1.0) -> void:
 	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
-	var fur := Color("A56E45")
-	var face := Color("E8C49A")
+	var fur := Color("D9A860")
+	var dark := Color("4A3B33")
 	start()
-	tube([Vector3(0, 0, 0), Vector3(0.02, -0.08, 0.0), Vector3(0.035, -0.15, 0.0)], [0.011, 0.012, 0.014], xf, [fur], 6)
-	tube([Vector3(0.05, -0.16, 0), Vector3(0.03, -0.24, 0), Vector3(0.0, -0.3, 0)], [0.036, 0.042, 0.036], xf, [fur], 7)
-	lump(Vector3(0.055, 0.09, 0.03), Transform3D(xf.basis, xf * Vector3(0.03, -0.235, 0.034)), face, 6, 4)
-	lump(Vector3(0.085, 0.08, 0.078), Transform3D(xf.basis, xf * Vector3(0.075, -0.115, 0.008)), fur, 8, 5)
-	lump(Vector3(0.06, 0.055, 0.03), Transform3D(xf.basis, xf * Vector3(0.08, -0.12, 0.04)), face, 7, 4)
+	lump(Vector3(0.03, 0.035, 0.03), Transform3D(xf.basis, xf * Vector3(0, 0, 0)), dark, 6, 4)
+	tube([Vector3(0, 0, 0), Vector3(-0.012, -0.11, 0.0), Vector3(0.025, -0.215, 0.0)], [0.011, 0.015, 0.019], xf, [fur, tint(fur, 0.94)], 6)
+	tube([Vector3(0.045, -0.215, 0), Vector3(0.04, -0.29, 0), Vector3(0.025, -0.35, 0)], [0.036, 0.042, 0.034], xf, [fur], 7)
+	lump(Vector3(0.088, 0.086, 0.076), Transform3D(xf.basis, xf * Vector3(0.07, -0.165, 0.006)), fur, 8, 5)
+	lump(Vector3(0.068, 0.064, 0.03), Transform3D(xf.basis, xf * Vector3(0.074, -0.168, 0.036)), Color("F7EBCB"), 8, 4)
+	lump(Vector3(0.048, 0.044, 0.028), Transform3D(xf.basis, xf * Vector3(0.075, -0.17, 0.044)), dark, 7, 4)
 	for sg in [-1.0, 1.0]:
-		lump(Vector3(0.03, 0.035, 0.016), Transform3D(xf.basis, xf * Vector3(0.078 + 0.046 * sg, -0.108, 0.012)), face, 5, 4)
-		lump(Vector3.ONE * 0.0115, Transform3D(xf.basis, xf * Vector3(0.08 + 0.014 * sg, -0.112, 0.056)), Color("2A2422"), 5, 3)
-	tube([Vector3(0.06, -0.18, 0.01), Vector3(0.13, -0.2, 0.03), Vector3(0.17, -0.15, 0.03)], [0.013, 0.011, 0.01], xf, [fur], 6)
-	tube([Vector3(0.015, -0.3, 0.0), Vector3(0.07, -0.34, 0.03), Vector3(0.06, -0.4, 0.02)], [0.016, 0.013, 0.011], xf, [fur], 6)
-	tube([Vector3(-0.01, -0.3, 0.0), Vector3(-0.05, -0.35, 0.03), Vector3(-0.03, -0.41, 0.02)], [0.016, 0.013, 0.011], xf, [fur], 6)
-	tube([Vector3(-0.01, -0.29, -0.02), Vector3(-0.1, -0.28, -0.02), Vector3(-0.13, -0.18, -0.01), Vector3(-0.08, -0.08, 0), Vector3(-0.07, 0.0, 0)], [0.01, 0.009, 0.008, 0.008, 0.007], xf, [fur], 5)
+		lump(Vector3.ONE * 0.011, Transform3D(xf.basis, xf * Vector3(0.075 + 0.011 * sg, -0.164, 0.057)), Color("F3E2C0"), 5, 3)
+	# The other arm reaching out, the legs drawn up.
+	tube([Vector3(0.065, -0.225, 0.01), Vector3(0.15, -0.27, 0.035), Vector3(0.235, -0.215, 0.03)], [0.016, 0.013, 0.01], xf, [fur, tint(fur, 0.94)], 6)
+	lump(Vector3(0.03, 0.022, 0.022), Transform3D(xf.basis, xf * Vector3(0.242, -0.21, 0.03)), dark, 5, 4)
+	for sg in [-1.0, 1.0]:
+		tube([Vector3(0.03 + 0.016 * sg, -0.35, 0.01), Vector3(0.055 + 0.03 * sg, -0.395, 0.045), Vector3(0.035 + 0.03 * sg, -0.45, 0.02)], [0.018, 0.015, 0.011], xf, [fur], 6)
+		lump(Vector3(0.026, 0.018, 0.034), Transform3D(xf.basis, xf * Vector3(0.035 + 0.03 * sg, -0.456, 0.028)), dark, 5, 4)
 	solid()
 
 

@@ -22,6 +22,8 @@ var _out := ""
 
 
 func _initialize() -> void:
+	# A free view: a trimmed valley lacks what the cards never show.
+	View3D.use_baked = false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("world="):
 			_world = a.substr(6)

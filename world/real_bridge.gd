@@ -511,6 +511,8 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 				k += 1
 			for z in [-HALF_W, HALF_W]:
 				_log(length, mid + Vector3(0, -0.045, z), rot)
+				# A runner the planks are pinned to.
+				_box(Vector3(length, 0.018, 0.06), Transform3D(rot, mid + rot * Vector3(0, top - 0.025, 0) + Vector3(0, 0, z)), "4F3826", false)
 			return "logs"
 		"concrete":
 			# A cast slab with kerbs and a steel railing each side.
@@ -775,14 +777,22 @@ func _stone(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := W
 ## without mortar, each a little out of line.
 func _dry_stone(length: float, mid: Vector3, rot: Basis, thick := BRICK_T, wide := WIDE, courses := 2) -> void:
 	var ch := thick / courses
+	# Dark inside, so the gaps between the stones show and each piece keeps its
+	# own straight edges where several meet.
+	_box(Vector3(length, thick - 0.012, wide - 0.02), Transform3D(rot, mid), "5B5447")
 	for c in courses:
 		var x := -length / 2.0
+		if c % 2 == 1:
+			x -= 0.03
 		while x < length / 2.0 - 0.01:
-			var w := minf(rng.randf_range(0.045, 0.085), length / 2.0 - x)
-			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))
-			var at := mid + rot * Vector3(x + w / 2.0, -thick / 2.0 + (c + 0.5) * ch + rng.randf_range(-0.003, 0.003), 0)
-			_box(Vector3(w - 0.004, ch * rng.randf_range(0.85, 1.05), wide - rng.randf_range(0.0, 0.03)), Transform3D(rot * tilt, at), DRY_STONE[rng.randi() % DRY_STONE.size()])
-			x += w
+			var x0 := maxf(x, -length / 2.0)
+			x += rng.randf_range(0.055, 0.09)
+			if x > length / 2.0 - 0.025:
+				x = length / 2.0
+			var w := x - x0
+			var tilt := Basis(Vector3.BACK, rng.randf_range(-0.025, 0.025)) * Basis(Vector3.RIGHT, rng.randf_range(-0.04, 0.04))
+			var at := mid + rot * Vector3(x0 + w / 2.0, -thick / 2.0 + (c + 0.5) * ch, 0)
+			_box(Vector3(w - 0.008, ch - 0.007 * rng.randf_range(0.6, 1.4), wide - rng.randf_range(0.0, 0.014)), Transform3D(rot * tilt, at), DRY_STONE[rng.randi() % DRY_STONE.size()])
 
 
 ## Precast concrete across the full width: clean pale segments with crisp
@@ -908,6 +918,8 @@ func _joint(c: Vector3, links: Array, on_deck: bool, over := -1.0, clear := 0.0)
 		_block(Vector3(0.1, 0.1 if not on_deck else 0.07, WIDE + 0.01), under, over > 0.02 and not on_deck, "B2B5B4")
 	if kinds.has("stone"):
 		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, "D6C49A")
+	if kinds.has("dry_stone"):
+		_block(Vector3(0.11, 0.11 if not on_deck else 0.06, WIDE + 0.016), under, over > 0.02 and not on_deck, "BDB39F")
 	if kinds.has("soot_brick"):
 		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, INDUSTRIAL.edge)
 	if kinds.has("plaster"):
@@ -921,7 +933,7 @@ func _joint(c: Vector3, links: Array, on_deck: bool, over := -1.0, clear := 0.0)
 	if kinds.has("brick"):
 		_block(Vector3(0.1, 0.1 if not on_deck else 0.06, WIDE + 0.02), under, over > 0.02 and not on_deck, "D2C29E")
 	for kind in TRUSS:
-		if not kinds.has(kind):
+		if not kinds.has(kind) or (kind == "bamboo" and kinds.has("logs")):
 			continue
 		var dirs := []
 		for l in links:

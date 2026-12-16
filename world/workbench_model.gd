@@ -1251,7 +1251,7 @@ func _water(size: Vector3, pos: Vector3, col: Color) -> void:
 		else SubViewport.UPDATE_ALWAYS
 	add_child(_refl_vp)
 	_refl_cam = Camera3D.new()
-	_refl_cam.cull_mask = 1
+	_refl_cam.cull_mask = 1 | 16    # and LevelView.MIRROR_ONLY_LAYER
 	_refl_vp.add_child(_refl_cam)
 
 	var mesh := PlaneMesh.new()

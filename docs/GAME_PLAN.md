@@ -1791,3 +1791,25 @@ away); stiffness is as before. In both simulations, libraries rebuilt; the proto
 - Draw: `READS_RIGHT` is now set per world, so going by looks does as well as before; the winner
   stays through the attempts at a round, and easy rounds need three bridge types in half of them,
   not always four. Levels where one bridge comes up in 40% of rounds or more: 2, from 13.
+
+### Jungle stream built (2026-12-16)
+
+World 4's first place: `world/jungle_stream.gd`, its plants, animals, rock, falls and dirt road in
+`world/jungle_base.gd` for the other nine. Vehicles in `tools/make_jungle.gd`: tuk-tuk 13, jeep 19,
+country bus 22, log truck 28 (Green hills' weights). 51 bridges, every test can make a round. Bridge
+pieces: bamboo, logs, rope, dry stone; logs and stone were made lighter so they read against the
+green. **The whole world is Southeast Asia** (user): hornbill, gibbon, parakeets, red ginger, no
+American animals or plants. The world stays closed; try it with `nosave world=3 level=3`. On the Pixel
+35-38 fps with all four bridges tested, as Toy room, a little over Industrial (it was 25, then 31-32: small plants are now left
+out of the reflection and the shadows, and leaf sides no camera sees are not made, `unseen_out`).
+**The water upstream moves** (`run_water`, world/stream.gdshader): the pools glimmer downstream, foam
+drifts along them, strands run over the steps; one mesh, by the test's clock like the smoke.
+**Trimmed** (tools/trim_valleys.gd, after every bake of this place): the picture, the shadows and the
+reflection each get a mesh with only the triangles that show in them, looked for from 162 camera
+places, the sun and the water. 215 meshes became 30, a card 177k triangles became 85k, the picture
+the same (at most 0.13% of the pixels differ). The other places are not trimmed yet. What limits the
+speed now is the number of pixels, not the scenery (52-57 fps at half the sharpness; without shadows
+or reflection only 2-3 more; light per corner instead of per pixel: no gain). A free view
+(`look_from`) must build the valley afresh (`use_baked = false`).
+To do: the Sony, its own sounds and songs (now the Green hills
+background and the real engines), the other nine places.

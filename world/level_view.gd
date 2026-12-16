@@ -1744,6 +1744,9 @@ func sync() -> void:
 ## centre below the surface, leaves the reflection's layer (1) for layer 3,
 ## which only the card's own camera draws.
 const UNDER_WATER_LAYER := 4
+## What only the reflection draws: a trimmed valley (tools/trim_valleys.gd) has
+## a mesh of its own for each pass.
+const MIRROR_ONLY_LAYER := 16
 
 
 func _reflect(node: Node3D, centre_y: float) -> void:

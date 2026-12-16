@@ -3,8 +3,8 @@
 ## it comes down in steps from a waterfall that falls off a cliff hung with
 ## creepers; great buttressed trees go up out of sight on both sides, with
 ## lianas between them, over palms, tree ferns, banana plants and a floor of
-## ferns. A small ruined shrine in a strangler fig's roots stands behind the
-## left bank. A monkey, a toucan, macaws, butterflies, a frog.
+## ferns: Southeast Asia, as the whole world is. A small ruined shrine in a strangler fig's roots stands behind the
+## left bank. A gibbon, a hornbill, parakeets, butterflies, a frog.
 ## The forest pales quickly with distance (the scenario's `light`, its mist):
 ## dark and rich at the sides, pale and calm behind the bridge.
 extends "res://world/jungle_base.gd"
@@ -22,6 +22,7 @@ const J_ZONES := [[-1.72, -3.6, 0.72], [-1.5, -2.75, 0.42], [2.3, -1.9, 0.4], [-
 func build() -> void:
 	facets()
 	rng.seed = 305
+	unseen_out()
 	noise.seed = 21
 	noise.frequency = 0.25
 	near_z = 5.0
@@ -226,7 +227,10 @@ func _walls_by_bridge() -> void:
 func _stream() -> void:
 	var cols := ["348574", "2C7969", "3D907D", "30806E"]
 	var edges := [-2.5, -3.9, -5.3, CLIFF_Z - 0.05]
-	start()
+	var still := []
+	var bits := []
+	var rw := RandomNumberGenerator.new()
+	rw.seed = 17
 	for s in 3:
 		var y: float = water_y + STEPS[s][1]
 		var z: float = edges[s]
@@ -241,11 +245,18 @@ func _stream() -> void:
 				var c := Vector3(centre(z1) + u1 * (cw(z1) + 0.2), y, z1)
 				var d := Vector3(centre(z1) + u0 * (cw(z1) + 0.2), y, z1)
 				var col := Color(cols[rng.randi() % 4])
-				tri3(a, b, c, Vector3.UP, col)
-				tri3(a, c, d, Vector3.UP, tint(col, 1.04))
+				still.append([a, b, c, col])
+				still.append([a, c, d, tint(col, 1.04)])
 			z = z1
-	var mi := done(true)
-	mi.layers = 2
+		# Foam drifting down each pool, from the foot of one step to the next.
+		for k in 22:
+			var u := -0.86 + 1.72 * (k + 0.5) / 22.0
+			var z0: float = edges[s + 1] + (0.16 if s < 2 else 0.45)
+			var l := rw.randf_range(0.14, 0.3)
+			var w := rw.randf_range(0.01, 0.02)
+			bits.append([Vector3(centre(z0) + u * cw(z0), y + 0.012, z0), Vector3(centre(edges[s]) + u * cw(edges[s]), y + 0.012, edges[s] - 0.1),
+				(edges[s] - z0) / rw.randf_range(0.34, 0.5),
+				[Vector3(-w, 0, 0), Vector3(0, 0, -l * 0.5), Vector3(w, 0, 0.01), Vector3(0.004, 0, l * 0.6)], Vector3.UP, Color("E4F6F2")])
 	# The steps: short sheets of white water over mossy stones.
 	start()
 	for s in 3:
@@ -269,11 +280,27 @@ func _stream() -> void:
 			tri3(l0, b, a, Vector3.UP, col)
 			tri3(a, b, c, Vector3(0, 0.5, 0.86), col)
 			tri3(a, c, d, Vector3(0, 0.5, 0.86), tint(col, 0.97))
+			# Strands running over the lip and down.
+			for j in 4:
+				var u := (j + rw.randf_range(0.2, 0.8)) / 4.0
+				var wd := rw.randf_range(0.009, 0.016)
+				var lg: float = (y - y0) * rw.randf_range(0.4, 0.6)
+				bits.append([a.lerp(b, u) + Vector3(0, 0.01, 0.022), d.lerp(c, u) + Vector3(0, 0.02, 0.022), rw.randf_range(0.42, 0.6),
+					[Vector3(-wd, 0, 0), Vector3(0, lg * 0.5, -lg * 0.3), Vector3(wd, 0, 0), Vector3(0, -lg, lg * 0.7)], Vector3(0, 0.5, 0.86), Color("FFFFFF") if j else Color("8CC4B9")])
 			for j in 2:
 				var sz := rng.randf_range(0.05, 0.11)
 				lump(Vector3(sz * 1.3, sz * 0.45, sz), at(Vector3(rng.randf_range(x0, x1), y0 + 0.005, z + 0.12 + o0 + rng.randf_range(0.0, 0.12)), rng.randf() * 3.0), Color(FOAM if j else "D8EFEB"), 5, 3)
 	done(true)
+	run_water(still, bits)
 	waterfall(Vector3(centre(CLIFF_Z), CLIFF_H - 0.09, CLIFF_Z - 0.12), 0.95, water_y + 0.4, 0.3)
+	# White water and stones along its lip.
+	start()
+	for k in 11:
+		var x := centre(CLIFF_Z) - 0.5 + k * 0.1
+		lump(Vector3(0.15, 0.07 + 0.03 * (k % 3), 0.12), at(Vector3(x, CLIFF_H - 0.085, CLIFF_Z - 0.1 + 0.03 * (k % 2)), k * 1.3), Color(FOAM if k % 3 else "CBE6DF"), 6, 4)
+	for q in [[-0.52, 0.22], [0.53, 0.26], [0.13, 0.15]]:
+		mossy(Vector3(centre(CLIFF_Z) + q[0], CLIFF_H - 0.07, CLIFF_Z - 0.1), Vector3(q[1] * 1.2, q[1], q[1]), 0.6)
+	done(true)
 	# Foam carried down past the bridge: the same again every 0.9 along.
 	var before: int = m.get_child_count()
 	start()
@@ -331,7 +358,7 @@ func _shrine() -> void:
 		if rng.randf() < 0.26:
 			col = Color("8AA565")
 		bb(size, Transform3D(r * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03)), c + r * o), tint(col, k), 0.012)
-	start()
+	plants()
 	# Two steps, the walls in blocks, the lintel and a stepped roof.
 	for s in [[1.16, 0.0, 0.92], [1.0, 0.1, 0.8]]:
 		for k in 5:
@@ -374,7 +401,7 @@ func _shrine() -> void:
 
 
 func _giants() -> void:
-	start()
+	plants()
 	# [x, z, size, height].
 	for t in [[2.3, -1.9, 1.0, 3.0], [-3.2, -1.5, 1.0, 3.2], [2.9, -3.9, 1.15, 3.2], [-1.5, -5.0, 0.95, 3.0], [-3.9, -4.4, 1.2, 3.3], [4.6, -5.0, 1.2, 3.3], [4.4, -2.0, 1.1, 3.2]]:
 		giant(Vector3(t[0], h(t[0], t[1]), t[1]), t[2], t[3], true, "", 4)
@@ -383,13 +410,13 @@ func _giants() -> void:
 	liana(Vector3(-3.2, 1.2, -1.5), Vector3(-1.5, 1.75, -5.0), 0.45, 0.016)
 	liana(Vector3(-1.5, 1.6, -5.0), Vector3(2.9, 1.55, -3.9), 0.42, 0.016)
 	liana(Vector3(-1.5, 2.0, -5.0), Vector3(2.9, 2.3, -3.9), 0.75, 0.013)
-	plants_done()
+	plants_done(true)
 
 
 ## The low canopy: boughs reaching in at the top of the picture on both
 ## sides, heavy with leaves, creepers hanging from them.
 func _boughs() -> void:
-	start()
+	plants()
 	for q in [[-3.2, 0.95, -1.5, -2.05, 0.7, -1.7], [2.3, 0.95, -1.9, 1.75, 0.8, -2.2], [-1.5, 1.5, -5.0, -0.5, 1.4, -4.8], [2.9, 1.5, -3.9, 1.8, 1.3, -4.1], [2.3, 0.9, -1.9, 3.1, 0.74, -1.7], [-3.9, 1.5, -4.4, -2.8, 1.4, -4.6]]:
 		var a := Vector3(q[0], q[1], q[2])
 		var b := Vector3(q[3], q[4], q[5])
@@ -400,13 +427,13 @@ func _boughs() -> void:
 			for j in 5:
 				leaf(p - Vector3(0, 0.03, 0), dir_of(rng.randf() * TAU), 0.2, 0.045, 0.1, 0.8, pick(LEAF + LEAF_LIGHT), 3)
 		creepers(a.lerp(b, 0.3), b, 5, 0.12, 0.42)
-	plants_done()
+	plants_done(true)
 
 
 ## What stands between the great trees: small enough for their crowns to be
 ## in the picture.
 func _middle() -> void:
-	start()
+	plants()
 	for t in [[-1.62, -1.25, 0.72], [1.9, -2.9, 0.85], [-2.7, -1.15, 0.8], [3.3, -2.6, 1.0], [1.85, -4.6, 1.0], [-3.3, -3.6, 1.1]]:
 		tree_fern(g(t[0], t[1]), t[2])
 	for t in [[1.8, -1.2, 0.72], [-3.0, -2.6, 1.0], [2.95, -1.15, 0.8], [-3.9, -1.2, 0.9], [3.9, -3.2, 1.1], [-1.75, -5.6, 1.0], [2.5, -5.4, 1.1]]:
@@ -414,9 +441,9 @@ func _middle() -> void:
 	for t in [[2.55, -2.9, 0.95, -0.25], [-2.35, -2.2, 0.75, 0.2], [-2.9, -4.2, 1.1, 0.2], [1.95, -3.7, 0.9, -0.3], [3.6, -4.4, 1.25, -0.2], [-4.3, -3.2, 1.2, 0.2], [2.1, -6.3, 1.2, -0.2], [-0.95, -6.2, 1.05, 0.2], [-2.4, -6.3, 1.35, 0.1]]:
 		palm(g(t[0], t[1]), t[2], Vector3(t[3], 0, 0.05))
 	for t in [[-2.1, -0.92, 0.85, "E8443C"], [2.2, -0.88, 0.8, "F0792E"], [3.5, -0.85, 0.85, "E8443C"], [-3.4, -0.85, 0.8, "F0792E"], [1.6, -1.85, 0.85, "E8443C"], [-2.35, -2.9, 0.85, "E65C93"], [1.55, -3.4, 0.9, "F0792E"]]:
-		heliconia(g(t[0], t[1]), t[2], t[3])
+		ginger(g(t[0], t[1]), t[2], t[3])
 	plants_done()
-	start()
+	plants()
 	var placed := 0
 	var tries := 0
 	while placed < 40 and tries < 900:
@@ -445,7 +472,7 @@ func _shut(x: float, z: float, room: float) -> bool:
 
 ## The forest floor: ferns and broad leaves, thick behind the road.
 func _floor() -> void:
-	start()
+	plants(true)
 	var placed := 0
 	var tries := 0
 	while placed < 225 and tries < 5000:
@@ -488,7 +515,7 @@ func _floor() -> void:
 ## The wall of forest behind: crowns in rows over the cliff and up both
 ## sides, with palms standing out of them; the mist takes them.
 func _forest() -> void:
-	start()
+	plants(true)
 	var far := ["4F8F58", "5A9A5E", "44835A", "679F60"]
 	for k in 54:
 		var x := -8.0 + 16.0 * (k + rng.randf()) / 54.0
@@ -507,17 +534,20 @@ func _forest() -> void:
 			crown(Vector3(x, _floor_h(x, z) + rng.randf_range(0.2, 1.3), z), Vector3(1.3, 1.0, 1.2), LEAF, 3, 7)
 	for q in [[-2.6, -8.1], [2.6, -8.0], [-0.75, -8.2], [4.0, -8.4], [-4.4, -8.2], [1.75, -8.3]]:
 		palm(Vector3(q[0], _floor_h(q[0], q[1]), q[1]), 1.1, Vector3(rng.randf_range(-0.2, 0.2), 0, 0.1), Color("559A58"))
+	# Over the stream where it comes to the edge: the forest closes behind it.
+	for q in [[-0.62, 0.35, 1.9], [0.6, 0.4, 2.0], [0.0, 0.5, 2.7], [-0.3, 0.95, 2.9], [0.45, 0.9, 2.6]]:
+		crown(Vector3(centre(CLIFF_Z) + q[0], CLIFF_H + q[1], CLIFF_Z - q[2]), Vector3(1.1, 0.85, 0.9), far, 3, 7)
 	# Creepers over the cliff's edge.
 	for sg: float in [-1.0, 1.0]:
 		var x0 := centre(CLIFF_Z) + sg * 0.66
 		creepers(Vector3(x0, CLIFF_H - 0.02, CLIFF_Z + 0.16), Vector3(x0 + sg * 2.4, CLIFF_H + 0.03, CLIFF_Z + 0.36), 18, 0.25, 0.85)
-	plants_done(false)
+	plants_done()
 
 
 ## In front of the road: low by the bridge, so nothing covers it, big leaves
 ## out at the sides.
 func _front() -> void:
-	start()
+	plants(true)
 	var placed := 0
 	var tries := 0
 	while placed < 62 and tries < 2000:
@@ -539,27 +569,28 @@ func _front() -> void:
 	for t in [[-4.3, 1.1, 1.0], [4.5, 1.15, 1.05], [-5.2, 2.2, 1.2], [5.4, 2.4, 1.2]]:
 		banana(g(t[0], t[1]), t[2])
 	for t in [[-3.5, 0.95, 0.75, "E8443C"], [3.4, 0.95, 0.75, "F0792E"]]:
-		heliconia(g(t[0], t[1]), t[2], t[3])
+		ginger(g(t[0], t[1]), t[2], t[3])
 	plants_done()
 
 
 func _animals() -> void:
-	# A toucan on a dead branch over the left bank, a monkey on a liana.
+	# A hornbill on a dead branch over the left bank, a gibbon on a liana.
 	start()
 	var f := Vector3(-1.78, h(-1.78, -1.0) - 0.03, -1.0)
 	tube([f, f + Vector3(0.02, 0.18, 0), f + Vector3(0.1, 0.29, 0.02), f + Vector3(0.27, 0.35, 0.04)], [0.026, 0.02, 0.016, 0.009], Transform3D.IDENTITY, [Color("8C7B62")], 6)
 	tube([f + Vector3(0.06, 0.25, 0.01), f + Vector3(-0.08, 0.42, 0.0)], [0.013, 0.006], Transform3D.IDENTITY, [Color("8C7B62")], 5)
 	solid()
-	toucan(f + Vector3(0.2, 0.34, 0.04), -0.25, 1.0)
+	hornbill(f + Vector3(0.2, 0.34, 0.04), -0.25, 1.0)
 	start()
-	liana(Vector3(2.2, 1.35, -1.85), Vector3(1.62, 0.6, -1.5), 0.04, 0.013)
+	liana(Vector3(2.2, 1.35, -1.85), Vector3(1.47, 0.65, -1.51), 0.04, 0.013)
 	plants_done()
-	monkey(Vector3(1.62, 0.62, -1.5), 0.1, 0.9)
-	# The frog on a rock in front, macaws going by, butterflies in circles.
+	gibbon(Vector3(1.47, 0.66, -1.5), 0.2, 0.95)
+	# The frog on a rock in front, parakeets going by, butterflies in circles.
 	frog(Vector3(-1.62, h(-1.62, 0.86) + 0.02, 0.86), 0.5, 1.2)
 	var before: int = m.get_child_count()
-	macaw(Vector3(-2.9, 0.86, -3.9), 0.12, 1.15)
-	macaw(Vector3(-3.35, 1.02, -4.2), 0.1, 1.1, 0.1, "2F7FD0")
+	parakeet(Vector3(-2.9, 0.86, -3.9), 0.12, 1.2)
+	parakeet(Vector3(-3.35, 1.02, -4.2), 0.1, 1.15, 0.1)
+	parakeet(Vector3(-3.25, 0.74, -4.3), 0.14, 1.1, 0.5)
 	group(before, Vector3(-2.9, 0.86, -3.9), "glide", Vector4(0.75, 0.035, -0.08, 12.0))
 	for q in [[1.75, 0.5, -1.0, "3FA3E8", 1.3], [-1.9, 0.42, -0.85, "F2A531", -1.6], [2.6, 0.38, 0.9, "E65C93", 1.5]]:
 		before = m.get_child_count()
