@@ -1807,7 +1807,11 @@ drifts along them, strands run over the steps; one mesh, by the test's clock lik
 **Trimmed** (tools/trim_valleys.gd, after every bake of this place): the picture, the shadows and the
 reflection each get a mesh with only the triangles that show in them, looked for from 162 camera
 places, the sun and the water. 215 meshes became 30, a card 177k triangles became 85k, the picture
-the same (at most 0.13% of the pixels differ). The other places are not trimmed yet. What limits the
+the same (at most 0.13% of the pixels differ). **All 31 places are trimmed** (2026-12-16): a card draws 25-60% fewer triangles and up to half the
+pieces, the baked files went from 52 to 21 MB. Each was compared with its old picture at 30 moments:
+at most 0.15% of the pixels differ (Grand junction 0.5%, a soft shadow in a drawer). The Industrial
+water has never mirrored its buildings (LevelView leaves them out); kept so. To do: time them on the
+Pixel. What limits the
 speed now is the number of pixels, not the scenery (52-57 fps at half the sharpness; without shadows
 or reflection only 2-3 more; light per corner instead of per pixel: no gain). A free view
 (`look_from`) must build the valley afresh (`use_baked = false`).

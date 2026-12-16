@@ -4,7 +4,7 @@ extends SceneTree
 ## Run after any change to the valley's look, with LevelView.VALLEY_VERSION
 ## raised: godot --path . --script res://tools/bake_valleys.gd [-- <part of a
 ## place's name>: only that one]
-## The jungle's places are then trimmed: tools/trim_valleys.gd.
+## Every place is then trimmed: tools/trim_valleys.gd.
 const View3D := preload("res://world/level_view.gd")
 const Scenarios := preload("res://world/scenarios.gd")
 const Builder := preload("res://sim/design_builder.gd")

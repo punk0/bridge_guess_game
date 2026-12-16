@@ -20,6 +20,7 @@ const SUN_W := 6144
 const SUN_SPAN := 24.0          # world units across the sun's picture
 const CELL := 2.5
 const WATER := -2
+const TALL := 0.5
 
 const ID_SHADER := """
 shader_type spatial;
@@ -35,6 +36,8 @@ var tc := PackedColorArray()
 var tm := PackedInt32Array()      # per triangle: its material
 var tcast := PackedByteArray()    # it throws a shadow
 var tmirror := PackedByteArray()  # it may show in the water
+var tshown := PackedByteArray()   # it is drawn (some pieces only throw a shadow)
+var tmesh := PackedInt32Array()   # the joined mesh it comes from
 var mats := []
 
 
@@ -73,9 +76,11 @@ func _trim(sc: Dictionary) -> void:
 	var xf: Transform3D = v._model.global_transform
 
 	# All joined triangles.
+	var nth := -1
 	for c in baked.get_children():
 		if not (c is MeshInstance3D and c.has_meta("joined")):
 			continue
+		nth += 1
 		var mk := mats.find(c.material_override)
 		if mk < 0:
 			mats.append(c.material_override)
@@ -95,7 +100,10 @@ func _trim(sc: Dictionary) -> void:
 					tc.append(cs[i] if cs != null and not cs.is_empty() else Color.WHITE)
 				tm.append(mk)
 				tcast.append(1 if c.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0)
-				tmirror.append(1 if c.layers & 1 else 0)
+				var drawn: bool = c.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				tmirror.append(1 if c.layers & 1 and drawn else 0)
+				tshown.append(1 if drawn else 0)
+				tmesh.append(nth)
 	var count := tm.size()
 	var seen := PackedByteArray()
 	seen.resize(count)
@@ -115,7 +123,7 @@ func _trim(sc: Dictionary) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = Shader.new()
 	mat.shader.code = ID_SHADER
-	var all := _id_mesh(vp, mat, xf, func(_t): return true)
+	var all := _id_mesh(vp, mat, xf, func(t: int) -> bool: return tshown[t] == 1)
 	var above := _id_mesh(vp, mat, xf, func(t: int) -> bool:
 		return tmirror[t] and maxf(tv[t * 3].y, maxf(tv[t * 3 + 1].y, tv[t * 3 + 2].y)) > water_y)
 	var sheet := MeshInstance3D.new()
@@ -143,7 +151,7 @@ func _trim(sc: Dictionary) -> void:
 			var top := INF
 			var low := float(sc.rise)
 			var left := 0.0
-			for k in 4:
+			for k in (4 if r % 3 else 1):
 				for j in pool.designs[rng.randi() % pool.designs.size()].get("joints", []):
 					top = minf(top, float(j[1]) - 15.0)
 					low = maxf(low, float(j[1]))
@@ -160,6 +168,28 @@ func _trim(sc: Dictionary) -> void:
 				shots.append([asp, found[k]])
 	var views := 0
 	var stood := PackedVector3Array()
+	# The card leaves joined meshes out of its reflection (LevelView
+	# _cull_reflection); what it leaves out in all framings stays out.
+	var kept := {}
+	for s in shots:
+		v.size = Vector2(W, W / float(s[0]))
+		v._fit()
+		v._shot = s[1]
+		v._culled_for = ""
+		v._cull_reflection()
+		var i := 0
+		for c in v._model.get_children():
+			if c is MeshInstance3D and c.has_meta("joined") and not c.is_queued_for_deletion():
+				if c.layers & 1:
+					kept[i] = true
+				i += 1
+		assert(i == nth + 1)
+	for t in count:
+		if not kept.has(tmesh[t]):
+			tmirror[t] = 0
+	above.free()
+	above = _id_mesh(vp, mat, xf, func(t: int) -> bool:
+		return tmirror[t] and maxf(tv[t * 3].y, maxf(tv[t * 3 + 1].y, tv[t * 3 + 2].y)) > water_y)
 	for s in shots:
 		v._shot = s[1]
 		var size := Vector2i(W, int(W / float(s[0])))
@@ -200,14 +230,8 @@ func _trim(sc: Dictionary) -> void:
 	cam.far = 90.0
 	cam.global_transform = st
 	vp.size = Vector2i(SUN_W, SUN_W)
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	var lit := _ids(vp)
 	var inv := st.affine_inverse() * xf
 	var step := 0.012
-	for t in count:
-		if seen[t] and _near(t, stood):
-			_shade(lit, inv * tv[t * 3], inv * tv[t * 3 + 1], inv * tv[t * 3 + 2], t, step, cast)
 	var flats := []
 	var wide := 6.0
 	flats.append([Vector3(-wide, water_y, -8), Vector3(wide, water_y, -8), Vector3(wide, water_y, 3), Vector3(-wide, water_y, 3)])
@@ -232,9 +256,38 @@ func _trim(sc: Dictionary) -> void:
 	for bx: AABB in boxes:
 		for q in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
 			flats.append([bx.get_endpoint(q[0]), bx.get_endpoint(q[1]), bx.get_endpoint(q[2]), bx.get_endpoint(q[3])])
-	for q in flats:
-		_shade(lit, inv * q[0], inv * q[1], inv * q[2], -1, step, cast)
-		_shade(lit, inv * q[0], inv * q[2], inv * q[3], -1, step, cast)
+	# Something tall far up the sun's way stands before all else here, but the
+	# card's shadows do not reach that far: behind it what comes next counts too.
+	var heights := PackedFloat32Array()
+	for t in count:
+		heights.append((inv * ((tv[t * 3] + tv[t * 3 + 1] + tv[t * 3 + 2]) / 3.0)).z)
+	var sunny := PackedByteArray()
+	sunny.resize(count)
+	# The places in the sun's picture to look again at: [pixel, height].
+	var deeper := {}
+	for layer in 4:
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await RenderingServer.frame_post_draw
+		var lit := _ids(vp)
+		if layer == 0:
+			for t in count:
+				if seen[t] and _near(t, stood):
+					_shade(lit, inv * tv[t * 3], inv * tv[t * 3 + 1], inv * tv[t * 3 + 2], t, step, cast, heights, deeper)
+			for q in flats:
+				_shade(lit, inv * q[0], inv * q[1], inv * q[2], -1, step, cast, heights, deeper)
+				_shade(lit, inv * q[0], inv * q[2], inv * q[3], -1, step, cast, heights, deeper)
+		else:
+			for at: int in deeper.keys():
+				var t := _tri_of(lit[at])
+				if t >= 0 and heights[t] > deeper[at]:
+					cast[t] = 1
+				if t < 0 or heights[t] - deeper[at] < TALL:
+					deeper.erase(at)
+		if deeper.is_empty():
+			break
+		_mark(lit, sunny)
+		casters.free()
+		casters = _id_mesh(vp, mat, xf, func(t: int) -> bool: return tcast[t] == 1 and sunny[t] == 0)
 
 	# A mesh for each pass.
 	for c in baked.get_children():
@@ -312,10 +365,11 @@ func _id_mesh(vp: SubViewport, mat: Material, xf: Transform3D, want: Callable) -
 	return mi
 
 
-func _picture(vp: SubViewport, cam: Camera3D, t: Transform3D, size: Vector2i, v) -> PackedInt32Array:
+func _picture(vp: SubViewport, cam: Camera3D, t: Transform3D, size: Vector2i, v, wider := true) -> PackedInt32Array:
 	var real: Camera3D = v._view.vp.get_camera_3d()
 	vp.size = size
-	cam.fov = real.fov
+	# A little wider than the card's, for framings between those tried.
+	cam.fov = real.fov * (1.05 if wider else 1.0)
 	cam.keep_aspect = real.keep_aspect
 	cam.near = real.near
 	cam.far = real.far
@@ -371,7 +425,8 @@ func _mark_mirror(glass: PackedInt32Array, ids: PackedInt32Array, size: Vector2i
 
 ## Marks what the sun meets on its way to a triangle (a, b, c as the sun sees
 ## them), `own` left out, with a little around for the shadow's soft edge.
-func _shade(lit: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3, own: int, step: float, into: PackedByteArray) -> void:
+func _shade(lit: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3, own: int, step: float, into: PackedByteArray,
+		heights: PackedFloat32Array, deeper: Dictionary) -> void:
 	var e1 := b - a
 	var e2 := c - a
 	var n1 := maxi(1, ceili(Vector2(e1.x, e1.y).length() / step))
@@ -383,13 +438,15 @@ func _shade(lit: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3, own: int,
 			var p := a + e1 * (float(i) / n) + e2 * (float(j) / n)
 			var x := int((p.x + SUN_SPAN / 2.0) * px)
 			var y := int((SUN_SPAN / 2.0 - p.y) * px)
-			for d in [0, 4, -4, 4 * SUN_W, -4 * SUN_W]:
+			for d in [0, 4, -4, 4 * SUN_W, -4 * SUN_W, 3 * SUN_W + 3, 3 * SUN_W - 3, -3 * SUN_W + 3, -3 * SUN_W - 3]:
 				var at := y * SUN_W + x + int(d)
 				if x < 4 or x >= SUN_W - 4 or y < 4 or y >= SUN_W - 4:
 					continue
 				var t := _tri_of(lit[at])
 				if t >= 0 and t != own and t < into.size():
 					into[t] = 1
+					if heights[t] - p.z > TALL:
+						deeper[at] = minf(p.z, deeper.get(at, p.z))
 
 
 func _mesh(list: Array, bare: bool) -> ArrayMesh:
