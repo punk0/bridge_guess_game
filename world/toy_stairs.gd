@@ -13,7 +13,7 @@ const CLOTHS := ["C99A8E", "D8C08C", "8FAEBF", "9DB694", "B3A0BF", "CFA98A"]
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 733
 	near_z = 6.4
 	sun_patch(Vector2(-4.9, 2.6), Vector2(2.4, -0.5), Vector2(1.6, -2.2), 2, 2)

@@ -1,8 +1,9 @@
 ## What the Toy room's places share: a child's room seen from toy height. One
 ## unit is about 20 cm: the road runs along piles of books, the wooden floor is
 ## as far below it as the gap is deep, furniture stands around like buildings.
-## Made things are smooth and bevelled, painted wood and plastic; soft things
-## (bears, beanbags, cushions) are faceted, as rocks are outdoors.
+## Everything is low poly, as in the other worlds (a MUST, 2026-12-16): boxes
+## are bevelled, round things are cut into flat faces that show (`facets`,
+## `lump`, `tube`), never shaded smooth.
 ## Morning sun comes in through a window behind the camera: its panes lie on
 ## the floor as bright patches (`sun_patch`).
 extends "res://world/ind_base.gd"
@@ -21,6 +22,81 @@ var _panes: Array[PackedVector2Array] = []
 
 
 # ---------------------------------------------------------------- pieces
+
+## Round shapes from here on have flat faces: call it first in build().
+func facets() -> void:
+	m.flat_shapes = true
+	m.flat_ball = 10
+	m.flat_round = 12
+
+
+## A soft lump, into the mesh being made: a ball of flat faces with its poles
+## along xf's y, the rows turned half a step against each other. `paint`, if
+## given, gives a face's colour from its row and its middle (-0.5..0.5).
+func lump(size: Vector3, xf: Transform3D, col: Color, sides := 8, rows := 5, paint := Callable()) -> void:
+	var P := func(r: int, k: int) -> Vector3:
+		var b := PI * float(r) / rows
+		var a := TAU * (k + 0.5 * (r % 2)) / sides
+		return Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a)) * 0.5
+	for r in rows:
+		for k in sides:
+			var o := r % 2
+			var ts := []
+			if r < rows - 1:
+				ts.append([P.call(r + 1, k), P.call(r + 1, k + 1), P.call(r, k + 1 - o)] if r > 0 else [P.call(1, k), P.call(1, k + 1), P.call(0, 0)])
+			if r > 0:
+				ts.append([P.call(r, k), P.call(r, k + 1), P.call(r + 1, k + o)] if r < rows - 1 else [P.call(r, k), P.call(r, k + 1), P.call(rows, 0)])
+			for t: Array in ts:
+				_facet(t[0] * size, t[1] * size, t[2] * size, xf, paint.call(r, (t[0] + t[1] + t[2]) / 3.0) if paint.is_valid() else col)
+
+
+## One flat face of a lump about the origin, its shade a little its own.
+func _facet(a: Vector3, b: Vector3, c: Vector3, xf: Transform3D, col: Color) -> void:
+	var n := (b - a).cross(c - a)
+	if n.length_squared() < 1e-14:
+		return
+	if n.dot(a + b + c) < 0.0:
+		n = -n
+	var k := 1.0 + 0.045 * sin((a.x * 91.0 + a.y * 57.0 + c.z * 73.0 + b.x * 37.0) * 7.0)
+	tri3(xf * a, xf * b, xf * c, (xf.basis * n).normalized(), Color(col.r * k, col.g * k, col.b * k))
+
+
+## A limb, neck or tail through `pts` with a radius at each, in flat faces,
+## rounded off at both ends. `cols`: one colour, or one per length.
+func tube(pts: Array, radii: Array, xf: Transform3D, cols: Array, sides := 7) -> void:
+	var rings := []
+	var side := Vector3.ZERO
+	for i in pts.size():
+		var d: Vector3 = ((pts[mini(i + 1, pts.size() - 1)] as Vector3) - (pts[maxi(i - 1, 0)] as Vector3)).normalized()
+		if side == Vector3.ZERO:
+			side = d.cross(Vector3.BACK if absf(d.z) < 0.8 else Vector3.UP)
+		side = (side - d * side.dot(d)).normalized()
+		var up := d.cross(side)
+		var ring_pts := []
+		for k in sides:
+			var a := TAU * (k + 0.5 * (i % 2)) / sides
+			ring_pts.append((pts[i] as Vector3) + (side * cos(a) + up * sin(a)) * float(radii[i]))
+		rings.append(ring_pts)
+	var put := func(a: Vector3, b: Vector3, c: Vector3, mid: Vector3, col: Color, n: int) -> void:
+		var nn := (b - a).cross(c - a).normalized()
+		if nn.dot((a + b + c) / 3.0 - mid) < 0.0:
+			nn = -nn
+		var s := 1.0 + 0.05 * sin(n * 2.4)
+		tri3(xf * a, xf * b, xf * c, (xf.basis * nn).normalized(), Color(col.r * s, col.g * s, col.b * s))
+	for i in pts.size() - 1:
+		var col: Color = cols[i % cols.size()]
+		var mid: Vector3 = ((pts[i] as Vector3) + (pts[i + 1] as Vector3)) / 2.0
+		var o: int = i % 2
+		for k in sides:
+			var k1 := (k + 1) % sides
+			put.call(rings[i][k], rings[i][k1], rings[i + 1][(k + o) % sides], mid, col, i * 13 + k)
+			put.call(rings[i + 1][k], rings[i + 1][k1], rings[i][(k + 1 - o) % sides], mid, col, i * 13 + k + 5)
+	for e in [0, pts.size() - 1]:
+		var inner: Vector3 = pts[1 if e == 0 else e - 1]
+		var tip: Vector3 = (pts[e] as Vector3) + ((pts[e] as Vector3) - inner).normalized() * float(radii[e]) * 0.6
+		for k in sides:
+			put.call(rings[e][k], rings[e][(k + 1) % sides], tip, inner, cols[0 if e == 0 else (pts.size() - 2) % cols.size()], e + k)
+
 
 ## Ends a mesh of solid pieces: as done(), but it casts a shadow.
 func solid(into: Node3D = null) -> MeshInstance3D:
@@ -478,22 +554,20 @@ func round_track(c: Vector3, r: float, n := 40) -> void:
 
 ## A sitting bear, in soft lumps. It looks along +z before the turn.
 func bear(p: Vector3, s: float, yaw: float, key := "B98A58", scarf := "E0483A") -> void:
-	m.flat_shapes = true
 	var xf := at(p, yaw)
 	var pale := "#" + Color(key).lightened(0.4).to_html(false)
-	var lump := func(size: Vector3, c: Vector3, k: String, tilt := 0.0) -> void:
+	var part := func(size: Vector3, c: Vector3, k: String, tilt := 0.0) -> void:
 		sph(size * s, xf * (c * s), k, 8, xf.basis * Basis(Vector3.BACK, tilt))
-	lump.call(Vector3(0.62, 0.66, 0.54), Vector3(0, 0.32, 0), key)
-	lump.call(Vector3(0.4, 0.42, 0.2), Vector3(0, 0.31, 0.2), pale)
-	lump.call(Vector3(0.52, 0.47, 0.46), Vector3(0, 0.82, 0.02), key)
-	lump.call(Vector3(0.24, 0.18, 0.18), Vector3(0, 0.76, 0.22), pale)
+	part.call(Vector3(0.62, 0.66, 0.54), Vector3(0, 0.32, 0), key)
+	part.call(Vector3(0.4, 0.42, 0.2), Vector3(0, 0.31, 0.2), pale)
+	part.call(Vector3(0.52, 0.47, 0.46), Vector3(0, 0.82, 0.02), key)
+	part.call(Vector3(0.24, 0.18, 0.18), Vector3(0, 0.76, 0.22), pale)
 	for x in [-1.0, 1.0]:
-		lump.call(Vector3(0.19, 0.19, 0.11), Vector3(x * 0.2, 1.04, 0), key)
-		lump.call(Vector3(0.11, 0.11, 0.06), Vector3(x * 0.2, 1.04, 0.045), pale)
-		lump.call(Vector3(0.2, 0.44, 0.2), Vector3(x * 0.33, 0.42, 0.1), key, x * 0.5)
-		lump.call(Vector3(0.25, 0.23, 0.48), Vector3(x * 0.24, 0.12, 0.3), key)
-		lump.call(Vector3(0.17, 0.17, 0.05), Vector3(x * 0.24, 0.13, 0.535), pale)
-	m.flat_shapes = false
+		part.call(Vector3(0.19, 0.19, 0.11), Vector3(x * 0.2, 1.04, 0), key)
+		part.call(Vector3(0.11, 0.11, 0.06), Vector3(x * 0.2, 1.04, 0.045), pale)
+		part.call(Vector3(0.2, 0.44, 0.2), Vector3(x * 0.33, 0.42, 0.1), key, x * 0.5)
+		part.call(Vector3(0.25, 0.23, 0.48), Vector3(x * 0.24, 0.12, 0.3), key)
+		part.call(Vector3(0.17, 0.17, 0.05), Vector3(x * 0.24, 0.13, 0.535), pale)
 	for x in [-1.0, 1.0]:
 		sph(Vector3(0.05, 0.06, 0.03) * s, xf * (Vector3(x * 0.1, 0.87, 0.235) * s), "2B2624", 8, xf.basis)
 	sph(Vector3(0.08, 0.055, 0.04) * s, xf * (Vector3(0, 0.8, 0.312) * s), "2B2624", 8, xf.basis)
@@ -554,11 +628,13 @@ func crayon(p: Vector3, yaw: float, key: String, s := 1.0) -> void:
 ## A bath duck.
 func rubber_duck(p: Vector3, yaw: float, s := 1.0) -> void:
 	var xf := at(p, yaw)
+	start()
 	for q in [[Vector3(0.36, 0.24, 0.26), Vector3(0, 0.12, 0), "F8C93A"], [Vector3(0.2, 0.2, 0.19), Vector3(0.1, 0.3, 0), "F8C93A"],
 			[Vector3(0.13, 0.045, 0.1), Vector3(0.21, 0.28, 0), "F0803C"], [Vector3(0.16, 0.13, 0.06), Vector3(-0.03, 0.15, 0.115), "EDB92A"],
 			[Vector3(0.16, 0.13, 0.06), Vector3(-0.03, 0.15, -0.115), "EDB92A"], [Vector3(0.14, 0.1, 0.12), Vector3(-0.16, 0.19, 0), "F8C93A"],
-			[Vector3(0.025, 0.035, 0.025), Vector3(0.165, 0.335, 0.06), "2B2624"], [Vector3(0.025, 0.035, 0.025), Vector3(0.165, 0.335, -0.06), "2B2624"]]:
-		sph(q[0] * s, xf * (q[1] * s), q[2], 14 if q[0].x > 0.15 else 8, xf.basis)
+			[Vector3(0.028, 0.038, 0.028), Vector3(0.165, 0.335, 0.062), "2B2624"], [Vector3(0.028, 0.038, 0.028), Vector3(0.165, 0.335, -0.062), "2B2624"]]:
+		lump(q[0] * s, xf * Transform3D(Basis(), q[1] * s), Color(q[2]), 8 if q[0].x > 0.15 else 6, 5 if q[0].x > 0.17 else 4)
+	solid()
 
 
 ## A wooden sailing boat on the rug, its bow along +x.
@@ -628,29 +704,24 @@ func robot(p: Vector3, yaw: float, s := 1.0) -> void:
 
 ## A long-necked dinosaur in soft plastic, its head along +x.
 func dinosaur(p: Vector3, yaw: float, s := 1.0, key := "7DB86A") -> void:
-	var xf := at(p, yaw)
-	var part := func(size: Vector3, c: Vector3, k: String, tilt := 0.0) -> void:
-		sph(size * s, xf * (c * s), k, 14 if size.x > 0.12 else 8, xf.basis * Basis(Vector3.BACK, tilt))
-	part.call(Vector3(0.62, 0.36, 0.34), Vector3(0, 0.38, 0), key)
-	# Neck and tail: tapering tubes, rounded where they bend.
-	for line in [[[0.2, 0.42, 0.13], [0.33, 0.6, 0.095], [0.41, 0.78, 0.075], [0.47, 0.94, 0.066]],
-			[[-0.2, 0.4, 0.14], [-0.38, 0.33, 0.095], [-0.55, 0.27, 0.055], [-0.74, 0.25, 0.018]]]:
-		for k in line.size():
-			var v := Vector3(line[k][0], line[k][1], 0)
-			sph(Vector3.ONE * line[k][2] * 2.0 * s, xf * (v * s), key, 14)
-			if k > 0:
-				var u := Vector3(line[k - 1][0], line[k - 1][1], 0)
-				var up := (v - u).normalized()
-				var bs := xf.basis * Basis(up.cross(Vector3.BACK), up, Vector3.BACK)
-				m._cyl(line[k - 1][2] * s, (v - u).length() * s, Transform3D(bs, xf * ((u + v) / 2.0 * s)), key, 14, line[k][2] * s)
-	part.call(Vector3(0.25, 0.14, 0.15), Vector3(0.54, 0.95, 0), key)
+	var xf := at(p, yaw) * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO)
+	var col := Color(key)
+	start()
+	# The body, its poles along its length.
+	lump(Vector3(0.36, 0.64, 0.36), xf * Transform3D(Basis(Vector3.BACK, -PI / 2.0), Vector3(0, 0.38, 0)), col, 8, 6)
+	tube([Vector3(0.12, 0.38, 0), Vector3(0.24, 0.47, 0), Vector3(0.34, 0.62, 0), Vector3(0.41, 0.78, 0), Vector3(0.46, 0.92, 0)],
+		[0.15, 0.125, 0.095, 0.078, 0.07], xf, [col])
+	tube([Vector3(-0.14, 0.4, 0), Vector3(-0.28, 0.37, 0), Vector3(-0.42, 0.315, 0), Vector3(-0.57, 0.27, 0), Vector3(-0.76, 0.255, 0)],
+		[0.16, 0.125, 0.09, 0.055, 0.014], xf, [col])
+	lump(Vector3(0.16, 0.27, 0.16), xf * Transform3D(Basis(Vector3.BACK, -PI / 2.0 - 0.12), Vector3(0.53, 0.955, 0)), col, 7, 5)
 	for x in [-0.17, 0.17]:
 		for z in [-0.1, 0.1]:
-			m._cyl(0.06 * s, 0.28 * s, Transform3D(xf.basis, xf * (Vector3(x, 0.14, z) * s)), key, 10, 0.07 * s)
+			tube([Vector3(x, 0.3, z), Vector3(x, 0.14, z), Vector3(x, 0.02, z)], [0.085, 0.068, 0.072], xf, [col.darkened(0.04)], 6)
 	for k in 6:
-		part.call(Vector3(0.07, 0.03, 0.09), Vector3(-0.2 + k * 0.08, 0.545 - absf(k - 2.5) * 0.012, 0.05 * (1 if k % 2 else -1)), "5A9A50")
-	for z in [-0.055, 0.055]:
-		part.call(Vector3(0.028, 0.034, 0.02), Vector3(0.59, 0.975, z), "2B2624")
+		lump(Vector3(0.08, 0.035, 0.1), xf * Transform3D(Basis(), Vector3(-0.2 + k * 0.08, 0.545 - absf(k - 2.5) * 0.012, 0.05 * (1 if k % 2 else -1))), Color("5A9A50"), 6, 3)
+	for z in [-0.066, 0.066]:
+		lump(Vector3(0.03, 0.036, 0.024), xf * Transform3D(Basis(), Vector3(0.575, 0.985, z)), Color("2B2624"), 5, 3)
+	solid()
 
 
 ## A tin drum with its sticks.
@@ -692,7 +763,6 @@ func framed(p: Vector3, size: Vector2, kind: int) -> void:
 
 ## A cushion or beanbag: a soft lump.
 func beanbag(p: Vector3, size: Vector3, key: String, yaw := 0.0) -> void:
-	m.flat_shapes = true
 	# A pear: one soft shape, wide and sagging below, gathered at the top.
 	start()
 	var rows := [[0.0, 0.36], [0.06, 0.47], [0.2, 0.5], [0.38, 0.45], [0.56, 0.35], [0.74, 0.25], [0.88, 0.15], [0.95, 0.05], [1.0, 0.07]]
@@ -712,7 +782,6 @@ func beanbag(p: Vector3, size: Vector3, key: String, yaw := 0.0) -> void:
 					nn = -nn
 				tri3(t[0], t[1], t[2], nn, Color(key))
 	solid()
-	m.flat_shapes = false
 
 
 ## What was added since `before`, turning about c ("spin"), in radians a second.
@@ -732,7 +801,6 @@ func turning(before: int, c: Vector3, speed: float, axis := Vector3.UP) -> void:
 ## A floor cushion, its bottom middle at p: full and flat on top, its corners
 ## drawn in, piping round the edge. `seed_n` varies the creases.
 func cushion(p: Vector3, size: Vector3, key: String, piping: String, seed_n := 0) -> void:
-	m.flat_shapes = true
 	start()
 	var n := 12
 	var col := Color(key)
@@ -759,7 +827,6 @@ func cushion(p: Vector3, size: Vector3, key: String, piping: String, seed_n := 0
 					nn = nn.normalized() * (1.0 if nn.y * s > 0.0 else -1.0)
 					tri3(t[0], t[1], t[2], nn, col)
 	solid()
-	m.flat_shapes = false
 	for i in n:
 		for q in [[i, 0, i + 1, 0], [i, n, i + 1, n], [0, i, 0, i + 1], [n, i, n, i + 1]]:
 			beam(P.call(q[0], q[1], 0.0), P.call(q[2], q[3], 0.0), 0.016, piping, 5)

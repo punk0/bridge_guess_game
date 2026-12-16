@@ -15,7 +15,7 @@ const CLOTH := ["E98B7A", "F1C75B", "7FB7C9", "A7C98F", "C7A3D0", "F0DDBE"]
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 271
 	near_z = 6.4
 	sun_patch(Vector2(-4.6, 1.9), Vector2(2.3, -0.4), Vector2(1.2, -2.4), 2, 2)
@@ -273,7 +273,6 @@ func _carousel(p: Vector3) -> void:
 
 ## A play tent: four poles, cloth, a string of flags.
 func _tent(p: Vector3) -> void:
-	m.flat_shapes = true
 	var r := 1.35
 	var hh := 2.7
 	var tip := p + Vector3(0, hh, 0)
@@ -299,7 +298,6 @@ func _tent(p: Vector3) -> void:
 		else:
 			tri3(f0, f1, tip, nn, col)
 	solid()
-	m.flat_shapes = false
 	for k in 4:
 		var a := TAU * (k + 0.5) / 4.0
 		var d := Vector3(cos(a), 0, sin(a))
@@ -325,7 +323,6 @@ func _far_side() -> void:
 		quad(c + Vector3(-1.21 + k * 0.15, 0.42, 0.2712), Vector3(0.022, 0, 0), Vector3(0, 0.8, 0), Vector3.BACK, Color("EDE5D6"))
 	solid()
 	# Curtains: folds down to the floor.
-	m.flat_shapes = true
 	for s in [-1.0, 1.0]:
 		start()
 		var n := 14
@@ -337,7 +334,6 @@ func _far_side() -> void:
 			var nn := Vector3(-(b.y - a.y) * s * 0.25, 0, 0.065).normalized()
 			_quad4(p0, p1, p1 + Vector3(0, 5.2, 0), p0 + Vector3(0, 5.2, 0), nn, Color("A3C4CC" if k % 2 else "ABCBD2"))
 		solid()
-	m.flat_shapes = false
 	bookcase(Vector3(-4.7, bed_y, WALL_Z + 0.55), 3.0, 3.4, 3)
 	# A globe on the floor, a kite against the wall, a rocking horse.
 	_globe(Vector3(-3.1, bed_y, -6.4), 1.2)

@@ -16,7 +16,7 @@ const BLUES := ["5FAFD6", "6AB9DD", "57A6CF"]
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 314
 	near_z = 6.4
 	sun_patch(Vector2(-3.4, 2.5), Vector2(2.5, 0.35), Vector2(-1.0, -2.3), 2, 2)

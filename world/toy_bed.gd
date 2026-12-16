@@ -19,7 +19,7 @@ const GAMES := [["LUDO", "C5554C"], ["SNAKES AND LADDERS", "4F8F6A"], ["PIRATE I
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 606
 	near_z = 6.6
 	sun_patch(Vector2(-3.4, 2.6), Vector2(2.6, -0.3), Vector2(0.9, -2.0), 2, 2)
@@ -197,10 +197,8 @@ func _under() -> void:
 	_torch(Vector3(1.75, y, -3.2), 2.75)
 	# Dust: pale balls of fluff.
 	for q in [[-0.8, -5.6, 0.2], [1.6, -5.9, 0.26], [-1.1, -5.9, 0.14], [2.9, -5.6, 0.18], [-2.9, -5.7, 0.2]]:
-		m.flat_shapes = true
 		sph(Vector3(1.2, 0.8, 1.0) * q[2], Vector3(q[0], y + q[2] * 0.36, q[1]), "CFCBC8", 7)
 		sph(Vector3(0.7, 0.6, 0.8) * q[2], Vector3(q[0] + q[2] * 0.6, y + q[2] * 0.25, q[1] + 0.04), "DAD7D3", 6)
-		m.flat_shapes = false
 
 
 func _suitcase(p: Vector3, yaw: float) -> void:
@@ -294,19 +292,21 @@ func _mouse_hole(p: Vector3) -> void:
 
 ## A mouse, its nose along +x.
 func _mouse(p: Vector3, yaw: float, key: String, s := 1.0) -> void:
-	var xf := at(p, yaw)
-	sph(Vector3(0.36, 0.22, 0.2) * s, xf * (Vector3(0, 0.11, 0) * s), key, 14, xf.basis)
-	sph(Vector3(0.2, 0.15, 0.15) * s, xf * (Vector3(0.18, 0.12, 0) * s), key, 12, xf.basis)
-	sph(Vector3.ONE * 0.035 * s, xf * (Vector3(0.285, 0.115, 0) * s), "D98C92", 8)
+	var xf := at(p, yaw) * Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO)
+	var along := Basis(Vector3.BACK, -PI / 2.0)
+	start()
+	lump(Vector3(0.23, 0.37, 0.21), xf * Transform3D(along, Vector3(0, 0.11, 0)), Color(key), 8, 5)
+	lump(Vector3(0.155, 0.21, 0.155), xf * Transform3D(along, Vector3(0.18, 0.12, 0)), Color(key), 7, 4)
+	lump(Vector3.ONE * 0.04, xf * Transform3D(along, Vector3(0.285, 0.115, 0)), Color("D98C92"), 5, 3)
 	for z in [-1.0, 1.0]:
-		sph(Vector3(0.03, 0.12, 0.12) * s, xf * (Vector3(0.1, 0.225, z * 0.07) * s), key, 10, xf.basis)
-		sph(Vector3(0.032, 0.08, 0.08) * s, xf * (Vector3(0.112, 0.225, z * 0.07) * s), "E0A9AC", 10, xf.basis)
-		sph(Vector3.ONE * 0.024 * s, xf * (Vector3(0.235, 0.15, z * 0.052) * s), "2B2624", 8)
-	var last := Vector3(-0.17, 0.08, 0)
+		lump(Vector3(0.12, 0.035, 0.12), xf * Transform3D(along, Vector3(0.1, 0.225, z * 0.07)), Color(key), 7, 3)
+		lump(Vector3(0.08, 0.036, 0.08), xf * Transform3D(along, Vector3(0.112, 0.225, z * 0.07)), Color("E0A9AC"), 7, 3)
+		lump(Vector3.ONE * 0.028, xf * Transform3D(Basis(), Vector3(0.235, 0.15, z * 0.056)), Color("2B2624"), 5, 3)
+	var pts := [Vector3(-0.17, 0.08, 0)]
 	for k in 6:
-		var next := Vector3(-0.17 - 0.08 * (k + 1), 0.05, 0.05 * sin(k * 1.3))
-		beam(xf * (last * s), xf * (next * s), 0.011 * s, "D98C92", 5)
-		last = next
+		pts.append(Vector3(-0.17 - 0.08 * (k + 1), 0.05, 0.05 * sin(k * 1.3)))
+	tube(pts, [0.013, 0.012, 0.011, 0.01, 0.009, 0.008, 0.005], xf, [Color("D98C92")], 5)
+	solid()
 
 
 ## A clockwork mouse on wheels, running along in front of the boxes.

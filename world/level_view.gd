@@ -550,7 +550,7 @@ func _build_ground() -> void:
 			c.queue_free()
 	_hills = LOOKS.get(data.get("look", ""), Hills).new(_model)
 	_hills.rng.seed = 11
-	_model.flat_shapes = _world() != "toy"    # painted wood and plastic stay round
+	_model.flat_shapes = true
 	if data.get("picture", false):
 		# The world picture's valley, fitted to this gap.
 		var bed: float = maxf(data.left.bottom, data.right.bottom)
@@ -840,7 +840,7 @@ static func _key_of(sc: Dictionary) -> String:
 
 static func _moves(n: Node) -> bool:
 	return n.has_meta("spin") or n.has_meta("glide") or n.has_meta("flow") or n.has_meta("smoke") \
-		or n.has_meta("breathe")
+		or n.has_meta("breathe") or n.has_meta("awake")
 
 
 func _ground_to_cache() -> Dictionary:
@@ -1529,7 +1529,8 @@ func _apply_light() -> void:
 ## nodes with a "flow" meta, Vector4(velocity x, y, z, seconds), do the same
 ## over and over (foam on fast water: the same again every velocity x seconds
 ## along it, so the jump back does not show); nodes with a "smoke" meta get the
-## clock itself (world/smoke.gdshader). A glide with a "gentle" meta (a train)
+## clock itself (world/smoke.gdshader); nodes with an "awake" meta show once the
+## bridge has fallen, or until then (the cat's eyes). A glide with a "gentle" meta (a train)
 ## gathers speed and slows to its stop.
 var _spinners: Array = []
 
@@ -1587,6 +1588,10 @@ func _move_scenery(t: float) -> void:
 			# Rises and falls on its foot: [how much, seconds a breath].
 			var br: Vector4 = sp.get_meta("breathe")
 			sp.scale = Vector3(1.0 + br.x * 0.3 * sin(TAU * t / br.y), 1.0 + br.x * sin(TAU * t / br.y), 1.0)
+			continue
+		if sp.has_meta("awake"):
+			# Shown once this card's bridge has fallen (x 1), or until then (x 0).
+			sp.visible = (sim != null and float(sim.fail_t) >= 0.0) == ((sp.get_meta("awake") as Vector4).x > 0.5)
 			continue
 		var s: Vector4 = sp.get_meta("spin")
 		sp.basis = Basis(Vector3(s.x, s.y, s.z), t * s.w)
@@ -1789,11 +1794,12 @@ func _drive_off(delta: float) -> void:
 
 
 ## The models (assets/vehicles/kenney_car_kit, CC0; built ones from
-## tools/make_vehicles.gd, sharing its parts) for the simulation's
+## tools/make_vehicles.gd, sharing its parts; both as flat-faced copies from
+## tools/flat_kit.gd) for the simulation's
 ## vehicles, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
 const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "res://assets/vehicles/built/tanker.tscn", bus = "delivery-flat",
+	tanker = "tanker", bus = "delivery-flat",
 	# Industrial, from tools/make_industrial.gd.
 	steam_car = "res://assets/vehicles/built/steam_car.tscn", steam_bus = "res://assets/vehicles/built/steam_bus.tscn",
 	steam_wagon = "res://assets/vehicles/built/steam_wagon.tscn",
@@ -1805,7 +1811,7 @@ const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tracto
 	toy_wagon = "res://assets/vehicles/built/toy_wagon.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
-const KIT := "res://assets/vehicles/kenney_car_kit/%s.glb"
+const KIT := "res://assets/vehicles/built/kit_%s.scn"
 
 
 ## A vehicle model, turned to drive along +x and scaled so its axles are the

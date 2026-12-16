@@ -227,14 +227,18 @@ view, credits.
 **Visual style (decided 2026-12-12 from the style test scene).** One style across all
 worlds:
 
+- **MUST (the user, 2026-12-16): everything is faceted low poly**, in every world: round
+  shapes (balls, animals, wheels, boilers, pots, rings) are cut into a few flat faces that
+  can be seen, never shaded smooth. Check every new toy, animal, vehicle and prop close up
+  beside the older ones before showing it.
 - Bridge pieces and vehicles are plain solid shapes with flat colours and soft shadows.
 - Natural ground (canyon banks, cliffs, moon surface, rocks, trees) is faceted: flat
   triangles, each a slightly different shade.
-- Made or calm surfaces are smooth and flat: water, roads, floors, rugs, toy blocks.
+- Made or calm surfaces are plain and flat (no bumps): water, roads, floors, rugs, toy blocks.
 - Water carries a faint mirror reflection of the bridge and scenery (strength 0.13). The
   full-strength reflection and no reflection were both tried and set aside.
-- Indoors, soft lumpy things (beanbags, cushions, soft toys, blankets) are faceted, the
-  way rocks are outdoors.
+- Indoors everything round is faceted too, soft or painted (until 2026-12-16 only soft
+  things were, which left a smooth elephant beside faceted bears).
 - Each scene is a full world that fills the view. No cut-out diorama tiles, because that
   is the Poly Bridge look.
 - A dusk lighting (low orange sun, haze, glow, street lamps, headlights) was built and set
@@ -1648,6 +1652,20 @@ the cat lies just behind the road, so that nothing falls on her, and breathes wh
 `world/toy_junction.gd`, entry 175; trains above, cars below. `decks` in `world/loads.gd` now says what runs on
 top, "road" or "rail", and each double decker draws only its own tests. Bed and desk in Bunk bed are painted,
 not bare wood: lolly sticks must stand out from what is behind them.
+Bridges: Under the bed 58, Sleeping cat 48, Up from the floor 50, Bunk bed 46, Grand junction 53. Pixel,
+steady in a test: 54-56 fps (Sleeping cat 53, Grand junction 48-49). Test windows on the desktop need `--disable-vsync`: a covered
+window gets no frames and looks frozen.
+
+**The cat wakes (2026-12-16, user).** She opens her eyes, only half (wide open looked wrong), when her
+card's bridge has fallen (`BridgeSim.fail_t`): nodes with an "awake" meta, shown after the fall (x 1) or until
+it (x 0), in `LevelView._move_scenery`. Watch again puts her back to sleep.
+
+**One faceted style (2026-12-16, user: a MUST, see "Visual style").** The Toy room was partly smooth. Now
+`ToyBase.facets()` starts every place's `build()`: balls ten sides at most, other round shapes twelve. Bodies
+of animals are made with `lump` (a ball of flat faces; `paint` colours it by rows) and `tube`. Toy vehicles
+(`tools/make_toys.gd`) have twelve-sided wheels and a matt finish. The Green hills vehicles come from a kit
+that shades tyres and bonnets smooth: the game drives flat-faced copies, `assets/vehicles/built/kit_*.scn`, made by
+`tools/flat_kit.gd` (run it again if the kit or the tanker changes, then `tools/make_vehicle_icons.gd`).
 
 **Second deck (2026-12-16).** `deck2 = {y, deck}` in a place. A test step names what drives below after
 "low:", and "&" joins the two decks: "toy_van&low:toy_engine+toy_wagon stop". Each deck is a lane with its

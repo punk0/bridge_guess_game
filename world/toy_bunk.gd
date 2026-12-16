@@ -14,7 +14,7 @@ const POST := 1.35
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 909
 	near_z = 6.6
 	sun_patch(Vector2(-1.9, 1.5), Vector2(2.4, 0.2), Vector2(0.9, -2.4), 2, 2)
@@ -110,17 +110,19 @@ func _bed() -> void:
 func _rabbit(p: Vector3, s: float, yaw: float) -> void:
 	var xf := at(p, yaw)
 	var key := "D9CDC2"
+	start()
 	var put := func(size: Vector3, c: Vector3, k: String, tilt := 0.0) -> void:
-		sph(size * s, xf * (c * s), k, 14, xf.basis * Basis(Vector3.BACK, tilt))
-	put.call(Vector3(0.5, 0.56, 0.44), Vector3(0, 0.28, 0), key)
-	put.call(Vector3(0.44, 0.42, 0.4), Vector3(0, 0.72, 0.03), key)
+		lump(size * s, xf * Transform3D(Basis(Vector3.BACK, tilt), c * s), Color(k), 8 if size.x > 0.3 else 6, 5 if size.y > 0.3 else 4)
+	put.call(Vector3(0.52, 0.58, 0.46), Vector3(0, 0.28, 0), key)
+	put.call(Vector3(0.46, 0.44, 0.42), Vector3(0, 0.72, 0.03), key)
 	for x in [-1.0, 1.0]:
-		put.call(Vector3(0.13, 0.52, 0.08), Vector3(x * 0.13, 1.1, -0.02), key, -x * 0.22)
-		put.call(Vector3(0.07, 0.4, 0.05), Vector3(x * 0.13, 1.1, 0.02), "E3B9B4", -x * 0.22)
-		put.call(Vector3(0.17, 0.14, 0.34), Vector3(x * 0.16, 0.07, 0.26), key)
-		put.call(Vector3(0.14, 0.34, 0.14), Vector3(x * 0.26, 0.36, 0.1), key, x * 0.4)
-		put.call(Vector3(0.045, 0.055, 0.03), Vector3(x * 0.09, 0.76, 0.215), "3A3230")
-	put.call(Vector3(0.06, 0.045, 0.04), Vector3(0, 0.69, 0.225), "D98C92")
+		put.call(Vector3(0.14, 0.54, 0.09), Vector3(x * 0.13, 1.1, -0.02), key, -x * 0.22)
+		put.call(Vector3(0.08, 0.42, 0.06), Vector3(x * 0.13, 1.1, 0.025), "E3B9B4", -x * 0.22)
+		put.call(Vector3(0.18, 0.15, 0.36), Vector3(x * 0.16, 0.07, 0.26), key)
+		put.call(Vector3(0.15, 0.35, 0.15), Vector3(x * 0.26, 0.36, 0.1), key, x * 0.4)
+		put.call(Vector3(0.05, 0.06, 0.035), Vector3(x * 0.09, 0.76, 0.225), "3A3230")
+	put.call(Vector3(0.065, 0.05, 0.045), Vector3(0, 0.69, 0.235), "D98C92")
+	solid()
 
 
 ## The soft side: pillows piled up, the track on the topmost.

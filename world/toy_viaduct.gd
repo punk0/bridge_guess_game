@@ -13,7 +13,7 @@ const PALE := ["D9A79A", "E6CF9A", "9DB9CC", "A9C4A2", "BDAECB"]
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 1618
 	near_z = 6.6
 	sun_patch(Vector2(-5.2, 2.0), Vector2(2.3, 0.2), Vector2(-0.5, -2.0), 2, 2)

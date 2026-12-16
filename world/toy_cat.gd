@@ -14,7 +14,7 @@ const PINK := "DDA0A0"
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 707
 	near_z = 6.4
 	sun_patch(Vector2(-2.2, 0.9), Vector2(2.6, 0.3), Vector2(0.9, -2.3), 2, 2)
@@ -134,49 +134,44 @@ func _cat(p: Vector3, s: float) -> void:
 	cushion(p + Vector3(0, -0.02, 0.04), Vector3(2.0, 0.17, 1.3) * s, "D9C6B4", "B79F8C", 2)
 	var o := p + Vector3(0, 0.11, 0)
 	var before: int = m.get_child_count()
-	var put := func(size: Vector3, c: Vector3, key: String, rot := Basis(), segs := 24) -> void:
-		sph(size * s, o + c * s, key, segs, rot)
-	var bands := func(size: Vector3, c: Vector3, from: float, to: float, n: int, rot := Basis()) -> void:
-		# Stripes: thin slices a little proud of the body.
-		for k in n:
-			var u := lerpf(from, to, float(k) / maxi(1, n - 1))
-			var f := sqrt(1.0 - u * u)
-			put.call(Vector3(0.2, size.y * f + 0.028, size.z * f + 0.028), c + rot * Vector3(u * size.x / 2.0, 0.0, 0.0), STRIPE, rot, 20)
-	var body := Vector3(1.34, 0.74, 0.86)
-	put.call(body, Vector3(-0.08, 0.33, -0.04), FUR)
-	bands.call(body, Vector3(-0.08, 0.33, -0.04), -0.45, 0.6, 6)
-	var hip := Basis(Vector3.BACK, 0.18)
-	put.call(Vector3(0.74, 0.6, 0.44), Vector3(-0.42, 0.28, 0.24), FUR, hip)
-	bands.call(Vector3(0.74, 0.6, 0.44), Vector3(-0.42, 0.28, 0.24), -0.5, 0.5, 3, hip)
-	put.call(Vector3(0.4, 0.14, 0.2), Vector3(-0.2, 0.06, 0.46), WHITE)
+	var xf := Transform3D(Basis.from_scale(Vector3.ONE * s), o)
+	var put := func(size: Vector3, c: Vector3, key: String, rot := Basis(), sides := 7, rows := 4) -> void:
+		lump(size, xf * Transform3D(rot, c), Color(key), sides, rows)
+	# Body and hip: lumps with their poles along them, so that every other row
+	# of faces is a stripe.
+	var along := Basis(Vector3.BACK, -PI / 2.0)
+	var fur := func(r: int, _mid: Vector3) -> Color: return Color(STRIPE if r % 2 and r > 2 and r < 12 else FUR)
+	var fur_hip := func(r: int, _mid: Vector3) -> Color: return Color(STRIPE if r % 2 == 0 and r > 1 and r < 7 else FUR)
+	start()
+	lump(Vector3(0.77, 1.38, 0.9), xf * Transform3D(along, Vector3(-0.08, 0.33, -0.04)), Color(FUR), 11, 14, fur)
+	lump(Vector3(0.63, 0.78, 0.47), xf * Transform3D(Basis(Vector3.BACK, 0.18) * along, Vector3(-0.42, 0.28, 0.24)), Color(FUR), 9, 9, fur_hip)
+	put.call(Vector3(0.42, 0.15, 0.21), Vector3(-0.2, 0.06, 0.46), WHITE)
 	# Forepaws, one over the other.
-	put.call(Vector3(0.46, 0.14, 0.18), Vector3(0.5, 0.06, 0.4), FUR, Basis(Vector3.UP, 0.25))
-	put.call(Vector3(0.2, 0.13, 0.18), Vector3(0.32, 0.06, 0.46), WHITE)
-	put.call(Vector3(0.22, 0.13, 0.18), Vector3(0.74, 0.06, 0.42), WHITE)
+	put.call(Vector3(0.48, 0.15, 0.19), Vector3(0.5, 0.06, 0.4), FUR, Basis(Vector3.UP, 0.25), 8)
+	put.call(Vector3(0.21, 0.14, 0.19), Vector3(0.32, 0.06, 0.46), WHITE)
+	put.call(Vector3(0.23, 0.14, 0.19), Vector3(0.74, 0.06, 0.42), WHITE)
 	# The tail, round to her nose.
-	var last := Vector3(-0.72, 0.12, 0.02)
-	var pts := [Vector3(-0.84, 0.1, 0.2), Vector3(-0.8, 0.09, 0.4), Vector3(-0.64, 0.08, 0.53), Vector3(-0.44, 0.08, 0.6), Vector3(-0.22, 0.08, 0.63), Vector3(0.0, 0.08, 0.63), Vector3(0.18, 0.09, 0.61)]
-	for k in pts.size():
-		var key := STRIPE if k % 2 else FUR
-		if k == pts.size() - 1:
-			key = WHITE
-		beam(o + last * s, o + (pts[k] as Vector3) * s, 0.07 * s, key, 12)
-		put.call(Vector3.ONE * 0.142, pts[k], key, Basis(), 12)
-		last = pts[k]
+	tube([Vector3(-0.72, 0.12, 0.02), Vector3(-0.84, 0.1, 0.2), Vector3(-0.8, 0.09, 0.4), Vector3(-0.64, 0.08, 0.53), Vector3(-0.44, 0.08, 0.6), Vector3(-0.22, 0.08, 0.63), Vector3(0.0, 0.08, 0.63), Vector3(0.18, 0.09, 0.61)],
+		[0.075, 0.075, 0.075, 0.075, 0.074, 0.073, 0.07, 0.055], xf, [Color(FUR), Color(STRIPE), Color(FUR), Color(STRIPE), Color(FUR), Color(STRIPE), Color(WHITE)], 7)
+	solid()
 	# Only the body breathes; the head lies still.
 	group(before, o, "breathe", Vector4(0.028, 3.4, 0, 0))
 	# The head, a little tipped.
 	var rot := Basis(Vector3.BACK, -0.13) * Basis(Vector3.UP, 0.1)
 	var hc := Vector3(0.55, 0.3, 0.36)
-	var head := func(size: Vector3, c: Vector3, key: String, turn := Basis(), segs := 20) -> void:
-		sph(size * s, o + (hc + rot * c) * s, key, segs, rot * turn)
-	head.call(Vector3(0.5, 0.42, 0.42), Vector3.ZERO, FUR)
+	var head := func(size: Vector3, c: Vector3, key: String, turn := Basis(), sides := 7, rows := 4) -> void:
+		lump(size * s, Transform3D(rot * turn, o + (hc + rot * c) * s), Color(key), sides, rows)
+	start()
+	head.call(Vector3(0.51, 0.43, 0.43), Vector3.ZERO, FUR, Basis(), 10, 6)
+	var ears := []
+	var lines := []
+	var lids := []
 	for x in [-1.0, 1.0]:
 		head.call(Vector3(0.22, 0.2, 0.2), Vector3(x * 0.13, -0.07, 0.07), FUR)
 		for q in [[0.105, 0.2, "CBC5BF", 0.0], [0.066, 0.15, PINK, 0.03]]:
 			var eb := rot * Basis(Vector3.BACK, -x * 0.3)
 			var ear := Transform3D(eb.scaled_local(Vector3(1.0, 1.0, 0.5)), o + (hc + rot * Vector3(x * 0.155, 0.235, 0.0 + q[3])) * s)
-			m._cyl(q[0] * s, q[1] * s, ear, q[2], 12, 0.012)
+			ears.append([q, ear])
 		# Closed eyes: a soft curve.
 		var prev := Vector3.INF
 		for k in 6:
@@ -184,16 +179,38 @@ func _cat(p: Vector3, s: float) -> void:
 			var e := Vector3(x * 0.115 + cos(a) * 0.05, 0.012 + sin(a) * 0.026, 0.0)
 			e.z = 0.21 * sqrt(maxf(0.0, 1.0 - pow(e.x / 0.25, 2.0) - pow(e.y / 0.21, 2.0))) + 0.004
 			if prev != Vector3.INF:
-				beam(o + (hc + rot * prev) * s, o + (hc + rot * e) * s, 0.009 * s, "5A5250", 5)
+				lids.append([o + (hc + rot * prev) * s, o + (hc + rot * e) * s, 0.009 * s, "5A5250"])
 			prev = e
 		for k in 3:
-			beam(o + (hc + rot * Vector3(x * 0.09, -0.07 - k * 0.012, 0.215)) * s, o + (hc + rot * Vector3(x * 0.31, -0.03 - k * 0.05, 0.25)) * s, 0.0035 * s, WHITE, 4)
+			lines.append([o + (hc + rot * Vector3(x * 0.09, -0.07 - k * 0.012, 0.215)) * s, o + (hc + rot * Vector3(x * 0.31, -0.03 - k * 0.05, 0.25)) * s, 0.0035 * s, WHITE])
 	for x in [-1.0, 1.0]:
 		head.call(Vector3(0.15, 0.115, 0.12), Vector3(x * 0.052, -0.085, 0.175), WHITE)
 	head.call(Vector3(0.056, 0.038, 0.04), Vector3(0, -0.04, 0.232), PINK)
 	# Three marks on the brow.
 	for x in [-0.07, 0.0, 0.07]:
-		head.call(Vector3(0.032, 0.13, 0.06), Vector3(x, 0.135, 0.135), STRIPE, Basis(Vector3.RIGHT, -0.75), 10)
+		head.call(Vector3(0.032, 0.13, 0.06), Vector3(x, 0.135, 0.135), STRIPE, Basis(Vector3.RIGHT, -0.75), 6)
+	solid()
+	for q in ears:
+		m._cyl(q[0][0] * s, q[0][1] * s, q[1], q[0][2], 4, 0.012)
+	for q in lines:
+		beam(q[0], q[1], q[2], q[3], 4)
+	# Her eyes, closed, and the same open: she wakes when the bridge falls
+	# (meta "awake", LevelView._move_scenery).
+	before = m.get_child_count()
+	for q in lids:
+		beam(q[0], q[1], q[2], q[3], 4)
+	group(before, o, "awake", Vector4(0, 0, 0, 0))
+	before = m.get_child_count()
+	start()
+	for x in [-1.0, 1.0]:
+		var face := Basis(Vector3.UP, x * 0.42) * Basis(Vector3.RIGHT, PI / 2.0)
+		# Only half open: a low almond, the lid's dark edge flat across its top.
+		head.call(Vector3(0.122, 0.05, 0.068), Vector3(x * 0.115, 0.002, 0.187), "5A5250", face, 8, 4)
+		head.call(Vector3(0.1, 0.05, 0.05), Vector3(x * 0.116, 0.0, 0.196), "CDD283", face, 8, 4)
+		head.call(Vector3(0.03, 0.03, 0.046), Vector3(x * 0.118, 0.0, 0.212), "2E2A2A", face, 6, 4)
+		head.call(Vector3(0.138, 0.06, 0.05), Vector3(x * 0.115, 0.034, 0.192), FUR, face * Basis(Vector3.UP, x * 0.12), 8, 4)
+	solid()
+	group(before, o, "awake", Vector4(1, 0, 0, 0)).visible = false
 
 
 func _far_side() -> void:

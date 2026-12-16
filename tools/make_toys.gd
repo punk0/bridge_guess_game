@@ -5,7 +5,8 @@ extends SceneTree
 ##
 ## Laid out as the Car Kit's models (see tools/make_industrial.gd, whose mesh
 ## builder they use). Painted wood and plastic: chunky shapes with every edge
-## bevelled, big wheels, a wind-up key. The weights are Green hills' car, van,
+## bevelled, big wheels, a wind-up key. Round parts have twelve flat sides at
+## most and a matt finish, as the other worlds' vehicles (faceted: a MUST). The weights are Green hills' car, van,
 ## tractor and truck.
 
 const Build := preload("res://tools/make_industrial.gd").Build
@@ -50,8 +51,8 @@ func _put(b: RefCounted, name: String, at := Vector3.ZERO) -> void:
 	mi.name = name
 	mi.mesh = b.mesh()
 	var mat: StandardMaterial3D = mi.mesh.surface_get_material(0)
-	mat.roughness = 0.5
-	mat.metallic_specular = 0.45
+	mat.roughness = 0.8
+	mat.metallic_specular = 0.25
 	mi.position = at
 	_root.add_child(mi)
 	mi.owner = _root
@@ -136,12 +137,12 @@ func _arc(z: float, y: float, r: float, from: float, to: float, n := 6) -> Array
 ## A fat toy wheel: a tyre with a bevelled rim, a coloured hub with a pale cap.
 func _wheel(name: String, at: Vector3, r: float, w: float, hub: Color, tyre := TYRE) -> void:
 	var b := Build.new()
-	b.cyl(r, w * 0.7, "x", Vector3.ZERO, tyre, 18)
+	b.cyl(r, w * 0.7, "x", Vector3.ZERO, tyre, 12)
 	for s in [-1.0, 1.0]:
-		b.cyl(r if s > 0.0 else r * 0.86, w * 0.15, "x", Vector3(s * w * 0.425, 0, 0), tyre, 18, r * 0.86 if s > 0.0 else r)
+		b.cyl(r if s > 0.0 else r * 0.86, w * 0.15, "x", Vector3(s * w * 0.425, 0, 0), tyre, 12, r * 0.86 if s > 0.0 else r)
 		if s * at.x < 0.0:
 			continue    # the inner side never shows
-		b.cyl(r * 0.62, w * 0.06, "x", Vector3(s * w * 0.51, 0, 0), hub, 16)
+		b.cyl(r * 0.62, w * 0.06, "x", Vector3(s * w * 0.51, 0, 0), hub, 12)
 		b.cyl(r * 0.2, w * 0.1, "x", Vector3(s * w * 0.55, 0, 0), CREAM, 10)
 		for k in 5:
 			var a := TAU * k / 5.0
@@ -223,8 +224,8 @@ func _van() -> void:
 	b.box(Vector3(0.96, 0.36, 0.03), Vector3(0, 1.02, 1.0), GLASS, Vector3(-0.33, 0, 0))
 	b.box(Vector3(0.05, 0.37, 0.04), Vector3(0, 1.02, 1.0), CREAM, Vector3(-0.33, 0, 0))
 	# The round badge and lamps; bumpers.
-	b.cyl(0.15, 0.06, "z", Vector3(0, 0.56, 1.14), CREAM, 14)
-	b.cyl(0.1, 0.08, "z", Vector3(0, 0.56, 1.14), YELLOW, 14)
+	b.cyl(0.15, 0.06, "z", Vector3(0, 0.56, 1.14), CREAM, 12)
+	b.cyl(0.1, 0.08, "z", Vector3(0, 0.56, 1.14), YELLOW, 12)
 	for x in [-0.42, 0.42]:
 		b.cyl(0.12, 0.08, "z", Vector3(x, 0.52, 1.13), CREAM, 12)
 		b.cyl(0.08, 0.1, "z", Vector3(x, 0.52, 1.14), YELLOW, 12)
@@ -358,17 +359,17 @@ func _engine() -> void:
 	_side_window(b, [Vector2(-0.73, 0.78), Vector2(-0.33, 0.78), Vector2(-0.33, 1.06), Vector2(-0.73, 1.06)], 1.08)
 	_cut(b, [Vector2(-0.98, 1.16), Vector2(-0.08, 1.16), Vector2(-0.12, 1.27), Vector2(-0.94, 1.27)], 1.26, CREAM, 0.0, 0.05)
 	# The boiler, with its bands, smokebox and round door.
-	b.cyl(0.37, 0.86, "z", Vector3(0, 0.83, 0.22), BLUE, 20)
+	b.cyl(0.37, 0.86, "z", Vector3(0, 0.83, 0.22), BLUE, 12)
 	for z in [-0.06, 0.2, 0.46]:
-		b.cyl(0.385, 0.05, "z", Vector3(0, 0.83, z), BRASS, 20)
-	b.cyl(0.4, 0.24, "z", Vector3(0, 0.83, 0.74), DARK, 20)
-	b.cyl(0.33, 0.05, "z", Vector3(0, 0.83, 0.88), RED, 18)
+		b.cyl(0.385, 0.05, "z", Vector3(0, 0.83, z), BRASS, 12)
+	b.cyl(0.4, 0.24, "z", Vector3(0, 0.83, 0.74), DARK, 12)
+	b.cyl(0.33, 0.05, "z", Vector3(0, 0.83, 0.88), RED, 12)
 	b.cyl(0.09, 0.07, "z", Vector3(0, 0.83, 0.91), BRASS, 10)
 	# Chimney, dome, whistle, a lamp on the front.
-	b.cyl(0.11, 0.22, "y", Vector3(0, 1.26, 0.7), DARK, 14, 0.15)
-	b.cyl(0.19, 0.08, "y", Vector3(0, 1.4, 0.7), BRASS, 14)
-	b.cyl(0.15, 0.1, "y", Vector3(0, 1.21, 0.32), BRASS, 14)
-	b.cyl(0.15, 0.1, "y", Vector3(0, 1.3, 0.32), BRASS, 14, 0.06)
+	b.cyl(0.11, 0.22, "y", Vector3(0, 1.26, 0.7), DARK, 12, 0.15)
+	b.cyl(0.19, 0.08, "y", Vector3(0, 1.4, 0.7), BRASS, 12)
+	b.cyl(0.15, 0.1, "y", Vector3(0, 1.21, 0.32), BRASS, 12)
+	b.cyl(0.15, 0.1, "y", Vector3(0, 1.3, 0.32), BRASS, 12, 0.06)
 	b.cyl(0.035, 0.14, "y", Vector3(0, 1.22, 0.02), BRASS, 8)
 	_board(b, Vector3(1.1, 0.17, 0.09), Vector3(0, 0.42, 0.9), RED, 0.03)
 	for x in [-0.4, 0.4]:
@@ -388,9 +389,9 @@ func _train_wheels(r: float, z: float, hub: Color) -> void:
 		for e in [["front", 1.0], ["back", -1.0]]:
 			var b := Build.new()
 			var s: float = side[1]
-			b.cyl(r, 0.1, "x", Vector3.ZERO, DARK, 18)
-			b.cyl(r * 1.14, 0.03, "x", Vector3(-s * 0.06, 0, 0), DARK, 18)
-			b.cyl(r * 0.76, 0.05, "x", Vector3(s * 0.04, 0, 0), hub, 16)
+			b.cyl(r, 0.1, "x", Vector3.ZERO, DARK, 12)
+			b.cyl(r * 1.14, 0.03, "x", Vector3(-s * 0.06, 0, 0), DARK, 12)
+			b.cyl(r * 0.76, 0.05, "x", Vector3(s * 0.04, 0, 0), hub, 12)
 			b.cyl(r * 0.22, 0.07, "x", Vector3(s * 0.05, 0, 0), CREAM, 8)
 			for k in 4:
 				var a := TAU * k / 4.0

@@ -384,6 +384,9 @@ func _cyl(radius: float, height: float, xf: Transform3D, key: String, sides: int
 ## When true, round shapes are cut down to a few flat faces, each with a
 ## slightly different shade: the faceted look, for any scene.
 var flat_shapes := false
+## The most sides a flat ball or cylinder keeps (balls have half as many rings).
+var flat_ball := 8
+var flat_round := 10
 var _flat_cache := {}
 
 
@@ -391,7 +394,7 @@ func _add(mesh: Mesh, xf: Transform3D, key: String, shadow: bool) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _mat(key)
-	if flat_shapes and (mesh is SphereMesh or mesh is CylinderMesh):
+	if flat_shapes and (mesh is SphereMesh or mesh is CylinderMesh or mesh is TorusMesh):
 		mi.mesh = _flat(mesh)
 		mi.material_override = _flat_mat(key)
 	mi.transform = xf
@@ -407,12 +410,17 @@ func _flat(mesh: PrimitiveMesh, cut := true) -> ArrayMesh:
 	if mesh is SphereMesh:
 		var sm: SphereMesh = mesh
 		if cut:
-			sm.radial_segments = clampi(sm.radial_segments, 5, 8)
-			sm.rings = clampi(sm.rings, 3, 4)
+			sm.radial_segments = clampi(sm.radial_segments, 5, flat_ball)
+			sm.rings = clampi(sm.rings, 3, flat_ball / 2)
 		id = "s%d,%d" % [sm.radial_segments, sm.rings]
+	elif mesh is TorusMesh:
+		var tm: TorusMesh = mesh
+		tm.rings = clampi(tm.rings, 6, flat_round + 2)
+		tm.ring_segments = clampi(tm.ring_segments, 4, 6)
+		id = "t%d,%d,%.4f,%.4f" % [tm.rings, tm.ring_segments, tm.inner_radius, tm.outer_radius]
 	else:
 		var cm: CylinderMesh = mesh
-		cm.radial_segments = clampi(cm.radial_segments, 4, 10)
+		cm.radial_segments = clampi(cm.radial_segments, 4, flat_round)
 		id = "c%d,%.4f,%.4f,%.4f" % [cm.radial_segments, cm.top_radius, cm.bottom_radius, cm.height]
 	if _flat_cache.has(id):
 		return _flat_cache[id]

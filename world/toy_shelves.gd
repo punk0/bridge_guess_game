@@ -17,7 +17,7 @@ const RUN := 7.6
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 505
 	near_z = 6.6
 	sun_patch(Vector2(-1.2, 2.9), Vector2(2.3, 0.0), Vector2(1.1, -2.1), 2, 2)

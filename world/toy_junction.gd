@@ -15,7 +15,7 @@ const BOARD := "DCC8A4"
 
 
 func build() -> void:
-	m.flat_shapes = false
+	facets()
 	rng.seed = 1010
 	near_z = 6.8
 	sun_patch(Vector2(-3.2, 2.9), Vector2(2.6, -0.2), Vector2(1.0, -2.3), 3, 2)
@@ -209,26 +209,31 @@ func _carousel(p: Vector3) -> void:
 
 ## A cloth elephant, sitting.
 func _elephant(p: Vector3, s: float) -> void:
-	var key := "AEBAC6"
-	var pale := "D8C3C3"
-	var put := func(size: Vector3, c: Vector3, k: String, rot := Basis()) -> void:
-		sph(size * s, p + c * s, k, 16, rot)
-	put.call(Vector3(0.74, 0.76, 0.66), Vector3(0, 0.37, 0), key)
-	put.call(Vector3(0.6, 0.56, 0.54), Vector3(0, 0.93, 0.06), key)
+	var key := Color("AEBAC6")
+	var pale := Color("D8C3C3")
+	var xf := Transform3D(Basis.from_scale(Vector3.ONE * s), p)
+	start()
+	var put := func(size: Vector3, c: Vector3, col: Color, rot := Basis(), sides := 8, rows := 5) -> void:
+		lump(size, xf * Transform3D(rot, c), col, sides, rows)
+	put.call(Vector3(0.76, 0.78, 0.68), Vector3(0, 0.37, 0), key, Basis(), 9, 6)
+	put.call(Vector3(0.62, 0.58, 0.56), Vector3(0, 0.93, 0.06), key, Basis(), 9, 6)
 	for x in [-1.0, 1.0]:
-		put.call(Vector3(0.46, 0.5, 0.09), Vector3(x * 0.43, 0.97, 0.0), key, Basis(Vector3.UP, -x * 0.35))
-		put.call(Vector3(0.34, 0.38, 0.07), Vector3(x * 0.43, 0.96, 0.03), pale, Basis(Vector3.UP, -x * 0.35))
-		put.call(Vector3(0.28, 0.26, 0.48), Vector3(x * 0.27, 0.13, 0.33), key)
-		put.call(Vector3(0.19, 0.19, 0.05), Vector3(x * 0.27, 0.14, 0.565), pale)
-		put.call(Vector3(0.2, 0.42, 0.2), Vector3(x * 0.36, 0.46, 0.16), key, Basis(Vector3.BACK, x * 0.5))
-		put.call(Vector3(0.055, 0.065, 0.03), Vector3(x * 0.13, 0.99, 0.315), "3A3E46")
-	var last := Vector3(0, 0.9, 0.3)
-	for k in 7:
-		var t := (k + 1) / 7.0
-		var next := Vector3(0.05 * sin(t * 3.0), 0.9 - 0.42 * t + 0.14 * t * t, 0.3 + 0.2 * sin(t * 2.2))
-		put.call(Vector3.ONE * (0.2 - 0.07 * t), next, key)
-		beam(p + last * s, p + next * s, (0.095 - 0.032 * t) * s, key, 10)
-		last = next
+		# Ears: flat discs, their poles forward.
+		var face := Basis(Vector3.UP, -x * 0.35) * Basis(Vector3.RIGHT, PI / 2.0)
+		put.call(Vector3(0.48, 0.1, 0.52), Vector3(x * 0.43, 0.97, 0.0), key, face, 8, 3)
+		put.call(Vector3(0.35, 0.08, 0.39), Vector3(x * 0.435, 0.96, 0.034), pale, face, 8, 3)
+		put.call(Vector3(0.3, 0.28, 0.5), Vector3(x * 0.27, 0.13, 0.33), key)
+		put.call(Vector3(0.2, 0.06, 0.2), Vector3(x * 0.27, 0.14, 0.565), pale, Basis(Vector3.RIGHT, PI / 2.0), 7, 3)
+		put.call(Vector3(0.21, 0.44, 0.21), Vector3(x * 0.36, 0.46, 0.16), key, Basis(Vector3.BACK, x * 0.5), 7, 5)
+		put.call(Vector3(0.06, 0.07, 0.04), Vector3(x * 0.13, 0.99, 0.32), Color("3A3E46"), Basis(), 6, 4)
+	var pts := []
+	var radii := []
+	for k in 6:
+		var t := k / 5.0
+		pts.append(Vector3(0.05 * sin(t * 3.0), 0.9 - 0.42 * t + 0.14 * t * t, 0.28 + 0.2 * sin(t * 2.2)))
+		radii.append(0.115 - 0.05 * t)
+	tube(pts, radii, xf, [key, key.darkened(0.05)])
+	solid()
 
 
 ## A mobile: hot-air balloons of cloth on a ring, hung from the ceiling.
