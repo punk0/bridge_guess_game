@@ -334,6 +334,10 @@ const CREAK_AT := [0.55, 0.7, 0.85]
 const CREAK_DB := [-10.0, -5.0, 0.0]
 const SNAP_SOUND := {deck = "snap_deck", beam = "snap_timber", cable = "snap_cable",
 	light = "snap_timber", strong = "snap_steel", pull = "snap_cable", push = "snap_stone"}
+## The same in the Toy room: plastic beams, yarn, toy blocks; lolly sticks are
+## the timber's snap, higher.
+const TOY_SOUND := {deck = "snap_toy", strong = "snap_toy", pull = "snap_yarn", push = "snap_block"}
+const LOLLY_PITCH := 1.35
 
 
 ## `progress`: how far into the world, 0 to 1 (missing-piece bridges get rarer).
@@ -556,9 +560,14 @@ func _sounds(delta: float) -> void:
 			broke = i
 	if s.bbroken.size() != _heard_breaks.size() or broke >= 0:
 		_heard_breaks = s.bbroken.duplicate()
+	var toys: bool = sc.get("world", "") == "toy"
 	if broke >= 0 and _snap_quiet <= 0.0:
 		var type: String = s.TYPE_NAMES[s.btype[broke]]
-		Sfx.play(SNAP_SOUND.get(type, "snap_timber"), randf_range(0.9, 1.1))
+		if toys:
+			var own: String = TOY_SOUND.get(type, "")
+			Sfx.play("snap_timber" if own == "" else own, randf_range(0.9, 1.1) * (LOLLY_PITCH if own == "" else 1.0))
+		else:
+			Sfx.play(SNAP_SOUND.get(type, "snap_timber"), randf_range(0.9, 1.1))
 		_snap_quiet = SNAP_GAP
 	while _heard_results < s.results.size():
 		var r: String = s.results[_heard_results]
@@ -570,7 +579,7 @@ func _sounds(delta: float) -> void:
 				Sfx.play("star", pow(1.12, _heard_results - 1))
 		else:
 			Sfx.play("fail")
-			Sfx.play("fall", randf_range(0.9, 1.05))
+			Sfx.play("fall_toy" if toys else "fall", randf_range(0.9, 1.05))
 			if _loss_t < 0.0:
 				_loss_t = 0.0
 	if s.done:

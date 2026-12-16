@@ -43,6 +43,24 @@
 | `assets/music/joy_ride` (Industrial music) | Joy Ride | Pro Sensory | CC0 1.0 | https://opengameart.org/content/joy-ride |
 | `assets/music/banjo_something` (Industrial music) | Banjo_something | G_P | CC0 1.0 | https://opengameart.org/content/banjosomething |
 | `assets/music/gone_fishin` (Green hills music) | Gone Fishin' (from Just for the Halibut) | Memoraphile (posted by You're Perfect Studio) | CC0 1.0 | https://opengameart.org/content/gone-fishin |
+| `assets/sounds/`, Toy room (the room: all ten places) | Very Quiet Indoor Roomtone | IENBA | CC0 1.0 | https://freesound.org/people/IENBA/sounds/761024/ |
+| `assets/sounds/`, Toy room (the clock: viaduct, stairs, shelves, bed, cat, bunk, junction) | Clock ticking.wav | ZoeVixen | CC0 1.0 | https://freesound.org/people/ZoeVixen/sounds/417593/ |
+| `assets/sounds/`, Toy room (children outside: ramp) | Kids Playing | brunoboselli | CC0 1.0 | https://freesound.org/people/brunoboselli/sounds/469613/ |
+| `assets/sounds/`, Toy room (the cat: cat) | Cat_Purr.wav | uniuniversal | CC0 1.0 | https://freesound.org/people/uniuniversal/sounds/621006/ |
+| `assets/sounds/`, Toy room (a toy train: junction; `engine_toy_train`) | Toy Train | TILE_SFX | CC0 1.0 | https://freesound.org/people/TILE_SFX/sounds/850301/ |
+| `assets/sounds/`, Toy room (a toy train's whistle: junction) | Toy Train Whistle Soft.aif | timgormly | CC0 1.0 | https://freesound.org/people/timgormly/sounds/162817/ |
+| `assets/sounds/`, Toy room (winding up a toy: shelves) | toy ratchet.wav | monotraum | CC0 1.0 | https://freesound.org/people/monotraum/sounds/376195/ |
+| `assets/sounds/`, Toy room (clockwork: landing, shelves) | clockwork.wav | ChemiCatz | CC0 1.0 | https://freesound.org/people/ChemiCatz/sounds/586150/ |
+| `assets/sounds/`, Toy room (toy bricks: rug, bed; `snap_toy`) | LEGO Bricks pops | C_Sander | CC0 1.0 | https://freesound.org/people/C_Sander/sounds/721042/ |
+| `assets/sounds/`, Toy room (wood on wood: viaduct; `snap_toy`, `snap_block`, `fall_toy`) | Wooden Coasters Falling.wav | RossBell | CC0 1.0 | https://freesound.org/people/RossBell/sounds/389431/ |
+| `assets/sounds/`, Toy room (`snap_block`) | Wooden blocks falling 2.wav | sophiehall3535 | CC0 1.0 | https://freesound.org/people/sophiehall3535/sounds/245922/ |
+| `assets/sounds/`, Toy room (`snap_toy`) | Lego Piece Pressed.wav | 18hiltc | CC0 1.0 | https://freesound.org/people/18hiltc/sounds/203939/ |
+| `assets/sounds/`, Toy room (`snap_yarn`) | Rubber Band Snap.wav | baidonovan | CC0 1.0 | https://freesound.org/people/baidonovan/sounds/187354/ |
+| `assets/sounds/`, Toy room (`snap_yarn`) | Rubber Band Twang | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/882279/ |
+| `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707543/ |
+| `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor 2.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707542/ |
+| `assets/music/toy_soldiers` (Toy room music) | Toy Soldiers | Zane Little Music | CC0 1.0 | https://opengameart.org/content/toy-soldiers |
+| `assets/music/activity` (Toy room music) | Children's Game Music 4 - Activity | heartade | CC0 1.0 | https://opengameart.org/content/childrens-game-music-4-activity |
 | `assets/vehicles/truck_tank/` | Truck Tank (GLB) | KolosStudios | CC BY 3.0 (**credit required**) | https://poly.pizza/m/64ayx6pW3O |
 
 Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
@@ -78,7 +96,7 @@ Steam engines (2026-12-15): 2.5 to 3 s loops cut on whole beats by
 `../sound_packs/oga/steam_2026_12/make_loops.py` and `export.py` (the Freesound ones from
 the site's preview files), level evened, 60 ms crossfade, mono, about -12 dB mean.
 Composers to name on the credits screen: Zane Little Music (Apple Cider, Shepherd Dog,
-Course 2), Memoraphile (Gone Fishin'), Tarush Singhal (ragtime jazz), Pro Sensory (Joy
+Course 2, Toy Soldiers), heartade (Activity), Memoraphile (Gone Fishin'), Tarush Singhal (ragtime jazz), Pro Sensory (Joy
 Ride), G_P (Banjo_something), cynicmusic / The Cynic Project (Happy Lullaby,
 when used).
 Shepherd Dog lengthened to 2:52: from 51.7 s it jumps back to 14.8 s (10 bars) three
@@ -94,3 +112,9 @@ with +6 dB bass (the waterfall) + wind 100-125 s + one crow call; ambience_power
 ambience_hills + Electric Buzz low-passed at 900 Hz, tiled, 14 dB under; ambience_soft =
 ambience_hills + two crow calls; ambience_crag = ambience_hills + windy_ambiance 40-65 s
 band-passed 200 Hz-3 kHz. No louder than ambience_hills by more than 1.5 dB.
+
+The Toy room's sounds (2026-12-16): ten 24 s mono loops (`ambience_rug` to `ambience_junction`), breaking
+and falling toys and the toy train's engine, mixed by `../sound_packs/oga/toy_2026_12/mix.py` from the
+Freesound recordings above (the site's preview files), with the birds and the wind of the Green hills ones.
+They are mostly quiet with small knocks, so they are held by their peaks (0.6), not their loudness. Songs:
+`songs.py` beside it, -16 LUFS; Activity is played three times over (it repeats after 48 s) and fades.

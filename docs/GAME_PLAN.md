@@ -5,7 +5,8 @@ conversation and a browser prototype. Read it before making changes. The referen
 lives in `prototype_physics.js` (next to this file). Progression, scoring across levels,
 replays and ads are in `rules.md` (next to this file), which wins where the two differ.
 
-Working title: none yet. Project folder: `bridge_guess_game`.
+Name: **4 Bridges** (the user, 2026-12-16). Project folder: `bridge_guess_game`. The app id stays
+`com.bridgeguess.game` and `config/name` stays `bridge_guess_game`: changing them would lose the saves.
 
 ## 1. Concept
 
@@ -1356,8 +1357,7 @@ JavaScript numbers, so a faithful port should match closely.
 ## 9. Still open (ask before deciding)
 
 - **Home and Settings (built 2026-12-14: `game/home.gd`, `settings.gd`, `credits.gd`;
-  Home is the first screen).** Still open: the game's name (Home says "Bridge Guess"
-  for now), and the ad choices and privacy rows (toasts until ads and the
+  Home is the first screen).** Still open: the ad choices and privacy rows (toasts until ads and the
   policy exist). Settings and Credits share a blueprint full of bridge drawings (a
   bridge being built, sections, a cable-stayed and an arch bridge: `blueprint_bg.gd`
   scene "building"); the privacy policy and ad choices screens use it too, when built.
@@ -1399,7 +1399,8 @@ JavaScript numbers, so a faithful port should match closely.
 - **Music in the menus (asked 2026-12-15, done).** Home, Worlds, a world's screen and the
   score screens play the music of the world played last, carrying on from the level where
   it was (`Sfx.music_for_menu`, saved as `last_world`). Before any game: Green hills.
-  The old menu song (`menu_course_2`) is no longer played. The Toy room needs its own songs.
+  The old menu song (`menu_course_2`) is no longer played. The Toy room plays Toy Soldiers and
+  Activity (chosen by ear 2026-12-16); its third song is still to be chosen.
 
 Settled by `rules.md` (12 December 2026): one bridge of each star value per level, a level
 is one test, runs with checkpoints instead of lives, one replay per level, rewarded ads
@@ -1408,8 +1409,9 @@ Still open there: a no-ads purchase, synced saves, the end of the game, and the 
 age.
 
 - Vehicles for the Industrial and Mountain jungle worlds.
-- Names: the game, the worlds, the vehicles.
-  Game name candidates, checked by web search on 2026-12-14 (not a full trademark
+- Names: the worlds, the vehicles. The game is 4 Bridges (2026-12-16; a web search that day showed no app
+  called that, not a full trademark search).
+  Earlier candidates, checked by web search on 2026-12-14 (not a full trademark
   search):
   - Taken or too close: "Truss Me!" (an iPad truss-building game); "Will It Hold?"
     (the tagline of BoomBit's "Build a Bridge!"); "Cross Fingers" (a Mobigame puzzle
@@ -1659,6 +1661,12 @@ window gets no frames and looks frozen.
 **The cat wakes (2026-12-16, user).** She opens her eyes, only half (wide open looked wrong), when her
 card's bridge has fallen (`BridgeSim.fail_t`): nodes with an "awake" meta, shown after the fall (x 1) or until
 it (x 0), in `LevelView._move_scenery`. Watch again puts her back to sleep.
+
+**The Toy room's sounds (2026-12-16, approved by ear).** Each place has its own background (`ambience_<look>`:
+the cat purrs, children play outside Up from the floor, a toy train runs at Grand junction, else a clock, birds
+through the window, toys being handled). Pieces break as toys (`TOY_SOUND` in `level_screen.gd`), a lost vehicle
+clatters on the floor (`fall_toy`) and the toy train has its own engine. Made by
+`../sound_packs/oga/toy_2026_12/mix.py`.
 
 **One faceted style (2026-12-16, user: a MUST, see "Visual style").** The Toy room was partly smooth. Now
 `ToyBase.facets()` starts every place's `build()`: balls ten sides at most, other round shapes twelve. Bodies

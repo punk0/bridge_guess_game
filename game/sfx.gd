@@ -25,6 +25,12 @@ const SOUNDS := {
 	engine_light = ["engine_light"],
 	engine_heavy = ["engine_heavy"],
 	engine_toy = ["engine_toy"],
+	engine_toy_train = ["engine_toy_train"],
+	# Toys breaking and landing (level_screen.gd TOY_SOUND).
+	snap_toy = ["snap_toy_0", "snap_toy_1", "snap_toy_2"],
+	snap_yarn = ["snap_yarn_0", "snap_yarn_1", "snap_yarn_2"],
+	snap_block = ["snap_block_0", "snap_block_1", "snap_block_2"],
+	fall_toy = ["fall_toy_0", "fall_toy_1"],
 	# Industrial's steam engines. (engine_train.ogg waits for a steam train: it
 	# is not used yet and left out of the builds in export_presets.cfg.)
 	engine_steam_light = ["engine_steam_light"],
@@ -48,12 +54,23 @@ const SOUNDS := {
 	ambience_slag = ["ambience_slag"],
 	ambience_cutting = ["ambience_cutting"],
 	ambience_chains = ["ambience_chains"],
+	# The Toy room's ten.
+	ambience_rug = ["ambience_rug"],
+	ambience_landing = ["ambience_landing"],
+	ambience_viaduct = ["ambience_viaduct"],
+	ambience_stairs = ["ambience_stairs"],
+	ambience_shelves = ["ambience_shelves"],
+	ambience_bed = ["ambience_bed"],
+	ambience_cat = ["ambience_cat"],
+	ambience_ramp = ["ambience_ramp"],
+	ambience_bunk = ["ambience_bunk"],
+	ambience_junction = ["ambience_junction"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
 	all_passed = -4.0, fall = -6.0, snap_timber = -6.0, snap_steel = -9.0,
 	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
-	creak = -8.0}
+	creak = -8.0, snap_toy = -7.0, snap_yarn = -10.0, snap_block = -6.0, fall_toy = -5.0}
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -26.0
 const AMBIENCE_FADE := 1.2
@@ -66,17 +83,18 @@ const MUSIC_DIR := "res://assets/music/"
 const WORLD_MUSIC := {
 	hills = ["apple_cider", "shepherd_dog", "gone_fishin"],
 	industrial = ["ragtime_jazz", "joy_ride", "banjo_something"],
+	toy = ["toy_soldiers", "activity"],     # the third is still to be chosen
 }
 const MUSIC_DB := -14.0
 const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
-const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0, steam_light = -8.5, steam_heavy = -5.5}
+const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = 0.0, toy_train = -3.0, steam_light = -8.5, steam_heavy = -5.5}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
-const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0, steam_light = 1.0, steam_heavy = 1.0}
-const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32, steam_light = 0.28, steam_heavy = 0.32}
+const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0, toy_train = 1.0, steam_light = 1.0, steam_heavy = 1.0}
+const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32, toy_train = 0.2, steam_light = 0.28, steam_heavy = 0.32}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
@@ -84,7 +102,7 @@ const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light",
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
 	tractor = ["heavy", 0.7],
 	toy_car = ["toy", 1.0], toy_van = ["toy", 0.9], toy_loader = ["toy", 0.78], toy_truck = ["toy", 0.72],
-	toy_engine = ["toy", 0.84],
+	toy_engine = ["toy_train", 1.0],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
 	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
 const PLAYERS := 8

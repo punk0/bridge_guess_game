@@ -13,7 +13,7 @@ const Progress := preload("res://game/progress.gd")
 const Worlds := preload("res://game/worlds.gd")
 const Sfx := preload("res://game/sfx.gd")
 
-const NAME := "Bridge Guess"         # until the game has its name
+const NAME := "4 Bridges"
 const TAGLINE := "Pick the bridge that holds"
 const INK := Color("1E2328")
 ## The picture, and what tools/render_home_bg.gd renders into it.
