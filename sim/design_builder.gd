@@ -86,6 +86,10 @@ static func ground_shapes(sc: Dictionary) -> Array:
 		out.append({poly = PackedVector2Array([Vector2(pier.x - hw * 0.8, pier.top), Vector2(pier.x + hw * 0.8, pier.top),
 			Vector2(pier.x + hw, deep), Vector2(pier.x - hw, deep)]), kind = "pier", side = 0, wheel_y = -1e9,
 			corners = [[pier.x - hw * 0.8, pier.top], [pier.x + hw * 0.8, pier.top]]})
+	for l in sc.get("ledges", []):
+		# A step of the right bank: firm ground part way down.
+		out.append({poly = PackedVector2Array([Vector2(l.x0, l.top), Vector2(l.x1, l.top), Vector2(l.x1, deep), Vector2(l.x0, deep)]),
+			kind = "ledge", side = 0, wheel_y = -1e9, corners = [[l.x0, l.top]] if l.x0 > 0.0 else [[l.x1, l.top]]})
 	if sc.has("crag"):
 		# Above the tunnel mouth (26 high); the road runs through the tunnel.
 		var c: Dictionary = sc.crag

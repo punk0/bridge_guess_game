@@ -563,7 +563,13 @@ const JUNGLE := [
 		tests = ["tuktuk", "jeep", "log_truck"],
 	},
 	{
-		name = "Great fig tree", world = "jungle", deck = "road",
+		name = "Great fig tree", more = true, world = "jungle", deck = "road", entry = 230, pairs = true,
+		picture = true, look = "fig", bend = 0.0,
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
+		# Late afternoon by a slow river: a low, golden sun from the left front.
+		light = {sun_color = Color("FFE9C6"), sun = 1.04, sun_dir = Vector3(-0.56, -0.62, -0.55),
+			ambient = 0.6, ambient_color = Color("BCCBC0"), bg = Color("D3D9B4"), sky_top = Color("B4CDAE"),
+			fog_begin = 12.5, fog_end = 36.0},
 		idea = "The left bank is soft mud, but a great fig stands on it: ropes can tie to its trunk. The right bank is rock and takes struts.",
 		bays = 6, rise = 0.0, water = 100.0,
 		left = {kind = "earth", bottom = 125.0}, right = {kind = "rock", bottom = 125.0},
@@ -572,7 +578,13 @@ const JUNGLE := [
 		tests = ["tuktuk", "jungle_bus", "tuktuk+tuktuk"],
 	},
 	{
-		name = "Three boulders", world = "jungle", deck = "road",
+		name = "Three boulders", world = "jungle", deck = "road", entry = 142, pairs = true,
+		picture = true, look = "boulders", bend = 0.0,
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
+		# Noon among limestone towers: a clear, bright light, blue in the distance.
+		light = {sun_color = Color("FFF6E0"), sun = 1.1, sun_dir = Vector3(-0.38, -0.78, -0.5),
+			ambient = 0.54, ambient_color = Color("B4CCD2"), bg = Color("BFDDDC"), sky_top = Color("9FCBD2"),
+			fog_begin = 13.5, fog_end = 46.0},
 		idea = "Three low boulders at uneven distances. Four spans, and the second is the long one: a bridge even all along is weakest there.",
 		bays = 9, rise = 0.0, water = 112.0,
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
@@ -582,7 +594,13 @@ const JUNGLE := [
 		tests = ["jeep", "jungle_bus", "log_truck"],
 	},
 	{
-		name = "Rice terraces", world = "jungle", deck = "road",
+		name = "Rice terraces", more = true, world = "jungle", deck = "road", entry = 288, pairs = true,
+		picture = true, look = "paddies", bend = 0.0,
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
+		# Early morning in the hills: a soft, warm sun, mist low in the valley.
+		light = {sun_color = Color("FFEBC4"), sun = 1.08, sun_dir = Vector3(0.3, -0.68, -0.67),
+			ambient = 0.78, ambient_color = Color("BFCBD6"), bg = Color("DDE3D6"), sky_top = Color("BCD3DC"),
+			fog_begin = 13.0, fog_end = 42.0},
 		idea = "The road climbs one bay to a hillside cut in steps. Struts can stand on the terraces' stone walls, all of them on the right.",
 		bays = 7, rise = -50.0, water = 125.0,
 		left = {kind = "rock", bottom = 150.0}, right = {kind = "rock", bottom = 150.0},

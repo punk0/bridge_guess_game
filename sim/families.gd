@@ -301,6 +301,8 @@ static func crag_stays(sc: Dictionary, stay: String, reach: int, pattern := "fan
 			else:
 				pieces.append([low if n <= split else high, k, stay])
 	var name := "Crag stays" if pattern == "fan" else "Crag stays, doubled"
+	if sc.has("trees"):
+		name = "Rope stays from the tree" if pattern == "fan" else "Rope stays from the tree, doubled"
 	if sc.has("post"):
 		name = "Cable stays from the post" if pattern == "fan" else "Cable stays from the post, doubled"
 	if sc.has("crag_right"):
@@ -406,6 +408,74 @@ static func arch_to_pier(sc: Dictionary, rib: String, web_role: String, crown_ga
 	for n in range(1, reach + 1):
 		pieces.append([k1 + n, bays + 2, web_role])
 	return _design("arch", "Arch to the stump" + (", braced" if braced else ""), joints, pieces)
+
+
+## Props standing on the edges of the bank's terraces (`ledges`; which of them):
+## straight up to the road, or (braced 1) also one joint further out, or (2)
+## leaning out only.
+static func ledge_props(sc: Dictionary, which: Array, role: String, braced := 0) -> Dictionary:
+	var joints := []
+	var pieces := []
+	for w: int in which:
+		var l: Dictionary = sc.ledges[w]
+		var k := roundi(l.x0 / 50.0)
+		joints.append([l.x0, l.top])
+		var id: int = sc.bays + joints.size()
+		if braced < 2:
+			pieces.append([k, id, role])
+		if braced > 0:
+			pieces.append([k - 1, id, role])
+	return _design("knee braces", "Props on the terraces" + ["", ", braced", ", leaning out"][braced], joints, pieces)
+
+
+## A pillar on each rock in the river (or only those in `only`), with struts to
+## the next `reach` deck joints either side.
+static func pier_fans(sc: Dictionary, role: String, reach := 0, only := []) -> Dictionary:
+	var joints := []
+	var pieces := []
+	for i in sc.piers.size():
+		if not only.is_empty() and not i in only:
+			continue
+		var k := roundi(sc.piers[i].x / 50.0)
+		joints.append([sc.piers[i].x, sc.piers[i].top])
+		var id: int = sc.bays + joints.size()
+		pieces.append([k, id, role])
+		for n in range(1, reach + 1):
+			for to in [k - n, k + n]:
+				# Not past the middle of the span: the next rock's do that.
+				if to > 0 and to < sc.bays and not pieces.any(func(p): return p[0] == to) \
+						and not sc.piers.any(func(q): return roundi(q.x / 50.0) == to):
+					pieces.append([to, id, role])
+	return _design("pillars", "Pillars on the rocks" + ["", ", braced", ", widely braced"][reach], joints, pieces)
+
+
+## An arch under the road between any two anchors, posts from the rib up to the
+## deck joints; braced: a diagonal in each bay too.
+static func arch_between(sc: Dictionary, a: Vector2, b: Vector2, rib: String, web_role: String, crown_gap: float, braced := false) -> Dictionary:
+	if a == Vector2.INF or b == Vector2.INF:
+		return {}
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var k0 := roundi(a.x / 50.0)
+	var k1 := roundi(b.x / 50.0)
+	var joints := [[a.x, a.y], [b.x, b.y]]
+	var pieces := []
+	var prev := bays + 1
+	for k in range(k0 + 1, k1):
+		var t: float = (d[k].x - a.x) / (b.x - a.x)
+		joints.append([d[k].x, lerpf(lerpf(a.y, b.y, t), d[k].y + crown_gap, 4.0 * t * (1.0 - t))])
+		var id := bays + joints.size()
+		pieces.append([prev, id, rib])
+		pieces.append([k, id, web_role])
+		if braced:
+			pieces.append([k - 1 if 2 * k <= k0 + k1 else k + 1, id, web_role])
+		prev = id
+	pieces.append([prev, bays + 2, rib])
+	if k1 < bays:
+		pieces.append([k1, bays + 2, web_role])
+	if k0 > 0:
+		pieces.append([k0, bays + 1, web_role])
+	return _design("arch", "Arch under the road" + (", braced" if braced else ""), joints, pieces)
 
 
 ## A suspension bridge: towers on the road ends, a main cable sagging between

@@ -37,7 +37,9 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	shelves = preload("res://world/toy_shelves.gd"),
 	bed = preload("res://world/toy_bed.gd"), cat = preload("res://world/toy_cat.gd"),
 	ramp = preload("res://world/toy_ramp.gd"), bunk = preload("res://world/toy_bunk.gd"),
-	junction = preload("res://world/toy_junction.gd"), stream = preload("res://world/jungle_stream.gd")}
+	junction = preload("res://world/toy_junction.gd"), stream = preload("res://world/jungle_stream.gd"),
+	fig = preload("res://world/jungle_fig.gd"), boulders = preload("res://world/jungle_boulders.gd"),
+	paddies = preload("res://world/jungle_paddies.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 const Loads := preload("res://world/loads.gd")

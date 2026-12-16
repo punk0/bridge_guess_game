@@ -3,7 +3,8 @@ extends SceneTree
 ## card's view, the opening move's start, and a free view from high up.
 ## Run: godot --path . --rendering-method gl_compatibility --script
 ##   res://tools/valley_shot.gd -- scenario=1 out=/abs/prefix [w=1400 h=560]
-##   [cam=yaw,pitch,dist,x,y,z] (degrees; a free view instead of the three)
+##   [cam=yaw,pitch,dist,x,y,z] (degrees; a free view instead of the three;
+##   several with ; between them: free, free1, free2...)
 ##   [look=<name or none>] [bend=<b>] (another valley for the scenario, to compare)
 ##   [design=<json list of designs>:<which>] [steps=<a,b,c> at=<sim steps>] (another bridge; partway through a test)
 ##   [rel=yaw,pitch,dist_k[,lift]] (LevelView.look_from: the home screen's view)
@@ -93,16 +94,10 @@ func _process(_delta: float) -> bool:
 			_v.look_from(float(r[0]), float(r[1]), float(r[2]), float(r[3]) if r.size() > 3 else 0.0)
 			_shots = ["rel"]
 		elif _cam != "":
-			var c := _cam.split(",")
-			var cam: Camera3D = (_v._view.vp as SubViewport).get_camera_3d()
-			var yaw := deg_to_rad(float(c[0]))
-			var pitch := deg_to_rad(float(c[1]))
-			var target := Vector3(float(c[3]), float(c[4]), float(c[5]))
-			var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(c[2])
-			cam.far = 80.0
-			cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
-			_v._culled_for = "free"
-			_shots = ["free"]
+			_shots = []
+			for k in _cam.split(";").size():
+				_shots.append("free" if k == 0 else "free%d" % k)
+			_free(0)
 		else:
 			_v._place_camera(1.0)
 			_shots = ["card", "intro"]
@@ -124,7 +119,24 @@ func _process(_delta: float) -> bool:
 	_v._view.vp.get_texture().get_image().save_png("%s_%s.png" % [_out, name])
 	print("saved %s_%s.png" % [_out, name])
 	if not _shots.is_empty():
+		if _cam != "":
+			_free(_cam.split(";").size() - _shots.size())
+			_frames = 5
+			return false
 		_v._place_camera(0.0)
 		_v._cull_reflection()
 		_frames = 5
 	return false
+
+
+## Puts the camera at the k-th free view.
+func _free(k: int) -> void:
+	var c := _cam.split(";")[k].split(",")
+	var cam: Camera3D = (_v._view.vp as SubViewport).get_camera_3d()
+	var yaw := deg_to_rad(float(c[0]))
+	var pitch := deg_to_rad(float(c[1]))
+	var target := Vector3(float(c[3]), float(c[4]), float(c[5]))
+	var pos := target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * float(c[2])
+	cam.far = 80.0
+	cam.transform = Transform3D(Basis.looking_at(target - pos), pos)
+	_v._culled_for = "free"

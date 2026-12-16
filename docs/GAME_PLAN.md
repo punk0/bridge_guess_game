@@ -1822,4 +1822,27 @@ or reflection only 2-3 more; light per corner instead of per pixel: no gain). A 
 (`look_from`) must build the valley afresh (`use_baked = false`).
 On the Sony 37-47 fps with
 all four bridges tested, 52-57 once only one or two move. To do: its own sounds and songs (now the Green hills
-background and the real engines), the other nine places.
+background and the real engines), the other six places.
+
+### Fig tree, boulders and rice terraces built (2026-12-16)
+
+World 4's places 2 to 4, on a shared river and banks (`world/jungle_river.gd`: curving edges, earth or
+rock banks, bamboo, stilt houses, buffalo, egrets, people, longboat). Still closed; try them with
+`nosave world=3 level=2` (fig), `level=4` (boulders), `level=7` (terraces).
+
+- **Great fig tree** (`jungle_fig.gd`): late afternoon on a green river. The road comes out through the
+  tree's own roots, as at Bunut Bolong on Bali; cloths and ropes round the trunk, ropes from it to the
+  road. Spirit house, stilt village, lotus, wallowing buffalo, a boatman gliding by. 57 bridges.
+- **Three boulders** (`jungle_boulders.gd`): noon among limestone towers (Thailand, Laos, Vietnam). White
+  water parts round the three rocks; elephants bathing, a bamboo raft with cormorants, a temple. 48 bridges.
+- **Rice terraces** (`jungle_paddies.gd`): morning on a hillside cut into 16 levels (a height field sliced
+  at each step, walls along the cuts; by the bridge exactly the simulation's `ledges`). Planters,
+  a buffalo at the plough, water falling from field to field. Paler behind the bridge. 53 bridges.
+
+New in the simulation: `ledges` are solid ground with an anchor on each edge; no tower of its own
+where a tree stands. New bridge kinds: props and arches standing on the terraces, pillars on the
+rocks with braces, ropes from the tree with half trusses, bowstrings and lens trusses. A bridge that
+uses the place's own anchors comes up in about 70% of the fig's rounds, 95% of the boulders' and
+58-87% of the terraces'; no bridge in more than 28% of rounds. (A pool's `_review.json` with "extra"
+adds tested designs by hand.) Trimmed and compared: 0.17%, 0.004% and 0.03% of the pixels differ at most.
+Take pictures with `--disable-vsync`: with the screen off a window is never drawn and the tool waits.
