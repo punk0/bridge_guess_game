@@ -1,6 +1,6 @@
 extends Control
 ## The home screen's picture, alive: a few vehicles cross the bridge with their
-## shadows and the wind turbine turns. No 3D runs: the camera never moves, so
+## shadows, their wheels rolling, and the wind turbine turns. No 3D runs: the camera never moves, so
 ## all of it is pictures rendered beforehand by tools/render_home_bg.gd (see
 ## there), moved over the still one. The still picture shows at once; the rest
 ## loads on another thread and joins when it is there.
@@ -44,15 +44,34 @@ uniform vec4 lie_b;
 uniform float mix_b;
 uniform vec2 point;         // the road's point in the picture, and the scale there
 uniform float big;
+uniform vec4 disc_a[2];     // each wheel's disc in the view: a radius forwards, one down
+uniform vec4 disc_b[2];
+uniform vec4 hub_a;         // and its middle: the back wheel's, the front wheel's
+uniform vec4 hub_b;
+uniform vec2 spin;          // how far round each is from how it was drawn
 uniform vec4 strip;         // the front picture's place in the picture
 
-vec4 view(sampler2D sheet, vec2 px, vec2 at, vec4 cell, vec4 lie) {
+// The rim, between the cap and the tyre, turned: where this point of it was drawn.
+vec2 turned(vec2 p, vec2 hub, vec4 disc, float by) {
+	mat2 m = mat2(disc.xy, disc.zw);
+	vec2 w = inverse(m) * (p - hub);
+	float far = dot(w, w);
+	if (far < 0.0625 || far > 0.33) {
+		return p;
+	}
+	float c = cos(by);
+	float s = sin(by);
+	return hub + m * vec2(w.x * c + w.y * s, w.y * c - w.x * s);
+}
+
+vec4 view(sampler2D sheet, vec2 px, vec2 at, vec4 cell, vec4 lie, vec4 hub, vec4 back, vec4 fore) {
 	vec2 p = at * lie.z - lie.xy;
 	if (p.x < 0.0 || p.y < 0.0 || p.x > cell.z || p.y > cell.w) {
 		return vec4(0.0);
 	}
 	vec2 uv = (cell.xy + clamp(p, vec2(0.5), cell.zw - 0.5)) * px;
-	vec4 c = texture(sheet, uv);
+	p = turned(turned(p, hub.xy, back, spin.x), hub.zw, fore, spin.y);
+	vec4 c = textureLod(sheet, (cell.xy + clamp(p, vec2(0.5), cell.zw - 0.5)) * px, 0.0);
 	vec3 s = texture(sun, uv).rgb;
 	vec2 q = ray.xy + s.gb * ray.zw + vec2(x, 0.0);
 	float shade = texture(beams, (q - beams_at.xy) / beams_at.zw).r;
@@ -61,8 +80,8 @@ vec4 view(sampler2D sheet, vec2 px, vec2 at, vec4 cell, vec4 lie) {
 
 void fragment() {
 	vec2 at = around.xy + UV * around.zw;
-	vec4 c = mix(view(TEXTURE, TEXTURE_PIXEL_SIZE, at, cell_a, lie_a),
-		view(TEXTURE, TEXTURE_PIXEL_SIZE, at, cell_b, lie_b), mix_b);
+	vec4 c = mix(view(TEXTURE, TEXTURE_PIXEL_SIZE, at, cell_a, lie_a, hub_a, disc_a[0], disc_a[1]),
+		view(TEXTURE, TEXTURE_PIXEL_SIZE, at, cell_b, lie_b, hub_b, disc_b[0], disc_b[1]), mix_b);
 	vec2 f = (point + at * big - strip.xy) / strip.zw;
 	vec2 over = texture(front, f).rg;
 	// The shadow is the sheet's black: not where the valley's own lies already.
@@ -184,10 +203,22 @@ func _place() -> void:
 	var views: int = _data.views
 	var u := clampf((_x - road.from) / (road.to - road.from), 0.0, 1.0) * (views - 1)
 	var i := mini(int(u), views - 2)
+	# The wheels have rolled as far as it came; of a tyre with lugs, the picture
+	# with them nearest to where they are.
+	var w: Dictionary = _data.wheels[_key]
+	var gone := _x - float(road.from)
+	var step := TAU / float(_data.lugs) / float(w.phases)
+	var phase := int(roundf(gone / float(w.r[0]) / step)) if int(w.phases) > 1 else 0
+	_mat.set_shader_parameter("spin", Vector2(fmod(gone / float(w.r[0]), TAU) - (phase % int(w.phases)) * step,
+		fmod(gone / float(w.r[1]), TAU)))
+	var first := int(w.first) + (phase % int(w.phases)) * views
 	for side in 2:
-		var c: Array = _data.cells[_key * views + i + side]
+		var c: Array = _data.cells[first + i + side]
+		var h: Array = _data.hubs[first + i + side]
 		var tag: String = ["a", "b"][side]
 		_mat.set_shader_parameter("cell_" + tag, _vec(c))
+		_mat.set_shader_parameter("hub_" + tag, Vector4(h[0], h[1], h[6], h[7]))
+		_mat.set_shader_parameter("disc_" + tag, PackedVector4Array([_vec(h.slice(2, 6)), _vec(h.slice(8, 12))]))
 		_mat.set_shader_parameter("lie_" + tag, Vector4(c[4], c[5], c[6], 0))
 	_mat.set_shader_parameter("mix_b", u - i)
 	_mat.set_shader_parameter("x", _x)

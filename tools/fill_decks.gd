@@ -22,6 +22,9 @@ const CARS := [["toy_car", 13.0], ["toy_van", 19.0], ["toy_truck", 28.0], ["toy_
 const TRAINS := [["toy_engine", 18.0], ["toy_engine+toy_coach", 28.0], ["toy_engine+toy_wagon", 33.0],
 	["toy_engine+toy_coach+toy_wagon", 43.0], ["toy_engine+toy_wagon+toy_wagon", 48.0],
 	["toy_engine+toy_wagon+toy_wagon+toy_wagon", 63.0]]
+## The jungle's vehicles of the same weights.
+const JUNGLE := {toy_car = "tuktuk", toy_van = "jeep", toy_truck = "log_truck", toy_engine = "jungle_engine",
+	toy_coach = "jungle_coach", toy_wagon = "jungle_wagon"}
 
 var _sc: Dictionary
 
@@ -99,7 +102,11 @@ func _holds(d: Dictionary, lane: String) -> float:
 	var trains: bool = (_sc.deck == "rail") != (lane != "")
 	var best := 0.0
 	for v in (TRAINS if trains else CARS):
-		var r := Labels._run(_sc, d, [lane + v[0]], 1.0)
+		var keys: String = v[0]
+		if _sc.get("world", "") == "jungle":
+			for k: String in JUNGLE:
+				keys = keys.replace(k, JUNGLE[k])
+		var r := Labels._run(_sc, d, [lane + keys], 1.0)
 		if int(r.stars) < 1 or r.get("on_floor", false):
 			break
 		best = v[1]

@@ -418,7 +418,7 @@ static func tower_stays(sc: Dictionary, reach: int, stay: String, sides := "both
 
 
 static func _tower_tops(sc: Dictionary) -> Array:
-	if not sc.has("towers"):
+	if not sc.has("towers") and not sc.has("ruins"):
 		return []
 	var tops := []
 	for a in sc.anchors:
@@ -502,6 +502,104 @@ static func pier_fans(sc: Dictionary, role: String, reach := 0, only := []) -> D
 						and not sc.piers.any(func(q): return roundi(q.x / 50.0) == to):
 					pieces.append([to, id, role])
 	return _design("pillars", "Pillars on the rocks" + ["", ", braced", ", widely braced"][reach], joints, pieces)
+
+
+## The design as seen in a mirror, for a place that is the same on both sides
+## (level road): what stands on the left bank then stands on the right.
+static func mirror(sc: Dictionary, design: Dictionary) -> Dictionary:
+	if design.is_empty():
+		return {}
+	var bays: int = sc.bays
+	var out := design.duplicate(true)
+	for j in out.joints:
+		j[0] = bays * 50.0 - j[0]
+	for p in out.pieces:
+		for i in 2:
+			if p[i] <= bays:
+				p[i] = bays - p[i]
+	return out
+
+
+## Struts from one firm point (`pin`) to the deck joints `ks`.
+static func pin_props(sc: Dictionary, pin: Vector2, ks: Array, role: String) -> Dictionary:
+	return _design("knee braces", "Props from the bank", [[pin.x, pin.y]], ks.map(func(k): return [int(sc.bays) + 1, k, role]))
+
+
+## A strut from `pin` up to `fork`, branching there to the deck joints `ks`;
+## second: another trunk, from a higher pin.
+static func pin_tree(sc: Dictionary, pin: Vector2, fork: Vector2, ks: Array, role: String, branch: String, second := Vector2.INF) -> Dictionary:
+	var first: int = sc.bays + 1
+	var joints := [[pin.x, pin.y], [fork.x, fork.y]]
+	var pieces := [[first, first + 1, role]]
+	for k in ks:
+		pieces.append([first + 1, k, branch])
+	if second != Vector2.INF:
+		joints.append([second.x, second.y])
+		pieces.append([first + 2, first + 1, role])
+	return _design("knee braces", "Branching brace on one bank", joints, pieces)
+
+
+## A frame of two struts and a beam between them, under the road: from `a` up
+## to under deck joint k0, along to under k1, down to `b`; a post to every deck
+## joint over the beam, and to the struts' feet where they stand under one.
+static func strut_frame(sc: Dictionary, a: Vector2, b: Vector2, k0: int, k1: int, drop: float, role: String, post: String, braced := false) -> Dictionary:
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var first := bays + 1
+	var joints := [[a.x, a.y], [b.x, b.y]]
+	var pieces := []
+	var prev := first
+	for k in range(k0, k1 + 1):
+		joints.append([d[k].x, d[k].y + drop])
+		var id := bays + joints.size()
+		pieces.append([prev, id, role])
+		pieces.append([k, id, post])
+		if braced and k > k0:
+			pieces.append([k - 1 if 2 * k <= k0 + k1 + 1 else k, id if 2 * k <= k0 + k1 + 1 else prev, post])
+		prev = id
+	pieces.append([prev, first + 1, role])
+	for q in [[a, first], [b, first + 1]]:
+		var k := roundi(q[0].x / 50.0)
+		if k > 0 and k < bays:
+			pieces.append([k, q[1], post])
+	return _design("arch", "Strutted frame under the road" + (", braced" if braced else ""), joints, pieces)
+
+
+## A bowstring over part of the road only, from deck joint k0 to k1.
+static func part_bow(sc: Dictionary, k0: int, k1: int, rise: float, rib: String, hangers: String, braced := false) -> Dictionary:
+	var d := Builder.deck(sc)
+	var first: int = sc.bays + 1
+	var joints := []
+	var pieces := []
+	var n := k1 - k0
+	var top := func(k: int) -> int:
+		return k if k == k0 or k == k1 else first + k - k0 - 1
+	for k in range(k0 + 1, k1):
+		var u := float(k - k0) / n
+		joints.append([d[k].x, d[k].y - rise * 4.0 * u * (1.0 - u)])
+	for k in range(k0, k1):
+		pieces.append([top.call(k), top.call(k + 1), rib])
+	for k in range(k0 + 1, k1):
+		pieces.append([top.call(k), k, hangers])
+		if braced:
+			if k + 1 < k1:
+				pieces.append([top.call(k), k + 1, hangers])
+			if k - 1 > k0:
+				pieces.append([top.call(k), k - 1, hangers])
+	return _design("bowstring", "Bowstring arch over part of the road" + (", braced" if braced else ""), joints, pieces)
+
+
+## Ropes from one hook beside a road end (a tree's, a ruin's) to the deck
+## joints `from` to `to`, counted from that end.
+static func hook_ropes(sc: Dictionary, side: String, from: int, to: int, role := "pull") -> Dictionary:
+	var bays: int = sc.bays
+	for a in sc.anchors:
+		if a[2] == "hook" and (a[0] < bays * 25.0) == (side == "left"):
+			var pieces := []
+			for n in range(from, mini(to, bays - 1) + 1):
+				pieces.append([bays + 1, n if side == "left" else bays - n, role])
+			return _design("rope stays", "Rope stays from one side", [[a[0], a[1]]], pieces)
+	return {}
 
 
 ## An arch under the road between any two anchors, posts from the rib up to the

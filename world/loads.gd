@@ -11,7 +11,8 @@ extends RefCounted
 ## steam_car 13, steam_bus 19, steam_wagon 22, traction_engine 28;
 ## toy_car 13, toy_van 19, toy_loader 22, toy_truck 28; toy_engine 18, toy_coach 10,
 ## toy_wagon 15 (a train is one group: "toy_engine+toy_wagon+toy_wagon", 48);
-## tuktuk 13, jeep 19, jungle_bus 22, log_truck 28.
+## tuktuk 13, jeep 19, jungle_bus 22, log_truck 28; jungle_engine 18,
+## jungle_coach 10, jungle_wagon 15.
 
 const Scenarios := preload("res://world/scenarios.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
@@ -217,6 +218,45 @@ const ALL := [
 	{steps = ["jeep", "log_truck", "jeep+jeep"], tier = 3, pairs = true},
 	{steps = ["jeep stop", "log_truck", "jeep+jeep"], tier = 3, pairs = true},
 	{steps = ["tuktuk", "jeep", "jungle_bus"], tier = 3, pairs = true},
+	# Tunnel railway, the jungle's double decker: the Two shelves loads with its own vehicles.
+	{steps = ["tuktuk", "low:jungle_engine", "tuktuk&low:jungle_engine+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["tuktuk", "low:jungle_engine+jungle_coach", "jeep&low:jungle_engine+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:jungle_engine", "tuktuk&low:jungle_engine", "jeep&low:jungle_engine+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["tuktuk", "tuktuk&low:jungle_engine", "jeep&low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:jungle_engine", "low:jungle_engine+jungle_wagon", "tuktuk+tuktuk&low:jungle_engine+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["tuktuk", "low:jungle_engine+jungle_wagon", "log_truck&low:jungle_engine+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["jeep", "low:jungle_engine+jungle_coach", "jeep&low:jungle_engine+jungle_coach"], tier = 2, decks = "road"},
+	{steps = ["jeep", "tuktuk+tuktuk", "tuktuk+jeep&low:jungle_engine"], tier = 2, decks = "road"},
+	{steps = ["tuktuk", "tuktuk&low:jungle_engine stop", "jeep&low:jungle_engine+jungle_coach"], tier = 2, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_coach", "jeep&low:jungle_engine", "log_truck&low:jungle_engine+jungle_wagon"], tier = 2, decks = "road"},
+	{steps = ["low:jungle_engine stop", "log_truck", "tuktuk&low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 2, decks = "road"},
+	{steps = ["jeep", "jeep&low:jungle_engine", "tuktuk+jeep&low:jungle_engine+jungle_wagon"], tier = 2, decks = "road"},
+	{steps = ["jungle_bus", "low:jungle_engine+jungle_wagon", "jungle_bus&low:jungle_engine+jungle_coach"], tier = 2, decks = "road"},
+	{steps = ["log_truck", "low:jungle_engine+jungle_wagon", "log_truck&low:jungle_engine+jungle_coach"], tier = 3, decks = "road"},
+	{steps = ["jeep&low:jungle_engine", "jungle_bus&low:jungle_engine+jungle_coach", "log_truck&low:jungle_engine+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["jeep stop", "jeep&low:jungle_engine stop", "log_truck&low:jungle_engine+jungle_coach stop"], tier = 3, decks = "road"},
+	{steps = ["jeep+jeep", "low:jungle_engine+jungle_wagon+jungle_wagon", "jeep+jeep&low:jungle_engine+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["tuktuk&low:jungle_engine", "jeep&low:jungle_engine", "jeep&low:jungle_engine+jungle_coach"], tier = 3, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_wagon", "log_truck+jeep", "log_truck&low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["tuktuk&low:jungle_engine", "jungle_bus&low:jungle_engine+jungle_coach", "jeep+jeep&low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["low:jungle_engine", "jeep", "jeep+jeep"], tier = 1, decks = "road"},
+	{steps = ["tuktuk", "low:jungle_engine", "low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:jungle_engine", "log_truck", "log_truck+jeep"], tier = 1, decks = "road"},
+	{steps = ["jeep", "low:jungle_engine+jungle_wagon", "low:jungle_engine+jungle_wagon+jungle_wagon+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["tuktuk", "tuktuk+tuktuk", "jeep+jeep&low:jungle_engine"], tier = 1, decks = "road"},
+	{steps = ["low:jungle_engine", "low:jungle_engine+jungle_wagon", "tuktuk&low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 1, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_coach", "log_truck", "log_truck+log_truck"], tier = 2, decks = "road"},
+	{steps = ["jeep", "low:jungle_engine+jungle_wagon", "tuktuk&low:jungle_engine+jungle_wagon+jungle_wagon+jungle_wagon"], tier = 2, decks = "road"},
+	{steps = ["log_truck", "low:jungle_engine+jungle_wagon", "log_truck+jeep&low:jungle_engine"], tier = 2, decks = "road"},
+	{steps = ["low:jungle_engine", "jeep stop", "low:jungle_engine+jungle_wagon+jungle_wagon stop"], tier = 2, decks = "road"},
+	{steps = ["tuktuk&low:jungle_engine", "jeep+jeep", "low:jungle_engine+jungle_wagon+jungle_wagon"], tier = 2, decks = "road"},
+	{steps = ["tuktuk&low:jungle_engine", "low:jungle_engine+jungle_wagon", "log_truck+jeep"], tier = 2, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_wagon", "jeep+jeep", "log_truck+log_truck&low:jungle_engine"], tier = 3, decks = "road"},
+	{steps = ["log_truck", "low:jungle_engine+jungle_wagon+jungle_wagon", "tuktuk&low:jungle_engine+jungle_wagon+jungle_wagon+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["jeep+jeep", "low:jungle_engine+jungle_wagon+jungle_wagon", "log_truck+log_truck"], tier = 3, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_wagon", "log_truck+jeep", "low:jungle_engine+jungle_wagon+jungle_wagon+jungle_wagon"], tier = 3, decks = "road"},
+	{steps = ["low:jungle_engine+jungle_coach stop", "log_truck stop", "jeep+jeep stop"], tier = 3, decks = "road"},
+	{steps = ["jeep stop", "low:jungle_engine+jungle_wagon stop", "low:jungle_engine+jungle_wagon+jungle_wagon stop"], tier = 3, decks = "road"},
 ]
 
 

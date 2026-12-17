@@ -4,7 +4,7 @@
 ## two bands round its trunk (the scenario's hooks). On the right, mossy rock
 ## and a little spirit house by the road. Behind: a village on stilts under
 ## coconut palms, lotus, buffalo wallowing, egrets, a boatman going by.
-extends "res://world/jungle_river.gd"
+extends "res://world/jungle_life.gd"
 
 const BARK_FIG := ["9C8868", "8C7859", "AA9674", "806D50"]
 const CLOTH := ["F2A531", "E8443C", "F4D24C", "4FA98A"]
@@ -103,28 +103,6 @@ func _river() -> void:
 			if k % 4 == 0:
 				_lotus(c + Vector3(0.05, 0.0, 0.03), rng.randf_range(0.8, 1.2), ["F2A0BE", "F7C6D4", "FBF3EC"][rng.randi() % 3])
 	plants_done()
-
-
-## A lotus leaf lying on the water: a flat eight-sided plate with its notch.
-func _pad(c: Vector3, r: float) -> void:
-	var a0 := rng.randf() * TAU
-	var col := pick(["4E9048", "62A04E", "3F8246", "79AD53"])
-	for k in 8:
-		var p0 := c + dir_of(a0 + k * 0.74) * r
-		var p1 := c + dir_of(a0 + (k + 1) * 0.74) * r
-		tri3(c + Vector3(0, 0.004, 0), p0, p1, Vector3.UP, tint(col, 0.92 + 0.05 * (k % 4)))
-
-
-func _lotus(p: Vector3, s: float, key: String) -> void:
-	tube([p, p + Vector3(0.01, 0.1, 0) * s], [0.006 * s, 0.005 * s], Transform3D.IDENTITY, [Color("5E8F48")], 4)
-	var q := p + Vector3(0.01, 0.1, 0) * s
-	for ring_ in 2:
-		for k in 6:
-			var d := dir_of(k * TAU / 6.0 + ring_ * 0.5)
-			var e := Vector3(-d.z, 0, d.x)
-			var r := (0.05 - 0.02 * ring_) * s
-			two(q - e * 0.012 * s, q + e * 0.012 * s, q + d * r + Vector3(0, (0.028 + 0.026 * ring_) * s, 0), tint(Color(key), 1.0 - 0.07 * (k % 2)))
-	lump(Vector3(0.02, 0.018, 0.02) * s, at(q + Vector3(0, 0.014 * s, 0)), Color("F0C84A"), 6, 3)
 
 
 # ---------------------------------------------------------------- the fig
@@ -281,13 +259,6 @@ func _hooks(c: Vector3) -> void:
 			two(q + Vector3(-0.014, 0, 0.006), q + Vector3(0.014, 0, 0.006), q + d + Vector3(0.012, 0, 0.006), tint(Color(CLOTH[k]), 0.95))
 			two(q + Vector3(-0.014, 0, 0.006), q + d + Vector3(0.012, 0, 0.006), q + d + Vector3(-0.016, 0.01, 0.006), tint(Color(CLOTH[k]), 0.88))
 	solid()
-
-
-func _same(r: float, n: int) -> Array:
-	var out := []
-	for k in n:
-		out.append(r)
-	return out
 
 
 # ---------------------------------------------------------------- the right bank
@@ -489,18 +460,3 @@ func _life() -> void:
 		turning(before, Vector3(q[0], q[1], q[2]), q[4])
 
 
-## An egret on the wing, its neck drawn in and its legs behind.
-func egret_flying(p: Vector3, yaw: float, s := 1.0) -> void:
-	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
-	var c := Color("F8F8F2")
-	start()
-	tube([Vector3(-0.06, 0, 0), Vector3(0.0, 0.005, 0), Vector3(0.05, 0.01, 0)], [0.008, 0.022, 0.014], xf, [c], 6)
-	tube([Vector3(0.05, 0.01, 0), Vector3(0.085, 0.015, 0)], [0.01, 0.002], xf, [Color("E9B93C")], 4)
-	tube([Vector3(-0.06, 0, 0), Vector3(-0.125, -0.006, 0)], [0.004, 0.003], xf, [Color("3C3A38")], 3)
-	for sg in [-1.0, 1.0]:
-		var q := []
-		for v in [[0.035, 0.0, 0.0], [-0.035, 0.0, 0.0], [0.035, 0.09, 0.045], [-0.03, 0.09, 0.045], [-0.005, 0.19, 0.03]]:
-			q.append(xf * Vector3(v[0], 0.01 + v[2], sg * (0.014 + v[1])))
-		for t in [[0, 1, 2], [1, 3, 2], [2, 3, 4]]:
-			two(q[t[0]], q[t[1]], q[t[2]], c)
-	solid()

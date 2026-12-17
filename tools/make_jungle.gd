@@ -1,6 +1,6 @@
 extends SceneTree
 ## Builds the Mountain jungle's vehicles: assets/vehicles/built/{tuktuk, jeep,
-## jungle_bus, log_truck}.tscn.
+## jungle_bus, log_truck, jungle_engine, jungle_coach, jungle_wagon}.tscn.
 ## Run: godot --headless --path . --script res://tools/make_jungle.gd
 ##
 ## Laid out as the Car Kit's models, with tools/make_industrial.gd's mesh
@@ -29,6 +29,10 @@ const LOG := Color("A9713F")
 const LOG_END := Color("E0B77E")
 const WOOD := Color("B98650")
 const LAMP := Color("FFE9A8")
+const BRASS := Color("E3B24A")
+const BOTTLE := Color("2F7D5B")
+const BLACK := Color("33383B")
+const CANE := [Color("A9B84E"), Color("C0C565"), Color("93A844"), Color("B98F52")]
 
 var _root: Node3D
 var _tris := 0
@@ -39,6 +43,9 @@ func _init() -> void:
 	_jeep()
 	_bus()
 	_log_truck()
+	_engine()
+	_coach()
+	_wagon()
 	quit()
 
 
@@ -333,4 +340,158 @@ func _log_truck() -> void:
 			b.bar(path[k], path[k + 1], 0.045, DARK)
 	_put(b, "body")
 	_wheels(0.296, 0.94, -0.76, 0.28, CREAM, 0.7)
+	_save()
+
+
+## The mountain train's underframe: sills, buffer beams, a chopper coupling.
+func _frame(b: RefCounted, l: float, y: float, beam: Color) -> void:
+	_board(b, Vector3(0.86, 0.13, l), Vector3(0, y, 0), DARK, 0.03)
+	for s in [-1.0, 1.0]:
+		_board(b, Vector3(1.04, 0.17, 0.08), Vector3(0, y, s * l / 2.0), beam, 0.02)
+		b.cyl(0.085, 0.05, "z", Vector3(0, y, s * (l / 2.0 + 0.06)), STEEL, 10)
+		b.box(Vector3(0.07, 0.05, 0.14), Vector3(0, y - 0.06, s * (l / 2.0 + 0.07)), DARK)
+
+
+## A narrow-gauge tank engine, as on the hill lines of Darjeeling and Java (18):
+## bottle green with cream lines, a tall chimney, an open cab.
+func _engine() -> void:
+	_start("jungle_engine")
+	var b := Build.new()
+	_frame(b, 1.86, 0.4, RED)
+	_board(b, Vector3(1.08, 0.06, 1.8), Vector3(0, 0.5, 0), BLACK, 0.02)
+	# The boiler: smokebox, its round door, brass bands.
+	b.cyl(0.29, 0.92, "z", Vector3(0, 0.86, 0.28), BOTTLE, 12)
+	for z in [0.02, 0.28, 0.52]:
+		b.cyl(0.302, 0.035, "z", Vector3(0, 0.86, z), BRASS, 12)
+	b.cyl(0.315, 0.26, "z", Vector3(0, 0.86, 0.72), BLACK, 12)
+	b.cyl(0.26, 0.04, "z", Vector3(0, 0.86, 0.865), STEEL.darkened(0.35), 12)
+	b.cyl(0.05, 0.05, "z", Vector3(0, 0.86, 0.9), BRASS, 8)
+	b.bar(Vector3(-0.1, 0.86, 0.9), Vector3(0.1, 0.86, 0.9), 0.03, BRASS)
+	_board(b, Vector3(0.5, 0.16, 0.34), Vector3(0, 0.6, 0.7), BLACK, 0.02)
+	# Water tanks along both sides, lined in cream, a filler on each.
+	for s in [-1.0, 1.0]:
+		_board(b, Vector3(0.2, 0.36, 0.86), Vector3(s * 0.41, 0.72, 0.12), BOTTLE, 0.03)
+		for y in [0.6, 0.84]:
+			b.box(Vector3(0.02, 0.022, 0.72), Vector3(s * 0.512, y, 0.12), CREAM)
+		for z in [-0.23, 0.47]:
+			b.box(Vector3(0.02, 0.26, 0.022), Vector3(s * 0.512, 0.72, z), CREAM)
+		b.box(Vector3(0.02, 0.1, 0.24), Vector3(s * 0.515, 0.72, 0.12), RED)
+		b.cyl(0.06, 0.05, "y", Vector3(s * 0.41, 0.92, 0.34), BRASS, 8)
+		# The handrail over it, a lamp on the buffer beam, a sand pipe.
+		b.bar(Vector3(s * 0.33, 1.0, -0.2), Vector3(s * 0.33, 1.0, 0.78), 0.022, BRASS)
+		b.cyl(0.075, 0.07, "z", Vector3(s * 0.4, 0.6, 0.94), BRASS, 10)
+		b.cyl(0.055, 0.08, "z", Vector3(s * 0.4, 0.6, 0.95), LAMP, 10)
+		# Cylinder and slide bars.
+		b.cyl(0.1, 0.27, "z", Vector3(s * 0.5, 0.33, 0.78), BLACK, 10)
+		b.cyl(0.105, 0.03, "z", Vector3(s * 0.5, 0.33, 0.93), BRASS, 10)
+		b.bar(Vector3(s * 0.62, 0.27, 0.62), Vector3(s * 0.62, 0.27, -0.5), 0.045, STEEL)
+	# Chimney with its brass cap, dome, safety valves, whistle, the big lamp.
+	b.cyl(0.085, 0.34, "y", Vector3(0, 1.3, 0.72), BLACK, 12, 0.1)
+	b.cyl(0.135, 0.06, "y", Vector3(0, 1.48, 0.72), BRASS, 12)
+	b.cyl(0.12, 0.12, "y", Vector3(0, 1.18, 0.36), BRASS, 12)
+	b.cyl(0.12, 0.08, "y", Vector3(0, 1.28, 0.36), BRASS, 12, 0.05)
+	b.cyl(0.03, 0.12, "y", Vector3(-0.06, 1.2, 0.06), BRASS, 6)
+	b.cyl(0.03, 0.12, "y", Vector3(0.06, 1.2, 0.06), BRASS, 6)
+	b.cyl(0.11, 0.1, "z", Vector3(0, 1.2, 0.9), BLACK, 10)
+	b.cyl(0.085, 0.12, "z", Vector3(0, 1.2, 0.905), LAMP, 10)
+	# The cab: low sides, round window plates front and back, a curved roof.
+	_cut(b, [Vector2(-0.92, 0.5), Vector2(-0.32, 0.5), Vector2(-0.32, 0.92), Vector2(-0.92, 0.92)], 1.08, BOTTLE, 0.0, 0.04)
+	for s in [-1.0, 1.0]:
+		b.box(Vector3(0.02, 0.022, 0.5), Vector3(s * 0.545, 0.86, -0.62), CREAM)
+		b.box(Vector3(0.02, 0.022, 0.5), Vector3(s * 0.545, 0.58, -0.62), CREAM)
+		for z in [-0.87, -0.37]:
+			b.box(Vector3(0.06, 0.52, 0.06), Vector3(s * 0.5, 1.14, z), BOTTLE)
+	b.box(Vector3(1.0, 0.44, 0.05), Vector3(0, 1.14, -0.35), BOTTLE)
+	for x in [-0.36, 0.36]:
+		b.cyl(0.1, 0.07, "z", Vector3(x, 1.2, -0.35), BRASS, 10)
+		b.cyl(0.075, 0.08, "z", Vector3(x, 1.2, -0.35), GLASS, 10)
+	_cut(b, [Vector2(-1.02, 1.4), Vector2(-0.2, 1.4), Vector2(-0.24, 1.47), Vector2(-0.98, 1.47)], 1.2, CREAM, 0.0, 0.04)
+	_cut(b, [Vector2(-0.98, 1.46), Vector2(-0.24, 1.46), Vector2(-0.28, 1.53), Vector2(-0.94, 1.53)], 0.84, CREAM, 0.0, 0.04)
+	# Coal behind.
+	for q in [[-0.26, -0.86, 0.2], [0.04, -0.82, 0.24], [0.3, -0.87, 0.19]]:
+		b.box(Vector3(q[2], 0.16, 0.17), Vector3(q[0], 0.97, q[1]), BLACK, Vector3(0.3, q[0] * 2.0, 0.2))
+	_put(b, "body")
+	_train_wheels(0.26, 0.52, RED)
+	_save()
+
+
+func _train_wheels(r: float, z: float, hub: Color) -> void:
+	for side in [["left", 1.0], ["right", -1.0]]:
+		for e in [["front", 1.0], ["back", -1.0]]:
+			var b := Build.new()
+			var s: float = side[1]
+			b.cyl(r, 0.08, "x", Vector3.ZERO, STEEL, 14)
+			b.cyl(r * 1.13, 0.03, "x", Vector3(-s * 0.05, 0, 0), STEEL.darkened(0.15), 14)
+			b.cyl(r * 0.82, 0.03, "x", Vector3(s * 0.035, 0, 0), DARK, 14)
+			b.cyl(r * 0.24, 0.07, "x", Vector3(s * 0.045, 0, 0), hub, 10)
+			for k in 6:
+				var a := TAU * k / 6.0
+				b.bar(Vector3(s * 0.05, 0, 0), Vector3(s * 0.05, cos(a) * r * 0.8, sin(a) * r * 0.8), r * 0.15, hub)
+			b.cyl(r * 0.12, 0.05, "x", Vector3(s * 0.075, r * 0.42, 0), BRASS, 8)
+			_put(b, "wheel-%s-%s" % [e[0], side[0]], Vector3(s * 0.5, r, z * e[1]))
+
+
+## An open coach (10): slatted sides, benches, cream posts under a canvas roof.
+func _coach() -> void:
+	_start("jungle_coach")
+	var b := Build.new()
+	_frame(b, 1.56, 0.37, DARK)
+	_board(b, Vector3(1.08, 0.06, 1.52), Vector3(0, 0.46, 0), WOOD.darkened(0.1), 0.02)
+	for s in [-1.0, 1.0]:
+		for k in 3:
+			_board(b, Vector3(0.05, 0.085, 1.5), Vector3(s * 0.52, 0.55 + k * 0.1, 0), [RED, CREAM, RED][k], 0.012)
+		for z in [-0.72, -0.24, 0.24, 0.72]:
+			b.box(Vector3(0.06, 0.66, 0.06), Vector3(s * 0.52, 0.8, z), CREAM)
+		b.box(Vector3(0.05, 0.05, 1.5), Vector3(s * 0.52, 1.08, 0), CREAM)
+	for z in [-0.72, 0.72]:
+		_board(b, Vector3(1.02, 0.28, 0.05), Vector3(0, 0.63, z), RED, 0.012)
+	for z in [-0.46, 0.0, 0.46]:
+		_board(b, Vector3(0.94, 0.05, 0.2), Vector3(0, 0.66, z), WOOD, 0.012)
+		_board(b, Vector3(0.94, 0.2, 0.04), Vector3(0, 0.79, z - 0.1), WOOD.darkened(0.08), 0.012)
+	# The roof in two steps, its scalloped edge.
+	_cut(b, [Vector2(-0.84, 1.13), Vector2(0.84, 1.13), Vector2(0.8, 1.2), Vector2(-0.8, 1.2)], 1.22, CANVAS, 0.0, 0.03)
+	_cut(b, [Vector2(-0.8, 1.19), Vector2(0.8, 1.19), Vector2(0.74, 1.26), Vector2(-0.74, 1.26)], 0.84, CANVAS.lightened(0.15), 0.0, 0.03)
+	for s in [-1.0, 1.0]:
+		for k in 9:
+			b.box(Vector3(0.02, 0.08, 0.15), Vector3(s * 0.605, 1.1, -0.7 + k * 0.175), [RED, CREAM][k % 2])
+	# Someone's baskets and a roll of mats on the benches.
+	b.cyl(0.11, 0.12, "y", Vector3(0.24, 0.76, 0.46), WOOD.lightened(0.1), 8, 0.13)
+	b.cyl(0.11, 0.06, "y", Vector3(0.24, 0.84, 0.46), ORANGE, 7, 0.05)
+	b.cyl(0.07, 0.5, "x", Vector3(-0.1, 0.75, 0.0), TEAL, 8)
+	_put(b, "body")
+	_train_wheels(0.22, 0.44, YELLOW)
+	_save()
+
+
+## A wagon loaded high with cut sugar cane (15).
+func _wagon() -> void:
+	_start("jungle_wagon")
+	var b := Build.new()
+	_frame(b, 1.56, 0.37, DARK)
+	_board(b, Vector3(1.06, 0.08, 1.52), Vector3(0, 0.46, 0), WOOD.darkened(0.15), 0.02)
+	for s in [-1.0, 1.0]:
+		for z in [-0.68, -0.23, 0.23, 0.68]:
+			b.box(Vector3(0.07, 0.62, 0.08), Vector3(s * 0.52, 0.78, z), WOOD.darkened(0.25))
+		_board(b, Vector3(0.05, 0.1, 1.5), Vector3(s * 0.52, 0.58, 0), WOOD, 0.012)
+		_board(b, Vector3(0.05, 0.08, 1.5), Vector3(s * 0.52, 0.98, 0), WOOD, 0.012)
+	# The canes, lying along it: row on row, their cut ends pale.
+	var n := 0
+	for row in [[0.56, 6, 0.0], [0.68, 6, 0.06], [0.8, 6, 0.0], [0.92, 6, 0.05], [1.04, 5, 0.0], [1.14, 3, 0.04]]:
+		for k in int(row[1]):
+			var x: float = (k - (row[1] - 1) / 2.0) * 0.155 + row[2] * 0.4
+			var l := 1.5 + 0.12 * sin(n * 2.7)
+			var z := 0.05 * sin(n * 1.9)
+			b.cyl(0.078, l, "z", Vector3(x, row[0], z), CANE[[0, 1, 2, 0, 1, 3, 2][(n * 4 + n / 5) % 7]], 6)
+			for e in [-1.0, 1.0]:
+				b.cyl(0.058, 0.012, "z", Vector3(x, row[0], z + e * l / 2.0), Color("EADFA0"), 6)
+			n += 1
+	# Two chains over the load, leaves sticking out.
+	for z in [-0.4, 0.4]:
+		var path := [Vector3(-0.54, 0.96, z), Vector3(-0.4, 1.14, z), Vector3(-0.16, 1.24, z), Vector3(0.18, 1.24, z), Vector3(0.42, 1.13, z), Vector3(0.54, 0.96, z)]
+		for k in path.size() - 1:
+			b.bar(path[k], path[k + 1], 0.035, DARK)
+	for q in [[-0.3, 1.1, 0.84, 0.3], [0.05, 1.18, 0.88, -0.2], [0.32, 1.06, 0.82, 0.5], [-0.12, 0.92, 0.86, 0.1], [0.2, 1.12, -0.85, 2.9], [-0.2, 1.08, -0.86, 3.4]]:
+		b.box(Vector3(0.05, 0.02, 0.26), Vector3(q[0], q[1], q[2]), Color("7FA347"), Vector3(0.3, q[3] * 0.5, 0))
+	_put(b, "body")
+	_train_wheels(0.22, 0.44, YELLOW)
 	_save()

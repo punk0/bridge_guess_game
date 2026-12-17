@@ -380,7 +380,7 @@ static func _own(sc: Dictionary) -> Array:
 						for side in RIGID:
 							out.append(F.combine(sc, F.truss(sc, h, pattern, role, web, 2, bays), F.left_tree(sc, Vector2(75, 62), 2, side, side, true), "Part truss over the falls"))
 							out.append(F.combine(sc, F.truss(sc, h, pattern, role, web, 1, bays - 1), F.combine(sc, F.left_tree(sc, Vector2(75, 62), 1, side, side, true), F.struts(sc, 1, side, "right"), ""), "Part truss on knee braces"))
-	if not sc.get("ledges", []).is_empty():
+	if not sc.get("ledges", []).is_empty() and sc.ledges[0].look == "paddy":
 		# Props and arches that stand on the terraces' edges.
 		for role in ["light", "strong", "push"]:
 			for which in [[0], [1], [0, 1]]:
@@ -423,7 +423,15 @@ static func _own(sc: Dictionary) -> Array:
 						for pr in ["light", "strong", "push"]:
 							out.append(F.combine(sc, long, F.pier_fans(sc, pr, 0, []), "Arch over the long span, pillars"))
 							out.append(F.combine(sc, long, F.pier_fans(sc, pr, 1, []), "Arch over the long span, braced pillars"))
-	if sc.has("towers"):
+	if sc.has("leaning"):
+		_leaning(sc, out)
+	if not sc.get("ledges", []).is_empty() and sc.ledges[0].look == "ruin":
+		_steps(sc, out)
+	if sc.get("world", "") == "jungle" and sc.rise >= 100.0:
+		_downhill(sc, out)
+	if sc.has("ruins"):
+		_gorge(sc, out)
+	if sc.has("towers") or sc.has("ruins"):
 		for sag in [40.0, 60.0, 78.0]:
 			for chain in ["pull", "light", "strong"]:
 				for hanger in ["pull", "light", "strong"]:
@@ -434,7 +442,7 @@ static func _own(sc: Dictionary) -> Array:
 						for i in [0, 1, n / 2, n - 1]:
 							for role in ["light", "strong"]:
 								out.append(F.swap(base, i, role))
-			for span in [[2, 7], [3, 6]]:
+			for span in ([[2, 7], [3, 6]] if bays < 10 else [[2, 8], [3, 7]]):
 				out.append(F.tower_chain(sc, sag, "pull", "pull", span[0], span[1]))
 		for reach in [2, 3, 4]:
 			for sides in ["both", "left"]:
@@ -455,6 +463,200 @@ static func _own(sc: Dictionary) -> Array:
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_stays(sc, 4, "pull", "both", reach), "Tower stays and knee braces"))
 				out.append(F.combine(sc, F.struts(sc, reach, role), F.tower_chain(sc, 60.0, "pull", "pull"), "Chain bridge on knee braces"))
 	return out
+
+
+## Leaning giant: nothing tall on the left half. Low frames and struts there,
+## towers, arches and tall trusses on the right.
+static func _leaning(sc: Dictionary, out: Array) -> void:
+	var bays: int = sc.bays
+	var pin := Vector2(0, 60)
+	var left := []
+	for role in RIGID + ["push"]:
+		left.append(F.struts(sc, 1, role, "left"))
+		left.append(F.struts(sc, 2, role, "left"))
+		left.append(F.pin_tree(sc, pin, Vector2(75, 30), [1, 2, 3], role, role))
+		left.append(F.left_bracket(sc, 3, role, role if role != "push" else "light", 8.0))
+	for web in RIGID:
+		for role in RIGID:
+			left.append(F.truss(sc, 30.0, "warren", role, web, 0, 4))
+			left.append(F.truss(sc, 30.0, "pratt", role, web, 0, 4))
+			left.append(F.truss(sc, -30.0, "warren", role, web, 0, 4))
+			left.append(F.truss(sc, -30.0, "howe", role, web, 0, 4))
+	out.append_array(left)
+	var right := []
+	for tower in RIGID + ["push"]:
+		for h in [50.0, 70.0, 90.0]:
+			for reach in [2, 3, 4]:
+				right.append(F.cable_stay(sc, h, tower, "pull", reach, "right"))
+	for role in RIGID:
+		for from in [2, 3, 4]:
+			for h in [44.0, 56.0]:
+				for pattern in ["warren", "pratt", "howe"]:
+					right.append(F.truss(sc, h, pattern, role, "light", from, bays))
+		for rise in [44.0, 60.0]:
+			for hangers in ["pull", "light"]:
+				right.append(F.part_bow(sc, 3, bays, rise, role, hangers))
+				right.append(F.part_bow(sc, 4, bays, rise, role, hangers, true))
+				right.append(F.part_bow(sc, 2, bays, rise, role, hangers))
+	out.append_array(right)
+	for l in left:
+		for r in right:
+			if not l.is_empty() and not r.is_empty():
+				out.append(F.combine(sc, r, l, "%s on the right, held from below on the left" % r.name))
+	for role in RIGID:
+		for h in [30.0, 35.0]:
+			for pattern in ["warren", "pratt", "howe"]:
+				for web in RIGID + ["pull"]:
+					var low := F.truss(sc, h, pattern, role, web)
+					out.append(low)
+					for reach in [2, 3]:
+						out.append(F.combine(sc, low, F.cable_stay(sc, 70.0, role, "pull", reach, "right"), "Low truss and rope stays on the right"))
+					out.append(F.combine(sc, low, F.struts(sc, 1, role), "Low truss on knee braces"))
+		for rib in RIGID + ["push"]:
+			out.append(F.bowstring(sc, 34.0, rib, "pull"))
+			out.append(F.bowstring(sc, 34.0, rib, "light", true))
+
+
+## Temple steps: struts, branching braces, strutted frames and arches standing
+## on the two ruined stairs.
+static func _steps(sc: Dictionary, out: Array) -> void:
+	var bays: int = sc.bays
+	var a := Vector2(sc.ledges[0].x1, sc.ledges[0].top)
+	var b := Vector2(sc.ledges[1].x0, sc.ledges[1].top)
+	var props := []
+	for role in RIGID + ["push"]:
+		for ks in [[1], [2], [1, 2], [1, 2, 3], [2, 3]]:
+			var one := F.pin_props(sc, a, ks, role)
+			out.append(one)
+			props.append(F.combine(sc, one, F.mirror(sc, one), "Props on the ruined stairs"))
+		for fork in [Vector2(100, 34), Vector2(125, 34), Vector2(100, 46)]:
+			for branch in RIGID + ["push"]:
+				for ks in [[1, 2, 3], [2, 3], [1, 3]]:
+					var one := F.pin_tree(sc, a, fork, ks, role, branch)
+					var two := F.combine(sc, one, F.mirror(sc, one), "Branching braces on the ruined stairs")
+					out.append(one)
+					if branch == role:
+						props.append(two)
+					else:
+						out.append(two)
+	out.append_array(props)
+	for role in RIGID + ["push"]:
+		for web in ALL:
+			for braced in [false, true]:
+				for gap in [12.0, 22.0, 34.0]:
+					out.append(F.arch_between(sc, a, b, role, web, gap, braced))
+				for ks in [[2, 6], [3, 5]]:
+					for drop in [16.0, 28.0]:
+						out.append(F.strut_frame(sc, a, b, ks[0], ks[1], drop, role, web, braced))
+	for base in props:
+		if base.is_empty():
+			continue
+		for t in RIGID:
+			out.append(F.combine(sc, F.truss(sc, 36.0, "warren", t, t), base, "Warren truss on props"))
+			out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", t, t, 1, bays - 1), base, "Short truss on props"))
+			out.append(F.combine(sc, F.truss(sc, 44.0, "howe", t, t, 2, bays - 2), base, "Short truss on props"))
+			out.append(F.combine(sc, F.kingpost(sc, 50.0, true, t, t), base, "Queen post on props"))
+			out.append(F.combine(sc, F.part_bow(sc, 2, bays - 2, 46.0, t, "pull"), base, "Short bowstring on props"))
+			for reach in [2, 3, 4]:
+				out.append(F.combine(sc, F.cable_stay(sc, 70.0, t, "pull", reach), base, "Rope stays and props"))
+
+
+## Down to the river: only the high left bank is firm, and deep: brackets,
+## branching braces and rope stays from there, light frames to the low shore.
+static func _downhill(sc: Dictionary, out: Array) -> void:
+	var bays: int = sc.bays
+	var low := Vector2(0, 120)
+	var high := Vector2(0, 60)
+	var left := []
+	for role in RIGID + ["push"]:
+		for reach in [2, 3, 4, 5]:
+			for web in RIGID + ["push"]:
+				for bow in [0.0, 10.0]:
+					for braced in [false, true]:
+						var base := F.left_bracket(sc, reach, role, web, bow, braced)
+						out.append(base)
+						if web == role and not braced:
+							left.append(base)
+		for fork in [Vector2(75, 72), Vector2(100, 70), Vector2(100, 82)]:
+			for ks in [[1, 2], [1, 2, 3], [2, 3], [2, 3, 4]]:
+				for second in [high, Vector2.INF]:
+					var tree := F.pin_tree(sc, low, fork, ks, role, role, second)
+					out.append(tree)
+					if second == high:
+						left.append(tree)
+		for ks in [[1], [1, 2], [2]]:
+			left.append(F.pin_props(sc, high, ks, role))
+	out.append_array(left)
+	var rest := []
+	for t in RIGID:
+		for from in [2, 3, 4]:
+			for pattern in ["warren", "pratt", "howe"]:
+				rest.append(F.truss(sc, 44.0, pattern, t, t, from, bays))
+		rest.append(F.truss(sc, -22.0, "warren", t, t, 2, bays - 1))
+		rest.append(F.truss(sc, 34.0, "warren", t, t))
+		rest.append(F.part_bow(sc, 2, bays, 50.0, t, "pull"))
+		rest.append(F.part_bow(sc, 3, bays, 44.0, t, "light"))
+		rest.append(F.kingpost(sc, 50.0, true, t, t))
+		for reach in [3, 4, 5, 6]:
+			rest.append(F.cable_stay(sc, 70.0, t, "pull", reach, "left"))
+	for base in left:
+		for r in rest:
+			if not base.is_empty() and not r.is_empty():
+				out.append(F.combine(sc, r, base, "%s, held from the high bank" % r.name))
+
+
+## Lost city gorge: walls deep enough for brackets and branching braces on both
+## sides, and ropes from the temple tower and the great tree over them.
+static func _gorge(sc: Dictionary, out: Array) -> void:
+	var bays: int = sc.bays
+	var high := Vector2(0, 70)
+	var deep := Vector2(0, 150)
+	var bases := []
+	for role in RIGID + ["push"]:
+		var ones := [F.pin_props(sc, high, [1], role), F.pin_props(sc, high, [1, 2], role)]
+		for web in RIGID + ["push"]:
+			for reach in [3, 4]:
+				for bow in [0.0, 14.0]:
+					var br := F.left_bracket(sc, reach, role, web, bow)
+					out.append(br)
+					if web == role:
+						ones.append(br)
+			for fork in [Vector2(75, 62), Vector2(100, 70), Vector2(75, 80)]:
+				for ks in [[1, 2, 3], [2, 3], [1, 2]]:
+					var tree := F.pin_tree(sc, high if fork.y < 75.0 else deep, fork, ks, role, web, deep if fork.y < 75.0 and fork.x < 80.0 else Vector2.INF)
+					out.append(tree)
+					if web == role:
+						ones.append(tree)
+		for one in ones:
+			out.append(one)
+			var both := F.combine(sc, one, F.mirror(sc, one), "Braces from both walls")
+			out.append(both)
+			bases.append(both)
+		# Arches from the upper ledges too, flatter than from the deep ones.
+		for web in RIGID + ["push"]:
+			for gap in [12.0, 24.0]:
+				for braced in [false, true]:
+					out.append(F.arch_between(sc, high, Vector2(500, 70), role, web, gap, braced))
+					out.append(F.arch_between(sc, deep, Vector2(500, 150), role, web, gap, braced))
+	var ropes := []
+	for q in [[1, 4], [2, 4], [3, 5], [2, 5], [4, 5]]:
+		var one := F.hook_ropes(sc, "left", q[0], q[1])
+		ropes.append(F.combine(sc, one, F.hook_ropes(sc, "right", q[0], q[1] if q[1] < 5 else 4), "Rope stays from the ruin and the tree"))
+	out.append_array(ropes)
+	for base in bases:
+		for r in ropes:
+			out.append(F.combine(sc, r, base, "Rope stays, and braces from both walls"))
+		for t in RIGID:
+			for span in [[2, 8], [3, 7]]:
+				out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", t, t, span[0], span[1]), base, "Short truss on braces"))
+				out.append(F.combine(sc, F.part_bow(sc, span[0], span[1], 50.0, t, "pull"), base, "Short bowstring on braces"))
+	for r in ropes:
+		for t in RIGID:
+			for pattern in ["warren", "pratt"]:
+				for h in [36.0, -30.0]:
+					out.append(F.combine(sc, F.truss(sc, h, pattern, t, "light"), r, "Truss on rope stays"))
+			out.append(F.combine(sc, F.bowstring(sc, 50.0, t, "pull"), r, "Bowstring on rope stays"))
+			out.append(F.combine(sc, F.lens(sc, 30.0, 22.0, t, "light"), r, "Lens truss on rope stays"))
 
 
 ## A double decker's candidates: trusses with the decks as chords; the road's
@@ -515,6 +717,18 @@ static func _two_decks(sc: Dictionary) -> Array:
 				above.append(F.cable_stay(sc, h, tower, "pull", reach))
 		for tower in RIGID:
 			above.append(F.suspension(sc, h, 26.0, tower, "pull"))
+	if sc.has("trees"):
+		# Tunnel railway: ropes from the tree on the right, with something else
+		# for the left half of the road.
+		for q in [[1, 4], [2, 5], [1, 5], [3, 5]]:
+			var ropes := F.hook_ropes(sc, "right", q[0], q[1])
+			above.append(ropes)
+			for t in RIGID:
+				above.append(F.combine(sc, F.cable_stay(sc, 46.0, t, "pull", 3, "left"), ropes, "Rope stays from both sides"))
+				above.append(F.combine(sc, F.truss(sc, 34.0, "warren", t, t), ropes, "Warren truss on rope stays"))
+				above.append(F.combine(sc, F.truss(sc, 40.0, "pratt", t, t, 0, 5), ropes, "Part truss and rope stays"))
+				above.append(F.combine(sc, F.part_bow(sc, 0, 5, 40.0, t, "pull"), ropes, "Part bowstring and rope stays"))
+				above.append(F.combine(sc, F.bowstring(sc, 40.0, t, "pull"), ropes, "Bowstring on rope stays"))
 	above = above.filter(func(d): return not d.is_empty())
 	for d in above:
 		for hang in [F.decks_web(sc, "posts", "", "pull"), F.decks_web(sc, "posts", "", "light"), F.decks_web(sc, "posts", "", "strong", odd)]:
@@ -763,7 +977,7 @@ static func _ledge_pin(sc: Dictionary, which: int) -> Vector2:
 
 ## A bridge with towers of its own where stone ones already stand.
 static func _in_a_tower(sc: Dictionary, d: Dictionary) -> bool:
-	for t in sc.get("towers", []):
+	for t in sc.get("towers", []) + sc.get("ruins", []):
 		for j in d.joints:
 			if absf(j[0] - t.x) < 1.0 and j[1] < 0.0 and not Builder.is_anchor(sc, j[0], j[1]):
 				return true
@@ -778,7 +992,7 @@ static func _in_a_tower(sc: Dictionary, d: Dictionary) -> bool:
 			if absf(j[0] - t.x) < 1.0 and j[1] < (0.0 if t.x < 1.0 else float(sc.rise)) and not Builder.is_anchor(sc, j[0], j[1]):
 				return true
 	# The same stays and chains, but with a tower piece up the stone one.
-	if sc.has("towers"):
+	if sc.has("towers") or sc.has("ruins"):
 		for p in d.pieces:
 			if p[0] in [0, int(sc.bays)] and p[1] > int(sc.bays):
 				var j: Array = d.joints[p[1] - int(sc.bays) - 1]

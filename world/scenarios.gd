@@ -627,6 +627,12 @@ const JUNGLE := [
 	},
 	{
 		name = "Down to the river", world = "jungle", deck = "road",
+		more = true, entry = 234, pairs = true, picture = true, look = "river_landing", bend = 0.0,
+		# Morning by the great brown river: a clear, warm sun on the rock.
+		light = {sun_color = Color("FFF0CE"), sun = 1.06, sun_dir = Vector3(-0.46, -0.68, -0.58),
+			ambient = 0.62, ambient_color = Color("C2CFC8"), bg = Color("DCE6D2"), sky_top = Color("B9D4D2"),
+			fog_begin = 13.0, fog_end = 44.0},
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
 		idea = "The steepest way down: two bays, from a high rock to a muddy shore. Vehicles arrive fast at the low end, which has nothing firm below.",
 		bays = 7, rise = 100.0, water = 150.0,
 		left = {kind = "rock", bottom = 175.0}, right = {kind = "earth", bottom = 175.0},
@@ -635,6 +641,12 @@ const JUNGLE := [
 	},
 	{
 		name = "Leaning giant", world = "jungle", deck = "road",
+		more = true, entry = 197, pairs = true, picture = true, look = "leaning", bend = 0.0,
+		# Late morning under the old forest: green shade, sun through the leaves.
+		light = {sun_color = Color("FFF2CC"), sun = 1.04, sun_dir = Vector3(-0.4, -0.78, -0.48),
+			ambient = 0.56, ambient_color = Color("A9CDB8"), bg = Color("B4D2AC"), sky_top = Color("97C2A4"),
+			fog_begin = 11.0, fog_end = 38.0},
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
 		idea = "A huge old tree leans low over the first half of the road. Towers and arches above only fit on the right.",
 		bays = 7, rise = 0.0, water = 115.0,
 		left = {kind = "rock", bottom = 145.0}, right = {kind = "rock", bottom = 145.0},
@@ -645,6 +657,12 @@ const JUNGLE := [
 	},
 	{
 		name = "Temple steps", world = "jungle", deck = "road",
+		more = true, entry = 187, pairs = true, picture = true, look = "temple", bend = 0.0,
+		# Early afternoon on pale stone: a high golden sun.
+		light = {sun_color = Color("FFF0D2"), sun = 1.0, sun_dir = Vector3(-0.46, -0.72, -0.52),
+			ambient = 0.54, ambient_color = Color("BCCDC4"), bg = Color("CADCC6"), sky_top = Color("A9CCBC"),
+			fog_begin = 13.0, fog_end = 44.0},
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
 		idea = "Ruined stairs stand out from both banks, so struts start a bay nearer to the middle. Good for a short arch between two struts.",
 		bays = 8, rise = 0.0, water = 125.0,
 		left = {kind = "rock", bottom = 155.0, masonry = true}, right = {kind = "rock", bottom = 155.0, masonry = true},
@@ -654,6 +672,12 @@ const JUNGLE := [
 	},
 	{
 		name = "Tunnel railway", world = "jungle", deck = "road",
+		entry = 187, pairs = true, frame_bottom = 140.0, picture = true, look = "railway", bend = 0.0,
+		# A bright morning after rain in the hills.
+		light = {sun_color = Color("FFF4DA"), sun = 1.06, sun_dir = Vector3(-0.36, -0.7, -0.6),
+			ambient = 0.62, ambient_color = Color("BBD0D2"), bg = Color("CFE2DE"), sky_top = Color("A8CCD6"),
+			fog_begin = 13.0, fog_end = 42.0},
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck", "jungle_engine", "jungle_coach", "jungle_wagon"],
 		idea = "A double decker: the road on top, and below it a little mountain train that comes out of a tunnel and into another. Ropes can tie to the tree on the right.",
 		bays = 8, rise = 0.0, water = 165.0, deck2 = {y = 60.0, deck = "rail"},
 		left = {kind = "rock", bottom = 190.0}, right = {kind = "rock", bottom = 190.0},
@@ -664,6 +688,12 @@ const JUNGLE := [
 	},
 	{
 		name = "Lost city gorge", world = "jungle", deck = "road",
+		more = true, entry = 198, pairs = true, frame_bottom = 165.0, picture = true, look = "lost_city", bend = 0.0,
+		# Sunrise over the lost city: low gold light, mist filling the gorge.
+		light = {sun_color = Color("FFE2B4"), sun = 1.1, sun_dir = Vector3(-0.52, -0.56, -0.64),
+			ambient = 0.66, ambient_color = Color("C6C8D0"), bg = Color("EBDDBE"), sky_top = Color("C9CFC8"),
+			fog_begin = 15.0, fog_end = 46.0},
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
 		idea = "The last and longest, over a deep misty gorge. A temple tower on the left, a great tree on the right, rock walls far down: every way of building fits.",
 		bays = 10, rise = 0.0, water = 235.0,
 		left = {kind = "rock", bottom = 265.0}, right = {kind = "rock", bottom = 265.0},

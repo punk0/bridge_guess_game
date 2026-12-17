@@ -4,7 +4,7 @@
 ## the middle (the scenario's `falls`), so nothing can hang there. Behind: two
 ## more steps, then a cliff with a tall fall in its own spray; a bamboo water
 ## wheel, people bathing, macaques, otters on a rock.
-extends "res://world/jungle_river.gd"
+extends "res://world/jungle_life.gd"
 
 ## The rims: [z, the water's height above each, half its width there].
 const RIMS := [[-1.18, -0.2, 2.55], [-3.5, 0.1, 2.75], [-5.3, 0.4, 1.95]]
@@ -663,29 +663,3 @@ func _ring(p: Vector3) -> void:
 		beam(p + r * Vector3(-0.07, 0.066, 0.036 * s), p + r * Vector3(-0.015, 0.046, 0.088 * s), 0.01, skin, 5)
 
 
-## A long-tailed macaque sitting, grey-brown with a pink face; `young`: one
-## held at its front.
-func macaque(p: Vector3, yaw: float, s := 1.0, young := false) -> void:
-	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
-	var c := Color("A08C70")
-	var skin := Color("D9A48C")
-	start()
-	tube([Vector3(-0.02, 0.02, 0), Vector3(-0.025, 0.08, 0), Vector3(0.0, 0.145, 0), Vector3(0.012, 0.17, 0)], [0.045, 0.054, 0.04, 0.026], xf, [tint(c, 0.95), c], 8)
-	lump(Vector3(0.03, 0.09, 0.06), Transform3D(xf.basis, xf * Vector3(0.025, 0.095, 0)), Color("CFC0A4"), 6, 4)
-	var q := Vector3(0.025, 0.2, 0)
-	lump(Vector3(0.07, 0.07, 0.07), Transform3D(xf.basis, xf * q), tint(c, 1.06), 8, 5)
-	lump(Vector3(0.034, 0.05, 0.048), Transform3D(xf.basis, xf * (q + Vector3(0.026, -0.006, 0))), skin, 7, 4)
-	lump(Vector3(0.026, 0.024, 0.03), Transform3D(xf.basis, xf * (q + Vector3(0.042, -0.018, 0))), tint(skin, 1.06), 6, 3)
-	lump(Vector3(0.03, 0.028, 0.02), Transform3D(xf.basis, xf * (q + Vector3(-0.002, 0.038, 0))), tint(c, 0.8), 5, 3)
-	for sg in [-1.0, 1.0]:
-		lump(Vector3.ONE * 0.01, Transform3D(xf.basis, xf * (q + Vector3(0.042, 0.006, 0.012 * sg))), Color("221C1C"), 5, 3)
-		lump(Vector3(0.012, 0.024, 0.018), Transform3D(xf.basis, xf * (q + Vector3(0.0, 0.002, 0.037 * sg))), skin, 5, 3)
-		tube([Vector3(0.005, 0.145, 0.036 * sg), Vector3(0.045, 0.1, 0.054 * sg), Vector3(0.065, 0.055, 0.035 * sg)], [0.016, 0.013, 0.01], xf, [c], 5)
-		tube([Vector3(-0.015, 0.035, 0.04 * sg), Vector3(0.055, 0.065, 0.06 * sg), Vector3(0.06, 0.008, 0.052 * sg)], [0.025, 0.019, 0.012], xf, [tint(c, 0.96)], 6)
-		lump(Vector3(0.042, 0.014, 0.02), Transform3D(xf.basis, xf * Vector3(0.07, 0.006, 0.052 * sg)), Color("6A5546"), 5, 3)
-	tube([Vector3(-0.05, 0.02, 0), Vector3(-0.11, 0.01, 0.03), Vector3(-0.15, -0.04, 0.07), Vector3(-0.14, -0.13, 0.09)], [0.013, 0.011, 0.009, 0.007], xf, [tint(c, 0.85)], 5)
-	if young:
-		lump(Vector3(0.042, 0.06, 0.045), Transform3D(xf.basis, xf * Vector3(0.07, 0.085, 0)), Color("5E4C40"), 6, 4)
-		lump(Vector3(0.042, 0.042, 0.042), Transform3D(xf.basis, xf * Vector3(0.078, 0.128, 0.004)), Color("5E4C40"), 7, 4)
-		lump(Vector3(0.02, 0.026, 0.028), Transform3D(xf.basis, xf * Vector3(0.096, 0.126, 0.004)), skin, 6, 3)
-	solid()

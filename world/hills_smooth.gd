@@ -866,7 +866,7 @@ func _river_details() -> void:
 	m._box(Vector3(0.04, 0.012, 0.15), Transform3D(yaw, bp + Vector3(0, 0.085, 0)), "8B5A3A")
 	var stake := g(edge(1.0, 1.3) - 0.3, 1.3)
 	cyl(0.018, 0.2, stake + Vector3(0, 0.08, 0), "7A5A3E", 8)
-	beam(bp + yaw * Vector3(0.22, 0.07, 0), stake + Vector3(0, 0.14, 0), 0.004, "D9CBA3", 4)
+	beam(bp + yaw * Vector3(0.185, 0.085, 0), stake + Vector3(0, 0.14, 0), 0.004, "D9CBA3", 4)
 	# Lily pads, some flowering, in the calm water by the banks.
 	for lp in [[-1.15, -2.0, 1], [-1.05, -2.3, 0], [-1.2, -2.5, 0], [1.15, 0.9, 1], [1.05, 1.15, 0], [-1.1, 1.5, 0], [1.2, -3.2, 1]]:
 		var p := Vector3(water_edge(lp[0], lp[1]) - signf(lp[0]) * (absf(lp[0]) - 1.0) - signf(lp[0]) * 0.08, water_y + 0.012, lp[1])

@@ -233,6 +233,10 @@ worlds:
   can be seen, never shaded smooth. Check every new toy, animal, vehicle and prop close up
   beside the older ones before showing it.
 - Bridge pieces and vehicles are plain solid shapes with flat colours and soft shadows.
+- **MUST (the user, 2026-12-17): one level of detail and one set of sizes for every new place**, in
+  every world. People: `folk` (world/hills_mill.gd), size 0.26. Vehicles: as detailed as those of
+  tools/make_hills.gd, sized to match the people. Landscape: as Green hills' and the jungle's
+  (world/hills_land.gd, world/jungle_base.gd). Compare a new place with a finished one before it is shown.
 - Natural ground (canyon banks, cliffs, moon surface, rocks, trees) is faceted: flat
   triangles, each a slightly different shade.
 - Made or calm surfaces are plain and flat (no bumps): water, roads, floors, rugs, toy blocks.
@@ -1892,6 +1896,9 @@ User: one place first, shown before and after; then "do all nine", and "also to 
   snowy firs, bare trees, holly, frosted grass. Waterfalls and burns run (`_running`). Faces turned from the sun are
   lighter (`shade_lift`), so no bank is near black. Brook has its own script now (world/hills_brook.gd).
 - The last people not on `folk`: the cricketers (bats, pads, stumps in scale), the kayaker, the lineman in the bucket.
-- 100-156k triangles a place, 45-82k drawn per card before trimming. The home picture still shows the old Brook.
+- 100-156k triangles a place, 45-82k drawn per card before trimming.
+- Home picture rendered again with the new Brook. Its vehicles' wheels roll: the shader turns the rim and bolts
+  inside the picture (`spin`, `hubs` in layers.json); the tractor has 3 pictures of its lugs a view (`PHASES`).
+  Stones and reeds keep off Brook's jetty, ducks and boat, which only the home camera sees.
 - Tried and taken back at the user's wish: the first test's vehicle coming from out of view. It waits in view,
   as before; test results unchanged (label version 14).

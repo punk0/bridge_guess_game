@@ -39,7 +39,9 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	ramp = preload("res://world/toy_ramp.gd"), bunk = preload("res://world/toy_bunk.gd"),
 	junction = preload("res://world/toy_junction.gd"), stream = preload("res://world/jungle_stream.gd"),
 	fig = preload("res://world/jungle_fig.gd"), boulders = preload("res://world/jungle_boulders.gd"),
-	paddies = preload("res://world/jungle_paddies.gd"), falls = preload("res://world/jungle_falls.gd")}
+	paddies = preload("res://world/jungle_paddies.gd"), falls = preload("res://world/jungle_falls.gd"),
+	river_landing = preload("res://world/jungle_landing.gd"), leaning = preload("res://world/jungle_leaning.gd"),
+	temple = preload("res://world/jungle_temple.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 const Loads := preload("res://world/loads.gd")
@@ -1464,7 +1466,8 @@ var _clear := 0.0
 const VEHICLE_TOP := {car = 0.24, van = 0.27, pickup = 0.21, truck = 0.37, bus = 0.38, tractor = 0.23, tanker = 0.44,
 	steam_car = 0.31, steam_bus = 0.36, steam_wagon = 0.44, traction_engine = 0.54,
 	toy_car = 0.31, toy_van = 0.4, toy_loader = 0.41, toy_truck = 0.4, toy_engine = 0.36, toy_coach = 0.3, toy_wagon = 0.26,
-	tuktuk = 0.38, jeep = 0.38, jungle_bus = 0.44, log_truck = 0.43}
+	tuktuk = 0.38, jeep = 0.38, jungle_bus = 0.44, log_truck = 0.43,
+	jungle_engine = 0.38, jungle_coach = 0.32, jungle_wagon = 0.32}
 
 
 func _set_roads() -> void:
@@ -1909,7 +1912,9 @@ const MODELS := {
 	toy_wagon = "res://assets/vehicles/built/toy_wagon.tscn",
 	# Mountain jungle, from tools/make_jungle.gd.
 	tuktuk = "res://assets/vehicles/built/tuktuk.tscn", jeep = "res://assets/vehicles/built/jeep.tscn",
-	jungle_bus = "res://assets/vehicles/built/jungle_bus.tscn", log_truck = "res://assets/vehicles/built/log_truck.tscn"}
+	jungle_bus = "res://assets/vehicles/built/jungle_bus.tscn", log_truck = "res://assets/vehicles/built/log_truck.tscn",
+	jungle_engine = "res://assets/vehicles/built/jungle_engine.tscn", jungle_coach = "res://assets/vehicles/built/jungle_coach.tscn",
+	jungle_wagon = "res://assets/vehicles/built/jungle_wagon.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
 

@@ -110,7 +110,7 @@ const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light",
 	tractor = ["heavy", 0.7],
 	tuktuk = ["light", 1.2], jeep = ["light", 0.85], jungle_bus = ["heavy", 0.88], log_truck = ["heavy", 0.8],
 	toy_car = ["toy", 1.0], toy_van = ["toy", 0.9], toy_loader = ["toy", 0.78], toy_truck = ["toy", 0.72],
-	toy_engine = ["toy_train", 1.0],
+	toy_engine = ["toy_train", 1.0], jungle_engine = ["steam_light", 1.0],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
 	steam_wagon = ["steam_heavy", 1.0], traction_engine = ["steam_heavy", 0.72]}
 ## The toy car and van share the toy trucks' loop, and are as loud as real cars.

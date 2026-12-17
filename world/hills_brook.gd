@@ -30,10 +30,26 @@ func build() -> void:
 	_clouds()
 	_outcrops()
 	_edge_stones(-9.0, 4.6)
+	_clear_shore()
 	_far_wood(-9.0, 9.0, -17.0, -12.0, 60, ["A9CF8C", "B7D898", "9CC484", "C2DDA4"])
 	_cover_r(400, -8.5, 3.4)
 	_cover_r(120, 0.5, 2.6, 0.75, 1.15)
 	grow()
+
+
+## No stones nor reeds through the jetty, the ducks by it or the boat: the home
+## screen's picture looks right at them.
+func _clear_shore() -> void:
+	_big = _big.filter(_shore_free)
+	_small = _small.filter(_shore_free)
+
+
+func _shore_free(q: Array) -> bool:
+	if not q[0] in ["_stone_r", "_reeds_r"]:
+		return true
+	var p: Vector3 = q[1]
+	var left := p.x < centre(p.z)
+	return not (p.z > 1.7 and p.z < 2.85 if left else p.z > 1.1 and p.z < 1.82)
 
 
 func _face_colour(mid: Vector3, n: Vector3) -> Color:

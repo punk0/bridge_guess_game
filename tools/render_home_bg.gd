@@ -29,6 +29,11 @@ const PAD := 320
 const WIDE := W + 2 * PAD
 const VEHICLES := ["car", "van", "tractor"]
 const VIEWS := 24
+## The rims turn in the game (home_scene.gd), inside the picture. A tyre with
+## lugs shows its turning at the edge too: so many pictures from one lug to the
+## next, of which there are LUGS round the back wheels.
+const PHASES := {tractor = 3}
+const LUGS := 12
 ## The wind turbine stands lower than in the level, so its blades show on every
 ## phone, clear of the name (user, 2026-12-16).
 const TURBINE := {at = Vector3(-0.45, 0, -7.0), size = 0.85, tower = 1.4}
@@ -173,11 +178,19 @@ func _render() -> void:
 	data.beams = await _beams(lo, hi, y)
 	data.ray = [RAY.position.x, RAY.position.y, RAY.size.x, RAY.size.y]
 	var cells := []
+	var hubs := []              # for each, where its two near wheels lie
+	data.wheels = []
 	var all := Rect2()          # every view's picture around its point of the road, at scale 1
 	for key: String in VEHICLES:
 		var veh: Dictionary = View3D.make_vehicle(key)
 		_v._model.add_child(veh.node)
-		for i in VIEWS:
+		var near := _near_wheels(veh)
+		data.wheels.append({phases = PHASES.get(key, 1), first = cells.size(), r = near.map(func(w): return snappedf(w.r, 0.00001))})
+		for n in VIEWS * int(PHASES.get(key, 1)):
+			var i := n % VIEWS
+			for w: Array in veh.wheels:
+				if String(w[0].name).begins_with("wheel-back"):
+					w[0].basis = Basis(Vector3.RIGHT, TAU / LUGS * (n / VIEWS) / int(PHASES.get(key, 1))) * w[1]
 			var x := lerpf(lo, hi, float(i) / (VIEWS - 1))
 			veh.node.position = Vector3(x, y, 0)
 			var img := await _vehicle(veh.node, sun)
@@ -189,12 +202,14 @@ func _render() -> void:
 			cells.append({img = img.get_region(used) if used.has_area() else Image.create_empty(2, 2, false, Image.FORMAT_RGBA8),
 				rays = _rays.get_region(used) if used.has_area() else null,
 				at = Vector2(used.position) - Vector2(PAD, 0) - p, k = k})
+			hubs.append(_hubs(near, Vector2(used.position)))
 			if used.has_area():
 				var r := Rect2((Vector2(used.position) - Vector2(PAD, 0) - p) / k, Vector2(used.size) / k)
 				all = r if not all.has_area() else all.merge(r)
 		veh.node.queue_free()
 		print(key, " done")
 	_pack(cells, data)
+	data.hubs = hubs
 	data.around = [all.position.x, all.position.y, all.size.x, all.size.y]
 
 	# Only the strip the vehicles pass.
@@ -213,10 +228,47 @@ func _render() -> void:
 	_save(sheet, "front", 0.0)
 	data.vehicles = VEHICLES
 	data.views = VIEWS
+	data.lugs = LUGS
 	var f := FileAccess.open("res://assets/home/layers.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
 	quit()
+
+
+## The two wheels on the camera's side, the back one first: the node, the middle
+## of its outer face in it, and its radius on the road.
+func _near_wheels(veh: Dictionary) -> Array:
+	var out := []
+	for w: Array in veh.wheels:
+		var c: Node3D = w[0]
+		if c.global_position.z < veh.node.global_position.z:
+			continue
+		var box := AABB()
+		for m: MeshInstance3D in ([c] if c is MeshInstance3D else []) + c.find_children("*", "MeshInstance3D", true, false):
+			box = box.merge(c.global_transform.affine_inverse() * m.global_transform * m.get_aabb())
+		var side := signf(c.position.x)
+		var face := (box.end.x if side > 0.0 else -box.position.x) * 0.92
+		var r: float = c.position.y       # they stand on the model's ground
+		out.append({node = c, rest = w[1], face = Vector3(side * face, 0, 0), model_r = r,
+			r = r * c.get_parent_node_3d().global_basis.y.length()})
+	out.sort_custom(func(a, b): return a.node.global_position.x < b.node.global_position.x)
+	return out
+
+
+## Each wheel's middle in its cell, and where a radius forwards and a radius
+## down end from there: the wheel's disc as it lies in the picture.
+func _hubs(near: Array, corner: Vector2) -> Array:
+	var out := []
+	for w: Dictionary in near:
+		var par: Node3D = w.node.get_parent_node_3d()
+		var mid: Vector3 = par.global_transform * (w.node.position + w.face)
+		var c := _at(mid)
+		var u := _at(mid + par.global_basis.z * w.model_r) - c       # the model drives along its z
+		var v := _at(mid - par.global_basis.y * w.model_r) - c
+		c -= corner - Vector2(PAD, 0)
+		for q in [c.x, c.y, u.x, u.y, v.x, v.y]:
+			out.append(snappedf(q, 0.01))
+	return out
 
 
 ## A point before the division by its depth: (x, y) = (r.x, r.y) / r.z.
