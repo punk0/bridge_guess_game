@@ -294,9 +294,9 @@ func _orchard_s() -> void:
 			beam(lb + Vector3(0, 0, dz), lt + Vector3(0, 0, dz), 0.006, "A07D58", 4)
 		for j in 5:
 			box(Vector3(0.01, 0.008, 0.07), lb.lerp(lt, (j + 0.6) / 6.0), "A07D58", 0.0, false)
-	_person(trees[4] + Vector3(0.17, 0.2, 0.08), PI, "C8302A", "3A4A5E", "")
-	_person(trees[9] + Vector3(0.24, 0.0, -0.2), 0.8, "E2C46A", "3A3F44", "2F6A5C")
-	_person(trees[20 % trees.size()] + Vector3(-0.25, 0.0, 0.2), -1.0, "5A7EB0", "3A3F44", "")
+	folk(trees[4] + Vector3(0.235, 0.07, 0.1), -PI / 2.0, "C8302A", "3A4A5E", {pose = "pick"})
+	folk(trees[9] + Vector3(0.24, 0.0, -0.2), -0.9, "E2C46A", "3A3F44", {pose = "pick", hat = "brim", hat_col = "2F6A5C"})
+	folk(trees[20 % trees.size()] + Vector3(-0.25, 0.0, 0.2), 0.5, "5A7EB0", "3A3F44", {pose = "carry", hat_col = "8C5A34"})
 	# The tractor and a flat trailer with bins, by the road.
 	var tp := Vector3(-2.35, 0, -1.25)
 	_tractor_s(tp, 0.15, "C8302A")
@@ -345,16 +345,6 @@ func _tractor_s(at: Vector3, yaw: float, col: String) -> void:
 		for dz in [-0.06, 0.06]:
 			m._box(Vector3(0.01, 0.17, 0.01), Transform3D(r, p + r * Vector3(dx, 0.245, dz)), "3A3F44", true, false)
 	m._box(Vector3(0.15, 0.012, 0.15), Transform3D(r, p + r * Vector3(-0.08, 0.335, 0)), col)
-
-
-func _person(p: Vector3, yaw: float, top: String, legs: String, hat: String) -> void:
-	var r := Basis(Vector3.UP, yaw)
-	for dz in [-0.012, 0.012]:
-		cyl(0.009, 0.07, p + r * Vector3(0, 0.035, dz), legs, 6)
-	cyl(0.022, 0.07, p + Vector3(0, 0.1, 0), top, 8)
-	sph(Vector3.ONE * 0.034, p + Vector3(0, 0.155, 0), "E8C4A0", 8)
-	if hat != "":
-		cyl(0.02, 0.016, p + Vector3(0, 0.175, 0), hat, 8)
 
 
 # ---------------------------------------------------------------- the farm

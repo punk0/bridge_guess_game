@@ -532,8 +532,8 @@ func _far() -> void:
 func _life() -> void:
 	# Planting in a row, bent over the young rice; one resting on the bund.
 	for q in [[1.15, -1.35, 0.5, "C8453A"], [1.42, -1.55, 0.35, "3F6FB0"], [2.0, -3.0, 0.4, "E2A33A"], [0.75, -2.75, 0.2, "7C5AA0"]]:
-		villager(_flat(q[0], q[1], 0.05), q[2], 0.95, q[3], 1.0, 0)
-	villager(_flat(2.95, -1.45, 0.08), 2.7, 1.0, "4F8F6A", 0.0, 0)
+		villager(_flat(q[0], q[1], 0.05), q[2], q[3], 1.15, 0)
+	villager(_flat(2.95, -1.45, 0.08), 2.7, "4F8F6A", 0.0, 0)
 	# The buffalo at the plough, its man behind.
 	var b := _flat(2.75, -1.85, 0.12)
 	# Along the field, wherever that runs level for the two of them.
@@ -546,7 +546,7 @@ func _life() -> void:
 			break
 	var fw := Vector3(cos(yaw), 0, -sin(yaw))
 	buffalo(b, yaw, 0.82, false)
-	villager(b - fw * 0.42, yaw, 1.0, "3F6FB0")
+	villager(b - fw * 0.42, yaw, "3F6FB0")
 	start()
 	tube([b - fw * 0.13 + Vector3(0, 0.14, 0), b - fw * 0.28 + Vector3(0, 0.06, 0), b - fw * 0.34 + Vector3(0, 0.16, 0)], [0.008, 0.01, 0.007], Transform3D.IDENTITY, [Color("7C5E40")], 4)
 	solid()

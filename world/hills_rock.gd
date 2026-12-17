@@ -351,13 +351,8 @@ func _eagle() -> void:
 func _walker() -> void:
 	var p := g(5.0, -1.8)
 	var face := Vector3(-0.6, 0, -1).normalized()
-	var r := upright_basis(face)
-	for lx in [-0.025, 0.025]:
-		cyl(0.014, 0.12, p + r * Vector3(lx, 0.06, 0), "3A4A5A", 5)
-	sph(Vector3(0.05, 0.08, 0.04), p + Vector3(0, 0.18, 0), "C8302A", 8, r)
-	box(Vector3(0.07, 0.09, 0.05), p + r * Vector3(0, 0.19, -0.04), "2F5A3A", atan2(face.x, face.z))
-	sph(Vector3.ONE * 0.032, p + Vector3(0, 0.28, 0), "E8B98F", 6)
-	beam(p + r * Vector3(0.05, 0.2, 0.0), p + r * Vector3(0.08, 0.0, 0.05), 0.004, "8A9196", 3)
+	folk(p, atan2(face.x, face.z), "C8302A", "3A4A5A", {pose = "walk", hat = "wool", hat_col = "2F5A8A", pack = "2F5A3A"})
+	beam(p + Vector3(-0.05, 0.1, -0.02), p + Vector3(-0.07, 0.0, -0.06), 0.004, "8A9196", 3)
 	var mp := g(5.3, -1.6)
 	box(Vector3(0.03, 0.2, 0.03), mp + Vector3(0, 0.1, 0), "7A5A3E")
 	box(Vector3(0.032, 0.03, 0.032), mp + Vector3(0, 0.18, 0), "F2C230", 0.0, false)

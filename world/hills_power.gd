@@ -827,9 +827,7 @@ func _bench() -> void:
 		box(Vector3(0.016, 0.07, 0.07), p + Basis(Vector3.UP, yaw) * Vector3(sx, 0.035, 0), "5A4230", yaw)
 	for k in 2:
 		var s := p + Basis(Vector3.UP, yaw) * Vector3(-0.06 + k * 0.12, 0.08, 0)
-		cyl(0.024, 0.08, s + Vector3(0, 0.04, 0), ["3F6E8E", "B5455A"][k], 8)
-		sph(Vector3.ONE * 0.034, s + Vector3(0, 0.1, 0), ["E0B08A", "C8946A"][k], 8)
-		sph(Vector3(0.038, 0.02, 0.038), s + Vector3(0, 0.117, 0), ["5A3A2A", "2B2622"][k], 8)
+		folk(s, yaw, ["3F6E8E", "B5455A"][k], ["3A4048", "5A4A3E"][k], {pose = "sit", skin = ["E0B08A", "C8946A"][k], hat_col = ["5A3A2A", "2B2622"][k]})
 	var dg := p + Basis(Vector3.UP, yaw) * Vector3(0.18, 0.0, 0.08)
 	sph(Vector3(0.028, 0.03, 0.06), dg + Vector3(0, 0.04, 0), "C8A26A", 8, Basis(Vector3.UP, yaw))
 	sph(Vector3.ONE * 0.028, dg + Basis(Vector3.UP, yaw) * Vector3(0, 0.065, 0.035), "C8A26A", 6)

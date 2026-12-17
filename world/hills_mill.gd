@@ -516,6 +516,97 @@ func _cow(p: Vector3, yaw: float, brown: bool) -> void:
 	beam(p + r * Vector3(-0.16, 0.22, 0), p + r * Vector3(-0.19, 0.08, 0), 0.006, dark, 4)
 
 
+## A person, the same size and detail in every world (user, 2026-12-17: as
+## Industrial's workers): straight limbs, a rounded body, a round head, about
+## 0.25 tall bare-headed. Faces +z before turning. p: where they stand, or
+## with "sit" and "cycle" the seat. `o`, all optional:
+## pose: stand, carry, walk, climb, pick (an arm up), sit, cycle, pole (both
+## hands ahead); hat: cap, wool, brim, cone, hair; hat_col, skin, pack (a
+## rucksack's colour); bend: stooping from the hips, in radians; bare: short
+## sleeves and rolled trousers.
+const HIP := 0.11
+
+
+func folk(p: Vector3, yaw: float, coat: String, legs: String, o := {}) -> void:
+	var r := Basis(Vector3.UP, yaw)
+	var pose: String = o.get("pose", "stand")
+	var skin: String = o.get("skin", "E0B08C")
+	var bare: bool = o.get("bare", false)
+	var seated := pose in ["sit", "cycle"]
+	if pose == "climb":
+		r = r * Basis(Vector3.RIGHT, -0.12)
+	if seated:
+		p -= Vector3(0, HIP - 0.015, 0)
+	var lean: float = o.get("bend", 0.45 if pose == "cycle" else 0.0)
+	var over := Basis(Vector3.RIGHT, lean)
+	var hip := Vector3(0, HIP, 0)
+	# A point of the upper body, stooped with it.
+	var up := func(v: Vector3) -> Vector3: return p + r * (hip + over * (v - hip))
+	for s in [-1.0, 1.0]:
+		var top := Vector3(s * 0.013, HIP, 0)
+		var foot := Vector3(s * 0.021, 0.0, 0.006 * s)
+		match pose:
+			"walk":
+				foot = Vector3(s * 0.018, 0.0, 0.03 * s)
+			"climb":
+				foot = Vector3(s * 0.036, 0.012 + 0.016 * s, 0.012)
+		if seated:
+			var knee := Vector3(s * 0.02, HIP + (-0.012 if pose == "cycle" else 0.0), 0.066)
+			beam(p + r * top, p + r * knee, 0.013, legs, 5)
+			beam(p + r * knee, p + r * (knee + Vector3(0, -0.085, 0.006 if pose == "sit" else -0.02)), 0.011, legs, 5)
+		elif bare:
+			beam(p + r * top, p + r * foot.lerp(top, 0.45), 0.0145, legs, 5)
+			beam(p + r * foot.lerp(top, 0.47), p + r * foot, 0.009, skin, 5)
+		else:
+			beam(p + r * foot, p + r * top, 0.013, legs, 5)
+	sph(Vector3(0.076, 0.11, 0.055), up.call(Vector3(0, 0.155, 0)), coat, 8, r * over)
+	sph(Vector3.ONE * 0.044, up.call(Vector3(0, 0.232, 0)), skin, 8)
+	for s in [-1.0, 1.0]:
+		var sh: Vector3 = up.call(Vector3(s * 0.036, 0.19, 0))
+		var hand := Vector3(s * 0.05, 0.1, 0.008)
+		match pose:
+			"walk":
+				hand = Vector3(s * 0.046, 0.105, -0.03 * s)
+			"carry":
+				hand = Vector3(s * 0.026, 0.15, 0.06)
+			"pole":
+				hand = Vector3(s * 0.014, 0.165 + 0.02 * s, 0.072)
+			"climb":
+				hand = Vector3(s * 0.042, 0.265 + 0.018 * s, 0.03)
+			"pick":
+				hand = Vector3(s * 0.046, 0.275 if s > 0.0 else 0.13, 0.03)
+			"sit":
+				hand = Vector3(s * 0.026, HIP + 0.012, 0.055)
+			"cycle":
+				hand = Vector3(s * 0.03, HIP + 0.03, 0.105)
+		var at: Vector3 = p + r * hand
+		if lean > 0.6:
+			at = sh + Vector3(0, -0.09, 0) + r * Vector3(-s * 0.012, 0, 0.012)
+		if bare:
+			beam(sh, sh.lerp(at, 0.52), 0.0125, coat, 5)
+			beam(sh.lerp(at, 0.5), at, 0.009, skin, 5)
+		else:
+			beam(sh, at, 0.011, coat, 5)
+	if o.has("pack"):
+		sph(Vector3(0.06, 0.085, 0.046), up.call(Vector3(0, 0.165, -0.036)), o.pack, 8, r * over)
+	var hat: String = o.get("hat", "hair")
+	var hc: String = o.get("hat_col", {cap = "5A5148", wool = "C8302A", brim = "C9AE78", cone = "E6CD8C", hair = "5A3A2A"}[hat])
+	var b := r * over
+	match hat:
+		"cap":
+			cyl(0.029, 0.014, up.call(Vector3(0, 0.254, 0)), hc, 8, -1.0, b)
+			m._box(Vector3(0.036, 0.006, 0.024), Transform3D(b, up.call(Vector3(0, 0.25, 0.026))), hc, true, false)
+		"wool":
+			sph(Vector3(0.051, 0.036, 0.051), up.call(Vector3(0, 0.246, -0.002)), hc, 8, b)
+		"brim":
+			cyl(0.04, 0.007, up.call(Vector3(0, 0.248, 0)), hc, 8, -1.0, b)
+			cyl(0.026, 0.022, up.call(Vector3(0, 0.261, 0)), hc, 8, 0.022, b)
+		"cone":
+			cyl(0.062, 0.042, up.call(Vector3(0, 0.263, 0)), hc, 8, 0.002, b)
+		"hair":
+			sph(Vector3(0.05, 0.04, 0.052), up.call(Vector3(0, 0.243, -0.006)), hc, 8, b)
+
+
 # ---------------------------------------------------------------- plants
 
 func poplar(p: Vector3, s: float) -> void:
@@ -720,17 +811,10 @@ func _angler(z: float) -> void:
 	var r := upright_basis(face)
 	for k in 3:
 		var a := TAU * k / 3.0
-		beam(p + r * Vector3(cos(a) * 0.04, 0.0, sin(a) * 0.04), p + Vector3(0, 0.09, 0), 0.006, "3A3F44", 4)
-	cyl(0.05, 0.015, p + Vector3(0, 0.095, 0), "2F4A3A", 10)
-	sph(Vector3(0.09, 0.13, 0.08), p + Vector3(0, 0.17, 0), "4F6B3A", 10, r)
-	sph(Vector3.ONE * 0.055, p + Vector3(0, 0.27, 0) + face * 0.01, "E8B98F", 8)
-	cyl(0.05, 0.012, p + Vector3(0, 0.3, 0) + face * 0.01, "6E5A3A", 10)
-	cyl(0.032, 0.035, p + Vector3(0, 0.318, 0) + face * 0.01, "6E5A3A", 10)
-	for sz in [-0.04, 0.04]:
-		var side: Vector3 = face.cross(Vector3.UP) * sz
-		beam(p + Vector3(0, 0.1, 0) + side, p + Vector3(0, 0.1, 0) + side + face * 0.1, 0.014, "3A4A5A", 4)
-		beam(p + Vector3(0, 0.1, 0) + side + face * 0.1, p + Vector3(0, 0.01, 0) + side + face * 0.12, 0.012, "3A4A5A", 4)
-	var hand := p + Vector3(0, 0.17, 0) + face * 0.1
+		beam(p + r * Vector3(cos(a) * 0.036, 0.0, sin(a) * 0.036), p + Vector3(0, 0.07, 0), 0.006, "3A3F44", 4)
+	cyl(0.042, 0.014, p + Vector3(0, 0.074, 0), "2F4A3A", 10)
+	folk(p + Vector3(0, 0.08, 0), atan2(face.x, face.z), "4F6B3A", "3A4A5A", {pose = "sit", hat = "brim", hat_col = "6E5A3A"})
+	var hand := p + Vector3(0, 0.1, 0) + face * 0.058
 	var tip := hand + face * 0.36 + Vector3(0, 0.15, 0)
 	beam(hand - face * 0.06 - Vector3(0, 0.03, 0), tip, 0.004, "7A5A3E", 4)
 	var flt := Vector3(tip.x + face.x * 0.12, water_y + 0.012, tip.z + face.z * 0.12)

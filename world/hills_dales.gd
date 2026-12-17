@@ -693,20 +693,14 @@ func _footpath() -> void:
 			"B49C74", -atan2(along.z, along.x), false)
 	# The walker and the dog.
 	var w := g(-3.05, 1.3)
-	var r := Basis(Vector3.UP, 1.4)
-	for sx in [-0.01, 0.01]:
-		cyl(0.008, 0.06, w + r * Vector3(sx, 0.03, 0), "3A4048", 6)
-	cyl(0.017, 0.06, w + Vector3(0, 0.085, 0), "C8302A", 8)
-	sph(Vector3.ONE * 0.024, w + Vector3(0, 0.13, 0), "E0B08A", 8)
-	sph(Vector3(0.026, 0.014, 0.026), w + Vector3(0, 0.145, 0), "2A3F6E", 8)
-	box(Vector3(0.03, 0.04, 0.02), w + r * Vector3(-0.02, 0.09, 0), "4A6A3A", 1.4)
-	beam(w + r * Vector3(0.02, 0.08, 0.015), w + r * Vector3(0.05, 0.0, 0.03), 0.003, "6E5236", 4)
-	var dg := g(-2.92, 1.42)
-	sph(Vector3(0.05, 0.025, 0.022), dg + Vector3(0, 0.035, 0), "2B2622", 8, Basis(Vector3.UP, 1.1))
-	sph(Vector3.ONE * 0.02, dg + Basis(Vector3.UP, 1.1) * Vector3(0.03, 0.05, 0), "F2EEE6", 6)
+	folk(w, PI / 2.0 + 0.2, "C8302A", "3A4048", {pose = "walk", hat = "wool", hat_col = "2A3F6E", pack = "4A6A3A"})
+	beam(w + Vector3(0.0, 0.1, 0.05), w + Vector3(0.05, 0.0, 0.06), 0.004, "6E5236", 4)
+	var dg := g(-2.86, 1.46)
+	var db := Basis(Vector3.UP, 1.1)
+	sph(Vector3(0.085, 0.042, 0.038), dg + Vector3(0, 0.058, 0), "2B2622", 8, db)
+	sph(Vector3.ONE * 0.034, dg + db * Vector3(0.05, 0.085, 0), "F2EEE6", 6)
 	for k in 4:
-		var lp := dg + Basis(Vector3.UP, 1.1) * Vector3(-0.018 + 0.036 * (k / 2), 0.01, -0.008 + 0.016 * (k % 2))
-		cyl(0.004, 0.025, lp, "2B2622", 4)
+		cyl(0.006, 0.044, dg + db * Vector3(-0.03 + 0.06 * (k / 2), 0.02, -0.013 + 0.026 * (k % 2)), "2B2622", 4)
 	for sh in [[-3.5, 2.2, 0.3], [-4.0, 2.05, 2.0], [-3.2, 2.5, 4.2], [-4.6, 2.4, 1.0]]:
 		_sheep(g(sh[0], sh[1]) - Vector3(0, 0.01, 0), sh[2])
 

@@ -1728,9 +1728,8 @@ tested ones and with new ones; no level in any world now shows one bridge in 40%
 **One faceted style (2026-12-16, user: a MUST, see "Visual style").** The Toy room was partly smooth. Now
 `ToyBase.facets()` starts every place's `build()`: balls ten sides at most, other round shapes twelve. Bodies
 of animals are made with `lump` (a ball of flat faces; `paint` colours it by rows) and `tube`. Toy vehicles
-(`tools/make_toys.gd`) have twelve-sided wheels and a matt finish. The Green hills vehicles come from a kit
-that shades tyres and bonnets smooth: the game drives flat-faced copies, `assets/vehicles/built/kit_*.scn`, made by
-`tools/flat_kit.gd` (run it again if the kit or the tanker changes, then `tools/make_vehicle_icons.gd`).
+(`tools/make_toys.gd`) have twelve-sided wheels and a matt finish. Green hills' vehicles were flat-faced copies of
+the Car Kit until 2026-12-17; now they are our own too (`tools/make_hills.gd`, see "People and vehicles alike").
 
 **Second deck (2026-12-16).** `deck2 = {y, deck}` in a place. A test step names what drives below after
 "low:", and "&" joins the two decks: "toy_van&low:toy_engine+toy_wagon stop". Each deck is a lane with its
@@ -1860,3 +1859,18 @@ Take pictures with `--disable-vsync`: with the screen off a window is never draw
 - `Families.struts(..., "right")` used to make the left bank's braces: the fig tree's "Rope stays and knee
   braces" were never made. Fixed; 16 tested, 3 added to its pool (60).
 - Pixel, unlocked, four bridges tested: 34-36 fps. Seen in closed-world test levels 10 and 13.
+
+### People and vehicles alike in every world (2026-12-17)
+
+User: the level of detail of Industrial for both, and one size of person everywhere.
+
+- **People:** one builder, `folk` in `world/hills_mill.gd`, for Green hills and the jungle: Industrial's
+  `worker` look (straight limbs, rounded body, round head), 0.26 tall with a cap, the size Industrial's had.
+  Poses (stand, walk, carry, pick, climb, sit, cycle, pole), hats, a rucksack, stooping, rolled trousers.
+  Before: 0.15 to 0.30 in Green hills, about 0.4 in the jungle. Use it for any new person; never another size.
+- **Vehicles:** Industrial's, the Toy room's and the jungle's were alike already; Green hills' Car Kit models
+  were plainer. `tools/make_hills.gd` builds its seven (car, pickup, van, tractor, gravel lorry, flatbed with
+  pipes, milk tanker) on the same wheels, at the same length, height and colour; weights and labels unchanged.
+  After a change: `tools/make_vehicle_icons.gd`, `tools/render_home_bg.gd`, then --import.
+- The raw vehicle packs no longer ship in the app (export filter).
+- Next: Green hills' landscape against the jungle's (cliffs, open ground, water, trees).

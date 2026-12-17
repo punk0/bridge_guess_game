@@ -95,7 +95,8 @@ Credit Kenney in the game's credits anyway: it costs nothing and is appreciated.
 
 CC BY 3.0 needs a credit in the game's credits screen: "Truck Tank by KolosStudios
 (https://poly.pizza/m/64ayx6pW3O), CC BY 3.0". Kept for the wasteland world (rusty
-army-green tanker); Green hills uses the tanker built from Car Kit parts instead.
+army-green tanker); since 2026-12-17 every vehicle in the game
+is our own (tools/make_hills.gd and its fellows); the packs stay in the project, not in the app.
 
 Sounds: renamed copies of the pack files, which are kept outside the project (in
 `../sound_packs/`). tap = UI Audio click2; pick = select_004; start = confirmation_001;

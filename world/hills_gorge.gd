@@ -290,22 +290,12 @@ func _platform() -> void:
 		cyl(0.008, 0.12, c + Vector3(-0.25, 0.06, -0.2 + k * 0.08), "3A3F44", 5)
 	box(Vector3(0.5, 0.01, 0.01), c + Vector3(0, 0.12, -0.2), "3A3F44", 0.0, false)
 	box(Vector3(0.01, 0.01, 0.4), c + Vector3(-0.25, 0.12, 0), "3A3F44", 0.0, false)
-	_person(c + Vector3(-0.12, 0.03, -0.08), 2.4, "C8302A", "2E3338", "2F6A9C")
-	_person(c + Vector3(0.0, 0.03, -0.1), 2.0, "2F5A3E", "3A3F44", "E2C46A")
+	folk(c + Vector3(-0.14, 0.03, -0.08), PI - 0.2, "C8302A", "2E3338", {hat = "wool", hat_col = "2F6A9C"})
+	folk(c + Vector3(0.0, 0.03, -0.1), PI + 0.3, "2F5A3E", "3A3F44", {hat = "wool", hat_col = "E2C46A"})
 	# A dog and a walker on the path toward the tower.
-	_person(g(PLATFORM.x - 0.6, PLATFORM.y - 0.7), 2.6, "6B4A30", "2E3338", "C8302A")
+	folk(g(PLATFORM.x - 0.6, PLATFORM.y - 0.7), 2.2, "6B4A30", "2E3338", {pose = "walk", hat = "wool", hat_col = "C8302A"})
 	var dog := g(PLATFORM.x - 0.5, PLATFORM.y - 0.6)
 	sph(Vector3(0.08, 0.045, 0.04), dog + Vector3(0, 0.05, 0), "3A2A22", 8, Basis(Vector3.UP, 0.5))
-
-
-func _person(p: Vector3, yaw: float, top: String, legs: String, hat: String) -> void:
-	var r := Basis(Vector3.UP, yaw)
-	for dz in [-0.012, 0.012]:
-		cyl(0.009, 0.07, p + r * Vector3(0, 0.035, dz), legs, 6)
-	cyl(0.024, 0.08, p + Vector3(0, 0.105, 0), top, 8)
-	sph(Vector3.ONE * 0.034, p + Vector3(0, 0.165, 0), "E8C4A0", 8)
-	if hat != "":
-		sph(Vector3(0.036, 0.024, 0.036), p + Vector3(0, 0.183, 0), hat, 8)
 
 
 ## An old stone inn on the right: a long range with a tiled porch, lit
@@ -339,7 +329,7 @@ func _inn() -> void:
 		var bp := fr * Vector3(bx, 0.0, 0.5)
 		box(Vector3(0.22, 0.02, 0.07), bp + Vector3(0, 0.07, 0), "8B6A48", -0.2)
 		box(Vector3(0.22, 0.02, 0.05), bp + Vector3(0, 0.035, 0.0), "6B5040", -0.2)
-	_person(fr * Vector3(0.12, 0.0, 0.48), 0.4, "9A3A4A", "2E3338", "E8E6E0")
+	folk(fr * Vector3(0.0, 0.0, 0.66), 0.4, "9A3A4A", "2E3338", {hat = "wool", hat_col = "E8E6E0"})
 
 
 func _lit(fr: Transform3D, at: Vector3, size: Vector2) -> void:

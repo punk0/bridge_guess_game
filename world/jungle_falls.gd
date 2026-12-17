@@ -559,7 +559,7 @@ func _life() -> void:
 	var before: int = m.get_child_count()
 	_ring(Vector3(1.35, RIMS[0][1] - 0.01, -2.5))
 	group(before, Vector3(1.35, RIMS[0][1] - 0.01, -2.5), "glide", Vector4(-0.035, 0.0, 0.0, 14.0))
-	villager(g(2.6, -2.0), 2.8, 1.15, "E58A3C")
+	villager(g(2.6, -2.0), 2.8, "E58A3C")
 	# Macaques: two on the rope posts' side, one with its young on a rim stone.
 	macaque(Vector3(half + 0.52, TOP + 0.09, -0.62), 2.6, 1.0, false)
 	macaque(Vector3(-0.1, RIMS[1][1] + 0.08, _rim_z(1, -0.1) + 0.0), -1.2, 1.1, true)
@@ -627,38 +627,40 @@ func _otter_swims(p: Vector3) -> void:
 	group(before, p, "glide", Vector4(0.062, 0.0, 0.022, 14.0))
 
 
-## A child in the water: head and shoulders, an arm up.
+## Someone in the water, the size of the other people: head and shoulders,
+## an arm up, rings of foam.
 func swimmer(p: Vector3, yaw: float, shirt: String) -> void:
-	var xf := at(p, yaw).scaled_local(Vector3.ONE * 1.15)
-	var skin := Color("B07A50")
+	var r := Basis(Vector3.UP, yaw)
+	var skin := "B07A50"
+	sph(Vector3(0.076, 0.11, 0.055), p + Vector3(0, 0.02, 0), shirt, 8, r)
+	sph(Vector3.ONE * 0.044, p + Vector3(0, 0.097, 0), skin, 8)
+	sph(Vector3(0.05, 0.04, 0.052), p + r * Vector3(0, 0.108, -0.006), "2B2322", 8, r)
+	beam(p + r * Vector3(0.036, 0.055, 0), p + r * Vector3(0.058, 0.14, 0.02), 0.01, skin, 5)
+	beam(p + r * Vector3(-0.036, 0.055, 0), p + r * Vector3(-0.1, 0.012, 0.04), 0.01, skin, 5)
 	start()
-	tube([Vector3(0, -0.03, 0), Vector3(0, 0.05, 0), Vector3(0, 0.075, 0)], [0.036, 0.037, 0.018], xf, [Color(shirt)], 7)
-	lump(Vector3(0.056, 0.062, 0.056), Transform3D(xf.basis, xf * Vector3(0, 0.112, 0)), skin, 8, 5)
-	lump(Vector3(0.062, 0.042, 0.062), Transform3D(xf.basis, xf * Vector3(-0.004, 0.131, 0)), Color("2B2322"), 8, 4)
-	tube([Vector3(0, 0.055, 0.035), Vector3(0.02, 0.1, 0.07), Vector3(0.01, 0.165, 0.085)], [0.013, 0.011, 0.01], xf, [skin], 5)
-	tube([Vector3(0, 0.055, -0.035), Vector3(0.05, 0.03, -0.06), Vector3(0.09, 0.01, -0.05)], [0.013, 0.011, 0.01], xf, [skin], 5)
 	for k in 7:
 		var a := TAU * k / 7.0
-		tri3(xf * (dir_of(a) * 0.06 + Vector3(0, 0.006, 0)), xf * (dir_of(a + 0.5) * 0.085 + Vector3(0, 0.006, 0)), xf * (dir_of(a + 0.8) * 0.062 + Vector3(0, 0.006, 0)), Vector3.UP, Color(FOAM))
+		tri3(p + dir_of(a) * 0.056 + Vector3(0, 0.006, 0), p + dir_of(a + 0.5) * 0.08 + Vector3(0, 0.006, 0), p + dir_of(a + 0.8) * 0.058 + Vector3(0, 0.006, 0), Vector3.UP, Color(FOAM))
 	solid()
 
 
 ## One afloat on a striped ring.
 func _ring(p: Vector3) -> void:
-	var xf := at(p, 0.5)
-	var skin := Color("A8714A")
+	var r := Basis(Vector3.UP, 0.5)
+	var skin := "A8714A"
 	start()
 	for k in 10:
 		var a0 := TAU * k / 10.0
 		var a1 := TAU * (k + 1) / 10.0
-		tube([dir_of(a0) * 0.1 + Vector3(0, 0.02, 0), dir_of(a1) * 0.1 + Vector3(0, 0.02, 0)], [0.034, 0.034], xf, [Color("F4F0E4" if k % 2 else "E8443C")], 6)
-	tube([Vector3(-0.1, 0.07, 0), Vector3(0.02, 0.04, 0)], [0.03, 0.034], xf, [Color("F2C14E")], 6)
-	lump(Vector3(0.056, 0.058, 0.056), Transform3D(xf.basis, xf * Vector3(-0.135, 0.11, 0)), skin, 8, 5)
-	lump(Vector3(0.062, 0.05, 0.062), Transform3D(xf.basis, xf * Vector3(-0.147, 0.122, 0)), Color("2B2322"), 8, 4)
-	for sg in [-1.0, 1.0]:
-		tube([Vector3(0.02, 0.045, 0.02 * sg), Vector3(0.1, 0.075, 0.028 * sg), Vector3(0.17, 0.035, 0.03 * sg)], [0.016, 0.013, 0.01], xf, [skin], 5)
-		tube([Vector3(-0.09, 0.08, 0.03 * sg), Vector3(-0.05, 0.065, 0.1 * sg), Vector3(0.0, 0.05, 0.12 * sg)], [0.012, 0.011, 0.01], xf, [skin], 5)
+		tube([dir_of(a0) * 0.082 + Vector3(0, 0.016, 0), dir_of(a1) * 0.082 + Vector3(0, 0.016, 0)], [0.028, 0.028], at(p, 0.5), [Color("F4F0E4" if k % 2 else "E8443C")], 6)
 	solid()
+	sph(Vector3(0.11, 0.055, 0.076), p + r * Vector3(-0.035, 0.055, 0), "F2C14E", 8, r * Basis(Vector3.BACK, -0.3))
+	sph(Vector3.ONE * 0.044, p + r * Vector3(-0.107, 0.087, 0), skin, 8)
+	sph(Vector3(0.04, 0.052, 0.05), p + r * Vector3(-0.117, 0.093, 0), "2B2322", 8, r)
+	for s in [-1.0, 1.0]:
+		beam(p + r * Vector3(0.005, 0.044, 0.014 * s), p + r * Vector3(0.06, 0.054, 0.02 * s), 0.0135, "3F6FB0", 5)
+		beam(p + r * Vector3(0.056, 0.054, 0.02 * s), p + r * Vector3(0.115, 0.036, 0.025 * s), 0.009, skin, 5)
+		beam(p + r * Vector3(-0.07, 0.066, 0.036 * s), p + r * Vector3(-0.015, 0.046, 0.088 * s), 0.01, skin, 5)
 
 
 ## A long-tailed macaque sitting, grey-brown with a pink face; `young`: one

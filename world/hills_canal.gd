@@ -636,10 +636,10 @@ func _foreground() -> void:
 
 # ---------------------------------------------------------------- people
 
-## On the towpath: a horse led by a boy (the old way barges were towed), a
+## On the towpath: a horse led by a man (the old way barges were towed), a
 ## cyclist, an angler on a stool, a couple walking a dog.
 func _towpath_life() -> void:
-	# The horse, facing upstream, and the boy at its head.
+	# The horse, facing upstream, and the man at its head.
 	var hz := 2.9
 	var hx := water_edge(1.0, hz) - TOWPATH_W / 2.0 + 0.04
 	var hp := Vector3(hx, water_y + 0.065, hz)
@@ -650,38 +650,30 @@ func _towpath_life() -> void:
 	sph(Vector3(0.05, 0.05, 0.11), hp + Vector3(0, 0.28, -0.22), "8B5A3A", 8)
 	box(Vector3(0.02, 0.06, 0.1), hp + Vector3(0, 0.25, -0.12), "3A2A20", 0.0, false)
 	box(Vector3(0.1, 0.03, 0.12), hp + Vector3(0, 0.2, 0.0), "2F5D45")
-	var bp := hp + Vector3(-0.08, 0.0, -0.3)
-	cyl(0.018, 0.08, bp + Vector3(0, 0.04, 0), "4A3A2A", 6)
-	cyl(0.022, 0.07, bp + Vector3(0, 0.115, 0), "E8E2D2", 8)
-	sph(Vector3.ONE * 0.03, bp + Vector3(0, 0.17, 0), "E0B08A", 8)
-	cyl(0.034, 0.01, bp + Vector3(0, 0.19, 0), "3A3A3A", 8)
+	folk(hp + Vector3(-0.08, 0.0, -0.32), PI, "E8E2D2", "4A3A2A", {pose = "walk", hat = "cap", hat_col = "3A3A3A"})
 	# A cyclist going the other way.
 	var cz := -1.9
 	var cp := Vector3(water_edge(1.0, cz) - TOWPATH_W / 2.0 + 0.05, water_y + 0.065, cz)
-	for wz in [-0.07, 0.07]:
-		cyl(0.04, 0.006, cp + Vector3(0, 0.04, wz), "2B2B2B", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
-	beam(cp + Vector3(0, 0.04, -0.07), cp + Vector3(0, 0.09, 0.02), 0.005, "2E6B78", 4)
-	beam(cp + Vector3(0, 0.09, 0.02), cp + Vector3(0, 0.04, 0.07), 0.005, "2E6B78", 4)
-	cyl(0.02, 0.08, cp + Vector3(0, 0.14, 0.0), "E8C24A", 8)
-	sph(Vector3.ONE * 0.028, cp + Vector3(0, 0.2, 0.02), "E0B08A", 8)
-	sph(Vector3(0.034, 0.018, 0.04), cp + Vector3(0, 0.218, 0.02), "C8302A", 6)
+	for wz in [-0.085, 0.085]:
+		cyl(0.052, 0.007, cp + Vector3(0, 0.052, wz), "2B2B2B", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
+		cyl(0.034, 0.008, cp + Vector3(0, 0.052, wz), "C9CDD0", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
+	beam(cp + Vector3(0, 0.052, -0.085), cp + Vector3(0, 0.11, -0.02), 0.005, "2E6B78", 4)
+	beam(cp + Vector3(0, 0.11, -0.02), cp + Vector3(0, 0.11, 0.06), 0.005, "2E6B78", 4)
+	beam(cp + Vector3(0, 0.052, 0.085), cp + Vector3(0, 0.14, 0.066), 0.005, "2E6B78", 4)
+	box(Vector3(0.08, 0.008, 0.008), cp + Vector3(0, 0.142, 0.066), "2B2B2B")
+	folk(cp + Vector3(0, 0.13, -0.035), 0.0, "E8C24A", "3A4048", {pose = "cycle", hat = "wool", hat_col = "C8302A"})
 	# An angler on a stool at the water, a keepnet beside.
 	var az := 4.9
 	var ap := Vector3(water_edge(1.0, az) - TOWPATH_W + 0.08, water_y + 0.065, az)
-	cyl(0.025, 0.05, ap + Vector3(0, 0.025, 0), "3A3F44", 6)
-	sph(Vector3(0.05, 0.075, 0.045), ap + Vector3(0, 0.1, 0), "4F6B3A", 8)
-	sph(Vector3.ONE * 0.03, ap + Vector3(0, 0.165, 0), "E8B98F", 8)
-	cyl(0.034, 0.01, ap + Vector3(0, 0.188, 0), "6E5A3A", 8)
-	beam(ap + Vector3(0, 0.1, 0), ap + Vector3(-0.55, 0.3, 0.12), 0.003, "3A3A3A", 4)
+	cyl(0.03, 0.07, ap + Vector3(0, 0.035, 0), "3A3F44", 6)
+	folk(ap + Vector3(0, 0.075, 0), -PI / 2.0, "4F6B3A", "3A3F44", {pose = "sit", hat = "brim", hat_col = "6E5A3A"})
+	beam(ap + Vector3(-0.04, 0.09, 0), ap + Vector3(-0.55, 0.3, 0.12), 0.003, "3A3A3A", 4)
 	beam(ap + Vector3(-0.55, 0.3, 0.12), Vector3(ap.x - 0.6, water_y, az + 0.13), 0.0015, "E8E8E2", 3)
 	cyl(0.03, 0.12, Vector3(ap.x - 0.05, water_y + 0.02, az + 0.12), "3A4A3A", 8)
-	# A couple and their dog by the lock.
-	for pp in [[-4.15, 0.0, "2E6B78"], [-4.27, 0.05, "C8302A"]]:
+	# A couple by the lock.
+	for pp in [[-3.62, 0.0, "2E6B78"], [-3.77, 0.05, "C8302A"]]:
 		var pz: float = pp[0]
-		var p := Vector3(water_edge(1.0, pz) - TOWPATH_W / 2.0 + pp[1], water_y + 0.065, pz)
-		cyl(0.018, 0.08, p + Vector3(0, 0.04, 0), "3A4048", 6)
-		cyl(0.022, 0.07, p + Vector3(0, 0.115, 0), pp[2], 8)
-		sph(Vector3.ONE * 0.03, p + Vector3(0, 0.17, 0), "E0B08A", 8)
+		folk(Vector3(water_edge(1.0, pz) - TOWPATH_W / 2.0 + pp[1], water_y + 0.065, pz), 0.3 - pp[1] * 12.0, pp[2], "3A4048", {hat_col = "8C5A34" if pp[1] > 0.0 else "2B2622"})
 
 
 ## Reeds and flag irises where the left bank meets the water, ducks, swans

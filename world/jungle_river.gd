@@ -407,39 +407,11 @@ func egret(p: Vector3, yaw: float, s := 1.0) -> void:
 	solid()
 
 
-## A farmer or a boatman: loose shirt, rolled trousers, a wide conical hat.
-## stoop: bent forward over the rice; arms: 0 down, 1 forward (a pole, reins).
-func villager(p: Vector3, yaw: float, s := 1.0, shirt := "3F6FB0", stoop := 0.0, arms := 1) -> void:
-	var xf := at(p, yaw).scaled_local(Vector3.ONE * s)
-	var skin := Color("B07A50")
-	var hip := Vector3(0, 0.15, 0)
-	var up := Vector3(sin(stoop), cos(stoop), 0)
-	start()
-	for sg in [-1.0, 1.0]:
-		tube([hip + Vector3(0, 0.0, 0.022 * sg), Vector3(0.006, 0.075, 0.026 * sg)], [0.022, 0.019], xf, [Color("3A3E4C")], 5)
-		tube([Vector3(0.006, 0.075, 0.026 * sg), Vector3(0, 0.0, 0.026 * sg)], [0.011, 0.009], xf, [skin], 5)
-	tube([hip - up * 0.01, hip + up * 0.07, hip + up * 0.125], [0.036, 0.038, 0.026], xf, [Color(shirt), tint(Color(shirt), 1.08)], 7)
-	var sh := hip + up * 0.11
-	for sg in [-1.0, 1.0]:
-		var hand := sh + (Vector3(0.1, -0.05, 0) if arms == 1 else Vector3(0.02, -0.11, 0.012 * sg)) + Vector3(0, 0, 0.03 * sg)
-		if stoop > 0.6:
-			hand = sh + Vector3(0.02, -0.12, 0.02 * sg)
-		var elbow := sh.lerp(hand, 0.5) + Vector3(0, -0.015, 0.016 * sg)
-		tube([sh + Vector3(0, 0, 0.032 * sg), elbow], [0.015, 0.013], xf, [Color(shirt)], 5)
-		tube([elbow, hand], [0.01, 0.009], xf, [skin], 5)
-	var head := hip + up * 0.165
-	lump(Vector3(0.05, 0.056, 0.05), Transform3D(xf.basis, xf * head), skin, 7, 5)
-	# The hat: a cone of eight faces.
-	var tip := head + up * 0.062
-	var rim := head + up * 0.012
-	var f := Vector3(up.y, -up.x, 0)
-	for k in 8:
-		var a0 := TAU * k / 8.0
-		var a1 := TAU * (k + 1) / 8.0
-		var q0 := rim + (f * cos(a0) + Vector3(0, 0, sin(a0))) * 0.075
-		var q1 := rim + (f * cos(a1) + Vector3(0, 0, sin(a1))) * 0.075
-		two(xf * tip, xf * q0, xf * q1, tint(Color("E6CD8C"), 0.92 + 0.1 * (k % 2)))
-	solid()
+## A farmer or a boatman (hills_mill.gd's folk, the size of every world's
+## people): short sleeves, rolled trousers, a conical hat. Faces +x before
+## turning. stoop: bent over the rice; arms: 0 down, 1 ahead (a pole, reins).
+func villager(p: Vector3, yaw: float, shirt := "3F6FB0", stoop := 0.0, arms := 1) -> void:
+	folk(p, yaw + PI / 2.0, shirt, "4A5470", {hat = "cone", skin = "B07A50", bare = true, bend = stoop, pose = "pole" if arms == 1 else "stand"})
 
 
 ## A long narrow wooden boat, its bow swept up, along +x before turning.

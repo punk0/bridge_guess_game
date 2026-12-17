@@ -466,32 +466,17 @@ func _hooks() -> void:
 func _climbers() -> void:
 	var fx := _face_x()
 	var belay := Vector3(fx + 0.2, TOP, -1.05)
-	_person(belay, 0.0, "2F6FB0", "3A3F44", "E04A2E")
-	var second := Vector3(fx - 0.01, TOP + 0.5, -1.15)
-	var leader := Vector3(fx - 0.01, TOP + 0.98, -1.3)
-	_person(second, -PI / 2.0, "E9A23A", "3A3F44", "F2F0E8", true)
-	_person(leader, -PI / 2.0, "C8302A", "2E3338", "F2C94C", true)
-	var pts := [belay + Vector3(0, 0.2, 0), Vector3(fx + 0.01, TOP + 0.3, -1.1), second + Vector3(0.02, 0.14, 0),
+	folk(belay, -PI / 2.0 - 0.5, "2F6FB0", "3A3F44", {pose = "carry", hat = "wool", hat_col = "E04A2E"})
+	var second := Vector3(fx + 0.03, TOP + 0.5, -1.15)
+	var leader := Vector3(fx + 0.03, TOP + 0.98, -1.3)
+	folk(second, -PI / 2.0, "E9A23A", "3A3F44", {pose = "climb", hat = "wool", hat_col = "F2F0E8"})
+	folk(leader, -PI / 2.0, "C8302A", "2E3338", {pose = "climb", hat = "wool", hat_col = "F2C94C"})
+	var pts := [belay + Vector3(-0.05, 0.15, -0.03), Vector3(fx + 0.01, TOP + 0.3, -1.1), second + Vector3(0.02, 0.14, 0),
 		Vector3(fx + 0.01, TOP + 0.78, -1.24), leader + Vector3(0.02, 0.14, 0)]
 	for i in pts.size() - 1:
 		beam(pts[i], pts[i + 1], 0.004, "E0457B", 4)
 	for q in [pts[1], pts[3]]:
 		sph(Vector3.ONE * 0.014, q, "C3C8CC", 6)
-
-
-## A small person: legs, body, arms, head; `climbing` faces them into the rock.
-func _person(p: Vector3, yaw: float, top: String, legs: String, hat: String, climbing := false) -> void:
-	var r := Basis(Vector3.UP, yaw)
-	if climbing:
-		r = r * Basis(Vector3.RIGHT, -0.25)
-	for lz in [-0.018, 0.018]:
-		m._box(Vector3(0.022, 0.09, 0.022), Transform3D(r, p + r * Vector3(0, 0.045, lz)), legs)
-	m._box(Vector3(0.04, 0.08, 0.06), Transform3D(r, p + r * Vector3(0, 0.13, 0)), top)
-	for az in [-0.04, 0.04]:
-		var up := 0.05 if climbing else 0.0
-		m._box(Vector3(0.018, 0.07, 0.018), Transform3D(r, p + r * Vector3(0.01, 0.13 + up, az)), top)
-	sph(Vector3.ONE * 0.04, p + r * Vector3(0, 0.2, 0), "E8BE9A", 8)
-	sph(Vector3(0.046, 0.026, 0.046), p + r * Vector3(0, 0.215, 0), hat, 8)
 
 
 ## The crag's top: a cairn on its brow, rowans and pines, boulders along the edge.
@@ -514,7 +499,7 @@ func _crag_top() -> void:
 			2:
 				bush(p, t[2])
 	# A fell walker by the cairn.
-	_person(g(fx - 0.85, -0.2), 0.6, "3F7A4C", "3A3F44", "C8302A")
+	folk(g(fx - 0.85, -0.2), 0.6 + PI / 2.0, "3F7A4C", "3A3F44", {hat = "wool", hat_col = "C8302A", pack = "E2A33A"})
 
 
 func _rowan_f(p: Vector3, s: float) -> void:
@@ -680,8 +665,8 @@ func _campsite() -> void:
 	sph(Vector3(0.03, 0.05, 0.03), fp + Vector3(0, 0.04, 0), "F2A33A", 6)
 	for k in 3:
 		sph(Vector3.ONE * (0.04 + k * 0.02), fp + Vector3(0.02 * k, 0.12 + k * 0.09, -0.01 * k), "E4E6E8", 6)
-	_person(g(CAMP.x + 0.12, CAMP.y + 0.12), 2.2, "C8302A", "3A3F44", "3A3F44")
-	_person(g(CAMP.x - 0.2, CAMP.y - 0.02), -0.5, "F2C94C", "2E3338", "6B4A30")
+	folk(g(CAMP.x + 0.12, CAMP.y + 0.12), -2.0, "C8302A", "3A3F44", {hat = "wool", hat_col = "3A4A6E"})
+	folk(g(CAMP.x - 0.2, CAMP.y - 0.02), 1.2, "F2C94C", "2E3338", {pose = "carry"})
 
 
 # ---------------------------------------------------------------- placement

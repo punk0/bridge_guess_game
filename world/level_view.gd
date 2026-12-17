@@ -12,7 +12,7 @@ extends Control
 ## world/real_bridge.gd, as in the world picture), and each frame it is
 ## placed between its two joints, stretched to its length now. Pieces that
 ## snap become two halves, built when the simulation adds them. Joints turn
-## with the first piece still attached to them. Vehicles are Kenney Car Kit
+## with the first piece still attached to them. Vehicles are our own
 ## models with their wheels on the simulation's wheel points.
 ##
 ## Same properties as the 2D drawing, so the strip can hold either: data
@@ -1888,13 +1888,14 @@ func _drive_off(delta: float) -> void:
 	_redraw()
 
 
-## The models (assets/vehicles/kenney_car_kit, CC0; built ones from
-## tools/make_vehicles.gd, sharing its parts; both as flat-faced copies from
-## tools/flat_kit.gd) for the simulation's
-## vehicles, lightest to heaviest. Players see tests by number, not vehicle
+## The models for the simulation's vehicles, all built by our own tools, lightest to heaviest. Players see tests by number, not vehicle
 ## names, so a model only has to look its weight.
-const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tractor", truck = "truck-flat",
-	tanker = "tanker", bus = "delivery-flat",
+const MODELS := {
+	# Green hills, from tools/make_hills.gd.
+	car = "res://assets/vehicles/built/car.tscn", pickup = "res://assets/vehicles/built/pickup.tscn",
+	van = "res://assets/vehicles/built/van.tscn", tractor = "res://assets/vehicles/built/tractor.tscn",
+	truck = "res://assets/vehicles/built/lorry.tscn", tanker = "res://assets/vehicles/built/milk_tanker.tscn",
+	bus = "res://assets/vehicles/built/flatbed.tscn",
 	# Industrial, from tools/make_industrial.gd.
 	steam_car = "res://assets/vehicles/built/steam_car.tscn", steam_bus = "res://assets/vehicles/built/steam_bus.tscn",
 	steam_wagon = "res://assets/vehicles/built/steam_wagon.tscn",
@@ -1909,7 +1910,6 @@ const MODELS := {car = "sedan", pickup = "truck", van = "van", tractor = "tracto
 	jungle_bus = "res://assets/vehicles/built/jungle_bus.tscn", log_truck = "res://assets/vehicles/built/log_truck.tscn"}
 ## Widest a vehicle may be: about the road between the bridge's two trusses.
 const MAX_WIDTH := 0.42
-const KIT := "res://assets/vehicles/built/kit_%s.scn"
 
 
 ## A vehicle model, turned to drive along +x and scaled so its axles are the
@@ -1929,8 +1929,8 @@ func _build_vehicle(key: String) -> Dictionary:
 ## The same, for any caller (the vehicle icons): the node is not added anywhere.
 static func make_vehicle(key: String) -> Dictionary:
 	var v: Dictionary = (load("res://sim/bridge_sim.gd") as GDScript).VEHICLES[key]
-	var model: String = MODELS.get(key, "sedan")
-	var root: Node3D = (load(model if model.begins_with("res://") else KIT % model) as PackedScene).instantiate()
+	var model: String = MODELS.get(key, MODELS.car)
+	var root: Node3D = (load(model) as PackedScene).instantiate()
 	var wheels := []
 	var front := []
 	var back := []

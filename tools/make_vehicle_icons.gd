@@ -8,11 +8,11 @@ extends SceneTree
 
 const View := preload("res://world/level_view.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
-const W := 260
+const W := 284
 const H := 180
-## World units across the canvas: the longest vehicle (the bus, 56 wheelbase)
+## World units across the canvas: the longest vehicle (the flatbed, 1.15 long)
 ## fits with a little room.
-const SPAN := 1.1
+const SPAN := 1.2015
 
 var vp := SubViewport.new()
 var holder := Node3D.new()

@@ -470,9 +470,9 @@ func _life() -> void:
 	var before: int = m.get_child_count()
 	var b := Vector3(0.02, w + 0.015, -3.1)
 	longboat(b, 0.0, 1.0, "8A5A38", "D8443C")
-	villager(b + Vector3(-0.4, 0.06, 0.0), 0.0, 1.15, "3F6FB0")
+	villager(b + Vector3(-0.4, 0.06, 0.0), 0.0, "3F6FB0")
 	start()
-	tube([b + Vector3(-0.24, 0.42, 0.04), b + Vector3(-0.42, -0.06, 0.12)], [0.008, 0.008], Transform3D.IDENTITY, [Color("C9AE6C")], 4)
+	tube([b + Vector3(-0.31, 0.42, -0.05), b + Vector3(-0.35, -0.06, 0.13)], [0.008, 0.008], Transform3D.IDENTITY, [Color("C9AE6C")], 4)
 	for k in 3:
 		lump(Vector3(0.1, 0.07, 0.09), at(b + Vector3(0.02 + 0.13 * k, 0.07, 0.0)), Color(["F2B630", "6FA544", "E8443C"][k]), 7, 4)
 	solid()
