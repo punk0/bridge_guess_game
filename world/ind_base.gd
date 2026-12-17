@@ -657,10 +657,6 @@ func stack(p: Vector3, hh: float, r: float, smoke := true, sides := 8) -> void:
 		_smoke_plume(p + Vector3(0, hh + 0.1, 0), r)
 
 
-## Every chimney's plume, gathered for build_smoke.
-var _plumes: Array = []
-
-
 ## close: how tightly the puffs follow each other (a small funnel: under 1).
 func _smoke_plume(p: Vector3, r: float, close := 1.0) -> void:
 	for k in 9:
@@ -674,67 +670,6 @@ func steam(p: Vector3, r: float, n := 6, rise := 0.085) -> void:
 	for k in n:
 		rng.randf()
 	_plume({at = p, a = Vector3(0.07, rise, 0), b = Vector3(0.01, 0.006, 0), n = n + 1, size = r, grow = 0.5, every = 0.5, smoke = false, idle = 1.0})
-
-
-func _plume(d: Dictionary) -> void:
-	d.moves = false
-	d.child = m.get_child_count()
-	_plumes.append(d)
-
-
-## All the smoke as one mesh, which world/smoke.gdshader moves by the test's
-## clock: meta "smoke", the velocity and time of the place's moving chimney
-## (LevelView "glide"; one a place). Called by LevelView once the place is built.
-func build_smoke() -> void:
-	if _plumes.is_empty():
-		return
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 8
-	ball.rings = 4
-	var arr := ball.get_mesh_arrays()
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c in 4:
-		st.set_custom_format(c, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	var glide := Vector4(0, 0, 0, 1)
-	var box_all := AABB(_plumes[0].at, Vector3.ZERO)
-	var first := 0
-	for q in _plumes.size():
-		var d: Dictionary = _plumes[q]
-		if d.moves:
-			glide = d.glide
-		for k: int in d.n:
-			for i in v.size():
-				st.set_normal(nn[i])
-				st.set_uv(Vector2(1.0 if d.smoke else 0.0, 1.0 if d.moves else 0.0))
-				st.set_custom(0, Color(d.at.x, d.at.y, d.at.z, k))
-				st.set_custom(1, Color(d.a.x, d.a.y, d.a.z, d.n))
-				st.set_custom(2, Color(d.b.x, d.b.y, d.b.z, d.size))
-				st.set_custom(3, Color(d.grow, d.every, fposmod(0.5 + q * 0.37, 1.0), d.idle if d.moves or not d.smoke else 1.0))
-				st.add_vertex(v[i])
-			for i in ix:
-				st.add_index(first + i)
-			first += v.size()
-		var far: float = d.n
-		var reach: float = d.size * (1.0 + d.grow * far)
-		for end: Vector3 in [d.at, d.at + d.a * far + d.b * far * far]:
-			for along in [0.0, 1.0] if d.moves else [0.0]:
-				box_all = box_all.merge(AABB(end + Vector3(glide.x, glide.y, glide.z) * glide.w * along, Vector3.ZERO).grow(reach))
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.custom_aabb = box_all
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://world/smoke.gdshader")
-	mat.set_shader_parameter("glide", glide)
-	mi.material_override = mat
-	mi.set_meta("smoke", glide)
-	m.add_child(mi)
 
 
 ## A row of workers' houses: one long roof, a door and windows each, steps,
@@ -892,33 +827,6 @@ func dog(p: Vector3, yaw := 0.0, coat := "8A5E3A") -> void:
 	for lx in [-0.035, 0.035]:
 		for lz in [-0.012, 0.012]:
 			cyl(0.006, 0.05, p + r * Vector3(lx, 0.025, lz), "6E4A2E", 5)
-
-
-## Gathers everything added to the model since `before` (its child count then)
-## into one node at `at`, so it can move as one: meta "spin", "glide" or "flow"
-## (LevelView).
-func group(before: int, at: Vector3, meta: String, value: Vector4) -> Node3D:
-	var parts: Array = m.get_children().slice(before)
-	var node := Node3D.new()
-	node.position = at
-	node.set_meta(meta, value)
-	if meta == "glide":
-		node.set_meta("glide_from", at)
-		for d: Dictionary in _plumes:
-			if d.child >= before:
-				# An engine: its smoke moves with it, and it starts and stops
-				# gently.
-				d.moves = true
-				d.glide = value
-				node.set_meta("gentle", true)
-	m.add_child(node)
-	for q: Node in parts:
-		var mi := q as Node3D
-		var xf := mi.transform
-		m.remove_child(mi)
-		node.add_child(mi)
-		mi.transform = Transform3D(Basis(), -at) * xf
-	return node
 
 
 ## A hand crane: post, jib (from its foot to its tip), stay, gear, and a bale

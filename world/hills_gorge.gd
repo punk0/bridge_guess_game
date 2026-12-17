@@ -334,8 +334,7 @@ func _inn() -> void:
 	for cx in [-0.5, 0.5]:
 		var ch := fr * Vector3(cx, 0.72, 0)
 		box(Vector3(0.09, 0.18, 0.09), ch, "A39C8C", -0.2)
-		for k in 3:
-			sph(Vector3.ONE * (0.04 + k * 0.02), ch + Vector3(-0.03 * k, 0.12 + k * 0.09, -0.01 * k), "E4E6E8", 6)
+		_smoke(ch + Vector3(0, 0.09, 0), 1.2)
 	# The hanging sign on a bracket.
 	var sp := fr * Vector3(0.62, 0.0, 0.45)
 	cyl(0.012, 0.42, sp + Vector3(0, 0.21, 0), "3A3F44", 6)

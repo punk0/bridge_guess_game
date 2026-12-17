@@ -10,6 +10,7 @@ extends RefCounted
 ## pinned if it sits on one of the scenario's anchors; the deck ends always are.
 
 const Sim := preload("res://sim/bridge_sim.gd")
+const Scenarios := preload("res://world/scenarios.gd")
 
 const ROLES := {light = Sim.LIGHT, strong = Sim.STRONG, pull = Sim.PULL, push = Sim.PUSH, deck = Sim.DECK}
 const SNAP := 0.5     # how close a joint must be to an anchor to be pinned
@@ -19,6 +20,8 @@ static func build(sc: Dictionary, design: Dictionary) -> RefCounted:
 	var s = Sim.new()
 	var bays: int = sc.bays
 	var length := bays * 50.0
+	s.bays = bays
+	s.stiff = Scenarios.stiff(sc)
 	s.set_gap(length, sc.rise, sc.water, maxf(sc.left.bottom, sc.right.bottom))
 	if sc.has("deck2"):
 		s.deck2_y = sc.deck2.y

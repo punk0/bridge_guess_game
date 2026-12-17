@@ -413,6 +413,7 @@ func _sheet(top: Vector3, nrm: Vector3, yaw: float, w: float) -> void:
 		for j in 2:
 			var sx := rng.randf_range(-0.4, 0.4) * w
 			m._box(Vector3(0.018, d.length() * rng.randf_range(0.5, 0.95), 0.01), Transform3D(bas, (a + b) / 2.0 + nrm * 0.036 + bas.x * sx), "F6FBFC", false)
+	falling(steps.map(func(q): return top + nrm * (float(q[0]) + 0.02) + Vector3(0, q[1], 0)), nrm.cross(Vector3.UP).normalized(), w, 2, 0.6, 0.05, "FFFFFF")
 	var foot := top + nrm * 0.62 + Vector3(0, water_y - CREST + 0.08 - 0.08, 0)
 	foot.y = water_y + 0.01
 	for k in 3:
@@ -689,14 +690,6 @@ func _cottages() -> void:
 	_lamp_lit(g(4.4, -2.75))
 	blossom(g(5.95, -3.2), 0.95, true)
 	blossom(g(3.75, -4.3), 0.85, false)
-
-
-func _smoke(at: Vector3) -> void:
-	for k in 4:
-		var t := float(k)
-		var s := 0.03 + 0.016 * t
-		sph(Vector3(s, s * 0.8, s), at + Vector3(0.035 * t + 0.01 * t * t, 0.055 * t + 0.03, -0.015 * t),
-			["D8D2D6", "DED8DC", "E4DEE2", "EAE4E8"][k], 6)
 
 
 ## Dry-stone walls behind the road, open on the right for the lay-by where

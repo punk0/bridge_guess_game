@@ -47,6 +47,9 @@ const MARGINS := [0.03, 0.08, 0.15]
 ## 13: tractor speed 55.
 ## 14: joints' motion dies away faster (BridgeSim.GAME_DAMP).
 const LABEL_VERSION := 14
+## 15: beams and arches stiff where they run on through a joint, and frames break
+##     on landing on the road. Only worlds in Scenarios.STIFF_WORLDS.
+const STIFF_VERSION := 15
 const POOL_MIN := 40      # fill up: more designs, more different rounds
 const POOL_MAX := 40      # plus up to GAP_EXTRA and TWINS: 50 at most
 const WANT := 3               # designs wanted per load, star count and tier
@@ -113,7 +116,7 @@ func _init() -> void:
 		scenario = sc.name,
 		loads = loads,
 		load_steps = loads.map(func(li): return Loads.ALL[li].steps),
-		label_version = LABEL_VERSION,
+		label_version = _version(sc),
 		entry = sc.get("entry", 0),
 		piers = JSON.stringify(sc.get("piers", [])),
 		candidates = designs.size(),
@@ -182,7 +185,7 @@ static func _cached_labels(sc: Dictionary) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not saved.has("load_steps") or saved.get("label_version", 1) != LABEL_VERSION:
+	if not saved.has("load_steps") or saved.get("label_version", 1) != _version(sc):
 		return {}
 	if int(saved.get("entry", -1)) != int(sc.get("entry", 0)):
 		return {}
@@ -196,6 +199,10 @@ static func _cached_labels(sc: Dictionary) -> Dictionary:
 			by_load[",".join(saved.load_steps[slot])] = d.labels[slot]
 		out[d.id] = by_load
 	return out
+
+
+static func _version(sc: Dictionary) -> int:
+	return STIFF_VERSION if Scenarios.stiff(sc) else LABEL_VERSION
 
 
 static func _shard_path(sc: Dictionary, k: int) -> String:

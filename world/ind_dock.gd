@@ -122,11 +122,10 @@ func _tug() -> void:
 	var before: int = m.get_child_count()
 	var at := Vector3(0.75, 0, -2.6)
 	tug(Transform3D(Basis(Vector3.UP, PI), Vector3(at.x, water_y, at.z)), "BUSY BEE")
-	for s in [-1.0, 1.0]:
-		for k in 9:
-			_bit(Vector3(0.08, 0.02, 0.07) * rng.randf_range(0.7, 1.2), Vector3(at.x + s * (0.24 + rng.randf() * 0.06), water_y + 0.006, at.z + 0.12 + k * 0.09), "F0F6F6")
-	for k in 10:
-		box(Vector3(0.02, 0.004, 0.16), Vector3(at.x + (0.1 + k * 0.016) * (-1.0 if k % 2 else 1.0), water_y + 0.005, at.z + 0.85 + k * 0.1), "C6DEE0", 0.12 * (-1.0 if k % 2 else 1.0), false)
+	for k in 36:
+		rng.randf()    # as when the foam was shapes: the scenery after stays put
+	# From both paddles, and behind.
+	wake(Vector3(at.x, water_y + 0.007, at.z + 0.1), Vector3(at.x, water_y + 0.006, at.z + 0.75), 0.5, Vector3(0, 0, -1), 0.75)
 	group(before, at, "glide", Vector4(0, 0, -0.14, 30.0))
 
 

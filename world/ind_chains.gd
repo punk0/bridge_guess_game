@@ -274,6 +274,8 @@ func _fall() -> void:
 		quad(Vector3(x - 0.05 + (k - 6) * 0.012, water_y, z + 0.66 + 0.03 * (k % 2)), Vector3(0.066, 0, 0), Vector3(0.02, mid - water_y, -0.14), Vector3(0, 0.1, 1).normalized(), c)
 	quad(Vector3(0.14, mid + 0.005, z + 0.14), Vector3(0.72, 0, 0), Vector3(0, 0, 0.42), Vector3.UP, Color("E8F6F8"))
 	done()
+	falling([Vector3(0.48, brink + 0.02, z + 0.1), Vector3(0.48, mid, z + 0.25)], Vector3.RIGHT, 0.6, 18, 0.5, 0.05)
+	falling([Vector3(0.48, mid, z + 0.56), Vector3(0.5, water_y, z + 0.72)], Vector3.RIGHT, 0.7, 20, 0.9, 0.05)
 	for k in 26:
 		_bit(Vector3(0.22, 0.1, 0.18) * rng.randf_range(0.5, 1.2), Vector3(0.5 + rng.randf_range(-0.6, 0.6), water_y + 0.02, z + 0.8 + rng.randf_range(0.0, 0.45)), ["F2FAFC", "DCEFF4"][k % 2])
 

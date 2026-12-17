@@ -1631,7 +1631,8 @@ func _apply_light() -> void:
 ## along it, so the jump back does not show); nodes with a "smoke" meta get the
 ## clock itself (world/smoke.gdshader); nodes with an "awake" meta show once the
 ## bridge has fallen, or until then (the cat's eyes). A glide with a "gentle" meta (a train)
-## gathers speed and slows to its stop.
+## gathers speed and slows to its stop, and goes on after the test (drive_on); with an "eased"
+## one (a boat with a wake) only the first.
 var _spinners: Array = []
 
 
@@ -1682,7 +1683,7 @@ func _move_scenery(t: float) -> void:
 			if not sp.has_meta("glide_from"):
 				sp.set_meta("glide_from", sp.position)
 			sp.position = (sp.get_meta("glide_from") as Vector3) + Vector3(gl.x, gl.y, gl.z) \
-				* (glide_at(t, gl.w) if sp.has_meta("gentle") else clampf(t, 0.0, gl.w))
+				* (glide_at(t, gl.w) if sp.has_meta("gentle") or sp.has_meta("eased") else clampf(t, 0.0, gl.w))
 			continue
 		if sp.has_meta("breathe"):
 			# Rises and falls on its foot: [how much, seconds a breath].

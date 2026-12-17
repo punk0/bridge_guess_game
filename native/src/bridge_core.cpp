@@ -94,6 +94,8 @@ void BridgeCore::setup(const Dictionary &p) {
 	LIMIT = to_f(p["LIMIT"]);
 	SLACK_PUSHED = to_b(p["SLACK_PUSHED"]);
 	SLACK_PULLED = to_b(p["SLACK_PULLED"]);
+	BEND_HALF = to_f(p["BEND_HALF"]);
+	ROAD_TOP = p["ROAD_TOP"];
 
 	gap_left = p["gap_left"];
 	gap_right = p["gap_right"];
@@ -139,6 +141,17 @@ void BridgeCore::setup(const Dictionary &p) {
 	bk = to_f(p["bk"]);
 	bbroken = to_b(p["bbroken"]);
 	bstub = to_b(p["bstub"]);
+
+	stiff = p["stiff"];
+	bays = p["bays"];
+	jp = to_i(p["jp"]);
+	jq = to_i(p["jq"]);
+	jn = to_i(p["jn"]);
+	ja = to_i(p["ja"]);
+	jb = to_i(p["jb"]);
+	jrest = to_f(p["jrest"]);
+	jk = to_f(p["jk"]);
+	above = to_i(p["above"]);
 
 	// The wheels as they stand before the first vehicle (two, at rest).
 	wx = to_f(p["wx"]);
@@ -456,6 +469,10 @@ void BridgeCore::step() {
 		}
 		i += 1;
 	}
+	if (stiff && !settling) {
+		_bend_forces();
+		_road_hits();
+	}
 	if (driving) {
 		_vehicle_forces();
 	}
@@ -501,6 +518,98 @@ void BridgeCore::step() {
 		_next_vehicle();
 	}
 	t += DT;
+}
+
+double BridgeCore::_over_road(int n) const {
+	for (int k = 0; k < bays; k++) {
+		if (nx[n] >= nx[k] && nx[n] <= nx[k + 1]) {
+			if (bbroken[k]) {
+				return 1e9;
+			}
+			return ny[n] - (ny[k] + (ny[k + 1] - ny[k]) * ((nx[n] - nx[k]) / (nx[k + 1] - nx[k])));
+		}
+	}
+	return 1e9;
+}
+
+void BridgeCore::_bend_forces() {
+	for (size_t q = 0; q < jn.size(); q++) {
+		int i = jp[q];
+		int j = jq[q];
+		if (bbroken[i] || bbroken[j]) {
+			continue;
+		}
+		int n = jn[q];
+		int a = ja[q];
+		int b = jb[q];
+		double x1 = nx[n] - nx[a];
+		double y1 = ny[n] - ny[a];
+		double x2 = nx[b] - nx[n];
+		double y2 = ny[b] - ny[n];
+		double l1 = std::sqrt(x1 * x1 + y1 * y1);
+		double l2 = std::sqrt(x2 * x2 + y2 * y2);
+		if (l1 < 1e-6 || l2 < 1e-6) {
+			continue;
+		}
+		int type = btype[i];
+		double bend = (x1 * y2 - y1 * x2) / (l1 * l2) - jrest[q];
+		double m = 0.0;
+		if (SLACK_PULLED[type]) {
+			double s1 = (bl[i] - l1) / bl[i];
+			double s2 = (bl[j] - l2) / bl[j];
+			double sq = s1 < s2 ? s1 : s2;
+			if (sq <= 0.0 || sq >= LIMIT[type]) {
+				continue;
+			}
+			double top = EA[type] * sq * BEND_HALF[type] * (1.0 - sq / LIMIT[type]);
+			m = clamp_d(jk[q] * bend, -top, top);
+		} else {
+			double used = bstress[i] > bstress[j] ? bstress[i] : bstress[j];
+			double left = 0.0;
+			if (used < 1.0) {
+				left = (1.0 - used) * LIMIT[type] * ((bl[i] + bl[j]) / 2.0) / BEND_HALF[type];
+			}
+			if (bend > left) {
+				jrest[q] += bend - left;
+				bend = left;
+			} else if (bend < -left) {
+				jrest[q] += bend + left;
+				bend = -left;
+			}
+			m = jk[q] * bend;
+		}
+		double f1 = m / l1;
+		double f2 = m / l2;
+		double px = -y1 / l1 * f1;
+		double py = x1 / l1 * f1;
+		double qx = -y2 / l2 * f2;
+		double qy = x2 / l2 * f2;
+		nfx[a] -= px;
+		nfy[a] -= py;
+		nfx[n] += px + qx;
+		nfy[n] += py + qy;
+		nfx[b] -= qx;
+		nfy[b] -= qy;
+	}
+}
+
+void BridgeCore::_road_hits() {
+	for (size_t q = 0; q < above.size(); q++) {
+		int n = above[q];
+		if (n < 0) {
+			continue;
+		}
+		double d = _over_road(n);
+		if (d <= -ROAD_TOP || d >= 1e8) {
+			continue;
+		}
+		above[q] = -1;
+		for (size_t i = 0; i < ba.size(); i++) {
+			if (!bbroken[i] && !bstub[i] && btype[i] != DECK && (ba[i] == n || bb[i] == n)) {
+				_snap((int)i);
+			}
+		}
+	}
 }
 
 void BridgeCore::_corner_forces() {

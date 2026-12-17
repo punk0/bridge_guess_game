@@ -15,11 +15,14 @@ var _frames := 0
 
 func _initialize() -> void:
 	View3D.use_baked = false
+	# A whole name is only that place ("Gorge" is not Chain gorge too).
+	var args := OS.get_cmdline_user_args()
+	var exact := not args.is_empty() and Scenarios.all().any(func(sc): return String(sc.name).to_lower() == args[0].to_lower())
 	for sc: Dictionary in Scenarios.all():
 		if not sc.get("picture", false):
 			continue
 		var only := OS.get_cmdline_user_args()
-		if not only.is_empty() and not String(sc.name).containsn(only[0]):
+		if not only.is_empty() and (String(sc.name).to_lower() != only[0].to_lower() if exact else not String(sc.name).containsn(only[0])):
 			continue
 		var pool: Dictionary = Scenarios.load_pool(sc)
 		var v = View3D.new()

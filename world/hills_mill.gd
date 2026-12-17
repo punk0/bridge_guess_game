@@ -863,3 +863,261 @@ func _angler(z: float) -> void:
 	sph(Vector3(0.02, 0.03, 0.02), flt + Vector3(0, 0.012, 0), "E04A2E", 6)
 	# A tackle box beside the stool.
 	box(Vector3(0.09, 0.05, 0.06), p + r * Vector3(0.1, 0.025, -0.08), "3F7A5A")
+
+
+# ---------------------------------------------------------------- what moves
+
+## Every chimney's plume, moving boat's wake and waterfall's running foam,
+## gathered for build_smoke.
+var _plumes: Array = []
+var _wakes: Array = []
+var _falls: Array = []
+var _fall_rng := RandomNumberGenerator.new()
+
+
+## Pale smoke from a house's chimney, rising and leaning away on the wind.
+func _smoke(at: Vector3, s := 1.0) -> void:
+	_plume({at = at + Vector3(0, 0.02, 0), a = Vector3(0.03, 0.055, -0.012) * s, b = Vector3(0.006, 0.0, 0.0) * s,
+		n = 7, size = 0.042 * s, grow = 0.4, every = 0.8, smoke = false, idle = 1.0})
+
+
+func _plume(d: Dictionary) -> void:
+	d.moves = false
+	d.child = m.get_child_count()
+	_plumes.append(d)
+
+
+## All the smoke as one mesh, which world/smoke.gdshader moves by the test's
+## clock: meta "smoke", the velocity and time of the place's moving chimney
+## (LevelView "glide"; one a place). Called by LevelView once the place is built.
+func build_smoke() -> void:
+	_build_wakes()
+	if not _falls.is_empty():
+		run_water([], _falls)
+	if _plumes.is_empty():
+		return
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 8
+	ball.rings = 4
+	var arr := ball.get_mesh_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in 4:
+		st.set_custom_format(c, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var glide := Vector4(0, 0, 0, 1)
+	var box_all := AABB(_plumes[0].at, Vector3.ZERO)
+	var first := 0
+	for q in _plumes.size():
+		var d: Dictionary = _plumes[q]
+		if d.moves:
+			glide = d.glide
+		for k: int in d.n:
+			for i in v.size():
+				st.set_normal(nn[i])
+				st.set_uv(Vector2(1.0 if d.smoke else 0.0, 1.0 if d.moves else 0.0))
+				st.set_custom(0, Color(d.at.x, d.at.y, d.at.z, k))
+				st.set_custom(1, Color(d.a.x, d.a.y, d.a.z, d.n))
+				st.set_custom(2, Color(d.b.x, d.b.y, d.b.z, d.size))
+				st.set_custom(3, Color(d.grow, d.every, fposmod(0.5 + q * 0.37, 1.0), d.idle if d.moves or not d.smoke else 1.0))
+				st.add_vertex(v[i])
+			for i in ix:
+				st.add_index(first + i)
+			first += v.size()
+		var far: float = d.n
+		var reach: float = d.size * (1.0 + d.grow * far)
+		for end: Vector3 in [d.at, d.at + d.a * far + d.b * far * far]:
+			for along in [0.0, 1.0] if d.moves else [0.0]:
+				box_all = box_all.merge(AABB(end + Vector3(glide.x, glide.y, glide.z) * glide.w * along, Vector3.ZERO).grow(reach))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = box_all
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/smoke.gdshader")
+	mat.set_shader_parameter("glide", glide)
+	mi.material_override = mat
+	mi.set_meta("smoke", glide)
+	m.add_child(mi)
+
+
+## The trail of a boat that a "glide" group moves: call it between `before` and
+## group(). Marks are left on the water where the boat was, spread apart and
+## fade (world/wake.gdshader). bow, stern: points on the water; w: the boat's
+## width; way: where it is heading; every: seconds between marks.
+func wake(bow: Vector3, stern: Vector3, w: float, way: Vector3, every := 0.5, s := 1.0, key := "E3F3F4") -> void:
+	var out := Vector3(-way.z, 0, way.x).normalized()
+	var yaw := atan2(way.x, way.z)
+	for sg in [-1.0, 1.0]:
+		# Long marks from the stern, flecks from the bow.
+		_wakes.append({at = stern + out * sg * w * 0.45, a = out * sg * 0.032 * s, n = 11, size = Vector2(0.012, 0.05) * s,
+			yaw = yaw + sg * 0.3, grow = 0.03, every = every, phase = 0.0 if sg < 0.0 else 0.5, key = key, child = m.get_child_count(), glide = Vector4.ZERO})
+		_wakes.append({at = bow + out * sg * w * 0.42, a = out * sg * 0.035 * s, n = 7, size = Vector2(0.02, 0.04) * s,
+			yaw = yaw + sg * 0.5, grow = 0.06, every = every * 0.5, phase = 0.25 if sg < 0.0 else 0.8, key = key, child = m.get_child_count(), glide = Vector4.ZERO})
+
+
+func _build_wakes() -> void:
+	if _wakes.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in 4:
+		st.set_custom_format(c, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	# One mark: a flat sliver, pointed at both ends.
+	var rim := [Vector3(0, 0, 1), Vector3(1, 0, 0.45), Vector3(1, 0, -0.5), Vector3(0, 0, -1), Vector3(-1, 0, -0.5), Vector3(-1, 0, 0.45)]
+	var glide: Vector4 = _wakes[0].glide
+	var go := Vector3(glide.x, glide.y, glide.z) * glide.w
+	var box_all := AABB(_wakes[0].at, Vector3.ZERO)
+	var first := 0
+	for d: Dictionary in _wakes:
+		for k: int in d.n:
+			for v: Vector3 in rim:
+				st.set_normal(Vector3.UP)
+				st.set_color(Color(d.key))
+				st.set_custom(0, Color(d.at.x, d.at.y, d.at.z, k))
+				st.set_custom(1, Color(d.a.x, d.a.y, d.a.z, d.n))
+				st.set_custom(2, Color(d.size.x, d.size.y, d.yaw, d.grow))
+				st.set_custom(3, Color(d.every, d.phase, 0, 0))
+				st.add_vertex(v)
+			for j in 4:
+				st.add_index(first)
+				st.add_index(first + j + 1)
+				st.add_index(first + j + 2)
+			first += rim.size()
+		for end: Vector3 in [d.at, d.at + d.a * d.n, d.at + go, d.at + go + d.a * d.n]:
+			box_all = box_all.merge(AABB(end, Vector3.ZERO).grow(0.2))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = box_all
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/wake.gdshader")
+	mat.set_shader_parameter("glide", glide)
+	mi.material_override = mat
+	mi.set_meta("smoke", glide)
+	m.add_child(mi)
+
+
+## Moving water, one mesh for a place (world/stream.gdshader, meta "smoke": it
+## gets the test's clock). `still`: faces that stay and glimmer, [a, b, c,
+## colour]; `bits`: foam running from one point to another over and over,
+## [from, to, seconds, corners about its middle (three or four), facing, colour].
+func run_water(still: Array, bits: Array) -> void:
+	# Its own chance, so the place around it stays as it is.
+	var rw := RandomNumberGenerator.new()
+	rw.seed = 41
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var box := AABB(still[0][0] if not still.is_empty() else bits[0][0], Vector3.ZERO)
+	for f: Array in still:
+		var mid: Vector3 = (f[0] + f[1] + f[2]) / 3.0
+		var ph := rw.randf()
+		var turned: bool = (f[1] - f[0]).cross(f[2] - f[0]).y > 0.0
+		for k: int in [0, 2, 1] if turned else [0, 1, 2]:
+			st.set_normal(Vector3.UP)
+			st.set_color(f[3])
+			st.set_custom(0, Color(mid.x, mid.y, mid.z, ph))
+			st.set_custom(1, Color(0, 0, 0, 0))
+			st.add_vertex(f[k])
+			box = box.expand(f[k])
+	for b: Array in bits:
+		var d: Vector3 = b[1] - b[0]
+		var ph := rw.randf()
+		var c: Array = b[3]
+		var order := [0, 1, 2] if c.size() == 3 else [0, 1, 2, 0, 2, 3]
+		if (c[1] - c[0]).cross(c[2] - c[0]).dot(b[4]) > 0.0:
+			order.reverse()
+		for k: int in order:
+			st.set_normal(b[4])
+			st.set_color(b[5])
+			st.set_custom(0, Color(b[0].x, b[0].y, b[0].z, ph))
+			st.set_custom(1, Color(d.x, d.y, d.z, b[2]))
+			st.add_vertex(c[k])
+		box = box.expand(b[0]).expand(b[1])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.custom_aabb = box.grow(0.15)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = 2
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://world/stream.gdshader")
+	mi.material_override = mat
+	mi.set_meta("smoke", Vector4(0, 0, 0, 1))
+	m.add_child(mi)
+
+
+## White water running down a fall over the shapes already there: slivers that
+## fall along `path` (points from the lip down), `side` the way across it, `w`
+## wide; `per`: how many to each stretch, `speed` in units a second at the lip.
+func falling(path: Array, side: Vector3, w: float, per := 8, speed := 0.9, lift := 0.03, key := "A6D2E2") -> void:
+	if _falls.is_empty():
+		_fall_rng.seed = 29
+	var total := 0.0
+	for i in path.size() - 1:
+		total += (path[i] as Vector3).distance_to(path[i + 1])
+	var cut := maxi(1, roundi(total / 0.45))
+	var last := 0
+	var gone := 0.0
+	var down := 0.0
+	for i in range(1, path.size()):
+		gone += (path[i] as Vector3).distance_to(path[i - 1])
+		if gone < total / cut - 0.001 and i < path.size() - 1:
+			continue
+		var a: Vector3 = path[last]
+		var b: Vector3 = path[i]
+		var d := (b - a).normalized()
+		var n := side.cross(d).normalized()
+		if n.y < 0.0 or (absf(n.y) < 0.05 and n.z < 0.0):
+			n = -n
+		# Over the face's bumps between the two ends.
+		var up := lift
+		for k in range(last, i + 1):
+			up = maxf(up, n.dot((path[k] as Vector3) - a) + lift)
+		var pace := sqrt(speed * speed + 5.0 * down)
+		for k in per:
+			var off := side * (_fall_rng.randf_range(-0.42, 0.42) * w) + n * up
+			var l := _fall_rng.randf_range(0.1, 0.2) * minf(1.0, gone / 0.3)
+			var t := _fall_rng.randf_range(0.011, 0.02)
+			_falls.append([a + off, b + off, gone / pace * _fall_rng.randf_range(0.9, 1.15),
+				[side * -t, d * -l * 0.6, side * t, d * l], n, Color(key)])
+		down += maxf(0.0, a.y - b.y)
+		last = i
+		gone = 0.0
+
+
+## Gathers everything added to the model since `before` (its child count then)
+## into one node at `at`, so it can move as one: meta "spin", "glide" or "flow"
+## (LevelView).
+func group(before: int, at: Vector3, meta: String, value: Vector4) -> Node3D:
+	var parts: Array = m.get_children().slice(before)
+	var node := Node3D.new()
+	node.position = at
+	node.set_meta(meta, value)
+	if meta == "glide":
+		node.set_meta("glide_from", at)
+		for d: Dictionary in _plumes:
+			if d.child >= before:
+				# An engine: its smoke moves with it, and it starts and stops
+				# gently.
+				d.moves = true
+				d.glide = value
+				node.set_meta("gentle", true)
+		for d: Dictionary in _wakes:
+			if d.child >= before:
+				# The wake's clock has the boat set off and stop gently.
+				d.glide = value
+				node.set_meta("eased", true)
+	m.add_child(node)
+	for q: Node in parts:
+		var mi := q as Node3D
+		var xf := mi.transform
+		m.remove_child(mi)
+		node.add_child(mi)
+		mi.transform = Transform3D(Basis(), -at) * xf
+	return node

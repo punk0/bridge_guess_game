@@ -1930,8 +1930,8 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   now also makes, for the jungle, roads that hold 47-56 over a railway of 18-28, and railways that hold 63 under a
   road of 13-28. Now 47, 54 and 49%.
 - New vehicle icons need `--import` before the game shows them (the train's were blank in the test row).
-- Seen, not changed: in every world some thin bowstrings, lenses and stays (2 to 12 of a pool) turn down through the
-  road under their own weight and still count as whole. The pieces do not meet the road in the simulation.
+- Seen: in every place 1 to 14 pool bridges (244 of 2,139) have a frame that drops through the road under its own weight
+  and still counts as whole; 190 of them have one piece of the wrong material. Being fixed world by world: "Stiff joints" below.
 - Pixel 5, unlocked, four bridges tested: Down to the river 36-43 fps, Leaning giant 38-47, Temple steps 37-38,
   Tunnel railway 33-37, Lost city gorge 33-34; an earlier jungle place (level 4) the same day 31-34.
 - **Gaps filled, all ten jungle places (user asked).** For some hard vehicle sets nearly all bridges worth exactly 2 (or 1)
@@ -1959,3 +1959,33 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
 - Its picture is a still of the Waterfall with a rope suspension bridge made for it (`tools/render_place_tiles.gd -- world=jungle`).
 - The raw test results (`designs/jungle/<place>.json`, 119 MB) stay out of the builds, as the other worlds' do.
 - `tools/autoplay.gd -- save=autoplay world=3` played a whole run: 30 levels, both checkpoints, retries, end screen, no errors.
+
+### Stiff joints, and frames that break on the road (2026-12-17, user)
+
+- Every joint was a loose hinge, so a steel top chord folded under its own weight where a beam really runs on through the
+  joint, and the fallen frame passed through the road without breaking.
+- **Beams run on (`BEND` in `sim/bridge_sim.gd`).** At each joint, the straightest pairs of the same material bend instead of
+  turning: steel and timber within 35 degrees of straight, stone within 53 (its stones are cut to the curve). Bent past
+  what their push or pull leaves over, steel and timber give way and stay bent. Joints on the ground are still hinges.
+- **Stone holds only while squeezed (user's choice).** Past the edge of the stone the joint opens, and closes again when the
+  load has gone. On the Brook this changes one bridge of 55: the arches are light, so the squeeze is small. Glued
+  joints would save four more, two of them with a piece missing; not wanted.
+- **Frames break on the road.** A joint that starts above the road and lands on it snaps its pieces.
+- The same in C++ (`native/src/bridge_core.cpp`), checked bit for bit by `tools/test_native.gd`.
+- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills so far. The others run as before
+  until their places are labelled again: add the world there and run `tools/generate.gd` for its ten places.
+- Labels version 15 for those worlds (`STIFF_VERSION`), 14 for the others.
+- **Green hills re-tested.** Of the 518 pool bridges, 95 got other stars, mostly up. Gaps filled from designs already
+  tested, plus new ones for the Gorge: every place has at least 3 whole bridges for 1, 2 and 3 stars at each load, and
+  at least 8 whole ones that always fail. No frame passes through the road any more. `READS_RIGHT.hills` is now
+  [0.7, 0.36, 0.3], so levels are as hard to read as before; no bridge is in more than 37% of a level's rounds.
+
+### Smoke and water trails that move (2026-12-17, user)
+
+- The Barge channel's barge had still smoke and a wake stuck to its hull. All places checked for the same.
+- **Smoke** (`_smoke`, `_plume`, now in `world/hills_mill.gd` for every world): the barge, the chimneys in Barge channel, Up
+  the valley, Rock in the river, Under the power line and Gorge, and Up the valley's steam train.
+- **Wakes** (`wake`, `world/wake.gdshader`): marks stay on the water where the boat was, spread and fade; none while it stands.
+  The barge, Full dock's tug, Canal wharf's boat, the Waterfall's otter.
+- **Still falls** (`falling`): the dam in Under the power line, Chain gorge's fall, the rush at Lock flight's gates.
+- A boat that moves needs `wake()` between `before` and `group()`. `tools/bake_valleys.gd -- "Gorge"` now bakes only the Gorge.

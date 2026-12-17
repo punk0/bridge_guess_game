@@ -49,7 +49,8 @@ private:
 	double KC = 0, CD = 0, KG = 0, CG = 0, TYRE_ZETA = 0, TYRE_CAP = 0;
 	int SUB = 10;
 	int DECK = 0;
-	std::vector<double> EA, DENS, LIMIT;
+	std::vector<double> EA, DENS, LIMIT, BEND_HALF;
+	double ROAD_TOP = 0;
 	std::vector<uint8_t> SLACK_PUSHED, SLACK_PULLED;
 
 	// The gap and settings.
@@ -72,6 +73,12 @@ private:
 	std::vector<int> ba, bb, btype;
 	std::vector<double> bl, bstress, bk;
 	std::vector<uint8_t> bbroken, bstub;
+
+	// Stiff joints.
+	bool stiff = false;
+	int bays = 0;
+	std::vector<int> jp, jq, jn, ja, jb, above;
+	std::vector<double> jrest, jk;
 
 	// The convoy.
 	std::vector<ConvoyStep> convoy;
@@ -100,6 +107,9 @@ private:
 	void _push_beam(int a, int b, double length, int type, bool stub);
 	void _next_vehicle();
 	void step();
+	double _over_road(int n) const;
+	void _bend_forces();
+	void _road_hits();
 	void _corner_forces();
 	void _snap(int i);
 	double _time_limit() const;

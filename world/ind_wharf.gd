@@ -105,9 +105,7 @@ func _boats() -> void:
 	var at := Vector3(0.05, 0, -3.0)
 	narrowboat(Vector3(at.x, water_y, at.z), 0.0, BOATS[3], "coal", "SWIFT")
 	worker(Vector3(at.x, water_y + 0.07, at.z - 1.16), 0.0, "3F4A5C")
-	for k in 5:
-		for s in [-1.0, 1.0]:
-			box(Vector3(0.012, 0.004, 0.2), Vector3(at.x + s * (0.2 + k * 0.035), water_y + 0.006, at.z + 1.0 - k * 0.24), "A9C8C2", s * 0.16, false)
+	wake(Vector3(at.x, water_y + 0.007, at.z + 1.0), Vector3(at.x, water_y + 0.006, at.z - 1.05), 0.34, Vector3(0, 0, 1), 0.55, 0.9, "B9D2CE")
 	group(before, at, "glide", Vector4(0, 0, 0.26, 36.0))
 	for d in [[0.75, 1.1, 0.6, true], [0.92, 1.3, 1.1, false], [0.62, 1.45, 0.2, false], [0.85, -1.9, 2.2, true]]:
 		duck(Vector3(d[0], water_y, d[1]), d[2], d[3])

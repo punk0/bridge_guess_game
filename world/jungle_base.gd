@@ -432,56 +432,6 @@ func waterfall(lip: Vector3, w: float, y1: float, out := 0.28) -> void:
 	done(true)
 
 
-## Moving water, one mesh for a place (world/stream.gdshader, meta "smoke": it
-## gets the test's clock). `still`: faces that stay and glimmer, [a, b, c,
-## colour]; `bits`: foam running from one point to another over and over,
-## [from, to, seconds, corners about its middle (three or four), facing, colour].
-func run_water(still: Array, bits: Array) -> void:
-	# Its own chance, so the place around it stays as it is.
-	var rw := RandomNumberGenerator.new()
-	rw.seed = 41
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	st.set_custom_format(1, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	var box := AABB(still[0][0], Vector3.ZERO)
-	for f: Array in still:
-		var mid: Vector3 = (f[0] + f[1] + f[2]) / 3.0
-		var ph := rw.randf()
-		var turned: bool = (f[1] - f[0]).cross(f[2] - f[0]).y > 0.0
-		for k: int in [0, 2, 1] if turned else [0, 1, 2]:
-			st.set_normal(Vector3.UP)
-			st.set_color(f[3])
-			st.set_custom(0, Color(mid.x, mid.y, mid.z, ph))
-			st.set_custom(1, Color(0, 0, 0, 0))
-			st.add_vertex(f[k])
-			box = box.expand(f[k])
-	for b: Array in bits:
-		var d: Vector3 = b[1] - b[0]
-		var ph := rw.randf()
-		var c: Array = b[3]
-		var order := [0, 1, 2] if c.size() == 3 else [0, 1, 2, 0, 2, 3]
-		if (c[1] - c[0]).cross(c[2] - c[0]).dot(b[4]) > 0.0:
-			order.reverse()
-		for k: int in order:
-			st.set_normal(b[4])
-			st.set_color(b[5])
-			st.set_custom(0, Color(b[0].x, b[0].y, b[0].z, ph))
-			st.set_custom(1, Color(d.x, d.y, d.z, b[2]))
-			st.add_vertex(c[k])
-		box = box.expand(b[0]).expand(b[1])
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.custom_aabb = box.grow(0.15)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.layers = 2
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://world/stream.gdshader")
-	mi.material_override = mat
-	mi.set_meta("smoke", Vector4(0, 0, 0, 1))
-	m.add_child(mi)
-
-
 ## Shafts of sun coming down through the canopy: thin sheets of light, nothing
 ## at the edges. Each [top, foot, width].
 func sunbeams(list: Array, col := Color("FFF6CF"), strength := 0.26) -> void:

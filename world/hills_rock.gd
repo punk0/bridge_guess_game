@@ -296,8 +296,7 @@ func _croft() -> void:
 	_cottage(CROFT, -0.2, "F4F2EC", "4E5862", "2F5A7A")
 	var fr := Transform3D(Basis(Vector3.UP, -0.2), g(CROFT.x, CROFT.y))
 	var ch := fr * Vector3(0.28, 0.5, -0.05)
-	for k in 5:
-		sph(Vector3.ONE * (0.05 + k * 0.022), ch + Vector3(-0.04 * k, 0.22 + k * 0.1, 0.02 * k), "D8DCE0", 8)
+	_smoke(ch + Vector3(0, 0.16, 0), 1.4)
 	var ps := g(4.25, -3.85)
 	for k in 3:
 		for j in 3 - k:

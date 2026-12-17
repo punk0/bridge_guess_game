@@ -201,6 +201,7 @@ func _gate(k: int, s: float, z: float, island_top: float) -> void:
 				var p0 := from + b * Vector3(off * t0 * 0.9, -0.22 * t0 * t0, reach * t0)
 				var p1 := from + b * Vector3(off * t1 * 0.9, -0.22 * t1 * t1, reach * t1)
 				beam(p0, p1, 0.015 + 0.006 * t1, ["BFDAD7", "E6F1EF", "A9CBC8", "F3F8F6"][(i + j * 3) % 4], 4)
+		falling(range(5).map(func(i): return c + b * Vector3(-s * 0.2, 0.26 - 0.22 * (i / 4.0) * (i / 4.0), 0.04 + 0.4 * i / 4.0)), b * Vector3.RIGHT, 0.3, 10, 1.0, 0.03)
 		m._box(Vector3(0.28, 0.13, 0.02), Transform3D(b, c + b * Vector3(-s * 0.2, 0.26, 0.03)), "1C1B1E", true, false)
 	for j in (26 if rush else 9):
 		var reach := 0.75 if rush else 0.2

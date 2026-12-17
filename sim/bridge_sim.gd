@@ -51,6 +51,21 @@ const SLACK_PUSHED := [false, false, true, false, false, true, false]
 const SLACK_PULLED := [false, false, false, false, false, false, true]
 const PART := 0.25         # a crack opening is not a break; pieces part once clearly separated
 
+## Stiff joints (`stiff`, 2026-12-17). Where a beam or an arch runs on through a
+## joint, nearly straight, it bends there instead of turning as on a hinge.
+## Stiffness against bending over stiffness against stretching, and half the
+## depth, for members as drawn: timber and steel 7.2 deep (steel an I-beam),
+## stone 8.5. 0: always a hinge.
+const BEND := [0.0, 0.0, 0.0, 4.3, 9.0, 0.0, 6.0]
+const BEND_HALF := [1.0, 1.0, 1.0, 3.6, 3.6, 1.0, 4.25]
+## How straight (the cosine between the two pieces). Stones are cut to the arch's
+## curve, so they carry on round a sharper corner.
+const BEND_COS := [0.0, 0.0, 0.0, -0.82, -0.82, 0.0, -0.6]
+## A joint starting more than this above the road that comes down onto it
+## breaks its pieces there, instead of passing through.
+const ABOVE_ROAD := 14.0
+const ROAD_TOP := 2.0
+
 const VEHICLES := {
 	# The prototype's.
 	car = {name = "Car", mass = 13.0, wb = 24.0, r = 6.5, speed = 78.0},
@@ -174,6 +189,22 @@ var bbroken := PackedByteArray()
 var bstub := PackedByteArray()        # half of a snapped piece, never breaks again
 var bstress := PackedFloat64Array()   # strain / limit, last step
 var bk := PackedFloat64Array()        # stiffness: EA, lowered for some stubs (see _snap)
+
+# ---- Stiff joints: pieces jp and jq run on through joint jn, from joint ja to
+# joint jb; jrest is the bend at rest (it changes when a beam is bent too far),
+# jk the stiffness. `above`: joints that break their pieces on landing on the road. ----
+## Off for the prototype, and for worlds whose designs are still labelled
+## without it (world/scenarios.gd STIFF_WORLDS).
+var stiff := false
+var jp := PackedInt32Array()
+var jq := PackedInt32Array()
+var jn := PackedInt32Array()
+var ja := PackedInt32Array()
+var jb := PackedInt32Array()
+var jrest := PackedFloat64Array()
+var jk := PackedFloat64Array()
+var above := PackedInt32Array()
+var bays := 0                 # the road's pieces are 0 .. bays - 1, piece k from joint k to k + 1
 
 # ---- The convoy: one step on the bridge at a time, each vehicle two wheels and a stiff axle. ----
 var convoy: Array = []
@@ -366,6 +397,8 @@ func _push_beam(a: int, b: int, length: float, type: int, stub: bool) -> void:
 ## first vehicle sets off, so a bridge that falls on its own is seen to.
 func start(keys: Array, settle := true, delay := 0.0) -> void:
 	convoy = keys
+	if stiff:
+		_find_stiff()
 	if use_native:
 		_core = ClassDB.instantiate(&"BridgeCore")
 		_core.setup(_native_params(settle))
@@ -562,6 +595,9 @@ func step() -> void:
 			if s > 1.0:
 				_snap(i)
 		i += 1
+	if stiff and not settling:
+		_bend_forces()
+		_road_hits()
 	if driving:
 		_vehicle_forces()
 	if not corners.is_empty():
@@ -598,6 +634,140 @@ func step() -> void:
 	elif not settling and t + DT >= start_delay and convoy.size() > 0:
 		_next_vehicle()
 	t += DT
+
+
+## Finds where beams and arches run on through a joint: at each, pairs of pieces
+## of the same material, the straightest first, each piece in one pair. Joints
+## fixed to the ground stay hinges (feet stand on the rock, not in it).
+func _find_stiff() -> void:
+	for p: PackedInt32Array in [jp, jq, jn, ja, jb, above]:
+		p.clear()
+	jrest.clear()
+	jk.clear()
+	for n in nx.size():
+		if nfixed[n]:
+			continue
+		var at := []
+		for i in ba.size():
+			if BEND[btype[i]] > 0.0 and (ba[i] == n or bb[i] == n):
+				at.append(i)
+		while true:
+			var best := 0.0
+			var pick := []
+			for x in at.size():
+				for y in range(x + 1, at.size()):
+					var i: int = at[x]
+					var j: int = at[y]
+					if btype[i] != btype[j]:
+						continue
+					var a := bb[i] if ba[i] == n else ba[i]
+					var b := bb[j] if ba[j] == n else ba[j]
+					var c := ((nx[a] - nx[n]) * (nx[b] - nx[n]) + (ny[a] - ny[n]) * (ny[b] - ny[n])) / (bl[i] * bl[j])
+					if c < BEND_COS[btype[i]] and c < best:
+						best = c
+						pick = [i, j, a, b]
+			if pick.is_empty():
+				break
+			var i: int = pick[0]
+			var j: int = pick[1]
+			var a: int = pick[2]
+			var b: int = pick[3]
+			at.erase(i)
+			at.erase(j)
+			jp.append(i)
+			jq.append(j)
+			jn.append(n)
+			ja.append(a)
+			jb.append(b)
+			jrest.append(((nx[n] - nx[a]) * (ny[b] - ny[n]) - (ny[n] - ny[a]) * (nx[b] - nx[n])) / (bl[i] * bl[j]))
+			jk.append(EA[btype[i]] * BEND[btype[i]] / ((bl[i] + bl[j]) / 2.0))
+		if _over_road(n) < -ABOVE_ROAD:
+			above.append(n)
+
+
+## How far joint n is below the road under it (negative: above it); 1e9 where
+## there is none: past its ends, or the piece has broken.
+func _over_road(n: int) -> float:
+	for k in bays:
+		if nx[n] >= nx[k] and nx[n] <= nx[k + 1]:
+			if bbroken[k]:
+				return 1e9
+			return ny[n] - (ny[k] + (ny[k + 1] - ny[k]) * ((nx[n] - nx[k]) / (nx[k + 1] - nx[k])))
+	return 1e9
+
+
+## Stiff joints push back when bent: a moment, as a pair of forces across each
+## of the two pieces. Steel and timber bent past what the push or pull in them
+## leaves over give way and stay bent. Stone is held only by its squeeze: past
+## the stone's edge the joint opens and turns, and closes when the load has gone.
+func _bend_forces() -> void:
+	for q in jn.size():
+		var i := jp[q]
+		var j := jq[q]
+		if bbroken[i] or bbroken[j]:
+			continue
+		var n := jn[q]
+		var a := ja[q]
+		var b := jb[q]
+		var x1 := nx[n] - nx[a]
+		var y1 := ny[n] - ny[a]
+		var x2 := nx[b] - nx[n]
+		var y2 := ny[b] - ny[n]
+		var l1 := sqrt(x1 * x1 + y1 * y1)
+		var l2 := sqrt(x2 * x2 + y2 * y2)
+		if l1 < 1e-6 or l2 < 1e-6:
+			continue
+		var type := btype[i]
+		var bend := (x1 * y2 - y1 * x2) / (l1 * l2) - jrest[q]
+		var m := 0.0
+		if SLACK_PULLED[type]:
+			var s1 := (bl[i] - l1) / bl[i]
+			var s2 := (bl[j] - l2) / bl[j]
+			var sq := s1 if s1 < s2 else s2
+			if sq <= 0.0 or sq >= LIMIT[type]:
+				continue
+			var top: float = EA[type] * sq * BEND_HALF[type] * (1.0 - sq / LIMIT[type])
+			m = clampf(jk[q] * bend, -top, top)
+		else:
+			var used := bstress[i] if bstress[i] > bstress[j] else bstress[j]
+			var left := 0.0
+			if used < 1.0:
+				left = (1.0 - used) * LIMIT[type] * ((bl[i] + bl[j]) / 2.0) / BEND_HALF[type]
+			if bend > left:
+				jrest[q] += bend - left
+				bend = left
+			elif bend < -left:
+				jrest[q] += bend + left
+				bend = -left
+			m = jk[q] * bend
+		var f1 := m / l1
+		var f2 := m / l2
+		var px := -y1 / l1 * f1
+		var py := x1 / l1 * f1
+		var qx := -y2 / l2 * f2
+		var qy := x2 / l2 * f2
+		nfx[a] -= px
+		nfy[a] -= py
+		nfx[n] += px + qx
+		nfy[n] += py + qy
+		nfx[b] -= qx
+		nfy[b] -= qy
+
+
+## A frame that comes down onto the road breaks there: the pieces of a joint
+## that lands on it snap.
+func _road_hits() -> void:
+	for q in above.size():
+		var n := above[q]
+		if n < 0:
+			continue
+		var d := _over_road(n)
+		if d <= -ROAD_TOP or d >= 1e8:
+			continue
+		above[q] = -1
+		for i in ba.size():
+			if not bbroken[i] and not bstub[i] and btype[i] != DECK and (ba[i] == n or bb[i] == n):
+				_snap(i)
 
 
 ## Pieces rest on the corners of rocks: a corner closer to a piece than
@@ -968,6 +1138,7 @@ func _native_params(settle: bool) -> Dictionary:
 		TYRE_ZETA = TYRE_ZETA, TYRE_CAP = TYRE_CAP, DECK = DECK,
 		EA = PackedFloat64Array(EA), DENS = PackedFloat64Array(DENS),
 		LIMIT = PackedFloat64Array(LIMIT), SLACK_PUSHED = SLACK_PUSHED, SLACK_PULLED = SLACK_PULLED,
+		BEND_HALF = PackedFloat64Array(BEND_HALF), ROAD_TOP = ROAD_TOP,
 		vehicles = VEHICLES, convoy = convoy, settling = settle or settling,
 	}
 	for key in ["gap_left", "gap_right", "gap_ly", "gap_ry", "node_floor", "wheel_floor",
@@ -975,6 +1146,7 @@ func _native_params(settle: bool) -> Dictionary:
 			"wait_longest", "g0", "gx", "gy", "gnx", "gny", "gbox", "gwheel_y", "corners",
 			"nx", "ny", "nvx", "nvy", "nm", "nfx", "nfy", "nfixed",
 			"ba", "bb", "btype", "bl", "bstress", "bk", "bbroken", "bstub",
+			"stiff", "jp", "jq", "jn", "ja", "jb", "jrest", "jk", "above", "bays",
 			"wx", "wy", "wvx", "wvy", "wm", "wfx", "wfy", "wr", "nw"]:
 		p[key] = get(key)
 	return p

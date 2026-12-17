@@ -320,10 +320,8 @@ func _train() -> void:
 		for wz in [-0.075, 0.075]:
 			cyl(0.035, 0.02, e + Vector3(wx, 0.035, wz), "B5302A", 10, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
 	# Steam: puffs rising and drifting back over the train.
-	for k in 7:
-		var t := float(k)
-		var s := 0.07 + 0.025 * t
-		sph(Vector3(s, s * 0.8, s), e + Vector3(0.15 - 0.1 * t, 0.3 + 0.05 * t + 0.01 * t * t, 0.01 * t), "F6F7F8", 8)
+	_plume({at = e + Vector3(0.15, 0.27, 0), a = Vector3(-0.085, 0.05, 0.004), b = Vector3(-0.004, 0.004, 0.0),
+		n = 10, size = 0.08, grow = 0.3, every = 0.45, smoke = false, idle = 1.0})
 	# Tender and carriages.
 	var tx := x0 - 0.3
 	box(Vector3(0.18, 0.13, 0.16), Vector3(tx, y + 0.1, z), "2F5D45")
@@ -370,15 +368,6 @@ func _terrace() -> void:
 	_beech(g(2.4, -4.8), 0.95)
 	autumn_tree(g(5.7, -2.7), 1.0)
 	autumn_tree(g(2.6, -2.75), 0.8)
-
-
-## Chimney smoke: puffs rising and leaning away on the wind.
-func _smoke(at: Vector3) -> void:
-	for k in 4:
-		var t := float(k)
-		var s := 0.03 + 0.016 * t
-		sph(Vector3(s, s * 0.8, s), at + Vector3(0.035 * t + 0.01 * t * t, 0.055 * t + 0.03, -0.015 * t),
-			["D5D8DC", "DDE0E3", "E3E5E8", "E8EAEC"][k], 6)
 
 
 ## The pub by the road on the right, its sign on a post, benches outside.

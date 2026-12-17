@@ -732,6 +732,15 @@ static func by_index(i: int) -> Dictionary:
 	return INDUSTRIAL[i - 100] if i >= 100 else HILLS[i]
 
 
+## Worlds whose bridges have the simulation's stiff joints (bridge_sim.gd BEND,
+## 2026-12-17). A world joins when all its places are labelled again with them.
+const STIFF_WORLDS := ["hills"]
+
+
+static func stiff(sc: Dictionary) -> bool:
+	return sc.get("world", "hills") in STIFF_WORLDS
+
+
 static func slug(sc: Dictionary) -> String:
 	return String(sc.name).to_lower().replace(" ", "_")
 

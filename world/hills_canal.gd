@@ -293,7 +293,7 @@ func _narrowboat(p: Vector3, col: Array, bike: bool) -> void:
 ## camera and passes under the span (LevelView "glide").
 func _barge() -> void:
 	var before: int = m.get_child_count()
-	var p := Vector3(0, water_y, 0)
+	var p := Vector3(BARGE_X, water_y, BARGE_Z)
 	var l := 1.9
 	var w := 0.42
 	# Hull, bow (toward +z) and stern.
@@ -320,10 +320,8 @@ func _barge() -> void:
 	label("ELSIE MAY", p + Vector3(w / 2.0 + 0.004, 0.06, 0.25), Vector3(1, 0, 0), 26, Color("E8D59A"))
 	cyl(0.018, 0.1, p + Vector3(0.09, 0.33, wz - 0.06), "1E1E1E", 8)
 	cyl(0.021, 0.015, p + Vector3(0.09, 0.37, wz - 0.06), "C9A24A", 8)
-	for k in 3:
-		var t := float(k)
-		var s := 0.03 + 0.014 * t
-		sph(Vector3(s, s * 0.8, s), p + Vector3(0.09 + 0.01 * t, 0.42 + 0.05 * t, wz - 0.1 - 0.05 * t), ["CFD2D6", "DADDE0", "E4E6E8"][k], 6)
+	_plume({at = p + Vector3(0.09, 0.385, wz - 0.06), a = Vector3(0.01, 0.036, 0.0), b = Vector3(0.0016, -0.0006, 0.0),
+		n = 13, size = 0.045, grow = 0.2, every = 0.25, smoke = false, idle = 0.5})
 	# A life ring, the skipper, the dog, and a flag at the stern.
 	cyl(0.04, 0.012, p + Vector3(-0.155, 0.19, wz), "E8E4DA", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
 	cyl(0.041, 0.006, p + Vector3(-0.159, 0.19, wz), "C8302A", 10, -1.0, Basis(Vector3.BACK, PI / 2.0))
@@ -337,26 +335,8 @@ func _barge() -> void:
 	beam(p + Vector3(0, 0.09, -l / 2.0 + 0.02), p + Vector3(0, 0.3, -l / 2.0 - 0.02), 0.004, "6E5236", 4)
 	box(Vector3(0.004, 0.06, 0.09), p + Vector3(0, 0.27, -l / 2.0 - 0.06), "C8302A", 0.0, false)
 	# Foam at the bow and a wake behind.
-	for k in 6:
-		var a := (k - 2.5) * 0.4
-		_bit(Vector3(0.08, 0.02, 0.05), p + Vector3(sin(a) * w * 0.55, 0.0, l / 2.0 + 0.02 - absf(a) * 0.12), "F2FAFC")
-	for sx in [-1.0, 1.0]:
-		for k in 4:
-			box(Vector3(0.02, 0.004, 0.22), p + Vector3(sx * (w / 2.0 + 0.04 + k * 0.05), 0.003, -l / 2.0 - 0.1 - k * 0.22),
-				"D6EEF0", sx * 0.2, false)
-	var node := Node3D.new()
-	node.name = "Barge"
-	node.position = Vector3(BARGE_X, 0, BARGE_Z)
-	node.set_meta("glide", Vector4(0, 0, 0.32, 40.0))
-	node.set_meta("glide_from", node.position)
-	var parts: Array = m.get_children().slice(before)
-	m.add_child(node)
-	for nd: Node in parts:
-		var n3 := nd as Node3D
-		var xf := n3.transform
-		m.remove_child(n3)
-		node.add_child(n3)
-		n3.transform = xf
+	wake(p + Vector3(0, 0.006, l / 2.0 - 0.1), p + Vector3(0, 0.005, -l / 2.0 + 0.1), w, Vector3(0, 0, 1), 0.5, 1.15)
+	group(before, Vector3(BARGE_X, 0, BARGE_Z), "glide", Vector4(0, 0, 0.32, 40.0)).name = "Barge"
 
 
 # ---------------------------------------------------------------- left bank
@@ -532,15 +512,6 @@ func _c_terrace() -> void:
 ## bench and a garden.
 func _lock_cottage() -> void:
 	_cottage(LOCK_COTTAGE, -0.2, "F4F1E8", SLATE, "23395E")
-
-
-## The same chimney smoke as the Dales: puffs rising and leaning away.
-func _smoke(at: Vector3) -> void:
-	for k in 4:
-		var t := float(k)
-		var s := 0.03 + 0.016 * t
-		sph(Vector3(s, s * 0.8, s), at + Vector3(0.035 * t + 0.01 * t * t, 0.055 * t + 0.03, -0.015 * t),
-			["D5D8DC", "DDE0E3", "E3E5E8", "E8EAEC"][k], 6)
 
 
 # ---------------------------------------------------------------- country

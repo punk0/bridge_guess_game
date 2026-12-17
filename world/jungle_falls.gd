@@ -617,13 +617,8 @@ func _otter_swims(p: Vector3) -> void:
 	lump(Vector3(0.16, 0.05, 0.07), Transform3D(xf.basis, xf * Vector3(-0.05, 0.004, 0)), c, 7, 4)
 	_otter_head(xf, Vector3(0.06, 0.028, 0), c, Color("E2CFAE"))
 	solid()
-	start()
-	for sg in [-1.0, 1.0]:
-		for k in 3:
-			var a := xf * Vector3(0.03 - k * 0.11, 0.008, (0.045 + k * 0.035) * sg)
-			var b := xf * Vector3(-0.06 - k * 0.11, 0.008, (0.075 + k * 0.035) * sg)
-			tri3(a, b, (a + b) / 2.0 + xf.basis * Vector3(0.02, 0, 0.014 * sg), Vector3.UP, Color("D9F2EC"))
-	done(false, 2)
+	var up := Vector3(0, 0.008, 0)
+	wake(xf * Vector3(0.07, 0, 0) + up, xf * Vector3(-0.08, 0, 0) + up, 0.08, Vector3(0.062, 0, 0.022).normalized(), 0.8, 0.5, "D9F2EC")
 	group(before, p, "glide", Vector4(0.062, 0.0, 0.022, 14.0))
 
 
