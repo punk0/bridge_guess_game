@@ -1845,4 +1845,18 @@ rocks with braces, ropes from the tree with half trusses, bowstrings and lens tr
 uses the place's own anchors comes up in about 70% of the fig's rounds, 95% of the boulders' and
 58-87% of the terraces'; no bridge in more than 28% of rounds. (A pool's `_review.json` with "extra"
 adds tested designs by hand.) Trimmed and compared: 0.17%, 0.004% and 0.03% of the pixels differ at most.
+On the Pixel with four bridges tested (unlocked, fps): fig 36-37, boulders 32-35, terraces 32-33: all over
+the 30 cap, with little to spare in the last two.
 Take pictures with `--disable-vsync`: with the screen off a window is never drawn and the tool waits.
+
+### Waterfall built (2026-12-17)
+
+- `world/jungle_falls.gd`: three limestone rims with turquoise pools (Kuang Si, Laos), the great fall right
+  beside the bridge where the scenario's `falls` keeps pieces out, a tall fall off a cliff behind, a turning
+  bamboo water wheel, bathers, macaques, otters. The wall behind the bridge is kept calm on purpose.
+- Own designs (`sc.falls` in sim/generator.gd): brackets, half arches and branching braces from the left bank's
+  deep pins (one straight piece would be too long), with half trusses, rope stays or bowstrings over the falls.
+  2929 tested, 61 in the pool (11 picked by hand); in 91-96% of rounds; most shown 29%. entry 214.
+- `Families.struts(..., "right")` used to make the left bank's braces: the fig tree's "Rope stays and knee
+  braces" were never made. Fixed; 16 tested, 3 added to its pool (60).
+- Pixel, unlocked, four bridges tested: 34-36 fps. Seen in closed-world test levels 10 and 13.

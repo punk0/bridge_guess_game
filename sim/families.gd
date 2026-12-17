@@ -150,7 +150,7 @@ static func arch(sc: Dictionary, shape: String, rib: String, web: String, web_ro
 
 
 ## Knee braces: struts from the cliff faces up to the deck joints nearest each
-## bank. reach: how many deck joints each side props. sides: "both" or "left".
+## bank. reach: how many deck joints each side props. sides: "both", "left" or "right".
 ## centre: a braced point under the middle, joined to the inner struts.
 static func struts(sc: Dictionary, reach: int, role: String, sides := "both", centre := false) -> Dictionary:
 	var left := _deepest_face(sc, 0.0)
@@ -159,6 +159,12 @@ static func struts(sc: Dictionary, reach: int, role: String, sides := "both", ce
 	var joints := []
 	var pieces := []
 	var first := bays + 1
+	if sides == "right":
+		if right == Vector2.INF:
+			return {}
+		for k in range(1, reach + 1):
+			pieces.append([first, bays - k, role])
+		return _design("knee braces", "Knee braces on one bank", [[right.x, right.y]], pieces)
 	if left == Vector2.INF:
 		return {}
 	joints.append([left.x, left.y])
@@ -212,6 +218,55 @@ static func bracket(sc: Dictionary, reach: int, chord: String, web: String, brac
 	return _design("bracket", "Bracket from one bank" + (", braced" if braced else ""), joints, pieces)
 
 
+## The same from the left bank, where both banks have faces (Waterfall): the
+## lower chord rises from the left's deepest pin to the road `reach` bays out,
+## straight, or curved up like half an arch (`bow`, in px, at its middle).
+static func left_bracket(sc: Dictionary, reach: int, chord: String, web: String, bow := 0.0, braced := false) -> Dictionary:
+	var foot := _deepest_face(sc, 0.0)
+	if foot == Vector2.INF:
+		return {}
+	var d := Builder.deck(sc)
+	var bays: int = sc.bays
+	var joints := [[foot.x, foot.y]]
+	var pieces := []
+	var prev := bays + 1
+	for k in range(1, reach + 1):
+		var id := k
+		if k < reach:
+			var t := float(k) / reach
+			joints.append([d[k].x, lerpf(foot.y, d[reach].y, t) - bow * 4.0 * t * (1.0 - t)])
+			id = bays + joints.size()
+			pieces.append([k, id, web])
+			pieces.append([k - 1, id, web])
+			if braced:
+				pieces.append([k, prev, web])
+		pieces.append([prev, id, chord])
+		prev = id
+	return _design("bracket", ("Half arch from one bank" if bow > 0.0 else "Bracket from one bank") + (", braced" if braced else ""), joints, pieces)
+
+
+## A strut from the left bank that branches like a tree: one or two trunks from
+## its pins to a fork, and from the fork a branch to each deck joint up to
+## `reach`. Where the straight struts would be too long for one piece (Waterfall).
+static func left_tree(sc: Dictionary, fork: Vector2, reach: int, role: String, branch: String, both := false) -> Dictionary:
+	var pins := []
+	for a in sc.anchors:
+		if a[2] == "face" and absf(a[0]) < 0.5:
+			pins.append(a)
+	if pins.is_empty():
+		return {}
+	pins.sort_custom(func(a, b): return a[1] > b[1])
+	var first: int = sc.bays + 1
+	var joints := [[pins[0][0], pins[0][1]], [fork.x, fork.y]]
+	var pieces := [[first, first + 1, role]]
+	for k in range(1, reach + 1):
+		pieces.append([first + 1, k, branch])
+	if both and pins.size() > 1:
+		joints.append([pins[1][0], pins[1][1]])
+		pieces.append([first + 2, first + 1, role])
+	return _design("knee braces", "Branching brace on one bank", joints, pieces)
+
+
 ## Props from one bank's faces to the deck joints nearest it, the deepest pin
 ## to the nearest joint (the right bank, when the left has nothing to pin to).
 static func one_side_props(sc: Dictionary, reach: int, role: String) -> Dictionary:
@@ -247,7 +302,7 @@ static func cable_stay(sc: Dictionary, height: float, tower: String, cable: Stri
 	var pieces := []
 	var next: int = bays + 1
 	var built := 0
-	for side in ([0, 1] if sides == "both" else [0]):
+	for side in ([0, 1] if sides == "both" else [1] if sides == "right" else [0]):
 		var end: int = 0 if side == 0 else bays
 		var back := Vector2(-50.0, d[0].y) if side == 0 else Vector2(length + 50.0, d[bays].y)
 		if not Builder.is_anchor(sc, back.x, back.y):

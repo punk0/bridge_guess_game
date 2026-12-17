@@ -340,6 +340,46 @@ static func _own(sc: Dictionary) -> Array:
 					out.append(F.combine(sc, F.lens(sc, 24.0, 18.0, role, "light"), stays, "Lens truss on rope stays"))
 					for hanger in ["pull", "light"]:
 						out.append(F.combine(sc, F.bowstring(sc, 50.0, role, hanger, false), stays, "Bowstring on rope stays"))
+	if sc.has("falls"):
+		# Nothing may hang in the waterfall: the left bank's deep pins reach far
+		# out to it, and something else holds the road past it.
+		for role in RIGID + ["push"]:
+			var left := []
+			for reach in [2, 3, 4]:
+				for web in RIGID + ["push"]:
+					for bow in [0.0, 12.0]:
+						for braced in [false, true]:
+							var base := F.left_bracket(sc, reach, role, web, bow, braced)
+							out.append(base)
+							if web == role and not braced:
+								left.append(base)
+							if web != "push" and not braced:
+								out.append(F.combine(sc, base, F.struts(sc, 1, role, "right"), "Bracket and a knee brace"))
+				for fork in [Vector2(75, 62), Vector2(100, 48)]:
+					for both in [false, true]:
+						for branch in RIGID + ["push"]:
+							var tree := F.left_tree(sc, fork, reach, role, branch, both)
+							out.append(tree)
+							out.append(F.combine(sc, tree, F.struts(sc, 1, role, "right"), "Branching brace and a knee brace"))
+							if branch == role and fork.x < 80.0:
+								left.append(tree)
+			for base in left:
+				for t in RIGID:
+					for from in [3, 4]:
+						out.append(F.combine(sc, F.truss(sc, 44.0, "pratt", t, t, from, bays), base, "Half truss, held from one bank"))
+						out.append(F.combine(sc, F.truss(sc, 36.0, "warren", t, t, from, bays), base, "Half truss, held from one bank"))
+					out.append(F.combine(sc, F.kingpost(sc, 50.0, true, t, t), base, "Queen post, held from one bank"))
+					for reach in [3, 4]:
+						out.append(F.combine(sc, F.cable_stay(sc, 70.0, t, "pull", reach, "right"), base, "Rope stays on one bank, braces on the other"))
+				for rib in RIGID:
+					out.append(F.combine(sc, F.bowstring(sc, 50.0, rib, "pull", false), base, "Bowstring, held from one bank"))
+			# Over the falls only: nothing below the road there.
+			for h in [36.0, 44.0, 60.0]:
+				for pattern in ["warren", "howe", "pratt"]:
+					for web in RIGID:
+						for side in RIGID:
+							out.append(F.combine(sc, F.truss(sc, h, pattern, role, web, 2, bays), F.left_tree(sc, Vector2(75, 62), 2, side, side, true), "Part truss over the falls"))
+							out.append(F.combine(sc, F.truss(sc, h, pattern, role, web, 1, bays - 1), F.combine(sc, F.left_tree(sc, Vector2(75, 62), 1, side, side, true), F.struts(sc, 1, side, "right"), ""), "Part truss on knee braces"))
 	if not sc.get("ledges", []).is_empty():
 		# Props and arches that stand on the terraces' edges.
 		for role in ["light", "strong", "push"]:

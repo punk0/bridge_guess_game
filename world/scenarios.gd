@@ -609,7 +609,14 @@ const JUNGLE := [
 		tests = ["tuktuk", "jungle_bus", "jeep+jeep"],
 	},
 	{
-		name = "Waterfall", world = "jungle", deck = "road",
+		name = "Waterfall", more = true, world = "jungle", deck = "road", entry = 214, pairs = true,
+		picture = true, look = "falls", bend = 0.0,
+		vehicles = ["tuktuk", "jeep", "jungle_bus", "log_truck"],
+		# Mid morning after rain: a clear sun from the left, spray hanging in the
+		# air under the cliff.
+		light = {sun_color = Color("FFF3D6"), sun = 1.06, sun_dir = Vector3(-0.5, -0.72, -0.48),
+			ambient = 0.6, ambient_color = Color("B2D0CC"), bg = Color("CFE6DC"), sky_top = Color("A9D0CC"),
+			fog_begin = 13.0, fog_end = 42.0},
 		idea = "A waterfall pours down right of the middle: nothing may hang in it. Struts reach far from the left, hardly at all from the right.",
 		bays = 8, rise = 0.0, water = 140.0,
 		left = {kind = "rock", bottom = 170.0}, right = {kind = "rock", bottom = 170.0},

@@ -411,7 +411,7 @@ func _life() -> void:
 	_cormorant(b + Vector3(-0.2, 0.035, -0.05), 2.7)
 	group(before, b, "glide", Vector4(0.06, 0.0, 0.0, 14.0))
 	# A monitor lizard warming itself on the sand, a kingfisher.
-	monitor(Vector3(centre(-4.4) + cw(-4.4) - 0.75, water_y + 0.085, -4.05), 2.9, 1.15)
+	monitor(Vector3(centre(-4.4) + cw(-4.4) - 0.22, water_y + 0.085, -4.0), 2.9, 1.15)
 	kingfisher(Vector3(half + 0.55, TOP + 0.128, 0.315), 2.9, 1.15)
 	before = m.get_child_count()
 	for q in [[1.6, 1.15, -6.0], [1.95, 1.28, -6.3], [2.1, 1.08, -5.9]]:
