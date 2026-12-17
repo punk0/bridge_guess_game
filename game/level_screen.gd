@@ -439,6 +439,8 @@ const SNAP_SOUND := {deck = "snap_deck", beam = "snap_timber", cable = "snap_cab
 ## the timber's snap, higher.
 const TOY_SOUND := {deck = "snap_toy", strong = "snap_toy", pull = "snap_yarn", push = "snap_block"}
 const LOLLY_PITCH := 1.35
+## The jungle's bamboo, hardwood logs and rope; its stone and planks are as everywhere.
+const JUNGLE_SOUND := {beam = "snap_log", light = "snap_bamboo", strong = "snap_log", cable = "snap_rope", pull = "snap_rope"}
 
 
 ## `progress`: how far into the world, 0 to 1 (missing-piece bridges get rarer).
@@ -711,7 +713,8 @@ func _sounds(delta: float) -> void:
 			var own: String = TOY_SOUND.get(type, "")
 			Sfx.play("snap_timber" if own == "" else own, randf_range(0.9, 1.1) * (LOLLY_PITCH if own == "" else 1.0))
 		else:
-			Sfx.play(SNAP_SOUND.get(type, "snap_timber"), randf_range(0.9, 1.1))
+			var own: String = JUNGLE_SOUND.get(type, "") if sc.get("world", "") == "jungle" else ""
+			Sfx.play(SNAP_SOUND.get(type, "snap_timber") if own == "" else own, randf_range(0.9, 1.1))
 		_snap_quiet = SNAP_GAP
 	while _heard_results < s.results.size():
 		var r: String = s.results[_heard_results]

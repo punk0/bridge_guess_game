@@ -29,17 +29,17 @@ for w in songs:
     for s in songs[w]: l=ms("assets/music/%s.ogg"%s); print("%-11s %-18s %6.1f"%(w,s,l+M+W(w)+songdb.get(s,0)))
 print("## ENGINES (at driving speed)")
 for k,(kind,p) in eng.items():
-    w="toy" if k.startswith("toy") else "industrial" if k.startswith(("steam","traction")) else "hills"
+    w="toy" if k.startswith("toy") else "jungle" if k in("tuktuk","jeep","jungle_bus","log_truck","jungle_engine") else "industrial" if k.startswith(("steam","traction")) else "hills"
     f=sounds["engine_"+kind][0]; l=ms("assets/sounds/%s.ogg"%f,p*kpitch.get(kind,1)*1.04); print("%-11s %-16s %-12s %6.1f"%(w,k,kind,l+E+kdb.get(kind,0)+keydb.get(k,0)+W(w)))
 print("## EFFECTS (loudest moment, mean of the variants)")
 for n,fs in sounds.items():
     if n.startswith(("engine_","ambience_")): continue
-    v=[ms("assets/sounds/%s.ogg"%f,1,True) for f in fs]; w="toy" if n in("snap_toy","snap_yarn","snap_block","fall_toy") else "hills"; print("%-11s %-14s %6.1f"%(w,n,sum(v)/len(v)+level.get(n,0)+X+W(w)))
+    v=[ms("assets/sounds/%s.ogg"%f,1,True) for f in fs]; w="toy" if n in("snap_toy","snap_yarn","snap_block","fall_toy") else "jungle" if n in("snap_bamboo","snap_log","snap_rope") else "hills"; print("%-11s %-14s %6.1f"%(w,n,sum(v)/len(v)+level.get(n,0)+X+W(w)))
 print("## BACKGROUNDS")
 sc=open("world/scenarios.gd").read(); 
 wl={}; cur="hills"
-for m in re.finditer(r'(const INDUSTRIAL|const TOYS|const HILLS)|look = "(\w+)", bend|name = "([^"]+)"|ambience|look = "(\w+)"',sc):
-    if m[1]: cur={"const INDUSTRIAL":"industrial","const TOYS":"toy","const HILLS":"hills"}[m[1]]
+for m in re.finditer(r'(const INDUSTRIAL|const TOYS|const HILLS|const JUNGLE)|look = "(\w+)", bend|name = "([^"]+)"|ambience|look = "(\w+)"',sc):
+    if m[1]: cur={"const INDUSTRIAL":"industrial","const TOYS":"toy","const HILLS":"hills","const JUNGLE":"jungle"}[m[1]]
     for g in (m[2],m[4]):
         if g and "ambience_"+g in sounds: wl["ambience_"+g]=cur
 for n,fs in sounds.items():

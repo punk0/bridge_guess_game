@@ -18,6 +18,9 @@ table it belongs to.
 | `assets/music/toy_soldiers` (Toy room music) | Toy Soldiers | Zane Little Music | CC0 1.0 | https://opengameart.org/content/toy-soldiers |
 | `assets/music/activity` (Toy room music) | Children's Game Music 4 - Activity | heartade | CC0 1.0 | https://opengameart.org/content/childrens-game-music-4-activity |
 | `assets/music/silly_boy` (Toy room music) | Silly Boy | Rafael Krux | CC0 1.0 | https://freepd.com/comedy.php (site closed; copy: https://archive.org/details/freepd) |
+| `assets/music/million_elephants` (Mountain jungle music) | Kingdom of a Million Elephants under a White Parasol | Spring Spring | CC0 1.0 | https://opengameart.org/content/kingdom-of-a-million-elephants-under-a-white-parasol |
+| `assets/music/bamboo_blitz` (Mountain jungle music) | Bamboo Blitz | Tsorthan Grove | CC0 1.0 | https://opengameart.org/content/bamboo-blitz |
+| `assets/music/chill_jungle` (Mountain jungle music) | Chill Jungle | Pro Sensory | CC0 1.0 | https://opengameart.org/content/chill-jungle |
 
 ## Vehicles
 
@@ -38,6 +41,7 @@ table it belongs to.
 | `assets/sounds/engine_steam_light` (steam car, steam bus) | Steam engine (narrow-gauge engine, Huntsville, Ontario, 2008) | pdsounds.org, on Wikimedia Commons | Public domain | https://commons.wikimedia.org/wiki/File:Steam_engine.ogg |
 | `assets/sounds/engine_steam_heavy` (steam wagon, traction engine) | Passing Steam Traction Engine 2 | mike_stranks | CC0 1.0 | https://freesound.org/people/mike_stranks/sounds/407391/ |
 | `assets/sounds/engine_train` (kept for a steam train, not used yet) | R20-25-Steam Train Radio Effect | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/480817/ |
+| `assets/sounds/engine_tuktuk` (the jungle's tuk-tuk) | Thailand tuk tuk motorcycle taxi on board various speeds, slow down and accelerate.flac | kyles | CC0 1.0 | https://freesound.org/people/kyles/sounds/177755/ |
 
 ## Background sounds
 
@@ -68,6 +72,27 @@ table it belongs to.
 | `assets/sounds/`, Toy room (clockwork: landing, shelves) | clockwork.wav | ChemiCatz | CC0 1.0 | https://freesound.org/people/ChemiCatz/sounds/586150/ |
 | `assets/sounds/`, Toy room (toy bricks: rug, bed; `snap_toy`) | LEGO Bricks pops | C_Sander | CC0 1.0 | https://freesound.org/people/C_Sander/sounds/721042/ |
 | `assets/sounds/`, Toy room (wood on wood: viaduct; `snap_toy`, `snap_block`, `fall_toy`) | Wooden Coasters Falling.wav | RossBell | CC0 1.0 | https://freesound.org/people/RossBell/sounds/389431/ |
+| `assets/sounds/`, Mountain jungle (stream: stream, paddies) | Small stream in the jungle | zachrau | CC0 1.0 | https://freesound.org/people/zachrau/sounds/812938/ |
+| `assets/sounds/`, Mountain jungle (insects, Borneo: seven places) | Bako National Park, Borneo Island, Rain Forest Ambience near a water stream daytime 01.10.2013 Roland R-26 OMNI Mics.wav | gladkiy | CC0 1.0 | https://freesound.org/people/gladkiy/sounds/333223/ |
+| `assets/sounds/`, Mountain jungle (birds, Malaysia: stream, boulders, leaning, temple, railway, lost_city) | Day Time Sounds in Malaysian Jungle.wav | paulprit | CC0 1.0 | https://freesound.org/people/paulprit/sounds/619264/ |
+| `assets/sounds/`, Mountain jungle (birds, Malaysia: river_landing, railway) | Jungle 1.wav | paulprit | CC0 1.0 | https://freesound.org/people/paulprit/sounds/507445/ |
+| `assets/sounds/`, Mountain jungle (birds, Malaysia: river_landing, railway) | Jungle 2.wav | paulprit | CC0 1.0 | https://freesound.org/people/paulprit/sounds/507444/ |
+| `assets/sounds/`, Mountain jungle (birds, Borneo: fig) | Borneo_1.WAV | Rorytheborder | CC0 1.0 | https://freesound.org/people/Rorytheborder/sounds/648429/ |
+| `assets/sounds/`, Mountain jungle (the koel: fig, paddies) | Koel-01-44k.wav | ramblinglibrarian | CC0 1.0 | https://freesound.org/people/ramblinglibrarian/sounds/460466/ |
+| `assets/sounds/`, Mountain jungle (an elephant: boulders) | elephant_trumpeting | okaywhatever444 | CC0 1.0 | https://freesound.org/people/okaywhatever444/sounds/885934/ |
+| `assets/sounds/`, Mountain jungle (an elephant: boulders) | Elephant sound | ikbenraar | CC0 1.0 | https://freesound.org/people/ikbenraar/sounds/819668/ |
+| `assets/sounds/`, Mountain jungle (rice field: paddies) | Rice Field | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/812037/ |
+| `assets/sounds/`, Mountain jungle (bamboo chimes: paddies) | bamboo.wav | gmni | CC0 1.0 | https://freesound.org/people/gmni/sounds/67046/ |
+| `assets/sounds/`, Mountain jungle (the buffalo: paddies) | Bovines - Water Buffalo | TheKingOfGeeks360 | CC0 1.0 | https://freesound.org/people/TheKingOfGeeks360/sounds/844327/ |
+| `assets/sounds/`, Mountain jungle (waterfall, Thailand: falls, lost_city) | Thailand Phangan Jungle Waterfall 1 | Archos | CC0 1.0 | https://freesound.org/people/Archos/sounds/468242/ |
+| `assets/sounds/`, Mountain jungle (the bamboo wheel: falls) | Bamboo Creaking in the Wind | Yoyodaman234 | CC0 1.0 | https://freesound.org/people/Yoyodaman234/sounds/667575/ |
+| `assets/sounds/`, Mountain jungle (monkeys: falls, temple) | G12-21-Monkey Chattering.wav | craigsmith | CC0 1.0 | https://freesound.org/people/craigsmith/sounds/437953/ |
+| `assets/sounds/`, Mountain jungle (water at the bank: river_landing, temple) | Long-tail boat with waves | zachrau | CC0 1.0 | https://freesound.org/people/zachrau/sounds/232439/ |
+| `assets/sounds/`, Mountain jungle (a long-tail boat: river_landing) | Long-tail boat | zachrau | CC0 1.0 | https://freesound.org/people/zachrau/sounds/232437/ |
+| `assets/sounds/`, Mountain jungle (gibbons: leaning, lost_city) | Primates - Lar Gibbon, Birds in Background | TheKingOfGeeks360 | CC0 1.0 | https://freesound.org/people/TheKingOfGeeks360/sounds/879231/ |
+| `assets/sounds/`, Mountain jungle (temple bell, Vietnam: temple) | Cao Dai temple bell singing microcassette VIETNAM 030116.flac | TRP | CC0 1.0 | https://freesound.org/people/TRP/sounds/574663/ |
+| `assets/sounds/`, Mountain jungle (an engine's whistle: railway) | d_s480_whistleecho.wav | relwin | CC0 1.0 | https://freesound.org/people/relwin/sounds/686065/ |
+| `assets/sounds/`, Mountain jungle (the tiger: lost_city) | Tiger Growl | peenois | CC0 1.0 | https://freesound.org/people/peenois/sounds/496131/ |
 
 ## Sound effects
 
@@ -88,6 +113,14 @@ table it belongs to.
 | `assets/sounds/`, Toy room (`snap_yarn`) | Rubber Band Twang | Qvantor | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/882279/ |
 | `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707543/ |
 | `assets/sounds/`, Toy room (`fall_toy`) | Lego falling on wooden floor 2.wav | LiezelDippenaar | CC0 1.0 | https://freesound.org/people/LiezelDippenaar/sounds/707542/ |
+| `assets/sounds/`, Mountain jungle (`snap_bamboo`) | Bamboo hit | michorvath | CC0 1.0 | https://freesound.org/people/michorvath/sounds/386888/ |
+| `assets/sounds/`, Mountain jungle (`snap_bamboo`) | Bamboo crack 2 | Sadiquecat | CC0 1.0 | https://freesound.org/people/Sadiquecat/sounds/861098/ |
+| `assets/sounds/`, Mountain jungle (`snap_bamboo`) | Hit and break | Soundyoinkerbutlegally | CC0 1.0 | https://freesound.org/people/Soundyoinkerbutlegally/sounds/743618/ |
+| `assets/sounds/`, Mountain jungle (`snap_log`) | Breaking A Branch.m4a | cfran789 | CC0 1.0 | https://freesound.org/people/cfran789/sounds/444007/ |
+| `assets/sounds/`, Mountain jungle (`snap_log`) | Branches being snapped | KieranKeegan | CC0 1.0 | https://freesound.org/people/KieranKeegan/sounds/434555/ |
+| `assets/sounds/`, Mountain jungle (`snap_log`) | wooden log drop | ventousawins | CC0 1.0 | https://freesound.org/people/ventousawins/sounds/681416/ |
+| `assets/sounds/`, Mountain jungle (`snap_rope`) | 43 Romper cuerda.wav | checholio | CC0 1.0 | https://freesound.org/people/checholio/sounds/443833/ |
+| `assets/sounds/`, Mountain jungle (`snap_rope`) | Mooring Rope.wav | Rmutt | CC0 1.0 | https://freesound.org/people/Rmutt/sounds/145721/ |
 
 ## Notes
 
@@ -126,7 +159,7 @@ Steam engines (2026-12-15): 2.5 to 3 s loops cut on whole beats by
 the site's preview files), level evened, 60 ms crossfade, mono, about -12 dB mean.
 Composers to name on the credits screen: Zane Little Music (Apple Cider, Shepherd Dog,
 Course 2, Toy Soldiers), heartade (Activity), Rafael Krux (Silly Boy), Memoraphile (Gone Fishin'), Tarush Singhal (ragtime jazz), Pro Sensory (Joy
-Ride), G_P (Banjo_something), cynicmusic / The Cynic Project (Happy Lullaby,
+Ride, Chill Jungle), Spring Spring (Kingdom of a Million Elephants), Tsorthan Grove (Bamboo Blitz), G_P (Banjo_something), cynicmusic / The Cynic Project (Happy Lullaby,
 when used).
 Shepherd Dog lengthened to 2:52: from 51.7 s it jumps back to 14.8 s (10 bars) three
 times, 60 ms crossfades, then the original ending. Gone Fishin' (a loop) lengthened to
@@ -147,3 +180,8 @@ and falling toys and the toy train's engine, mixed by `../sound_packs/oga/toy_20
 Freesound recordings above (the site's preview files), with the birds and the wind of the Green hills ones.
 They are mostly quiet with small knocks, so they are held by their peaks (0.6), not their loudness. Songs:
 `songs.py` beside it, -16 LUFS; Activity is played three times over (it repeats after 48 s) and fades.
+
+The Mountain jungle's sounds (2026-12-17): ten 24 s mono loops (`ambience_stream` to `ambience_lost_city`), breaking
+bamboo, logs and rope and the tuk-tuk's engine, mixed by `../sound_packs/oga/jungle_2026_12/mix.py` from the Freesound
+recordings above (the site's preview files), with the river and the wind of the Green hills ones and creak_0's tree.
+Songs: `songs.py` beside it, -16 LUFS; Chill Jungle's silent end cut off.

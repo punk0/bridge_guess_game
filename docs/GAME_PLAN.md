@@ -1824,7 +1824,7 @@ speed now is the number of pixels, not the scenery (52-57 fps at half the sharpn
 or reflection only 2-3 more; light per corner instead of per pixel: no gain). A free view
 (`look_from`) must build the valley afresh (`use_baked = false`).
 On the Sony 37-47 fps with
-all four bridges tested, 52-57 once only one or two move. To do: its own sounds and songs (now the Green hills
+all four bridges tested, 52-57 once only one or two move. Its own sounds and songs came on 2026-12-17 (below; then the Green hills
 background and the real engines), the other six places.
 
 ### Fig tree, boulders and rice terraces built (2026-12-16)
@@ -1905,7 +1905,7 @@ User: one place first, shown before and after; then "do all nine", and "also to 
 
 ### The Mountain jungle's last five places (2026-12-17)
 
-All ten places are built; the world stays closed until it has its music and sounds. Scripts over
+All ten places are built; its music and sounds are in (below); the world is still closed. Scripts over
 `world/jungle_life.gd` (animals, people's things, `hook_bough`), which lies over `jungle_river.gd`.
 
 - **Down to the river** (`jungle_landing.gd`): off a high rock to a landing on the Mekong; stilt houses, fruit
@@ -1919,18 +1919,35 @@ All ten places are built; the world stays closed until it has its music and soun
 
 | Place | Pool | Most shown (tiers 1-3) | Rounds with a bridge on the place's own anchors |
 | --- | --- | --- | --- |
-| Down to the river | 51 | 25, 22, 19% | 88-94% |
-| Leaning giant | 50 | 29, 23, 24% | 79-84% |
-| Temple steps | 49 | 26, 23, 25% | 74-83% |
-| Tunnel railway | 67 | 20, 21, 23% | 77-89% |
-| Lost city gorge | 52 | 28, 18, 16% | 99% |
+| Down to the river | 54 | 26, 18, 21% | 87-94% |
+| Leaning giant | 53 | 28, 24, 19% | 83-89% |
+| Temple steps | 54 | 26, 20, 22% | 74-83% |
+| Tunnel railway | 70 | 20, 20, 18% | 75-85% |
+| Lost city gorge | 53 | 28, 18, 16% | 99% |
 
 - **The double decker needed specialists.** At first the deck that takes the heavy load decided only 1, 13 and 23%
   of rounds (tiers 1-3): a few bridges won every test, and no road held more than the railway. `tools/fill_decks.gd`
   now also makes, for the jungle, roads that hold 47-56 over a railway of 18-28, and railways that hold 63 under a
-  road of 13-28. Now 37, 51 and 48%.
+  road of 13-28. Now 47, 54 and 49%.
 - New vehicle icons need `--import` before the game shows them (the train's were blank in the test row).
 - Seen, not changed: in every world some thin bowstrings, lenses and stays (2 to 12 of a pool) turn down through the
   road under their own weight and still count as whole. The pieces do not meet the road in the simulation.
 - Pixel 5, unlocked, four bridges tested: Down to the river 36-43 fps, Leaning giant 38-47, Temple steps 37-38,
   Tunnel railway 33-37, Lost city gorge 33-34; an earlier jungle place (level 4) the same day 31-34.
+- **Gaps filled, all ten jungle places (user asked).** For some hard vehicle sets nearly all bridges worth exactly 2 (or 1)
+  stars had a visible missing piece, which gives them away. Now at least 3 whole bridges (at the game's margin, 0.03) for
+  1, 2 and 3 stars in every set: `tools/fill_gaps.gd` for slot 11 in five places, the rest picked by hand ("extra" in the
+  review files). Pools 53-70, most shown 30%, 8-12 whole bridges that always fail; the deck decides 47, 54, 49% in Tunnel railway.
+
+### The Mountain jungle's music and sounds (2026-12-17, approved by ear)
+
+- **Songs (user's choice):** Kingdom of a Million Elephants (levels 1-10), Bamboo Blitz (11-20), Chill Jungle (21-30).
+- **Backgrounds:** one for each place, from what is seen there (koels in the fig, elephants at the boulders, the buffalo
+  and bamboo chimes on the terraces, a Vietnamese temple's bell, gibbons, a long-tail boat, a far engine's whistle, a tiger).
+  Mostly recorded in Malaysia, Borneo, Thailand and Vietnam.
+- **Breaking:** bamboo, hardwood logs and rope have their own (`JUNGLE_SOUND` in `level_screen.gd`); stone and planks as
+  everywhere. The wood's sharp peaks are held down in the files, or it would be 10 dB under timber without clipping.
+- **Tuk-tuk:** its own engine, from a ride in Thailand. The other vehicles keep theirs.
+- Loudness as Green hills (`tools/loudness.py`): songs -28.0, backgrounds -42.9, tuk-tuk -36.4, wood -21.8, rope -34.5.
+- Played in the game: each place's background, the three songs and the breaks come at the right time; a recorded collapse
+  does not clip. Made by `../sound_packs/oga/jungle_2026_12/mix.py`; its `listen.html` has the songs not chosen too.

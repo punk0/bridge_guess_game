@@ -31,6 +31,11 @@ const SOUNDS := {
 	snap_yarn = ["snap_yarn_0", "snap_yarn_1", "snap_yarn_2"],
 	snap_block = ["snap_block_0", "snap_block_1", "snap_block_2"],
 	fall_toy = ["fall_toy_0", "fall_toy_1"],
+	# Bamboo, logs and rope (level_screen.gd JUNGLE_SOUND), and a tuk-tuk.
+	snap_bamboo = ["snap_bamboo_0", "snap_bamboo_1", "snap_bamboo_2"],
+	snap_log = ["snap_log_0", "snap_log_1", "snap_log_2"],
+	snap_rope = ["snap_rope_0", "snap_rope_1", "snap_rope_2"],
+	engine_tuktuk = ["engine_tuktuk"],
 	# Industrial's steam engines. (engine_train.ogg waits for a steam train: it
 	# is not used yet and left out of the builds in export_presets.cfg.)
 	engine_steam_light = ["engine_steam_light"],
@@ -65,12 +70,24 @@ const SOUNDS := {
 	ambience_ramp = ["ambience_ramp"],
 	ambience_bunk = ["ambience_bunk"],
 	ambience_junction = ["ambience_junction"],
+	# The Mountain jungle's ten.
+	ambience_stream = ["ambience_stream"],
+	ambience_fig = ["ambience_fig"],
+	ambience_boulders = ["ambience_boulders"],
+	ambience_paddies = ["ambience_paddies"],
+	ambience_falls = ["ambience_falls"],
+	ambience_river_landing = ["ambience_river_landing"],
+	ambience_leaning = ["ambience_leaning"],
+	ambience_temple = ["ambience_temple"],
+	ambience_railway = ["ambience_railway"],
+	ambience_lost_city = ["ambience_lost_city"],
 }
 ## How loud each is, in dB (the files are all normalised near full scale).
 const LEVEL := {tap = -10.0, pick = -8.0, start = -6.0, star = -6.0, fail = -6.0,
 	all_passed = -4.0, fall = -6.0, snap_timber = -6.0, snap_steel = -9.0,
 	snap_cable = -8.0, snap_stone = -6.0, snap_deck = -10.0, splash = -6.0, splash_big = -3.0,
-	creak = -8.0, snap_toy = -8.0, snap_yarn = -12.4, snap_block = -1.0, fall_toy = -9.5}
+	creak = -8.0, snap_toy = -8.0, snap_yarn = -12.4, snap_block = -1.0, fall_toy = -9.5,
+	snap_bamboo = 1.0, snap_log = 2.5, snap_rope = -7.7}
 ## The background (birds over the river), well under everything else.
 const AMBIENCE_DB := -26.0
 ## Each place's own level on top, so all are as loud as the hills' (measured).
@@ -87,6 +104,7 @@ const WORLD_MUSIC := {
 	hills = ["apple_cider", "shepherd_dog", "gone_fishin"],
 	industrial = ["ragtime_jazz", "joy_ride", "banjo_something"],
 	toy = ["toy_soldiers", "activity", "silly_boy"],
+	jungle = ["million_elephants", "bamboo_blitz", "chill_jungle"],
 }
 const MUSIC_DB := -14.0
 ## Everything (music, background, effects, engines) this much louder, by a
@@ -97,18 +115,18 @@ const MUSIC_FADE := 1.5
 ## The engine loop, quieter than the events over it.
 const ENGINE_DB := -13.0 - 4.0
 ## Each engine loop's own level on top of that (the car loop is the brightest).
-const ENGINE_KIND_DB := {light = -7.0, heavy = 3.0, toy = -4.4, toy_train = -4.8, steam_light = -9.8, steam_heavy = -3.9}
+const ENGINE_KIND_DB := {light = -7.0, tuktuk = -5.9, heavy = 3.0, toy = -4.4, toy_train = -4.8, steam_light = -9.8, steam_heavy = -3.9}
 ## Each loop's pitch, and how much it rises from idle to driving speed (the car
 ## loop is pitched down and revs less: it sounded too high and too revvy).
-const ENGINE_KIND_PITCH := {light = 0.65, heavy = 1.0, toy = 1.0, toy_train = 1.0, steam_light = 1.0, steam_heavy = 1.0}
-const ENGINE_KIND_REV := {light = 0.16, heavy = 0.32, toy = 0.32, toy_train = 0.2, steam_light = 0.28, steam_heavy = 0.32}
+const ENGINE_KIND_PITCH := {light = 0.65, tuktuk = 1.0, heavy = 1.0, toy = 1.0, toy_train = 1.0, steam_light = 1.0, steam_heavy = 1.0}
+const ENGINE_KIND_REV := {light = 0.16, tuktuk = 0.2, heavy = 0.32, toy = 0.32, toy_train = 0.2, steam_light = 0.28, steam_heavy = 0.32}
 ## All the effects (not the music or the background) this much quieter.
 const SFX_DB := -4.0
 ## Engine loops per vehicle, and each one's pitch at its own driving speed.
 const ENGINE := {car = ["light", 1.0], pickup = ["light", 0.95], van = ["light", 0.88],
 	truck = ["heavy", 0.9], bus = ["heavy", 0.85], tanker = ["heavy", 0.82],
 	tractor = ["heavy", 0.7],
-	tuktuk = ["light", 1.2], jeep = ["light", 0.85], jungle_bus = ["heavy", 0.88], log_truck = ["heavy", 0.8],
+	tuktuk = ["tuktuk", 1.0], jeep = ["light", 0.85], jungle_bus = ["heavy", 0.88], log_truck = ["heavy", 0.8],
 	toy_car = ["toy", 1.0], toy_van = ["toy", 0.9], toy_loader = ["toy", 0.78], toy_truck = ["toy", 0.72],
 	toy_engine = ["toy_train", 1.0], jungle_engine = ["steam_light", 1.0],
 	steam_car = ["steam_light", 1.15], steam_bus = ["steam_light", 0.88],
