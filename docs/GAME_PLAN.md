@@ -1902,3 +1902,35 @@ User: one place first, shown before and after; then "do all nine", and "also to 
   Stones and reeds keep off Brook's jetty, ducks and boat, which only the home camera sees.
 - Tried and taken back at the user's wish: the first test's vehicle coming from out of view. It waits in view,
   as before; test results unchanged (label version 14).
+
+### The Mountain jungle's last five places (2026-12-17)
+
+All ten places are built; the world stays closed until it has its music and sounds. Scripts over
+`world/jungle_life.gd` (animals, people's things, `hook_bough`), which lies over `jungle_river.gd`.
+
+- **Down to the river** (`jungle_landing.gd`): off a high rock to a landing on the Mekong; stilt houses, fruit
+  boats, a barge, a golden stupa. Vehicles fall into the water when the road breaks; none rolls on down.
+- **Leaning giant** (`jungle_leaning.gd`): old lowland forest, the trunk over half the bridge; tapirs, sun bear, rafflesia.
+- **Temple steps** (`jungle_temple.gd`): a Khmer temple's moat with stepped sandstone banks; five towers, monks, macaques.
+- **Tunnel railway** (`jungle_railway.gd`): double decker in tea hills, the cane train on sleepers and rails (deck style
+  `jungle_rail`) between a stone gallery and a tunnel. The engine is red: in dark green it was lost among logs and leaves.
+- **Lost city gorge** (`jungle_city.gd`): 10 bays, a gate with stone faces, a tree on a ruin, two falls, pyramids in
+  mist, a tiger. Its rock is grey: in brown, bamboo did not stand out. 10 bays still read on a card.
+
+| Place | Pool | Most shown (tiers 1-3) | Rounds with a bridge on the place's own anchors |
+| --- | --- | --- | --- |
+| Down to the river | 51 | 25, 22, 19% | 88-94% |
+| Leaning giant | 50 | 29, 23, 24% | 79-84% |
+| Temple steps | 49 | 26, 23, 25% | 74-83% |
+| Tunnel railway | 67 | 20, 21, 23% | 77-89% |
+| Lost city gorge | 52 | 28, 18, 16% | 99% |
+
+- **The double decker needed specialists.** At first the deck that takes the heavy load decided only 1, 13 and 23%
+  of rounds (tiers 1-3): a few bridges won every test, and no road held more than the railway. `tools/fill_decks.gd`
+  now also makes, for the jungle, roads that hold 47-56 over a railway of 18-28, and railways that hold 63 under a
+  road of 13-28. Now 37, 51 and 48%.
+- New vehicle icons need `--import` before the game shows them (the train's were blank in the test row).
+- Seen, not changed: in every world some thin bowstrings, lenses and stays (2 to 12 of a pool) turn down through the
+  road under their own weight and still count as whole. The pieces do not meet the road in the simulation.
+- Pixel 5, unlocked, four bridges tested: Down to the river 36-43 fps, Leaning giant 38-47, Temple steps 37-38,
+  Tunnel railway 33-37, Lost city gorge 33-34; an earlier jungle place (level 4) the same day 31-34.

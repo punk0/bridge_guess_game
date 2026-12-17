@@ -371,6 +371,17 @@ func _deck(length: float, mid: Vector3, rot: Basis) -> String:
 			for z in [-HALF_W, HALF_W]:
 				_plastic(length, mid + Vector3(0, -0.037, z), rot, "3E8ED0")
 			return "plastic"
+		"jungle_rail":
+			# The hill railway: steel rails on rough sleepers, on log chords.
+			var n := maxi(1, roundi(length / 0.084))
+			for k in n:
+				var x := -length / 2.0 + (k + 0.5) * length / n
+				_box(Vector3(0.042, 0.02, 2.0 * HALF_W + 0.05), Transform3D(rot, mid + rot * Vector3(x, top - 0.024, 0)), ["8A6844", "7C5C3A", "96744C"][(k * 5 + int(mid.x * 31.0)) % 3])
+			for z in [-0.135, 0.135]:
+				_box(Vector3(length + 0.002, 0.014, 0.02), Transform3D(rot, mid + rot * Vector3(0, top - 0.007, 0) + Vector3(0, 0, z)), "8E969C")
+			for z in [-HALF_W, HALF_W]:
+				_log(length, mid + Vector3(0, -0.058, z), rot)
+			return "logs"
 		"toy_rail":
 			# A toy railway: two rails on wooden sleepers, open between them, on
 			# plastic beams.

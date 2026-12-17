@@ -191,3 +191,27 @@ func _same(r: float, n: int) -> Array:
 	for k in n:
 		out.append(r)
 	return out
+
+
+## A bough that reaches out over the road from a tree behind it, with the
+## simulation's hook on it (y over the road, at the gap's edge): heavy rope
+## bands and a peg at each rib of the bridge. `from`: where it leaves the trunk.
+func hook_bough(side: float, y: float, from: Vector3, bark: Array, r := 0.095) -> void:
+	var x := side * (half + 0.085)
+	var yy := TOP + y
+	var pts := [from, Vector3(lerpf(from.x, x, 0.65), lerpf(from.y, yy, 0.8), lerpf(from.z, -0.36, 0.6)), Vector3(x, yy + 0.01, -0.32), Vector3(x, yy + 0.02, 0.02), Vector3(x + side * 0.02, yy + 0.05, 0.36), Vector3(x + side * 0.07, yy + 0.11, 0.5), Vector3(x + side * 0.15, yy + 0.21, 0.6)]
+	start()
+	tube(pts, [r * 1.7, r * 1.25, r, r * 0.97, r * 0.92, r * 0.6, r * 0.2], Transform3D.IDENTITY, [Color(bark[0]), Color(bark[1]), Color(bark[2])], 9)
+	for z: float in [-0.25, 0.25]:
+		for turn in 4:
+			var p := []
+			for k in 11:
+				var a := TAU * k / 10.0
+				p.append(Vector3(x + cos(a) * (r + 0.012), yy + 0.018 + sin(a) * (r + 0.012), z - 0.048 + turn * 0.032))
+			tube(p, _same(0.018, 11), Transform3D.IDENTITY, [Color("D3B67C"), Color("BE9F66")], 5)
+		tube([Vector3(x, yy, z), Vector3(side * (half - 0.015), yy, z)], [0.036, 0.027], Transform3D.IDENTITY, [Color("6E4E32"), Color("8A6642")], 7)
+	solid()
+	plants()
+	for k in 9:
+		leaf(Vector3(x + side * 0.12, yy + 0.16 + 0.012 * (k % 4), 0.54 + 0.012 * k), dir_of(k * 2.4), 0.15, 0.036, 0.5, 0.9, pick(LEAF_LIGHT + ["4F9040"]), 3)
+	plants_done()

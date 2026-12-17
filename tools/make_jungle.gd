@@ -30,7 +30,7 @@ const LOG_END := Color("E0B77E")
 const WOOD := Color("B98650")
 const LAMP := Color("FFE9A8")
 const BRASS := Color("E3B24A")
-const BOTTLE := Color("2F7D5B")
+const CHERRY := Color("E2503E")
 const BLACK := Color("33383B")
 const CANE := [Color("A9B84E"), Color("C0C565"), Color("93A844"), Color("B98F52")]
 
@@ -353,14 +353,14 @@ func _frame(b: RefCounted, l: float, y: float, beam: Color) -> void:
 
 
 ## A narrow-gauge tank engine, as on the hill lines of Darjeeling and Java (18):
-## bottle green with cream lines, a tall chimney, an open cab.
+## bright red with cream lines, so it shows between logs and leaves, a tall chimney, an open cab.
 func _engine() -> void:
 	_start("jungle_engine")
 	var b := Build.new()
-	_frame(b, 1.86, 0.4, RED)
+	_frame(b, 1.86, 0.4, DARK)
 	_board(b, Vector3(1.08, 0.06, 1.8), Vector3(0, 0.5, 0), BLACK, 0.02)
 	# The boiler: smokebox, its round door, brass bands.
-	b.cyl(0.29, 0.92, "z", Vector3(0, 0.86, 0.28), BOTTLE, 12)
+	b.cyl(0.29, 0.92, "z", Vector3(0, 0.86, 0.28), CHERRY, 12)
 	for z in [0.02, 0.28, 0.52]:
 		b.cyl(0.302, 0.035, "z", Vector3(0, 0.86, z), BRASS, 12)
 	b.cyl(0.315, 0.26, "z", Vector3(0, 0.86, 0.72), BLACK, 12)
@@ -370,12 +370,12 @@ func _engine() -> void:
 	_board(b, Vector3(0.5, 0.16, 0.34), Vector3(0, 0.6, 0.7), BLACK, 0.02)
 	# Water tanks along both sides, lined in cream, a filler on each.
 	for s in [-1.0, 1.0]:
-		_board(b, Vector3(0.2, 0.36, 0.86), Vector3(s * 0.41, 0.72, 0.12), BOTTLE, 0.03)
+		_board(b, Vector3(0.2, 0.36, 0.86), Vector3(s * 0.41, 0.72, 0.12), CHERRY, 0.03)
 		for y in [0.6, 0.84]:
 			b.box(Vector3(0.02, 0.022, 0.72), Vector3(s * 0.512, y, 0.12), CREAM)
 		for z in [-0.23, 0.47]:
 			b.box(Vector3(0.02, 0.26, 0.022), Vector3(s * 0.512, 0.72, z), CREAM)
-		b.box(Vector3(0.02, 0.1, 0.24), Vector3(s * 0.515, 0.72, 0.12), RED)
+		b.box(Vector3(0.02, 0.1, 0.24), Vector3(s * 0.515, 0.72, 0.12), YELLOW)
 		b.cyl(0.06, 0.05, "y", Vector3(s * 0.41, 0.92, 0.34), BRASS, 8)
 		# The handrail over it, a lamp on the buffer beam, a sand pipe.
 		b.bar(Vector3(s * 0.33, 1.0, -0.2), Vector3(s * 0.33, 1.0, 0.78), 0.022, BRASS)
@@ -395,13 +395,13 @@ func _engine() -> void:
 	b.cyl(0.11, 0.1, "z", Vector3(0, 1.2, 0.9), BLACK, 10)
 	b.cyl(0.085, 0.12, "z", Vector3(0, 1.2, 0.905), LAMP, 10)
 	# The cab: low sides, round window plates front and back, a curved roof.
-	_cut(b, [Vector2(-0.92, 0.5), Vector2(-0.32, 0.5), Vector2(-0.32, 0.92), Vector2(-0.92, 0.92)], 1.08, BOTTLE, 0.0, 0.04)
+	_cut(b, [Vector2(-0.92, 0.5), Vector2(-0.32, 0.5), Vector2(-0.32, 0.92), Vector2(-0.92, 0.92)], 1.08, CHERRY, 0.0, 0.04)
 	for s in [-1.0, 1.0]:
 		b.box(Vector3(0.02, 0.022, 0.5), Vector3(s * 0.545, 0.86, -0.62), CREAM)
 		b.box(Vector3(0.02, 0.022, 0.5), Vector3(s * 0.545, 0.58, -0.62), CREAM)
 		for z in [-0.87, -0.37]:
-			b.box(Vector3(0.06, 0.52, 0.06), Vector3(s * 0.5, 1.14, z), BOTTLE)
-	b.box(Vector3(1.0, 0.44, 0.05), Vector3(0, 1.14, -0.35), BOTTLE)
+			b.box(Vector3(0.06, 0.52, 0.06), Vector3(s * 0.5, 1.14, z), CHERRY)
+	b.box(Vector3(1.0, 0.44, 0.05), Vector3(0, 1.14, -0.35), CHERRY)
 	for x in [-0.36, 0.36]:
 		b.cyl(0.1, 0.07, "z", Vector3(x, 1.2, -0.35), BRASS, 10)
 		b.cyl(0.075, 0.08, "z", Vector3(x, 1.2, -0.35), GLASS, 10)
@@ -411,7 +411,7 @@ func _engine() -> void:
 	for q in [[-0.26, -0.86, 0.2], [0.04, -0.82, 0.24], [0.3, -0.87, 0.19]]:
 		b.box(Vector3(q[2], 0.16, 0.17), Vector3(q[0], 0.97, q[1]), BLACK, Vector3(0.3, q[0] * 2.0, 0.2))
 	_put(b, "body")
-	_train_wheels(0.26, 0.52, RED)
+	_train_wheels(0.26, 0.52, YELLOW)
 	_save()
 
 

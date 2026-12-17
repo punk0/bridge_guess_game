@@ -182,4 +182,26 @@ func _lopsided() -> Array:
 		for b in below:
 			if not a.is_empty():
 				out.append(F.double(_sc, "each on its own", "Each deck on its own bridge", a, [], b))
+	if _sc.get("world", "") == "jungle":
+		# With logs and bamboo the kinds above never make a road that holds more than
+		# the railway, nor a railway for the longest train under a light road: a few
+		# bridges won every test, whichever deck took the load. Specialists both ways
+		# (2026-12-17): the road holds 47-56 over 18-28, or the railway 63 under 13-28.
+		var lows := [F.truss(low, 40.0, "warren", "strong", "light"), F.truss(low, 40.0, "pratt", "strong", "light"),
+			F.truss(low, -25.0, "howe", "strong", "light"), F.arch(low, "loads", "push", "solid", "light")]
+		for small: Dictionary in lows:
+			for pattern: String in ["warren", "pratt", "howe"]:
+				for s in [[60.0, "strong"], [52.0, "push"], [68.0, "strong"]]:
+					out.append(F.double(_sc, "truss above", "%s truss above, a light frame for the lower deck" % pattern.capitalize(),
+						F.truss(_sc, s[0], pattern, s[1], "strong"), [], small))
+			for s in [[56.0, "light"], [66.0, "light"], [66.0, "strong"]]:
+				out.append(F.double(_sc, "bowstring", "Bowstring arch, braced, a light frame for the lower deck",
+					F.bowstring(_sc, s[0], "push", s[1], true), [], small))
+		var tops := [F.truss(_sc, 40.0, "pratt", "strong", "light"), F.truss(_sc, 40.0, "warren", "strong", "light"),
+			F.truss(_sc, 52.0, "warren", "strong", "light"), F.truss(_sc, 52.0, "pratt", "strong", "strong"),
+			F.truss(_sc, 32.0, "warren", "strong", "light"), F.bowstring(_sc, 46.0, "strong", "light", true)]
+		for s in [[-50.0, "howe"], [-60.0, "pratt"], [-60.0, "warren"]]:
+			for top: Dictionary in tops:
+				out.append(F.double(_sc, "truss below", "%s truss below, a light frame for the road" % String(s[1]).capitalize(),
+					top, [], F.truss(low, s[0], s[1], "strong", "strong")))
 	return out

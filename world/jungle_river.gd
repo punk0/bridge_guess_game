@@ -178,11 +178,16 @@ func _ground_colour(p: Vector3, n: Vector3) -> Color:
 	return tint(g, rng.randf_range(0.95, 1.05))
 
 
+## Where that wall begins: at the road, or under a lower deck's opening.
+func _wall_top(side: float) -> float:
+	return top_at(side)
+
+
 ## The rock wall the bridge stands against: straight down at the gap's edge
 ## (the simulation's bank), in mossy blocks of flat faces.
 func _wall_by_bridge(side: float) -> void:
 	start()
-	var ys := [top_at(side) - 0.006]
+	var ys := [_wall_top(side) - 0.006]
 	var y0: float = ys[0]
 	while y0 > bed_y:
 		y0 -= 0.12 if ys.size() > 1 else 0.065

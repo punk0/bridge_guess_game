@@ -41,7 +41,8 @@ const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res
 	fig = preload("res://world/jungle_fig.gd"), boulders = preload("res://world/jungle_boulders.gd"),
 	paddies = preload("res://world/jungle_paddies.gd"), falls = preload("res://world/jungle_falls.gd"),
 	river_landing = preload("res://world/jungle_landing.gd"), leaning = preload("res://world/jungle_leaning.gd"),
-	temple = preload("res://world/jungle_temple.gd")}
+	temple = preload("res://world/jungle_temple.gd"), railway = preload("res://world/jungle_railway.gd"),
+	lost_city = preload("res://world/jungle_city.gd")}
 const Builder := preload("res://sim/design_builder.gd")
 const Sim := preload("res://sim/bridge_sim.gd")
 const Loads := preload("res://world/loads.gd")
@@ -1316,7 +1317,9 @@ func _build_bridge() -> void:
 
 
 func _deck_style(deck: String) -> String:
-	return "toy_rail" if deck == "rail" else String(WORLD_STYLES[_world()].deck)
+	if deck == "rail":
+		return "jungle_rail" if _world() == "jungle" else "toy_rail"
+	return String(WORLD_STYLES[_world()].deck)
 
 
 ## Whether road piece i is the lower deck's (or half of one: by the older of its
