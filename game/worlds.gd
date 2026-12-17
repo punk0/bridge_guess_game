@@ -9,7 +9,7 @@ const LIST := [
 	{key = "hills", name = "Green hills", unlock = 0, checkpoints = [16, 34], built = true},
 	{key = "industrial", name = "Industrial", unlock = 50, checkpoints = [17, 36], built = true},
 	{key = "toy", name = "Toy room", unlock = 108, checkpoints = [18, 38], built = true},
-	{key = "jungle", name = "Mountain jungle", unlock = 172, checkpoints = [20, 42]},
+	{key = "jungle", name = "Mountain jungle", unlock = 172, checkpoints = [20, 42], built = true},
 	{key = "lab", name = "Workbench", unlock = 242, checkpoints = [21, 44]},
 	{key = "urban", name = "Urban", unlock = 316, checkpoints = [22, 46]},
 	{key = "wasteland", name = "Wasteland", unlock = 394, checkpoints = [24, 50]},

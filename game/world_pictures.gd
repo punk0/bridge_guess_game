@@ -13,7 +13,8 @@ const SceneView := preload("res://world/scene_view.gd")
 const RELIT := ["hills", "wasteland"]
 ## Worlds whose picture is a still of one of their own places, large enough for
 ## the world's intro too (tools/render_place_tiles.gd).
-const STILLS := {industrial = "res://assets/worlds/tile_industrial.webp", toy = "res://assets/worlds/tile_toy.webp"}
+const STILLS := {industrial = "res://assets/worlds/tile_industrial.webp", toy = "res://assets/worlds/tile_toy.webp",
+	jungle = "res://assets/worlds/tile_jungle.webp"}
 
 static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 
@@ -24,7 +25,7 @@ static var cache := {}   # name -> {size: Vector2i, tex: ImageTexture}
 ## different kind of bridge, and no kind is shown much more than the others,
 ## so the pictures do not hint that one kind is the strongest:
 ##   Green hills steel truss, Industrial a brick arch, Toy room a plastic bow
-##   hung with yarn (both STILLS), Mountain jungle rope suspension, Workbench arch, Urban
+##   hung with yarn, Mountain jungle rope suspension (all three STILLS), Workbench arch, Urban
 ##   cable-stayed, Wasteland cable-stayed, Space carbon fibre truss (the 2D
 ##   ones are drawn in world_art.gd).
 static func style(key: String, distance: float) -> Dictionary:

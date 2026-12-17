@@ -1830,7 +1830,7 @@ background and the real engines), the other six places.
 ### Fig tree, boulders and rice terraces built (2026-12-16)
 
 World 4's places 2 to 4, on a shared river and banks (`world/jungle_river.gd`: curving edges, earth or
-rock banks, bamboo, stilt houses, buffalo, egrets, people, longboat). Still closed; try them with
+rock banks, bamboo, stilt houses, buffalo, egrets, people, longboat). Try them with
 `nosave world=3 level=2` (fig), `level=4` (boulders), `level=7` (terraces).
 
 - **Great fig tree** (`jungle_fig.gd`): late afternoon on a green river. The road comes out through the
@@ -1905,7 +1905,7 @@ User: one place first, shown before and after; then "do all nine", and "also to 
 
 ### The Mountain jungle's last five places (2026-12-17)
 
-All ten places are built; its music and sounds are in (below); the world is still closed. Scripts over
+All ten places are built; its music and sounds are in and it is open (below). Scripts over
 `world/jungle_life.gd` (animals, people's things, `hook_bough`), which lies over `jungle_river.gd`.
 
 - **Down to the river** (`jungle_landing.gd`): off a high rock to a landing on the Mekong; stilt houses, fruit
@@ -1951,3 +1951,11 @@ All ten places are built; its music and sounds are in (below); the world is stil
 - Loudness as Green hills (`tools/loudness.py`): songs -28.0, backgrounds -42.9, tuk-tuk -36.4, wood -21.8, rope -34.5.
 - Played in the game: each place's background, the three songs and the breaks come at the right time; a recorded collapse
   does not clip. Made by `../sound_packs/oga/jungle_2026_12/mix.py`; its `listen.html` has the songs not chosen too.
+
+### The Mountain jungle is open (2026-12-17, user)
+
+- `built = true`; players open it at 172 stars, development builds always.
+- Its intro has its own subtitle, materials (bamboo, logs, rope, dry stone; "Hardwood logs" ran out of its box) and colours.
+- Its picture is a still of the Waterfall with a rope suspension bridge made for it (`tools/render_place_tiles.gd -- world=jungle`).
+- The raw test results (`designs/jungle/<place>.json`, 119 MB) stay out of the builds, as the other worlds' do.
+- `tools/autoplay.gd -- save=autoplay world=3` played a whole run: 30 levels, both checkpoints, retries, end screen, no errors.

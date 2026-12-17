@@ -231,7 +231,7 @@ func _a_run_in_each_world() -> void:
 func _best_and_unlock() -> void:
 	_reset()
 	Progress.dev_open = true
-	_ok(Progress.unlocked(2) and not Progress.unlocked(3), "development builds open the built worlds only")
+	_ok(Progress.unlocked(3) and not Progress.unlocked(4), "development builds open the built worlds only")
 	Progress.dev_open = false
 	_ok(Progress.unlocked(0) and not Progress.unlocked(1), "only world 1 is open at the start")
 	Progress.start_run(0)
