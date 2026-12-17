@@ -13,6 +13,7 @@ var z_start := -22.0          # furthest row of ground
 var rng := RandomNumberGenerator.new()
 var fence_rails := true       # post-and-rail fence behind the road
 var phone_poles := true       # telephone poles behind the road
+var river_rocks := true       # round rocks standing in the river
 var signpost_labels := ["Hill Farm", "River"]
 ## The gap, for building the valley around a level's bridge (world/level_view.gd).
 ## half: half the span (the road ends at -half and half); water_y, bed_y: the
@@ -872,6 +873,8 @@ func _river_details() -> void:
 		cyl(0.05, 0.006, p, "5E9E48", 14)
 		if lp[2] == 1:
 			sph(Vector3(0.035, 0.025, 0.035), p + Vector3(0.01, 0.012, 0), "F3A6C4", 10)
+	if not river_rocks:
+		return
 	# Rocks standing in the river.
 	for r in [[-0.55, -2.7, 0.22], [0.5, -4.6, 0.3], [-0.2, -7.0, 0.36], [0.75, 1.9, 0.16], [-0.9, -0.9, 0.12]]:
 		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(centre(r[1]) + r[0] * half / 1.5, water_y, r[1]), "9EA3A6", 16)

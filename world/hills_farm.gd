@@ -64,6 +64,10 @@ const F_ZONES := [
 var meadow_y := 0.0
 
 
+## Stones standing in the river: [share of the half width, z, size].
+const F_STREAM := [[0.45, -2.4, 0.2], [0.1, -3.6, 0.22], [-0.3, -5.4, 0.26], [0.3, -6.8, 0.3], [-0.55, 1.5, 0.15], [0.7, 2.2, 0.16]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 57
@@ -72,10 +76,8 @@ func build() -> void:
 	meadow_y = water_y + 0.17
 	fence_rails = false
 	signpost_labels = ["Long Acre", "Market"]
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = F_ZONES
+	_rich_start(57, F_STREAM, 150, 70)
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -100,6 +102,20 @@ func build() -> void:
 	_shore()
 	_clouds()
 	_outcrops()
+	_edge_stones(-9.0, 4.6, 0.1, 0.24, 0.3)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["A6CF90", "B6D99C", "98C486", "C4DFA8"])
+	_cover_r(400, -8.5, 3.4)
+	_cover_r(120, 0.5, 2.6, 0.75, 1.15)
+	grow()
+
+
+func _face_colour(mid: Vector3, n: Vector3) -> Color:
+	return _bank_face(_colour(mid.x, mid.z), mid, n, Color("E0CBAA"), Color("C8AC8A"), Color("D6D2C4"), Color("78B64C"))
+
+
+## The lane, the yard and the pigs' mud stay bare.
+func _may_cover(x: float, z: float) -> bool:
+	return super(x, z) and _lane_dist(Vector2(x, z)) > 0.2
 
 
 func water_args() -> Array:
@@ -571,23 +587,12 @@ func _horse(p: Vector3, yaw: float, col: String) -> void:
 
 ## A weeping willow: a round crown, long hanging fronds all round.
 func willow(p: Vector3, s: float) -> void:
-	cyl(0.05 * s, 0.5 * s, p + Vector3(0, 0.25 * s, 0), "6B5A44", 8, 0.035 * s)
-	sph(Vector3(0.42, 0.3, 0.42) * s, p + Vector3(0, 0.62 * s, 0), WILLOW[0], 10)
-	var n := 9
-	for k in n:
-		var a := TAU * k / n + rng.randf_range(-0.2, 0.2)
-		var out := Vector3(cos(a), 0, sin(a))
-		sph(Vector3(0.1, 0.3, 0.1) * s, p + out * 0.34 * s + Vector3(0, 0.42 * s, 0), WILLOW[1 + k % 2], 6,
-			Basis(out.cross(Vector3.UP).normalized(), -0.15))
+	_big.append(["_willow_r", p, s])
 
 
 ## A big oak: a broad, lumpy crown.
 func oak(p: Vector3, s: float) -> void:
-	cyl(0.07 * s, 0.4 * s, p + Vector3(0, 0.2 * s, 0), "5E4A3E", 8, 0.05 * s)
-	sph(Vector3(0.55, 0.4, 0.55) * s, p + Vector3(0, 0.62 * s, 0), "4E8F3A")
-	sph(Vector3(0.36, 0.3, 0.36) * s, p + Vector3(0.28 * s, 0.55 * s, 0.1 * s), "5A9C42")
-	sph(Vector3(0.34, 0.28, 0.34) * s, p + Vector3(-0.27 * s, 0.56 * s, -0.08 * s), "467F33")
-	sph(Vector3(0.3, 0.24, 0.3) * s, p + Vector3(0.05 * s, 0.86 * s, 0.0), "5A9C42")
+	_big.append(["_oak_r", p, s])
 
 
 func _willows() -> void:

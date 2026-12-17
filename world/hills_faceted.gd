@@ -8,6 +8,7 @@ var far_step := 0.32          # and further out
 var z_step := 0.22            # along the river, near the bridge
 var far_z_step := 0.3         # and from 6 back
 var jitter := 0.18            # how far grid points wander, as a share of the spacing
+var shore_boulders := true    # boulders along the water's edge (_outcrops)
 var near_z := 5.4             # how far toward the camera the ground reaches
 ## Past the valley's sides (|x| from SHOULDER_FROM to SHOULDER_TO) the ground
 ## eases down to road height in a few wide columns, so the hills end in a
@@ -172,7 +173,7 @@ func boulder(p: Vector3, s: float, key := "A6A9A6") -> void:
 ## Boulders along the waterline and grey rock outcrops on the hillsides,
 ## the kind of shape the faceted look is best at.
 func _outcrops() -> void:
-	for side in [-1.0, 1.0]:
+	for side in [-1.0, 1.0] if shore_boulders else []:
 		var z := -8.0
 		while z < 4.8:
 			if absf(z) > 0.9 and rng.randf() < 0.45:

@@ -38,6 +38,10 @@ const DEER := [[-5.2, -4.6, 0.5, true], [-5.7, -4.2, 2.2, false], [-4.8, -5.3, 3
 	[6.5, -5.1, 3.0, false]]
 
 
+## Stones standing in the river: [share of the half width, z, size].
+const G_STREAM := [[0.4, -2.4, 0.2], [-0.4, -3.4, 0.24], [0.1, -4.8, 0.24], [-0.5, 1.6, 0.16], [0.5, 2.4, 0.18]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 131
@@ -47,10 +51,11 @@ func build() -> void:
 	phone_poles = false
 	signpost_labels = ["Castle Path", "Gorge Inn"]
 	angler_z = -4.8
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = G_ZONES
+	rock_cols = ["BDB7A8", "AEA899", "CAC4B6", "A39D90"]
+	moss_key = "F2F5F7"
+	bank_rows = 12
+	_rich_start(131, G_STREAM, 130, 60, ["86BDBE", "ABD6D6", "6CA9AB", "DDF0F0"])
 	_road()
 	_bridge_ends()
 	_roadside()
@@ -69,6 +74,23 @@ func build() -> void:
 	_shore()
 	_clouds()
 	_outcrops()
+	_edge_stones(-9.0, 4.6, 0.12, 0.28, 0.28)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["B4C6C0", "C6D4D0", "A5B9B2", "DCE5E6"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(110, 0.5, 2.6, 0.75, 1.15)
+	grow()
+
+
+## Only frosted grass in December.
+func _plant_cover(p: Vector3, s: float) -> void:
+	_small.append(["_frost_r", p, s])
+
+
+func _rock_depth(side: float, p: Vector3) -> float:
+	if side > 0.0 and absf(p.z - FALL_Z) < 0.7:
+		return 0.12 * smoothstep(0.3, 0.7, absf(p.z - FALL_Z))
+	# The icicles hang right at the face by the bridge.
+	return lerpf(0.0, 0.13, smoothstep(1.35, 1.9, absf(p.z)))
 
 
 ## Cold, clear water, dark green in the gorge's shade.
@@ -127,7 +149,7 @@ func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	if moss > 0.3:
 		stone = stone.lerp(MOSS, smoothstep(0.3, 0.45, moss) * 0.6)
 	var wet := smoothstep(water_y + 0.3, water_y + 0.04, mid.y)
-	stone = stone.lerp(Color("4A4C48"), wet * 0.65)
+	stone = stone.lerp(Color("6E706A"), wet * 0.65)
 	# Snow on the faces only right at the top.
 	stone = stone.lerp(SNOW, smoothstep(TOP - 0.14, TOP - 0.02, mid.y) * 0.7)
 	# Snow caught on the ledges, where the face is less steep.
@@ -191,18 +213,9 @@ func _waterfall() -> void:
 		pts.append(Vector3(x, y + 0.02, z))
 		last = y
 		x += 0.05
-	for k in range(1, pts.size()):
-		var a: Vector3 = pts[k - 1]
-		var b: Vector3 = pts[k]
-		var d := b - a
-		var tilt := atan2(d.y, d.x)
-		var basis := Basis(Vector3.BACK, tilt)
-		var mid := (a + b) / 2.0
-		m._box(Vector3(d.length() + 0.02, 0.03, 0.42), Transform3D(basis, mid), FALL, false)
-		m._box(Vector3(d.length() + 0.02, 0.034, 0.14), Transform3D(basis, mid + Vector3(0, 0.004, 0.09)), "CFE6EE", false)
-		if k % 3 == 0:
-			for side in [-1.0, 1.0]:
-				cyl(0.014, 0.11, mid + Vector3(0.0, -0.03, side * 0.25), ICE, 5, 0.0)
+	var fall := pts.duplicate()
+	fall.reverse()
+	_running(fall, 0.42, ["EAF4F7", "CFE6EE", "F7FBFC", "DCEEF3"], 0.45, 0.035)
 	var foot: Vector3 = pts[0]
 	for k in 14:
 		sph(Vector3(0.13, 0.05, 0.13) * rng.randf_range(0.7, 1.2), Vector3(foot.x - rng.randf_range(0.0, 0.35), water_y + 0.01, z + rng.randf_range(-0.25, 0.25)), "F2F6F7", 8)
@@ -210,7 +223,11 @@ func _waterfall() -> void:
 	var rim: Vector3 = pts[pts.size() - 1]
 	var a2 := g(rim.x + 1.6, z - 0.5)
 	var d2 := rim - a2
-	m._box(Vector3(d2.length(), 0.012, 0.16), Transform3D(Basis(Vector3.UP, -atan2(d2.z, d2.x)), (a2 + rim) / 2.0 + Vector3(0, 0.004, 0)), "5FA0A8", false)
+	var top := []
+	for k in 13:
+		var q := a2 + d2 * (k / 12.0)
+		top.append(Vector3(q.x, maxf(h(q.x, q.z), q.y - 0.02), q.z))
+	_running(top, 0.17, ["5FA0A8", "7DB6BC", "A6D0D3"], 1.1, 0.012)
 	for k in 5:
 		boulder(a2.lerp(rim, rng.randf()) + Vector3(0, 0, rng.randf_range(-0.18, 0.18)), rng.randf_range(0.08, 0.14), STONE_G[k % 4])
 
@@ -382,31 +399,16 @@ func _deer() -> void:
 
 ## A pine with snow on its tiers.
 func _snow_pine(p: Vector3, s: float) -> void:
-	cyl(0.035 * s, 0.25 * s, p + Vector3(0, 0.125 * s, 0), "6B4A33", 8)
-	for j in 3:
-		var r := (0.24 - 0.05 * j) * s
-		var y := (0.22 + 0.18 * j) * s
-		cyl(r, 0.32 * s, p + Vector3(0, y + 0.16 * s, 0), "2E6A50" if j % 2 == 0 else "36795A", 14, 0.0)
-		cyl(r * 0.75, 0.1 * s, p + Vector3(0, y + 0.2 * s, 0), SNOW_K, 14, r * 0.45)
+	_big.append(["_snowfir_r", p, s])
 
 
 ## A bare winter tree: trunk and a few forks.
 func _bare(p: Vector3, s: float, birch_bark := false) -> void:
-	var bark := "E8E4DA" if birch_bark else "6B5A4C"
-	var top := p + Vector3(0, 0.45 * s, 0)
-	beam(p, top, 0.03 * s, bark, 6)
-	for k in 5:
-		var a := TAU * k / 5.0 + rng.randf_range(-0.3, 0.3)
-		var from := p.lerp(top, rng.randf_range(0.45, 0.9))
-		var to := from + Vector3(cos(a) * 0.18, rng.randf_range(0.14, 0.24), sin(a) * 0.18) * s
-		beam(from, to, 0.01 * s, bark, 4)
-		beam(to, to + Vector3(cos(a + 0.6) * 0.07, 0.08, sin(a + 0.6) * 0.07) * s, 0.005 * s, bark, 3)
+	_big.append(["_bare_r", p, s * 1.1, "EDEAE2" if birch_bark else "84705E"])
 
 
 func _holly(p: Vector3, s: float) -> void:
-	sph(Vector3(0.2, 0.26, 0.2) * s, p + Vector3(0, 0.18 * s, 0), "2F5A34", 8)
-	for k in 5:
-		_bit(Vector3.ONE * 0.025 * s, p + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(0.12, 0.3), rng.randf_range(-0.1, 0.1)) * Vector3(s, s, s) + Vector3(0, 0, 0.0), "C8302A")
+	_big.append(["_holly_r", p, s])
 
 
 # ---------------------------------------------------------------- placement
@@ -476,7 +478,4 @@ func bush(p: Vector3, s: float) -> void:
 
 ## No flowers in December: tufts of frosted grass with a little snow.
 func flowers(p: Vector3, s: float) -> void:
-	for k in 3:
-		var q := p + Vector3(rng.randf_range(-0.05, 0.05), 0.0, rng.randf_range(-0.05, 0.05)) * s
-		sph(Vector3(0.05, 0.03, 0.05) * s, q + Vector3(0, 0.015, 0), ["A8B48C", "C8D2C0"][k % 2], 6)
-	sph(Vector3(0.06, 0.02, 0.05) * s, p + Vector3(0, 0.03 * s, 0), SNOW_K, 6)
+	_small.append(["_frost_r", p, s])

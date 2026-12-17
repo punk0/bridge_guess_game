@@ -48,6 +48,8 @@ const C_ZONES := [
 const C_COWS := [[-5.4, -2.3, 0.4, 0], [-6.1, -2.8, 2.3, 1], [-5.0, -1.75, 4.1, 0], [-6.6, -1.9, 1.2, 0]]
 
 
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 61
@@ -56,10 +58,10 @@ func build() -> void:
 	fence_rails = false
 	near_z = 7.8
 	signpost_labels = ["Wharf Street", "Lock 14"]
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = C_ZONES
+	rock_cols = ["CE8E70", "BC7A5E", "DCA586", "C4957C"]
+	# Still water: more light than foam.
+	_rich_start(61, [], 130, 16, ["6FB0A4", "8CC4B8", "5FA397", "A9D4CA"])
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -87,6 +89,22 @@ func build() -> void:
 	_ledges()
 	_clouds()
 	_outcrops()
+	_edge_stones(-4.5, 6.8, 0.1, 0.22, 0.3, [-1.0])
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["A9CF8C", "B7D898", "9CC484", "C2DDA4"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(180, 0.5, 5.6, 0.75, 1.15)
+	grow()
+
+
+func _may_cover(x: float, z: float) -> bool:
+	return super(x, z) and not WHARF.grow(0.1).has_point(Vector2(x, z))
+
+
+## Smooth behind the towpath and at the lock; broken rock elsewhere.
+func _rock_depth(side: float, p: Vector3) -> float:
+	if p.z < LOCK_Z + 0.5:
+		return 0.03
+	return 0.05 if side > 0.0 and p.y < water_y + 0.25 else 0.1
 
 
 ## Canal water: greener and stiller than a river; it reaches as far toward
@@ -147,8 +165,12 @@ func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	var ivy := noise.get_noise_2d(mid.x * 3.0 - 40.0, mid.z * 1.4)
 	if ivy > 0.3:
 		stone = stone.lerp(Color("4E7A34"), smoothstep(0.3, 0.45, ivy) * smoothstep(water_y + 0.3, water_y + 0.7, mid.y) * 0.85)
+	# Pale and half grown over behind the bridge, so a red one stands out.
+	var off := smoothstep(-2.2, -4.2, mid.z)
+	stone = stone.lerp(Color("CDA98C"), off * 0.6)
+	stone = stone.lerp(Color("86AC60"), off * smoothstep(-0.12, 0.12, noise.get_noise_2d(mid.x * 2.0 + 5.0, mid.z * 2.0 + mid.y * 2.0)) * 0.75)
 	var wet := smoothstep(water_y + 0.25, water_y + 0.04, mid.y)
-	stone = stone.lerp(Color("5E4036"), wet * 0.7)
+	stone = stone.lerp(Color("8A6252"), wet * 0.7)
 	return c.lerp(stone, face * 0.94)
 
 
@@ -541,12 +563,7 @@ func _c_cows() -> void:
 
 ## A weeping willow: a stout trunk and drooping curtains of pale leaves.
 func willow(p: Vector3, s: float) -> void:
-	cyl(0.05 * s, 0.4 * s, p + Vector3(0, 0.2 * s, 0), "6B5A44", 8, 0.035 * s)
-	sph(Vector3(0.5, 0.36, 0.5) * s, p + Vector3(0, 0.55 * s, 0), "8DBE56", 10)
-	for k in 7:
-		var a := TAU * k / 7.0 + rng.randf() * 0.4
-		var r := 0.2 * s
-		sph(Vector3(0.18, 0.42, 0.18) * s, p + Vector3(cos(a) * r, 0.38 * s, sin(a) * r), ["9CC85E", "86B84E", "A8D068"][k % 3], 8)
+	_big.append(["_willow_r", p, s * 1.1])
 
 
 func _willows() -> void:
@@ -725,5 +742,7 @@ func _ledges() -> void:
 		else:
 			# A trail of ivy hanging down the rock.
 			for k in 4:
-				sph(Vector3(0.09, 0.12, 0.06) * s * 1.4, p + Vector3(0, -0.09 * k * s, 0), ["3F6E2E", "4E7E36", "38622A"][k % 3], 6)
+				var q := p + Vector3(0, -0.1 * k * s, rng.randf_range(-0.04, 0.04))
+				q.x = _x_at(side, side * half + side * 0.6, 2.0, q.y, q.z)
+				_big.append(["_heap", q, Vector3(0.07, 0.17, 0.19 - 0.03 * k) * s * 1.3, Color(["4E7E36", "5A8C40", "457231"][k % 3]), 9, 5])
 		placed += 1

@@ -1,8 +1,8 @@
 ## Green hills' landscape at the Mountain jungle's level of detail (2026-12-17):
 ## banks and cliffs in courses of broken rock instead of tall slivers, plants
 ## made leaf by leaf, trees with boughs, stones along the water, and water that
-## moves. A place takes it up by setting `rich` before it builds; the others
-## stay as they were until their turn.
+## moves. Every Green hills place has it (_rich_start, or `rich` before it
+## builds); other worlds that share these scripts stay as they are.
 ## The flat pieces, leaves and moving water are the jungle's own helpers
 ## (world/jungle_base.gd), used through `kit`.
 extends "res://world/hills_faceted.gd"
@@ -13,6 +13,19 @@ var kit                       # a jungle_river.gd building into the same model
 ## and the small ones that do neither.
 var _big := []
 var _small := []
+## A place's own choices, set before it builds (empty: the ones below).
+var rock_cols := []           # its stones
+var moss_key := R_MOSS        # what lies on top of them (snow in the gorge)
+var leaf_cols := []           # its broadleaf trees and bushes
+var cover_cols := []          # its long grass
+var petals := []              # its wild flowers
+var flower_share := 0.18      # how much of the cover is flowers
+var fern_share := 0.0         # and how much is bracken
+var keep_out := []            # no long grass here: [x, z, radius]
+var bank_green := 0.8         # how green the banks are further up the valley
+var sun_dir := Vector3.ZERO   # the level's sunlight (world/level_view.gd)
+var shade_lift := 0.0         # how much lighter a steep face turned away from it is
+var far_light := false        # fewer leaves on trees a long way off
 
 const R_LEAF := ["4E9440", "5EA348", "458A3E", "6DAF4E"]
 const R_LEAF_LIGHT := ["8CC258", "7DB850", "9BCB62"]
@@ -30,6 +43,24 @@ func _ready_kit(seed_: int) -> void:
 	kit.water_y = water_y
 	kit.bed_y = bed_y
 	kit.unseen_out()
+
+
+## The ground and the river, for a place's build() in place of _terrain() and
+## the water: `stones` stand in the stream, [share of the half width, z, size];
+## `glints`, `drifts`: how much light and foam moves on it.
+func _rich_start(seed_: int, stones := [], glints := 120, drifts := 60, cols := ["8CD0DE", "B4E4EC", "6FBFD2", "D8F2F5"]) -> void:
+	rich = true
+	far_light = true
+	shade_lift = 0.6
+	shore_boulders = false
+	river_rocks = false
+	_ready_kit(seed_)
+	_rich_land()
+	if not no_water:
+		m.callv("_water", water_args())
+		_bend_water()
+		_moving_water(stones, -9.0, near_z - 2.0, glints, drifts, cols)
+	_stream_stones(stones)
 
 
 # ---------------------------------------------------------------- ground
@@ -55,6 +86,7 @@ func _world_x(d: float, z: float) -> float:
 
 ## Courses of rock down a bank, and down a place's own cliff.
 const BANK_ROWS := 8
+var bank_rows := BANK_ROWS
 
 
 ## The ground, rows along the river and columns counted from the bank's top,
@@ -109,10 +141,10 @@ func _land_row(side: float, z: float, loose: bool, shade: RandomNumberGenerator)
 	var top := h(rim, z)
 	var low := water_y - 0.12
 	# The bank, from under the water up to its top.
-	for k in BANK_ROWS:
-		var t := float(k) / BANK_ROWS
+	for k in bank_rows:
+		var t := float(k) / bank_rows
 		if loose and k > 0:
-			t += shade.randf_range(-0.28, 0.28) / BANK_ROWS
+			t += shade.randf_range(-0.28, 0.28) / bank_rows
 		var y := lerpf(low, top, t)
 		var x: float = _x_at(side, rim, 1.1, y, z)
 		row.append(_rough(Vector3(x, y, z), side, k, z, loose, shade))
@@ -208,6 +240,9 @@ func _land_face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, side: float
 	var mid := (a + b + c) / 3.0
 	var col := _face_colour(mid, n)
 	var k := 1.0 + shade.randf_range(-0.05, 0.05)
+	if shade_lift > 0.0:
+		# Less for a pale one, which would lose its shades.
+		k *= 1.0 + shade_lift * 1.9 * (1.0 - maxf(col.r, maxf(col.g, col.b))) * smoothstep(0.8, 0.5, n.y) * smoothstep(0.2, -0.2, n.dot(-sun_dir.normalized()))
 	col = Color(col.r * k, col.g * k, col.b * k)
 	# Light from the open sky reaches a steep face too: it is lit as if turned
 	# a little upward, so a bank in the shade keeps its colours.
@@ -216,6 +251,23 @@ func _land_face(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, side: float
 		st.set_normal(lit)
 		st.set_color(col)
 		st.add_vertex(v)
+
+
+## The colour of a steep face: two shades of its earth or rock in patches, a
+## third stone showing here and there, grass hanging over its lip, dark where
+## the water wets it; green again further up the valley.
+func _bank_face(c: Color, mid: Vector3, n: Vector3, light: Color, dark: Color, odd: Color, green: Color, odd_share := 0.85) -> Color:
+	if mid.y < water_y + 0.03:
+		return dark.lerp(Color("7F8A80"), 0.6)
+	var steep := smoothstep(0.78, 0.6, n.y) * (1.0 - bank_green * smoothstep(-2.8, -5.2, mid.z))
+	if steep <= 0.0:
+		return c
+	var lip := h(_rim_x(signf(_rx(mid.x, mid.z)), mid.z), mid.z)
+	var k := noise.get_noise_2d(mid.x * 4.0 + mid.z * 4.0, mid.y * 7.0)
+	var face := light.lerp(dark, clampf(0.5 + 1.8 * k, 0.0, 1.0))
+	face = face.lerp(odd, smoothstep(0.22, 0.4, noise.get_noise_2d(mid.z * 6.0 + 70.0, mid.y * 8.0)) * odd_share)
+	face = face.lerp(green, smoothstep(lip - 0.2, lip - 0.06, mid.y + 0.12 * k) * 0.85)
+	return c.lerp(face, steep)
 
 
 # ---------------------------------------------------------------- plants
@@ -274,6 +326,11 @@ func _tree_r(p: Vector3, s: float, cols: Array, bark: String, tall := 1.0) -> vo
 		var a := a0 + TAU * k / 4.0 + r.randf_range(-0.3, 0.3)
 		tips.append(fork + Vector3(cos(a) * 0.17, r.randf_range(0.08, 0.2) * tall, sin(a) * 0.15) * s)
 	_limbs_to(p, 0.034 * s, fork, tips, Color(bark))
+	if far_light and p.z < -8.5:
+		for t: Vector3 in tips:
+			_heap(t + Vector3(0, 0.05 * s, 0), Vector3(0.36, 0.28, 0.33) * s, kit.pick(cols), 3, 6)
+		_heap(fork + Vector3(0.01, 0.34 * tall, 0) * s, Vector3(0.36, 0.36, 0.34) * s, kit.pick(cols), 4, 6)
+		return
 	for t: Vector3 in tips:
 		_heap(t + Vector3(0, 0.05 * s, 0), Vector3(r.randf_range(0.3, 0.37), r.randf_range(0.23, 0.29), r.randf_range(0.28, 0.34)) * s, kit.pick(cols), 8)
 	_heap(fork + Vector3(0.01, 0.3 * tall, 0) * s, Vector3(0.36, 0.32, 0.34) * s, kit.pick(cols), 10)
@@ -345,30 +402,30 @@ func _rowan_r(p: Vector3, s: float) -> void:
 		kit.lump(Vector3(0.045, 0.034, 0.045) * s, kit.at(p + Vector3(cos(a) * 0.2, r.randf_range(0.36, 0.52), sin(a) * 0.19) * s), Color("E2522F"), 5, 3)
 
 
-func _bush_r(p: Vector3, s: float, bloom := "") -> void:
+func _bush_r(p: Vector3, s: float, bloom := "", cols: Array = R_LEAF, blooms := 12) -> void:
 	var r: RandomNumberGenerator = kit.rng
 	var a0 := r.randf() * TAU
 	for k in 4:
 		var a := a0 + k * TAU / 3.0
 		var out := 0.0 if k == 0 else 0.11
-		_heap(p + Vector3(cos(a) * out, 0.09 if k == 0 else 0.055, sin(a) * out) * s, Vector3(0.22, 0.2, 0.21) * s * (1.0 if k == 0 else r.randf_range(0.66, 0.85)), kit.pick(R_LEAF), 8, 6)
+		_heap(p + Vector3(cos(a) * out, 0.09 if k == 0 else 0.055, sin(a) * out) * s, Vector3(0.22, 0.2, 0.21) * s * (1.0 if k == 0 else r.randf_range(0.66, 0.85)), kit.pick(cols), 8, 6)
 	if bloom != "":
-		for k in 12:
+		for k in blooms:
 			var a := k * 2.4
 			var u := r.randf_range(0.3, 1.0)
 			kit.lump(Vector3.ONE * 0.03 * s, kit.at(p + Vector3(cos(a) * 0.17 * u, 0.2 - 0.1 * u, sin(a) * 0.17 * u) * s), Color(bloom), 4, 2)
 
 
 ## A rock of flat faces, mossy on top, dark to the wet line.
-func _stone_r(p: Vector3, size: Vector3, moss := 0.4, wet := -INF, cols: Array = R_ROCK) -> void:
+func _stone_r(p: Vector3, size: Vector3, moss := 0.4, wet := -INF, cols: Array = []) -> void:
 	var r: RandomNumberGenerator = kit.rng
-	var c: Color = kit.pick(cols)
+	var c: Color = kit.pick(cols if cols else (rock_cols if rock_cols else R_ROCK))
 	var turn := Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.25, 0.25))
 	kit.lump(size, Transform3D(turn, p), c, 6, 4, func(_r, mid: Vector3):
 		if p.y + mid.y * size.y < wet:
 			return c.darkened(0.28)
 		if mid.y > 0.5 - moss * 0.6:
-			return Color(R_MOSS).lerp(c, 0.2)
+			return Color(moss_key).lerp(c, 0.2)
 		return c)
 
 
@@ -438,9 +495,198 @@ func _reeds_r(p: Vector3, s: float) -> void:
 			kit.lump(Vector3(0.026, 0.075, 0.026) * s, kit.at(q + Vector3(0.006, l, 0)), Color("8A5A36"), 5, 3)
 
 
+## A poplar: a tall narrow column of leaves.
+func _poplar_r(p: Vector3, s: float, cols := ["5C9B42", "6BAB4C", "4F8F3C"]) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	kit.tube([p - Vector3(0, 0.03, 0), p + Vector3(0, 0.95 * s, 0)], [0.032 * s, 0.012 * s], Transform3D.IDENTITY, [Color("7A5B42")], 5)
+	for k in 7:
+		var t := k / 6.0
+		var w := 0.24 * sin(PI * (0.2 + 0.66 * t))
+		var a := k * 2.4
+		_heap(p + Vector3(cos(a) * 0.03, 0.26 + 0.92 * t, sin(a) * 0.03) * s, Vector3(w, 0.27, w) * s * r.randf_range(0.95, 1.1), kit.pick(cols), 5, 6)
+
+
+## A weeping willow: a low crown and long curtains of hanging leaves.
+func _willow_r(p: Vector3, s: float, cols := ["A3C66E", "93BA60", "B2D07A"]) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var fork := p + Vector3(0.02, 0.36, 0.0) * s
+	var tips := []
+	for k in 4:
+		var a := k * TAU / 4.0 + 0.5
+		tips.append(fork + Vector3(cos(a) * 0.17, 0.2, sin(a) * 0.17) * s)
+	_limbs_to(p, 0.042 * s, fork, tips, Color("7C6850"))
+	for t: Vector3 in tips:
+		_heap(t, Vector3(0.32, 0.22, 0.32) * s, kit.pick(cols), 5, 6)
+	_heap(fork + Vector3(0, 0.31 * s, 0), Vector3(0.36, 0.24, 0.36) * s, kit.pick(cols), 7)
+	for k in 34:
+		var a := TAU * k / 34.0 * 2.0 + r.randf_range(-0.1, 0.1)
+		var rad := (0.33 if k % 2 == 0 else 0.22) * r.randf_range(0.9, 1.1)
+		var d: Vector3 = kit.dir_of(a)
+		var top := p + (d * rad * 0.82 + Vector3(0, r.randf_range(0.55, 0.64), 0)) * s
+		var knee := p + (d * rad * 1.12 + Vector3(0, 0.4, 0)) * s
+		var tip := p + (d * rad * 1.08 + Vector3(0, r.randf_range(0.07, 0.2), 0)) * s
+		var w := Vector3(-d.z, 0, d.x) * 0.055 * s
+		var c: Color = kit.tint(kit.pick(cols), r.randf_range(0.9, 1.08))
+		kit.two(top, knee - w, knee + w, c)
+		kit.two(knee - w, knee + w, tip, kit.tint(c, 0.93))
+
+
+## An oak: a stout trunk and a wide crown.
+func _oak_r(p: Vector3, s: float, cols := ["4E9440", "5C9E46", "43863A"]) -> void:
+	_tree_r(p, s * 1.32, cols, "6E5A48", 0.72)
+
+
+## A small fruit tree: three heaps on a short trunk, and its fruit.
+func _fruit_r(p: Vector3, s: float, cols: Array, fruit: Array, n := 8) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var fork := p + Vector3(0, 0.26 * s, 0)
+	var a0 := r.randf() * TAU
+	var tips := []
+	for k in 3:
+		var a := a0 + k * TAU / 3.0
+		tips.append(fork + Vector3(cos(a) * 0.16, 0.17, sin(a) * 0.16) * s)
+	_limbs_to(p, 0.034 * s, fork, tips, Color("75563E"))
+	for t: Vector3 in tips:
+		_heap(t, Vector3(0.36, 0.29, 0.36) * s, kit.pick(cols), 6, 6)
+	_heap(fork + Vector3(0, 0.31 * s, 0), Vector3(0.36, 0.28, 0.34) * s, kit.pick(cols), 6, 6)
+	for k in n:
+		# On a heap's outer side.
+		var a := a0 + (k % 3) * TAU / 3.0 + r.randf_range(-0.9, 0.9)
+		var up := r.randf_range(-0.5, 0.5)
+		var d := Vector3(cos(a) * sqrt(1.0 - up * up), up, sin(a) * sqrt(1.0 - up * up))
+		kit.lump(Vector3.ONE * 0.05 * s, kit.at(tips[k % 3] + d * Vector3(0.175, 0.14, 0.175) * s), kit.pick(fruit), 5, 3)
+
+
+## A tree in blossom, a few green leaves through it.
+func _blossom_r(p: Vector3, s: float, pink: bool) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var cols := ["F4BFD0", "F8D2DE", "EBA9BE"] if pink else ["FAF5F0", "F3EBE6", "FFFDFA"]
+	_tree_r(p, s * 0.86, cols, "5E4A40", 0.9)
+	for k in 10:
+		var a := k * 2.4
+		var q := p + Vector3(cos(a) * 0.27, r.randf_range(0.36, 0.66), sin(a) * 0.26) * s * 0.9
+		kit.lump(Vector3(0.1, 0.06, 0.09) * s, kit.at(q, a), kit.pick(["7DB850", "8CC258"]), 5, 3)
+
+
+## A hedge's next length, from a to b on the ground: clipped sides, a rounded
+## top, uneven, with shoots standing out of it. Lengths meet without a seam.
+func _hedge_r(a: Vector3, b: Vector3, col: Color) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var d := (b - a).normalized()
+	var s := Vector3(-d.z, 0, d.x).normalized()
+	var ring := func(p: Vector3) -> Array:
+		var out := []
+		for k in 6:
+			var u: float = [-0.1, -0.098, -0.058, 0.058, 0.098, 0.1][k]
+			var y: float = [-0.04, 0.1, 0.165, 0.165, 0.1, -0.04][k]
+			var n1 := noise.get_noise_2d(p.x * 9.0 + k * 13.0, p.z * 9.0)
+			var n2 := noise.get_noise_2d(p.z * 9.0 - k * 17.0, p.x * 9.0 + 40.0)
+			out.append(p + s * (u * (1.0 + 0.5 * n1)) + Vector3(0, y + (0.05 * n2 if k in [1, 2, 3, 4] else 0.0), 0))
+		return out
+	var pa: Array = ring.call(a)
+	var pb: Array = ring.call(b)
+	for k in 5:
+		var nn: Vector3 = [-s, (-s + Vector3.UP).normalized(), Vector3.UP, (s + Vector3.UP).normalized(), s][k]
+		var c: Color = kit.tint(col, [0.86, 1.02, 1.14, 1.02, 0.86][k] * r.randf_range(0.95, 1.05))
+		if r.randf() < 0.5:
+			kit.tri3(pa[k], pa[k + 1], pb[k + 1], nn, c)
+			kit.tri3(pa[k], pb[k + 1], pb[k], nn, kit.tint(c, 0.95))
+		else:
+			kit.tri3(pa[k], pa[k + 1], pb[k], nn, c)
+			kit.tri3(pa[k + 1], pb[k + 1], pb[k], nn, kit.tint(c, 1.05))
+	for q: Array in [[pa, -d], [pb, d]]:
+		for k in range(1, 5):
+			kit.tri3(q[0][0], q[0][k], q[0][k + 1], q[1], kit.tint(col, 0.9))
+	for k in 4:
+		var q := a.lerp(b, r.randf()) + s * r.randf_range(-0.06, 0.09) + Vector3(0, 0.145, 0)
+		var w: Vector3 = kit.dir_of(r.randf() * TAU) * 0.03
+		kit.two(q - w, q + w, q + Vector3(w.z, r.randf_range(0.04, 0.065), -w.x), kit.tint(col, r.randf_range(1.08, 1.25)))
+
+
+## Bluebells: a tuft with nodding flowers on bent stems.
+func _bluebells_r(p: Vector3, s: float) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	kit.tuft(p, 1.1 * s, kit.pick(R_LEAF))
+	for k in 9:
+		var f := p + Vector3(r.randf_range(-0.15, 0.15), 0, r.randf_range(-0.11, 0.11)) * s
+		var top := f + Vector3(r.randf_range(-0.02, 0.02), r.randf_range(0.06, 0.1), 0.01) * s
+		kit.two(f - Vector3(0.004, 0, 0), f + Vector3(0.004, 0, 0), top, Color("6FA04A"))
+		var c: Color = kit.pick(["7474E0", "8678E8", "6A70D8"])
+		for j in 3:
+			var q := top + Vector3(0.014 * (j - 1), -0.012 * j, 0.008) * s
+			kit.two(q + Vector3(0, 0.013, 0) * s, q + Vector3(-0.013, -0.014, 0.006) * s, q + Vector3(0.013, -0.014, 0.006) * s, kit.tint(c, 0.94 + 0.07 * j))
+
+
+## A fir with snow on its boughs.
+func _snowfir_r(p: Vector3, s: float) -> void:
+	_fir_r(p, s, ["3F7A62", "37705A", "4A8468"])
+	var r: RandomNumberGenerator = kit.rng
+	for j in 5:
+		var y := (0.2 + 0.135 * j) * s
+		var rad := (0.26 - 0.043 * j) * s
+		var apex := p + Vector3(0, y + 0.206 * s, 0)
+		var n := 9 - j
+		var a0 := r.randf() * TAU
+		for k in n:
+			if k % 4 == 3:
+				continue
+			var a := a0 + TAU * k / n
+			var b := a0 + TAU * (k + 0.92) / n
+			var t := r.randf_range(0.45, 0.8)
+			var e0 := p + Vector3(cos(a) * rad * 0.76, y + 0.05 * s, sin(a) * rad * 0.76)
+			var e1 := p + Vector3(cos(b) * rad * 0.76, y + 0.05 * s, sin(b) * rad * 0.76)
+			var up := Vector3(0, 0.012 * s, 0)
+			var nn := Vector3(cos((a + b) / 2.0), 0.9, sin((a + b) / 2.0)).normalized()
+			kit.tri3(apex, apex.lerp(e0, t) + up, apex.lerp(e1, t) + up, nn, kit.tint(Color("EDF2F5"), r.randf_range(0.95, 1.02)))
+
+
+## A bare winter tree: a trunk, forking boughs and twigs, snow along them.
+func _bare_r(p: Vector3, s: float, bark: String) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var key := Color(bark)
+	var fork := p + Vector3(r.randf_range(-0.03, 0.03), 0.36, 0) * s
+	kit.tube([p - Vector3(0, 0.03, 0), fork, fork + Vector3(0.02, 0.36, 0.01) * s], [0.034 * s, 0.024 * s, 0.006 * s], Transform3D.IDENTITY, [key, kit.tint(key, 0.93)], 6)
+	for k in 6:
+		var a := k * 2.4 + r.randf() * 0.4
+		var d: Vector3 = kit.dir_of(a)
+		var from := fork + Vector3(0.003 * k, 0.045 * k - 0.04, 0) * s
+		var tip := from + (d * r.randf_range(0.18, 0.25) + Vector3(0, r.randf_range(0.14, 0.22), 0)) * s * (1.0 - 0.07 * k)
+		kit.tube([from, tip], [0.013 * s, 0.006 * s], Transform3D.IDENTITY, [kit.tint(key, 0.96)], 4)
+		for j in 4:
+			var q := from.lerp(tip, 0.45 + 0.18 * j)
+			var e: Vector3 = kit.dir_of(a + (0.9 if j % 2 else -0.9))
+			var w := Vector3(0.005, 0, 0.003) * s
+			kit.two(q - w, q + w, q + (e * 0.1 + Vector3(0, 0.1, 0)) * s, kit.tint(key, 1.05))
+		var side := Vector3(-d.z, 0, d.x) * 0.009 * s
+		kit.two(from + Vector3(0, 0.014, 0) * s - side, from + Vector3(0, 0.014, 0) * s + side, tip + Vector3(0, 0.01, 0) * s, Color("F2F5F7"))
+
+
+## Holly: dark glossy leaves, red berries, a dusting of snow.
+func _holly_r(p: Vector3, s: float) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var a0 := r.randf() * TAU
+	for k in 4:
+		var a := a0 + k * TAU / 3.0
+		var c := p + Vector3(cos(a) * (0.1 if k else 0.0), 0.07 if k else 0.15, sin(a) * (0.1 if k else 0.0)) * s
+		var size := Vector3(0.21, 0.19, 0.2) * s * r.randf_range(0.85, 1.05)
+		_heap(c, size, kit.pick(["41754A", "4C8354", "386B42"]), 9, 6)
+		for j in 3:
+			var b := a + (j - 1) * 0.9 + (j * 2.1 if k == 0 else 0.0)
+			kit.lump(Vector3.ONE * 0.026 * s, kit.at(c + Vector3(cos(b) * size.x * 0.48, size.y * r.randf_range(0.0, 0.25), sin(b) * size.z * 0.48)), Color("D8382C"), 4, 3)
+		if k % 2 == 0:
+			kit.lump(Vector3(size.x * 0.6, 0.035 * s, size.z * 0.6), kit.at(c + Vector3(0, size.y * 0.47, 0), r.randf()), Color("F2F5F7"), 6, 3)
+
+
+## Grass in a hard frost: pale blades, a little snow at their feet.
+func _frost_r(p: Vector3, s: float) -> void:
+	_grass_r(p, s, kit.pick(["B9C8A2", "CBD8C4", "A6B98E"]))
+	if kit.rng.randf() < 0.5:
+		kit.lump(Vector3(0.1, 0.028, 0.08) * s, kit.at(p + Vector3(0.02, 0.008, 0.02) * s, kit.rng.randf() * TAU), Color("F2F5F7"), 6, 3)
+
+
 func tree(p: Vector3, s: float) -> void:
 	if rich:
-		_big.append(["_tree_r", p, s, R_LEAF, R_TRUNK[rng.randi() % 3]])
+		_big.append(["_tree_r", p, s, leaf_cols if leaf_cols else R_LEAF, R_TRUNK[rng.randi() % 3]])
 	else:
 		super(p, s)
 
@@ -461,7 +707,7 @@ func birch(p: Vector3, s: float) -> void:
 
 func bush(p: Vector3, s: float) -> void:
 	if rich:
-		_big.append(["_bush_r", p, s, ["", "", "F6D451", "F4F1E6"][rng.randi() % 4]])
+		_big.append(["_bush_r", p, s, ["", "", "F6D451", "F4F1E6"][rng.randi() % 4], leaf_cols if leaf_cols else R_LEAF])
 	else:
 		super(p, s)
 
@@ -482,7 +728,7 @@ func boulder(p: Vector3, s: float, key := "A6A9A6") -> void:
 
 func flowers(p: Vector3, s: float) -> void:
 	if rich:
-		_small.append(["_flowers_r", p, s])
+		_small.append(["_flowers_r", p, s, _petal()])
 	else:
 		super(p, s)
 
@@ -519,22 +765,33 @@ func _cover_r(count: int, z0: float, z1: float, lo := 0.8, hi := 1.35) -> void:
 		placed += 1
 
 
-func _may_cover(_x: float, _z: float) -> bool:
+func _may_cover(x: float, z: float) -> bool:
+	for q in keep_out:
+		if Vector2(x - q[0], z - q[1]).length() < q[2] * 0.85:
+			return false
 	return true
 
 
+func _petal() -> String:
+	return petals[rng.randi() % petals.size()] if petals else ""
+
+
 func _plant_cover(p: Vector3, s: float) -> void:
-	if rng.randf() < 0.82:
-		_small.append(["_grass_r", p, s, Color(["7DB548", "8FC257", "6FA843", "A5CB62"][rng.randi() % 4])])
+	var cols: Array = cover_cols if cover_cols else ["7DB548", "8FC257", "6FA843", "A5CB62"]
+	var k := rng.randf()
+	if k < fern_share:
+		_small.append(["_fern_r", p, s * 0.85, Color(cols[rng.randi() % cols.size()])])
+	elif k < 1.0 - flower_share:
+		_small.append(["_grass_r", p, s, Color(cols[rng.randi() % cols.size()])])
 	else:
-		_small.append(["_flowers_r", p, s * 0.8])
+		_small.append(["_flowers_r", p, s * 0.8, _petal()])
 
 
 # ---------------------------------------------------------------- water
 
 ## Stones all along both edges of the water, reeds between them.
-func _edge_stones(z0: float, z1: float, lo := 0.13, hi := 0.3, every := 0.24) -> void:
-	for side: float in [-1.0, 1.0]:
+func _edge_stones(z0: float, z1: float, lo := 0.13, hi := 0.3, every := 0.24, sides := [-1.0, 1.0]) -> void:
+	for side: float in sides:
 		var z := z0
 		while z < z1:
 			if absf(z) > 0.72:
@@ -587,6 +844,59 @@ func _moving_water(stones: Array, z0 := -9.0, z1 := 3.4, glints := 120, drifts :
 				kit.drift(bits, a, b, rw.randf_range(1.0, 1.4), rw, "F6FCFD", 0.7)
 				kit.drift(bits, b, e, rw.randf_range(1.5, 2.2), rw, "F6FCFD", 0.8)
 	kit.run_water(still, bits)
+
+
+## Water running down `path`, `w` wide: a faceted sheet in strips of blue and
+## white that lies on the ground (`lift` over it), and with `fast` above 0
+## white streaks that run down it over and over, that many seconds a stretch.
+func _running(path: Array, w: float, cols: Array, fast := 0.0, lift := 0.02) -> void:
+	_small.append(["_sheet_r", path, w, cols, lift])
+	if fast <= 0.0:
+		return
+	var rw := RandomNumberGenerator.new()
+	rw.seed = path.size()
+	var bits := []
+	var up := Vector3(0, 0.0005, 0)
+	var still := [[path[0], path[0] + up, path[0] + Vector3(0.0005, 0, 0), Color(cols[0])]]
+	for i in range(0, path.size() - 2, 2):
+		var a: Vector3 = path[i]
+		var b: Vector3 = path[i + 2]
+		var d := (b - a).normalized()
+		var s := d.cross(Vector3.UP).normalized()
+		var nn := s.cross(d).normalized()
+		if nn.y < 0.0:
+			nn = -nn
+		for k in maxi(3, int(w / 0.03)):
+			var off := s * rw.randf_range(-0.45, 0.45) * w + nn * (lift + 0.014)
+			var l := rw.randf_range(0.05, 0.1)
+			var t := rw.randf_range(0.009, 0.018)
+			bits.append([a + off, b + off, fast * rw.randf_range(0.85, 1.15), [s * -t, d * -l, s * t, d * l], (nn + Vector3(0, 1, 1.5)).normalized(), Color("FFFFFF")])
+	kit.run_water(still, bits)
+
+
+func _sheet_r(path: Array, w: float, cols: Array, lift: float) -> void:
+	var r: RandomNumberGenerator = kit.rng
+	var n := maxi(2, int(w / 0.06))
+	var prev := []
+	for i in path.size():
+		var p: Vector3 = path[i]
+		var d: Vector3 = (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var s := d.cross(Vector3.UP).normalized()
+		var nn := s.cross(d).normalized()
+		if nn.y < 0.0:
+			nn = -nn
+		var row := []
+		for k in n + 1:
+			var u := float(k) / n - 0.5
+			var edge_ := 1.0 + (r.randf_range(-0.12, 0.2) if k == 0 or k == n else 0.0)
+			row.append(p + s * u * w * edge_ + nn * (lift * (0.1 if k == 0 or k == n else 1.0) + r.randf_range(0.0, 0.008)))
+		for k in n if prev else 0:
+			var c := Color(cols[(k + i / 3) % cols.size()])
+			# Bright in the shade too.
+			var lit := (nn + Vector3(0, 1, 1.5)).normalized()
+			kit.tri3(prev[k], prev[k + 1], row[k + 1], lit, kit.tint(c, r.randf_range(0.95, 1.03)))
+			kit.tri3(prev[k], row[k + 1], row[k], lit, kit.tint(c, r.randf_range(0.95, 1.03)))
+		prev = row
 
 
 # ---------------------------------------------------------------- further off

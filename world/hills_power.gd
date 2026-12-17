@@ -16,7 +16,7 @@ extends "res://world/hills_mill.gd"
 const P_GRASS_A := Color("7EBC4E")
 const P_GRASS_B := Color("67A43F")
 const P_MEADOW := Color("9CC85A")
-const SLATE_ROCK := [Color("5F6876"), Color("6E7785"), Color("535C69")]
+const SLATE_ROCK := [Color("76808E"), Color("86909C"), Color("6A7482")]
 const RAPE := "EBCB3A"
 const P_FIELDS := ["", "EBCB3A", "8CC453", "E4C437", "", "A9CC62", "EBCB3A", "7DB84E", "C9D46A"]
 const CONCRETE := ["CBC6B9", "C2BDB0", "D2CDC0"]
@@ -55,6 +55,10 @@ var pylon_spots: Array = []
 var outfall_z := 0.0
 
 
+## Stones standing in the river: [share of the half width, z, size].
+const P_STREAM := [[0.45, -2.3, 0.2], [-0.35, -3.3, 0.22], [0.15, -4.9, 0.22], [0.45, 1.8, 0.17], [-0.5, 2.4, 0.18], [0.1, 4.4, 0.2]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 71
@@ -65,10 +69,9 @@ func build() -> void:
 	near_z = 7.8
 	signpost_labels = ["Chapel Row", "Reservoir"]
 	_layout()
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = P_ZONES
+	rock_cols = ["8E97A4", "9DA6B1", "7F8996", "A5A9AC"]
+	_rich_start(71, P_STREAM, 140, 80, ["86BECC", "AFDBE4", "69AABB", "DDF1F4"])
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -97,6 +100,22 @@ func build() -> void:
 	_ledges()
 	_clouds()
 	_outcrops()
+	_edge_stones(-7.0, 6.8, 0.13, 0.3, 0.26)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 50, ["A4CA8C", "B4D69A", "96BE82", "C0DAA6"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(180, 0.5, 5.6, 0.75, 1.15)
+	grow()
+
+
+func _may_cover(x: float, z: float) -> bool:
+	return super(x, z) and not _in_works(x, z)
+
+
+## Smooth where the outfall leaves the wall and at the dam.
+func _rock_depth(side: float, p: Vector3) -> float:
+	if side < 0.0 and absf(p.z - outfall_z) < 0.6:
+		return 0.12 * smoothstep(0.25, 0.6, absf(p.z - outfall_z))
+	return 0.12 if p.z > DAM_Z + 1.5 else 0.03
 
 
 ## Clear dam-fed water, a deep blue-green.
@@ -164,15 +183,15 @@ func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	stone = stone.lerp(Color("8A919A"), clampf(0.2 + k, 0.0, 0.35))
 	var q := noise.get_noise_2d(mid.x * 7.0 - 20.0, mid.y * 9.0)
 	if q > 0.42:
-		stone = stone.lerp(Color("DCDDD6"), smoothstep(0.42, 0.5, q) * 0.8)
+		stone = stone.lerp(Color("DCDDD6"), smoothstep(0.42, 0.5, q) * 0.4)
 	var li := noise.get_noise_2d(mid.x * 5.0 + 70.0, mid.z * 5.0 + mid.y * 3.0)
 	if li > 0.38:
-		stone = stone.lerp(Color("C9883E"), smoothstep(0.38, 0.5, li) * 0.7)
+		stone = stone.lerp(Color("C9883E"), smoothstep(0.38, 0.5, li) * 0.3)
 	var fern := noise.get_noise_2d(mid.x * 3.0 - 40.0, mid.z * 1.4)
 	if fern > 0.32:
 		stone = stone.lerp(Color("4F8236"), smoothstep(0.32, 0.46, fern) * smoothstep(water_y + 0.3, water_y + 0.7, mid.y) * 0.8)
 	var wet := smoothstep(water_y + 0.25, water_y + 0.04, mid.y)
-	stone = stone.lerp(Color("343B44"), wet * 0.7)
+	stone = stone.lerp(Color("4E5763"), wet * 0.7)
 	return c.lerp(stone, face * 0.94)
 
 
@@ -298,15 +317,10 @@ func _truck() -> void:
 	beam(turret + Vector3(0, 0.03, 0), knee, 0.022, "F2F0E8", 6)
 	beam(knee, bucket + Vector3(0.04, 0.05, 0), 0.018, "F2F0E8", 6)
 	cyl(0.026, 0.05, knee, "2B2B2B", 8, -1.0, Basis(Vector3.RIGHT, PI / 2.0))
-	box(Vector3(0.11, 0.1, 0.11), bucket, "F2D23A")
-	box(Vector3(0.115, 0.012, 0.115), bucket + Vector3(0, 0.05, 0), "1E1E1E", 0.0, false)
+	box(Vector3(0.15, 0.12, 0.13), bucket, "F2D23A")
+	box(Vector3(0.158, 0.014, 0.138), bucket + Vector3(0, 0.06, 0), "1E1E1E", 0.0, false)
 	# The lineman, reaching to the far wire.
-	var lm := bucket + Vector3(0, 0.05, 0)
-	cyl(0.022, 0.07, lm + Vector3(0, 0.035, 0), "F2802A", 8)
-	box(Vector3(0.046, 0.008, 0.046), lm + Vector3(0, 0.05, 0), "E8E8E0", 0.0, false)
-	sph(Vector3.ONE * 0.03, lm + Vector3(0, 0.09, 0), "E0B08A", 8)
-	sph(Vector3(0.036, 0.022, 0.036), lm + Vector3(0, 0.106, 0), "F4F4EE", 8)
-	beam(lm + Vector3(0, 0.06, 0), lm + Vector3(-0.06, 0.12, -0.04), 0.008, "F2802A", 4)
+	folk(bucket - Vector3(0, 0.045, 0), PI + 0.5, "F2802A", "2B3F5C", {pose = "pick", hat = "wool", hat_col = "F4F4EE"})
 	# Cones along the verge.
 	for cx in [TRUCK.x - 0.55, TRUCK.x - 0.3, TRUCK.x + 0.5]:
 		var c := g(cx, -0.66)
@@ -732,31 +746,17 @@ func _lamp_lit(p: Vector3) -> void:
 
 ## A tree in blossom: white or pink, a dark trunk.
 func blossom(p: Vector3, s: float, pink: bool) -> void:
-	var cols := ["F2B8C8", "F6CCD8", "E8A0B6"] if pink else ["F8F4F0", "F0ECE6", "FBF8F4"]
-	s *= 0.88
-	cyl(0.04 * s, 0.36 * s, p + Vector3(0, 0.18 * s, 0), "4E3A30", 8, 0.026 * s)
-	sph(Vector3.ONE * 0.4 * s, p + Vector3(0, 0.5 * s, 0), cols[0])
-	sph(Vector3.ONE * 0.3 * s, p + Vector3(0.14 * s, 0.42 * s, 0.06 * s), cols[1])
-	sph(Vector3.ONE * 0.28 * s, p + Vector3(-0.13 * s, 0.45 * s, -0.05 * s), cols[2])
-	sph(Vector3.ONE * 0.22 * s, p + Vector3(0.02 * s, 0.68 * s, 0.0), cols[1])
-	sph(Vector3.ONE * 0.2 * s, p + Vector3(-0.16 * s, 0.32 * s, 0.1 * s), "6FAE48")
-	sph(Vector3.ONE * 0.16 * s, p + Vector3(0.17 * s, 0.6 * s, -0.08 * s), "7DB84E")
+	_big.append(["_blossom_r", p, s, pink])
 
 
 ## Bluebells under the trees: a haze of small blue-violet flowers.
 func bluebells(p: Vector3, s: float) -> void:
-	for k in 9:
-		var off := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.12, 0.12)) * s
-		sph(Vector3.ONE * 0.03 * s, p + off + Vector3(0, 0.022, 0), ["6A6AD8", "7C70E0", "5E62C8"][k % 3], 6)
-	sph(Vector3(0.26, 0.04, 0.2) * s, p, "5A9E3E", 8)
+	_small.append(["_bluebells_r", p, s])
 
 
 ## Gorse: a dark bush covered in yellow flowers.
 func gorse(p: Vector3, s: float) -> void:
-	sph(Vector3(0.22, 0.16, 0.2) * s, p + Vector3(0, 0.06 * s, 0), "3E6A30", 8)
-	for k in 6:
-		var a := TAU * k / 6.0
-		sph(Vector3.ONE * 0.05 * s, p + Vector3(cos(a) * 0.08 * s, 0.1 * s + 0.02 * (k % 2) * s, sin(a) * 0.07 * s), "F2C62E", 6)
+	_big.append(["_bush_r", p, s, "F6CC35", ["4B7E3E", "558A46", "437438"], 26])
 
 
 ## The paddock in the right foreground: a white post-and-rail fence and
@@ -977,6 +977,6 @@ func _ledges() -> void:
 		elif rng.randf() < 0.5:
 			gorse(p, s)
 		else:
-			for k in 4:
-				sph(Vector3(0.1, 0.05, 0.06) * s * 1.4, p + Vector3(0.02 * k, -0.07 * k * s, 0.03 * k), ["4F8236", "5E9440", "467630"][k % 3], 6)
+			for k in 2:
+				_small.append(["_fern_r", p + Vector3(-side * 0.03, 0, 0.1 * k), s * 1.1, Color(["5E9440", "6FA54C"][k])])
 		placed += 1

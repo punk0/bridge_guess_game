@@ -34,6 +34,11 @@ const R_ZONES := [
 const COWS_H := [[5.7, -2.7, 0.6], [6.4, -3.2, 2.2], [5.2, -3.15, 4.0], [5.9, -5.6, 1.4], [6.6, -6.1, 3.2]]
 
 
+## Stones standing in the river, besides the rapids': [share of the half
+## width, z, size].
+const R_STREAM := [[-0.62, -1.9, 0.18], [0.66, -2.2, 0.2], [-0.55, 1.7, 0.2], [0.62, 2.7, 0.18], [-0.25, 2.6, 0.15], [0.4, -4.7, 0.24]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 71
@@ -41,10 +46,13 @@ func build() -> void:
 	noise.frequency = 0.25
 	fence_rails = false
 	signpost_labels = ["Glen Road", "Falls"]
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = R_ZONES
+	rock_cols = ["A3A7A2", "B3B5AE", "949994", "ABA89C"]
+	leaf_cols = ["5C9A46", "6BA650", "4F8C40"]
+	cover_cols = ["86AE54", "9AB85E", "76A04A", "B79A5A"]
+	petals = ["B07CC6", "C08AD0", "F4D35E", "FFFFFF"]
+	fern_share = 0.28
+	_rich_start(71, R_STREAM, 150, 110, ["8CC8D6", "B8E2EA", "6DB4C6", "E2F4F7"])
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -68,6 +76,18 @@ func build() -> void:
 	_clouds()
 	_outcrops()
 	_crags()
+	_edge_stones(-9.0, 4.6, 0.15, 0.36, 0.22)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["9DBF92", "AACBA0", "8FB487", "B9D2A6"])
+	_cover_r(420, -8.5, 3.4)
+	_cover_r(130, 0.5, 2.6, 0.75, 1.15)
+	grow()
+
+
+## The falling burn keeps to its own face.
+func _rock_depth(side: float, p: Vector3) -> float:
+	if side == FALL_SIDE and absf(p.z - FALL_Z) < 0.5:
+		return 0.12 * smoothstep(0.15, 0.5, absf(p.z - FALL_Z))
+	return 0.13
 
 
 func water_args() -> Array:
@@ -155,25 +175,11 @@ func _waterfall() -> void:
 	var sd := FALL_SIDE
 	var e := sd * edge(sd, FALL_Z)
 	var we := water_edge(sd, FALL_Z)
-	var prev := Vector3.ZERO
-	var steps := 12
-	for s in steps + 1:
-		var x := lerpf(e - sd * 0.06, we + sd * 0.02, float(s) / steps)
-		var p := Vector3(x - sd * 0.03, maxf(h(x, FALL_Z), water_y) + 0.02, FALL_Z)
-		if prev != Vector3.ZERO:
-			var bx := (p - prev).normalized()
-			var by := Vector3.BACK.cross(bx).normalized()
-			if by.x * sd < 0.0:
-				by = -by
-			var bs := Basis(bx, by, bx.cross(by).normalized())
-			var mid := (p + prev) / 2.0
-			var length := p.distance_to(prev) + 0.012
-			m._box(Vector3(length, 0.012, 0.24), Transform3D(bs, mid), "DFF2F7", true, false)
-			for k in 4:
-				var off := rng.randf_range(-0.1, 0.1)
-				_bit(Vector3(length * rng.randf_range(0.8, 1.3), 0.03, rng.randf_range(0.04, 0.08)),
-					mid + by * 0.012 + Vector3(0, 0, off), FOAM, bs)
-		prev = p
+	var fall := []
+	for k in 15:
+		var x := lerpf(e + sd * 0.05, we - sd * 0.03, k / 14.0)
+		fall.append(Vector3(x, maxf(h(x, FALL_Z), water_y), FALL_Z))
+	_running(fall, 0.3, ["DFF2F7", "B9DFEA", "F2FAFC", "CDEAF1"], 0.5, 0.035)
 	for k in 18:
 		_bit(Vector3(rng.randf_range(0.08, 0.16), rng.randf_range(0.03, 0.07), rng.randf_range(0.06, 0.12)),
 			Vector3(we - sd * rng.randf_range(0.0, 0.35), water_y + 0.02, FALL_Z + rng.randf_range(-0.2, 0.2)), FOAM)
@@ -181,17 +187,19 @@ func _waterfall() -> void:
 	# The burn above the fall, back up the hill between stones.
 	var pts := [Vector2(e - sd * 0.02, FALL_Z), Vector2(e + sd * 0.6, FALL_Z - 0.05), Vector2(e + sd * 1.3, FALL_Z - 0.25),
 		Vector2(e + sd * 2.2, FALL_Z - 0.4), Vector2(e + sd * 3.1, FALL_Z - 0.75), Vector2(e + sd * 3.9, FALL_Z - 1.2)]
+	var burn := []
 	for i in pts.size() - 1:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var n_seg := ceili(a.distance_to(b) / 0.12)
-		for s in n_seg:
-			var q := a.lerp(b, (s + 0.5) / n_seg)
-			var gp := g(q.x, q.y)
-			var dir := (b - a).normalized()
-			box(Vector3(0.14, 0.012, 0.09), gp + Vector3(0, 0.008, 0), "6FB2C8", -atan2(dir.y, dir.x), false)
-			if rng.randf() < 0.35:
-				_bit(Vector3(0.05, 0.03, 0.04), gp + Vector3(dir.y, 0, -dir.x) * rng.randf_range(-0.07, 0.07) + Vector3(0, 0.015, 0), "9EA2A0")
+		var a: Vector2 = pts[pts.size() - 1 - i]
+		var b: Vector2 = pts[pts.size() - 2 - i]
+		var n := ceili(a.distance_to(b) / 0.14)
+		for k in n:
+			var q := a.lerp(b, float(k) / n)
+			burn.append(g(q.x, q.y))
+			if rng.randf() < 0.6:
+				var side := Vector2(b.y - a.y, a.x - b.x).normalized() * (0.1 if rng.randf() < 0.5 else -0.1)
+				_big.append(["_stone_r", g(q.x + side.x, q.y + side.y), Vector3(0.1, 0.07, 0.08) * rng.randf_range(0.7, 1.3), 0.4])
+	burn.append(g(e - sd * 0.02, FALL_Z))
+	_running(burn, 0.15, ["6FB8CE", "8CCBDC", "A9DAE6"], 1.1, 0.012)
 
 
 ## Fewer reeds than a lowland river; stones and a dipper's rock.
@@ -211,19 +219,26 @@ func _kayak() -> void:
 	var p := Vector3(0.75, water_y, 1.7)
 	var r := Basis(Vector3.UP, 2.0)
 	var fwd := r * Vector3(1, 0, 0)
-	sph(Vector3(0.34, 0.05, 0.065), p + Vector3(0, 0.02, 0), "D8382C", 12, r)
-	sph(Vector3(0.05, 0.02, 0.045), p + Vector3(0, 0.05, 0), "2E2A28", 8, r)
-	sph(Vector3(0.05, 0.07, 0.045), p + Vector3(0, 0.1, 0), "2F6AA8", 8, r)
-	sph(Vector3.ONE * 0.036, p + Vector3(0, 0.17, 0), "E8B98F", 8)
-	sph(Vector3(0.042, 0.026, 0.042), p + Vector3(0, 0.19, 0), "F2C230", 8)
 	var side := fwd.cross(Vector3.UP)
-	var a := p + Vector3(0, 0.12, 0) + side * 0.2 + fwd * 0.03
-	var b := p + Vector3(0, 0.08, 0) - side * 0.2 - fwd * 0.03
-	beam(a, b, 0.005, "2E2A28", 4)
-	_bit(Vector3(0.05, 0.01, 0.025), b - side * 0.02 - Vector3(0, 0.03, 0), "F2C230", r)
-	_bit(Vector3(0.05, 0.01, 0.025), a + side * 0.02, "F2C230", r)
-	for k in 4:
-		_bit(Vector3(0.1, 0.015, 0.04), p - fwd * (0.3 + k * 0.12) + side * (0.05 * (k % 2 * 2 - 1)) + Vector3(0, 0.008, 0), FOAM, r)
+	# The hull: pointed at both ends, a deck and a dark cockpit.
+	for e: float in [-1.0, 1.0]:
+		var tip := p + fwd * e * 0.34 + Vector3(0, 0.062, 0)
+		for sg: float in [-1.0, 1.0]:
+			beam(p + fwd * e * 0.02 + side * sg * 0.026 + Vector3(0, 0.018, 0), tip - Vector3(0, 0.018, 0), 0.024, "D8382C", 6)
+		beam(p + fwd * e * 0.03 + Vector3(0, 0.04, 0), tip, 0.026, "EE5A42", 6)
+	sph(Vector3(0.3, 0.07, 0.11), p + Vector3(0, 0.025, 0), "D8382C", 10, r)
+	sph(Vector3(0.15, 0.03, 0.082), p + Vector3(0, 0.055, 0), "2E2A28", 8, r)
+	folk(p + Vector3(0, 0.05, 0), 2.0 + PI / 2.0, "F2A52A", "2B3138", {pose = "cycle", bend = 0.14, hat = "wool", hat_col = "3A78C0"})
+	# The paddle across the hands, one blade in the water.
+	var mid := p + fwd * 0.105 + Vector3(0, 0.1, 0)
+	var a := mid + side * 0.25 + Vector3(0, 0.1, 0)
+	var b := mid - side * 0.24 - Vector3(0, 0.095, 0)
+	beam(a, b, 0.006, "2E2A28", 5)
+	for q: Vector3 in [a, b]:
+		var d := (a - b).normalized()
+		m._box(Vector3(0.1, 0.008, 0.045), Transform3D(Basis(d, d.cross(fwd).normalized(), fwd), q), "F2C230")
+	for k in 5:
+		_bit(Vector3(0.1, 0.015, 0.04), p - fwd * (0.4 + k * 0.12) + side * (0.06 * (k % 2 * 2 - 1)) + Vector3(0, 0.008, 0), FOAM, r)
 
 
 # ---------------------------------------------------------------- buildings
@@ -362,28 +377,17 @@ func _walker() -> void:
 
 ## A Scots pine: a tall bare orange trunk, flat dark crowns up top.
 func scots_pine(p: Vector3, s: float) -> void:
-	cyl(0.035 * s, 0.85 * s, p + Vector3(0, 0.425 * s, 0), "A05A36", 6, 0.024 * s)
-	var n := 3 + rng.randi() % 2
-	for k in n:
-		var at := p + Vector3(rng.randf_range(-0.12, 0.12) * s, (0.72 + 0.12 * k) * s, rng.randf_range(-0.1, 0.1) * s)
-		sph(Vector3(rng.randf_range(0.22, 0.32), 0.1, rng.randf_range(0.2, 0.28)) * s, at, PINE_LEAF[k % 3], 7)
+	_big.append(["_scots_r", p, s * 1.25])
 
 
 ## A rowan: a small round tree with red berries.
 func rowan(p: Vector3, s: float) -> void:
-	cyl(0.03 * s, 0.35 * s, p + Vector3(0, 0.175 * s, 0), "6E6058", 6)
-	sph(Vector3(0.28, 0.26, 0.28) * s, p + Vector3(0, 0.48 * s, 0), "6DA046", 8)
-	sph(Vector3(0.2, 0.18, 0.2) * s, p + Vector3(0.1 * s, 0.58 * s, 0.04 * s), "7AAE4E", 8)
-	for k in 5:
-		var a := TAU * k / 5.0 + rng.randf()
-		_bit(Vector3.ONE * 0.045 * s, p + Vector3(cos(a) * 0.24 * s, 0.45 * s, sin(a) * 0.24 * s), "D8382C")
+	_big.append(["_rowan_r", p, s])
 
 
 ## Gorse: a dark bush covered in yellow.
 func gorse(p: Vector3, s: float) -> void:
-	sph(Vector3(0.22, 0.15, 0.2) * s, p + Vector3(0, 0.07 * s, 0), "3F6E34", 7)
-	for k in 5:
-		_bit(Vector3.ONE * 0.05 * s, p + Vector3(rng.randf_range(-0.15, 0.15) * s, (0.1 + rng.randf() * 0.08) * s, rng.randf_range(-0.13, 0.13) * s), "F2C230")
+	_big.append(["_bush_r", p, s, "F6CC35", ["4B7E3E", "558A46", "437438"], 26])
 
 
 ## Pine woods on the left hills behind the castle and on the right far back.

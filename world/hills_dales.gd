@@ -46,6 +46,10 @@ const SHEEP_D := [[6.1, -2.4, 0.6], [6.6, -2.9, 2.2], [5.8, -3.0, 4.0], [7.2, -4
 	[-5.6, -1.55, 0.4], [-6.2, -1.85, 2.0], [-6.9, -1.45, 3.6], [-5.3, -2.15, 5.0], [-7.4, -2.3, 1.2]]
 
 
+## Stones standing in the river: [share of the half width, z, size].
+const D_STREAM := [[0.4, -2.4, 0.2], [-0.4, -3.4, 0.22], [0.1, -4.6, 0.24], [-0.45, 1.8, 0.17], [0.5, 3.0, 0.2], [0.1, 4.6, 0.2]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 53
@@ -54,10 +58,14 @@ func build() -> void:
 	fence_rails = false
 	near_z = 7.8
 	signpost_labels = ["Packhorse Lane", "Village"]
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = D_ZONES
+	rock_cols = ["D3CFC2", "C6C1B2", "DEDACE", "BDB8A8"]
+	leaf_cols = ["B5A545", "A3A244", "C79A3C"]
+	cover_cols = ["B2BC62", "C6C272", "9CB054", "CDB56A"]
+	petals = ["F4D35E", "FFFFFF", "B58CE0"]
+	flower_share = 0.1
+	fern_share = 0.1
+	_rich_start(53, D_STREAM, 140, 70)
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -82,6 +90,16 @@ func build() -> void:
 	_clouds()
 	_scars()
 	_outcrops()
+	_edge_stones(-9.0, 6.8, 0.13, 0.3, 0.26)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["CDB98A", "D6C79A", "BFC08E", "D9B98C"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(180, 0.5, 5.6, 0.75, 1.15)
+	grow()
+
+
+## The mown green and the pitch stay clear.
+func _may_cover(x: float, z: float) -> bool:
+	return super(x, z) and Vector2(x, z).distance_to(GREEN) > GREEN_R + 0.05
 
 
 ## The water reaches as far toward the camera as the ground (near_z).
@@ -121,8 +139,6 @@ func _colour(xs: float, z: float) -> Color:
 		var stripe := posmod(floori((wx - GREEN.x) * 4.0), 2) == 0
 		var mown := Color("8CC25A") if stripe else Color("9CCC64")
 		g = g.lerp(mown, smoothstep(GREEN_R + 0.1, GREEN_R - 0.05, gd))
-		if absf(wx - GREEN.x) < 0.04 and absf(z - GREEN.y) < 0.27:
-			g = Color("D6CB92")
 	var a := across(xs, z) - half + 1.5
 	var hill := 0.0
 	if close_valley:
@@ -453,21 +469,26 @@ func _field_barns() -> void:
 ## The cricket match: the square, two batsmen and the bowler, fielders round,
 ## the umpire, a white pavilion with a green roof, a sight screen.
 func _cricket() -> void:
-	var c := g(GREEN.x, GREEN.y)
+	# The pitch, cut short, in lengths that follow the ground.
+	for k in 4:
+		var a := g(GREEN.x, GREEN.y - 0.52 + k * 0.26)
+		var b := g(GREEN.x, GREEN.y - 0.26 + k * 0.26)
+		m._box(Vector3(0.15, 0.012, a.distance_to(b) + 0.004), Transform3D(Basis.looking_at(b - a), (a + b) / 2.0), "D9CF98")
 	for sz in [-1.0, 1.0]:
-		for sx in [-0.012, 0.0, 0.012]:
-			cyl(0.003, 0.05, g(GREEN.x + sx, GREEN.y + sz * 0.22) + Vector3(0, 0.025, 0), "F2EEE0", 4)
-	_player(g(GREEN.x + 0.03, GREEN.y + 0.2), 0.0, true)
-	_player(g(GREEN.x - 0.04, GREEN.y - 0.2), PI, true)
-	_player(g(GREEN.x + 0.02, GREEN.y - 0.33), PI, false)     # the bowler, running in
-	_player(g(GREEN.x - 0.08, GREEN.y - 0.3), PI, false, "1E2326")      # the umpire
-	for f in [[0.45, 0.35], [-0.55, 0.1], [0.6, -0.4], [-0.3, -0.7], [0.15, 0.68], [-0.7, 0.55], [0.75, 0.1], [-0.05, 0.38]]:
-		_player(g(GREEN.x + f[0], GREEN.y + f[1]), rng.randf() * TAU, false)
+		for sx in [-0.016, 0.0, 0.016]:
+			cyl(0.004, 0.085, g(GREEN.x + sx, GREEN.y + sz * 0.42) + Vector3(0, 0.042, 0), "F2EEE0", 5)
+		box(Vector3(0.042, 0.005, 0.007), g(GREEN.x, GREEN.y + sz * 0.42) + Vector3(0, 0.087, 0), "D8B47A", 0.0, false)
+	_player(g(GREEN.x + 0.05, GREEN.y + 0.35), PI, "bat")
+	_player(g(GREEN.x - 0.1, GREEN.y - 0.33), 0.0, "bat")
+	_player(g(GREEN.x + 0.08, GREEN.y - 0.6), 0.0, "bowl")
+	folk(g(GREEN.x - 0.13, GREEN.y - 0.56), 0.0, "F6F4EC", "2B2F36", {hat = "brim", hat_col = "F4F1E6"})      # the umpire
+	for f in [[0.62, 0.35], [-0.66, 0.1], [0.72, -0.35], [-0.42, -0.72], [0.12, 0.74], [-0.6, 0.6]]:
+		_player(g(GREEN.x + f[0], GREEN.y + f[1]), atan2(-f[0], -f[1]), "field")
 	# The pavilion.
-	var fr := gable(Vector2(-5.0, -3.75), 0.62, 0.36, 0.26, 0.16, 0.7, "F4F1E8", "3E6B4A", "B9B09A")
+	var fr := gable(Vector2(-5.0, -3.75), 0.66, 0.38, 0.33, 0.17, 0.7, "F4F1E8", "3E6B4A", "B9B09A")
 	for k in 3:
-		cyl(0.01, 0.22, fr * Vector3(-0.2 + k * 0.2, 0.11, 0.26), "F4F1E8", 6)
-	box(Vector3(0.62, 0.015, 0.16), fr * Vector3(0, 0.23, 0.22), "3E6B4A", 0.7)
+		cyl(0.01, 0.29, fr * Vector3(-0.2 + k * 0.2, 0.145, 0.27), "F4F1E8", 6)
+	box(Vector3(0.66, 0.015, 0.16), fr * Vector3(0, 0.3, 0.23), "3E6B4A", 0.7)
 	box(Vector3(0.5, 0.12, 0.014), fr * Vector3(0, 0.12, 0.181), "4A5A6A", 0.7, false)
 	box(Vector3(0.1, 0.06, 0.06), fr * Vector3(0, 0.48, 0), "F4F1E8", 0.7)
 	sph(Vector3.ONE * 0.03, fr * Vector3(0, 0.52, 0), "1E2326", 8)
@@ -483,16 +504,22 @@ func _cricket() -> void:
 		box(Vector3(0.02, 0.04, 0.06), ss + Vector3(-0.15 + k * 0.3, 0.02, 0.02), "B9B09A")
 
 
-## A cricketer in whites (or the umpire in a dark coat), about a tenth tall.
-func _player(p: Vector3, yaw: float, bat: bool, coat := "F6F4EC") -> void:
+## A cricketer in whites: batting (helmet, pads, the bat down), bowling (an
+## arm up with the red ball) or in the field in a blue cap.
+func _player(p: Vector3, yaw: float, what: String) -> void:
 	var r := Basis(Vector3.UP, yaw)
-	for sx in [-0.008, 0.008]:
-		cyl(0.007, 0.045, p + r * Vector3(sx, 0.022, 0), "F2F0E8", 6)
-	cyl(0.014, 0.045, p + Vector3(0, 0.065, 0), coat, 8)
-	sph(Vector3.ONE * 0.02, p + Vector3(0, 0.1, 0), "E0B08A", 8)
-	if bat:
-		box(Vector3(0.008, 0.05, 0.012), p + r * Vector3(0.02, 0.04, 0.01), "D8B47A", yaw, false)
-		sph(Vector3(0.022, 0.012, 0.022), p + Vector3(0, 0.112, 0), "2A3F6E", 8)
+	match what:
+		"bat":
+			folk(p, yaw, "F6F4EC", "F2F0E8", {pose = "carry", bend = 0.25, hat = "wool", hat_col = "2A3F6E"})
+			beam(p + r * Vector3(0, 0.15, 0.055), p + r * Vector3(0.0, 0.1, 0.075), 0.005, "3A3F44", 5)
+			m._box(Vector3(0.024, 0.085, 0.01), Transform3D(r * Basis(Vector3.RIGHT, -0.35), p + r * Vector3(0, 0.058, 0.092)), "E0BE86")
+			for s in [-1.0, 1.0]:
+				m._box(Vector3(0.026, 0.07, 0.012), Transform3D(r, p + r * Vector3(s * 0.02, 0.045, 0.016)), "FAF8F0")
+		"bowl":
+			folk(p, yaw, "F6F4EC", "F2F0E8", {pose = "pick", hat_col = "6B4428"})
+			sph(Vector3.ONE * 0.02, p + r * Vector3(0.046, 0.29, 0.03), "C02A22", 6)
+		_:
+			folk(p, yaw, "F6F4EC", "F2F0E8", {pose = ["stand", "walk", "carry"][rng.randi() % 3], hat = "cap", hat_col = "2A3F6E"})
 
 
 func _d_sheep() -> void:
@@ -504,30 +531,18 @@ func _d_sheep() -> void:
 
 ## A broadleaf in autumn: a trunk and a few rounded crowns in turning colours.
 func autumn_tree(p: Vector3, s: float) -> void:
-	var leaf: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	var leaf2: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	cyl(0.045 * s, 0.45 * s, p + Vector3(0, 0.225 * s, 0), "5E4430", 10, 0.028 * s)
-	sph(Vector3.ONE * 0.44 * s, p + Vector3(0, 0.55 * s, 0), leaf, 10)
-	sph(Vector3.ONE * 0.32 * s, p + Vector3(0.14 * s, 0.44 * s, 0.07 * s), leaf2, 10)
-	sph(Vector3.ONE * 0.3 * s, p + Vector3(-0.13 * s, 0.47 * s, -0.06 * s), leaf2, 10)
-	sph(Vector3.ONE * 0.26 * s, p + Vector3(0.02 * s, 0.76 * s, 0.02 * s), leaf, 10)
+	var a: String = AUTUMN[rng.randi() % AUTUMN.size()]
+	_big.append(["_tree_r", p, s, [a, a, AUTUMN[rng.randi() % AUTUMN.size()]], "75604E"])
 
 
 ## A low bush in turning colours: a few small rounded clumps.
 func autumn_bush(p: Vector3, s: float) -> void:
-	var a: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	var b: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	sph(Vector3(0.17, 0.12, 0.15) * s, p + Vector3(0, 0.05 * s, 0), a, 8)
-	sph(Vector3(0.12, 0.1, 0.11) * s, p + Vector3(0.09 * s, 0.04 * s, 0.04 * s), b, 8)
-	sph(Vector3(0.11, 0.09, 0.1) * s, p + Vector3(-0.08 * s, 0.035 * s, -0.03 * s), b, 8)
+	_big.append(["_bush_r", p, s * 0.85, "", [AUTUMN[rng.randi() % AUTUMN.size()], AUTUMN[rng.randi() % AUTUMN.size()]]])
 
 
 ## A tall slim larch, gone gold.
 func larch(p: Vector3, s: float) -> void:
-	cyl(0.025 * s, 0.3 * s, p + Vector3(0, 0.15 * s, 0), "5E4430", 6)
-	for k in 3:
-		cyl(0.22 * s * (1.0 - 0.25 * k), 0.38 * s, p + Vector3(0, (0.42 + 0.22 * k) * s, 0),
-			["D9A43A", "E2B648", "C98E30"][k], 7, 0.0)
+	_big.append(["_fir_r", p, s * 1.05, ["DDAC45", "E6BC54", "CF9A3A"]])
 
 
 ## Woods in autumn colours: down the left hillside by the green, along the
@@ -651,8 +666,7 @@ func _shore() -> void:
 				var x := water_edge(side, z)
 				var p := Vector3(x - side * rng.randf_range(0.02, 0.12), water_y, z)
 				if rng.randf() < 0.5:
-					for k in 3:
-						cyl(0.006, rng.randf_range(0.12, 0.2), p + Vector3(rng.randf_range(-0.04, 0.04), 0.07, rng.randf_range(-0.04, 0.04)), "6E8A3E", 4)
+					reeds(p - Vector3(0, 0.02, 0), rng.randf_range(0.7, 1.0))
 				else:
 					boulder(p, rng.randf_range(0.08, 0.14), "B9B5AA")
 			z += 0.35

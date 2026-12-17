@@ -14,7 +14,7 @@ const A_GRASS_A := Color("9DBA5C")
 const A_GRASS_B := Color("88A84C")
 const A_DRY := Color("BDB873")
 const LITTER := Color("C98A3A")
-const RED_EARTH := Color("94664A")
+const RED_EARTH := Color("A87A5A")
 const RED_EARTH_DARK := Color("6E4A36")
 const CLAY_LIGHT := Color("AE8A6A")
 const AUTUMN := ["D9822B", "E0A13A", "C4572E", "B8402C", "E6B84A", "9AA83C"]
@@ -39,8 +39,13 @@ const S_ZONES := [
 	[5.0, -4.5, 0.75],               # the barn
 	[5.5, -2.4, 0.6],                # the cottage
 	[-2.35, -1.25, 0.4],             # the tractor and trailer
+	[2.3, -1.6, 0.5],                # the willow by the bridge
 ]
 const PHEASANTS := [[2.6, -5.2, 0.4], [-6.3, -3.4, 2.0], [6.8, -5.8, 4.1]]
+
+
+## A few stones in the slow river: [share of the half width, z, size].
+const S_STREAM := [[0.35, -2.3, 0.15], [-0.3, -5.2, 0.2], [0.3, -6.6, 0.24], [-0.5, 2.2, 0.14]]
 
 
 func build() -> void:
@@ -52,10 +57,14 @@ func build() -> void:
 	phone_poles = false
 	signpost_labels = ["Pippin Lane", "Oast Farm"]
 	angler_z = -4.6
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = S_ZONES
+	rock_cols = ["B9A78E", "A99880", "C7B79E"]
+	leaf_cols = ["A9A544", "9AA83C", "BC9A3C"]
+	cover_cols = ["A6B85A", "BCBB68", "90A850", "CDB56A"]
+	petals = ["F4D35E", "FFFFFF", "E9A0C0"]
+	flower_share = 0.1
+	swan_z = -5.7
+	_rich_start(97, S_STREAM, 130, 40, ["9CCABE", "BCDDD2", "83B8AB", "D8ECE4"])
 	_road()
 	_bridge_ends()
 	_roadside()
@@ -74,6 +83,17 @@ func build() -> void:
 	_shore()
 	_clouds()
 	_outcrops()
+	_edge_stones(-9.0, 4.6, 0.07, 0.15, 0.42)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["CDB98A", "D6C79A", "C3BE88", "DBBC8C"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(120, 0.5, 2.6, 0.75, 1.15)
+	grow()
+
+
+## Crumbling earth: shallow steps, hardly any by the bridge, where the
+## simulation's slope is.
+func _rock_depth(_side: float, p: Vector3) -> float:
+	return lerpf(0.015, 0.07, smoothstep(1.2, 2.0, absf(p.z)))
 
 
 func water_args() -> Array:
@@ -167,7 +187,7 @@ func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	var k := noise.get_noise_2d(mid.x * 4.0 + mid.z * 2.0, mid.y * 9.0)
 	var layer := 0.5 + 0.5 * sin(mid.y * 70.0 + k * 2.0)
 	var earth := RED_EARTH.lerp(CLAY_LIGHT, layer * 0.45)
-	earth = earth.lerp(RED_EARTH_DARK, smoothstep(water_y + 0.12, water_y, mid.y) * 0.7)
+	earth = earth.lerp(RED_EARTH_DARK, smoothstep(water_y + 0.12, water_y, mid.y) * 0.5)
 	earth = earth.lerp(Color("7E9A48"), smoothstep(TOP - 0.12, TOP - 0.01, mid.y) * 0.75)
 	return c.lerp(earth, steep * bank * 0.92)
 
@@ -257,7 +277,9 @@ func _fallen_willow() -> void:
 		var q := root.lerp(tip, t)
 		var up := Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(0.12, 0.26), rng.randf_range(-0.12, 0.12))
 		beam(q, q + up, 0.01, "6B5644", 4)
-		sph(Vector3(0.18, 0.1, 0.16), q + up + Vector3(0, 0.03, 0), ["9FAE52", "B5B45A", "8FA048"][k % 3], 7)
+		_big.append(["_heap", q + up + Vector3(0, 0.02, 0), Vector3(0.24, 0.13, 0.2), Color(["9FAE52", "B5B45A", "8FA048"][k % 3]), 9, 6])
+		for j in 3:
+			_big.append(["_heap", q + up * 0.55 + Vector3(rng.randf_range(-0.08, 0.08), -0.02, rng.randf_range(-0.08, 0.08)), Vector3(0.1, 0.07, 0.09), Color("A8B055"), 6, 5])
 	# Foam and leaves caught against it.
 	for k in 5:
 		_bit(Vector3(0.035, 0.004, 0.02), Vector3(0, water_y + 0.004, 0) + Vector3(1, 0, 1) * root.lerp(tip, 0.25 + k * 0.15) + Vector3(0.0, 0.0, -0.05), "E6ECE6")
@@ -320,14 +342,7 @@ func _orchard_s() -> void:
 
 ## An apple tree in October: leaves yellowing at the edges, red apples.
 func _autumn_apple(p: Vector3, s: float) -> void:
-	cyl(0.045 * s, 0.32 * s, p + Vector3(0, 0.16 * s, 0), "6B4A33", 8, 0.032 * s)
-	sph(Vector3(0.6, 0.44, 0.6) * s, p + Vector3(0, 0.48 * s, 0), ["7FA040", "8DA644", "76983C"][rng.randi() % 3], 12)
-	sph(Vector3(0.36, 0.28, 0.36) * s, p + Vector3(0.12 * s, 0.62 * s, 0.05 * s), ["B5A848", "C9A43E"][rng.randi() % 2], 10)
-	for k in 6:
-		var a := rng.randf_range(0.0, TAU)
-		var up := rng.randf_range(-0.2, 0.5)
-		var dir := Vector3(cos(a) * 0.3, up * 0.22, sin(a) * 0.3)
-		_bit(Vector3.ONE * 0.045 * s, p + Vector3(0, 0.48 * s, 0) + dir * s * 0.95, ["D2382C", "E5553A", "C52E26"][k % 3])
+	_big.append(["_fruit_r", p, s, ["8DAA48", "9DB04C", "C2A946"], ["D8402F", "E5553A", "C8342A"], 9])
 
 
 func _tractor_s(at: Vector3, yaw: float, col: String) -> void:
@@ -414,29 +429,19 @@ func _hedges_s() -> void:
 					if rng.randf() < 0.06:
 						_autumn_tree(p - Vector3(0, 0.01, 0), rng.randf_range(0.75, 0.95))
 						continue
-					sph(Vector3(0.36, rng.randf_range(0.19, 0.24), 0.19), p + Vector3(0, 0.07, 0),
-						A_HEDGE[rng.randi() % A_HEDGE.size()], 6, Basis(Vector3.UP, yaw))
+					var q2 := _from_field_uv(uv + (Vector2(0, 0.21 / FIELD_SIZE.y) if dir == 0 else Vector2(0.21 / FIELD_SIZE.x, 0)))
+					_big.append(["_hedge_r", p, g(q2.x, q2.y), Color(A_HEDGE[rng.randi() % A_HEDGE.size()])])
 
 
 ## A broadleaf tree turning: two or three autumn colours in its crown.
 func _autumn_tree(p: Vector3, s: float) -> void:
 	var a: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	var b: String = AUTUMN[rng.randi() % AUTUMN.size()]
-	cyl(0.045 * s, 0.45 * s, p + Vector3(0, 0.225 * s, 0), "5E4A3E", 10, 0.028 * s)
-	sph(Vector3.ONE * 0.44 * s, p + Vector3(0, 0.55 * s, 0), a)
-	sph(Vector3.ONE * 0.32 * s, p + Vector3(0.14 * s, 0.44 * s, 0.07 * s), b)
-	sph(Vector3.ONE * 0.3 * s, p + Vector3(-0.13 * s, 0.47 * s, -0.06 * s), b)
-	sph(Vector3.ONE * 0.26 * s, p + Vector3(0.02 * s, 0.76 * s, 0.02 * s), a)
+	_big.append(["_tree_r", p, s, [a, a, AUTUMN[rng.randi() % AUTUMN.size()]], "75604E"])
 
 
 ## A weeping willow, still green-gold, its fronds hanging to the ground.
 func _willow(p: Vector3, s: float) -> void:
-	cyl(0.05 * s, 0.4 * s, p + Vector3(0, 0.2 * s, 0), "6B5644", 8, 0.035 * s)
-	sph(Vector3(0.42, 0.3, 0.42) * s, p + Vector3(0, 0.5 * s, 0), "A9B45A", 10)
-	for k in 7:
-		var a := TAU * k / 7.0
-		var q := p + Vector3(cos(a) * 0.3 * s, 0.3 * s, sin(a) * 0.3 * s)
-		sph(Vector3(0.1, 0.26, 0.1) * s, q, ["B5B45A", "9FAE52"][k % 2], 6)
+	_big.append(["_willow_r", p, s, ["BDBC62", "A8B558", "CBC470"]])
 
 
 func _pheasants() -> void:
@@ -530,6 +535,8 @@ func _scatter() -> void:
 		var s := rng.randf_range(0.8, 1.2)
 		var k := rng.randf()
 		var by_river := absf(_rx(xs, z)) < half + 1.4
+		if z > 0.9 and absf(xs) < 3.6:
+			k = maxf(k, 0.7)      # nothing tall in front of the bridge
 		if by_river and k < 0.25:
 			_willow(p, s)
 		elif k < 0.5:

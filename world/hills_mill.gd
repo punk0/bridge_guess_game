@@ -44,6 +44,10 @@ const COWS := [[-4.4, -5.6, 0.4, 0], [-5.05, -6.2, 2.3, 0], [-3.9, -6.75, 4.1, 1
 	[-4.85, -7.3, 5.6, 0], [-6.25, -6.7, 3.0, 1]]
 
 
+## Stones standing in the river: [share of the half width, z, size].
+const M_STREAM := [[0.32, -2.3, 0.2], [-0.35, -5.8, 0.28], [0.2, -7.0, 0.3], [-0.6, 1.6, 0.14], [0.58, -1.5, 0.13], [0.1, -3.2, 0.16]]
+
+
 func build() -> void:
 	m.flat_shapes = true
 	rng.seed = 41
@@ -51,10 +55,9 @@ func build() -> void:
 	noise.frequency = 0.25
 	fence_rails = false
 	signpost_labels = ["Mill Lane", "Village"]
-	_terrain()
-	if not no_water:
-		m.callv("_water", water_args())
-		_bend_water()
+	keep_out = ZONES
+	cover_cols = ["8FC04C", "A0CB58", "7FB044", "BCD26A"]
+	_rich_start(41, M_STREAM)
 	_road()
 	_abutments()
 	_bridge_ends()
@@ -75,6 +78,21 @@ func build() -> void:
 	_shore()
 	_clouds()
 	_outcrops()
+	_edge_stones(-9.0, 4.6)
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 60, ["B3D08A", "C2D998", "A6C680", "CCDDA2"])
+	_cover_r(380, -8.5, 3.4)
+	_cover_r(120, 0.5, 2.6, 0.75, 1.15)
+	grow()
+
+
+func _face_colour(mid: Vector3, n: Vector3) -> Color:
+	if not rich:
+		return super(mid, n)
+	return _bank_face(_colour(mid.x, mid.z), mid, n, Color("E0CBA4"), Color("CCB088"), Color("D8D2BE"), Color("8CB84A"))
+
+
+func _rock_depth(_side: float, _p: Vector3) -> float:
+	return 0.085
 
 
 ## A small round thing that casts no shadow and has few faces: foam, apples.
@@ -173,11 +191,19 @@ func _hedges() -> void:
 					if rng.randf() < 0.06:
 						tree(p - Vector3(0, 0.01, 0), rng.randf_range(0.75, 0.95))
 						continue
+					if rich:
+						var q2 := _from_field_uv(uv + (Vector2(0, 0.21 / FIELD_SIZE.y) if dir == 0 else Vector2(0.21 / FIELD_SIZE.x, 0)))
+						_big.append(["_hedge_r", p, g(q2.x, q2.y), Color(_hedge_key())])
+						continue
 					sph(Vector3(0.36, rng.randf_range(0.19, 0.24), 0.19), p + Vector3(0, 0.07, 0),
 						HEDGE[rng.randi() % HEDGE.size()], 6, Basis(Vector3.UP, yaw))
 
 
 # ---------------------------------------------------------------- road
+
+func _hedge_key() -> String:
+	return ["57993F", "63A648", "4F8C3A"][rng.randi() % 3]
+
 
 ## Dry-stone walls behind the road, where Brook has a wooden fence.
 func _walls() -> void:
@@ -476,6 +502,9 @@ func _orchard() -> void:
 
 
 func _apple_tree(p: Vector3, s: float) -> void:
+	if rich:
+		_big.append(["_fruit_r", p, s, ["63A948", "72B550", "589E42"], ["D8402F", "E5553A"]])
+		return
 	cyl(0.045 * s, 0.32 * s, p + Vector3(0, 0.16 * s, 0), "6B4A33", 8, 0.032 * s)
 	var leaf: String = ["5FA544", "6DB34A", "58A040"][rng.randi() % 3]
 	sph(Vector3(0.6, 0.44, 0.6) * s, p + Vector3(0, 0.48 * s, 0), leaf, 12)
@@ -610,6 +639,9 @@ func folk(p: Vector3, yaw: float, coat: String, legs: String, o := {}) -> void:
 # ---------------------------------------------------------------- plants
 
 func poplar(p: Vector3, s: float) -> void:
+	if rich:
+		_big.append(["_poplar_r", p, s])
+		return
 	cyl(0.03 * s, 0.3 * s, p + Vector3(0, 0.15 * s, 0), "6B4A33", 8)
 	var a: String = POPLAR[rng.randi() % POPLAR.size()]
 	sph(Vector3(0.24, 1.0, 0.24) * s, p + Vector3(0, 0.72 * s, 0), a, 10)
@@ -618,6 +650,9 @@ func poplar(p: Vector3, s: float) -> void:
 
 ## A copper beech: a big round tree with dark red-purple leaves.
 func _beech(p: Vector3, s: float) -> void:
+	if rich:
+		_big.append(["_tree_r", p, s * 1.1, ["8A4A50", "7C4047", "99585D"], "6E5A4C"])
+		return
 	cyl(0.05 * s, 0.45 * s, p + Vector3(0, 0.225 * s, 0), "5E4A3E", 10, 0.032 * s)
 	sph(Vector3.ONE * 0.48 * s, p + Vector3(0, 0.58 * s, 0), BEECH[0])
 	sph(Vector3.ONE * 0.34 * s, p + Vector3(0.16 * s, 0.46 * s, 0.07 * s), BEECH[1])
@@ -745,9 +780,15 @@ func _river_details() -> void:
 		cyl(0.05, 0.006, p, "5E9E48", 14)
 		if lp[2] == 1:
 			sph(Vector3(0.035, 0.025, 0.035), p + Vector3(0.01, 0.012, 0), "F6F0D8", 10)
+	if not river_rocks:
+		return
 	# Rocks standing in the river.
 	for r in [[0.45, -2.3, 0.2], [-0.5, -5.8, 0.3], [0.3, -7.2, 0.34], [-0.85, 1.6, 0.14], [0.85, -1.4, 0.12]]:
 		sph(Vector3(r[2] * 1.3, r[2] * 0.7, r[2]), Vector3(centre(r[1]) + r[0] * half / 1.5, water_y, r[1]), "9EA3A6", 16)
+
+
+## Where the swan above the bridge swims.
+var swan_z := -3.0
 
 
 ## Reeds along the water's edge, swans and their cygnets, and an angler on
@@ -761,7 +802,7 @@ func _shore() -> void:
 				reeds(Vector3(we + side * rng.randf_range(-0.04, 0.03), water_y - 0.02, z), rng.randf_range(0.8, 1.2))
 			z += rng.randf_range(0.35, 0.8)
 	_swan(Vector3(-0.45, water_y + 0.01, 2.25), 0.5, 1.0)
-	_swan(Vector3(0.35, water_y + 0.01, -3.0), 2.9, 1.0)
+	_swan(Vector3(0.35, water_y + 0.01, swan_z), 2.9, 1.0)
 	for c in [[-0.2, 2.5, 0.3], [-0.05, 2.35, 0.7], [-0.3, 2.65, 0.1]]:
 		_cygnet(Vector3(c[0] * half / 1.5, water_y + 0.01, c[1]), c[2])
 	_angler(angler_z)

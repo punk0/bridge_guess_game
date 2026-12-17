@@ -1877,7 +1877,7 @@ User: the level of detail of Industrial for both, and one size of person everywh
 
 ### Green hills' landscape like the jungle's: Crag and meadow first (2026-12-17)
 
-User: one place first, shown before and after; the other nine only after their OK.
+User: one place first, shown before and after; then "do all nine", and "also to any people in there".
 
 - `world/hills_land.gd` (under `hills_mill.gd`, over `hills_faceted.gd`): a place asks for it with `rich = true;
   _ready_kit(seed); _rich_land()`, others are unchanged. The ground follows the bank (rows along the river,
@@ -1885,7 +1885,13 @@ User: one place first, shown before and after; the other nine only after their O
   flowers, shore stones, moving glints and foam on the water (from the jungle's builders).
 - Crag and meadow: 130k triangles, 94k drawn per card after trimming.
 - Trimming bug fixed (tools/trim_valleys.gd): the view's own bridge, the pool's first, set the framing, so where
-  that one is tall the closest views were never looked from and small holes could show there. Still to be baked
-  and trimmed again: Brook, Mill river, Soft banks, Canal wharf, Between the mills, Cushion landing, Great fig tree.
+  that one is tall the closest views were never looked from and small holes could show there. All packed again since.
+- The other nine, the same day: `_rich_start(seed, stones)` in a place's build() stands for the old ground and water;
+  stones' colours, grass, flowers and bracken are the place's own (`rock_cols`, `leaf_cols`, `cover_cols`, `petals`,
+  `fern_share`, `keep_out`). New plants: poplar, weeping willow, oak, fruit trees, blossom, clipped hedges, bluebells,
+  snowy firs, bare trees, holly, frosted grass. Waterfalls and burns run (`_running`). Faces turned from the sun are
+  lighter (`shade_lift`), so no bank is near black. Brook has its own script now (world/hills_brook.gd).
+- The last people not on `folk`: the cricketers (bats, pads, stumps in scale), the kayaker, the lineman in the bucket.
+- 100-156k triangles a place, 45-82k drawn per card before trimming. The home picture still shows the old Brook.
 - Tried and taken back at the user's wish: the first test's vehicle coming from out of view. It waits in view,
   as before; test results unchanged (label version 14).

@@ -20,7 +20,7 @@ extends Control
 
 const SceneView := preload("res://world/scene_view.gd")
 const RealBridge := preload("res://world/real_bridge.gd")
-const Hills := preload("res://world/hills_faceted.gd")
+const Hills := preload("res://world/hills_brook.gd")
 ## A scenario's own valley (its `look`); Brook's (Hills) otherwise.
 const LOOKS := {mill = preload("res://world/hills_mill.gd"), farm = preload("res://world/hills_farm.gd"),
 	rock = preload("res://world/hills_rock.gd"), dales = preload("res://world/hills_dales.gd"),
@@ -586,6 +586,8 @@ func _build_ground() -> void:
 		for p: Dictionary in data.get("piers", []):
 			_hills.piers.append({x = float(p.x) * U - _hills.half, top = -float(p.top) * U, hw = float(p.w) / 2.0 * U})
 		_hills.close_valley = true
+		if "sun_dir" in _hills:
+			_hills.sun_dir = (data.get("light", {}) as Dictionary).get("sun_dir", (_view.style as Dictionary).sun_dir)
 		_hills.x_start = 0.0     # the hill runs right across the river
 		# The river turns right upstream (or as the scenario's `bend` says),
 		# out of sight behind the bank;
