@@ -144,6 +144,10 @@ func _trim(sc: Dictionary) -> void:
 	var shots := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
+	# The framing takes in the view's own bridge too: none there meanwhile, or
+	# a tall one keeps every view far off.
+	var own: Dictionary = v.design
+	v.design = {}
 	for asp: float in ASPECTS:
 		v.size = Vector2(W, W / asp)
 		var found := []
@@ -166,6 +170,32 @@ func _trim(sc: Dictionary) -> void:
 			found.sort_custom(by)
 			for k in [0, 30, 59]:
 				shots.append([asp, found[k]])
+		# The closest view is of a few low bridges only, which the draw above
+		# may miss: each bridge by itself, from the closest to the furthest.
+		var alone := []
+		for d: Dictionary in pool.designs:
+			v.frame_top = INF
+			v.frame_low = float(sc.rise)
+			v.frame_left = 0.0
+			for j in d.get("joints", []):
+				v.frame_top = minf(v.frame_top, float(j[1]) - 15.0)
+				v.frame_low = maxf(v.frame_low, float(j[1]))
+				if float(j[0]) < float(sc.bays) * 50.0 * View3D.CHIP_SPAN:
+					v.frame_left = minf(v.frame_left, float(j[1]))
+			v._fit()
+			alone.append(v._shot.duplicate())
+		alone.sort_custom(func(a, b): return a.dist < b.dist)
+		var last := -INF
+		for k in 5:
+			var want_dist := lerpf(alone[0].dist, alone[-1].dist, k / 4.0)
+			var best: Dictionary = alone[0]
+			for q: Dictionary in alone:
+				if absf(q.dist - want_dist) < absf(best.dist - want_dist):
+					best = q
+			if best.dist > last + 0.01:
+				shots.append([asp, best])
+				last = best.dist
+	v.design = own
 	var views := 0
 	var stood := PackedVector3Array()
 	# The card leaves joined meshes out of its reflection (LevelView

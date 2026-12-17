@@ -1874,3 +1874,18 @@ User: the level of detail of Industrial for both, and one size of person everywh
   After a change: `tools/make_vehicle_icons.gd`, `tools/render_home_bg.gd`, then --import.
 - The raw vehicle packs no longer ship in the app (export filter).
 - Next: Green hills' landscape against the jungle's (cliffs, open ground, water, trees).
+
+### Green hills' landscape like the jungle's: Crag and meadow first (2026-12-17)
+
+User: one place first, shown before and after; the other nine only after their OK.
+
+- `world/hills_land.gd` (under `hills_mill.gd`, over `hills_faceted.gd`): a place asks for it with `rich = true;
+  _ready_kit(seed); _rich_land()`, others are unchanged. The ground follows the bank (rows along the river,
+  columns from its top), so cliffs are blocks instead of thin spikes; trees with boughs and leaves, ferns, grass,
+  flowers, shore stones, moving glints and foam on the water (from the jungle's builders).
+- Crag and meadow: 130k triangles, 94k drawn per card after trimming.
+- Trimming bug fixed (tools/trim_valleys.gd): the view's own bridge, the pool's first, set the framing, so where
+  that one is tall the closest views were never looked from and small holes could show there. Still to be baked
+  and trimmed again: Brook, Mill river, Soft banks, Canal wharf, Between the mills, Cushion landing, Great fig tree.
+- Tried and taken back at the user's wish: the first test's vehicle coming from out of view. It waits in view,
+  as before; test results unchanged (label version 14).

@@ -8,7 +8,7 @@
 ## right; see the scenario's `bend`), and the ground comes from other noise.
 ## Built as Brook's valley is (world/hills_faceted.gd, hills_smooth.gd): the
 ## road, its furniture and the abutments are theirs.
-extends "res://world/hills_faceted.gd"
+extends "res://world/hills_land.gd"
 
 const STONE := ["BDB5A6", "AFA796", "C6BFB0", "A39C8D"]
 const SLATE := "5A646E"

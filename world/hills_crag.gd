@@ -37,6 +37,10 @@ const CRAG_H := 1.5
 const MOUTH_HW := 0.33
 const SPRING := 0.3
 
+## Stones standing in the river: [share of the half width, z, size].
+const STREAM_STONES := [[0.42, -2.5, 0.2], [-0.5, -3.6, 0.24], [0.15, -4.6, 0.22], [-0.2, -6.0, 0.28],
+	[-0.62, 1.3, 0.16], [0.66, 0.95, 0.13], [0.2, 2.1, 0.15]]
+
 const FARM := Vector2(5.6, -4.6)
 const BARN := Vector2(4.3, -5.4)
 const CAMP := Vector2(2.9, -2.6)
@@ -59,10 +63,13 @@ func build() -> void:
 	fence_rails = false
 	phone_poles = false
 	angler_z = -5.6
-	_terrain()
+	rich = true
+	_ready_kit(19)
+	_rich_land()
 	if not no_water:
 		m.callv("_water", water_args())
 		_bend_water()
+		_moving_water(STREAM_STONES)
 	_road()
 	_bridge_ends()
 	_roadside()
@@ -80,6 +87,16 @@ func build() -> void:
 	_shore()
 	_clouds()
 	_outcrops()
+	_edge_stones(-9.0, 4.6)
+	_stream_stones(STREAM_STONES)
+	_fell_walls()
+	_far_wood(-9.0, 9.0, -17.0, -11.5, 70, ["A9CF8C", "B7D898", "9CC484", "C2DDA4"])
+	_far_wood(0.4, 5.2, -11.2, -8.8, 16, ["9CC97A", "8FBF70", "AAD288"])
+	_far_wood(-4.4, -1.5, -12.0, -9.5, 12, ["A4CF84", "94C376"])
+	_ledge_plants()
+	_cover_r(430, -8.5, 3.4)
+	_cover_r(130, 0.5, 2.6, 0.75, 1.15)
+	grow()
 
 
 func water_args() -> Array:
@@ -94,76 +111,34 @@ func _face_x() -> float:
 
 # ---------------------------------------------------------------- ground
 
-## Columns at the crag's foot and just inside it, so its face near the road
-## stands straight up (as the flush bank does at the bridge's end).
-func _terrain() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var shade := RandomNumberGenerator.new()
-	shade.seed = 9
-	var xs := []
-	var x := x_start
-	while x < 2.4:
-		xs.append(x)
-		x += near_step
-	while x <= FINE_TO:
-		xs.append(x)
-		x += far_step
-	for k in 7:
-		xs.append(lerpf(FINE_TO, SHOULDER_TO, (k + 1) / 7.0))
-	var keep := []
-	var fx := -_face_x()
-	for v in xs:
-		if absf(v - half) > 0.05 and absf(v - fx) > 0.05:
-			keep.append(v)
-	keep.append_array([half - 0.006, half, fx, fx + 0.006])
-	keep.sort()
-	xs = keep
-	var zs := []
-	var z := z_start
-	while z <= near_z:
-		zs.append(z)
-		z += far_z_step if z < -6.0 else z_step
-	for side in [-1.0, 1.0]:
-		var grid := []
-		for j in zs.size():
-			var row := []
-			for i in xs.size():
-				var xx: float = xs[i]
-				var zz: float = zs[j]
-				# Jitter the inside points, but keep the road, the bridge ends
-				# and the crag's foot straight.
-				var straight := absf(xx - half) < 0.01 or absf(xx - fx) < 0.01
-				if not straight and i > 0 and i < xs.size() - 1 and j > 0 and j < zs.size() - 1 and absf(zz) > 0.45:
-					var dx: float = (xs[i + 1] - xs[i - 1]) * jitter
-					var dz: float = (zs[j + 1] - zs[j - 1]) * jitter
-					xx += shade.randf_range(-dx, dx)
-					zz += shade.randf_range(-dz, dz)
-				row.append(Vector3(side * xx, h(side * xx, zz), zz))
-			grid.append(row)
-		for j in zs.size() - 1:
-			for i in xs.size() - 1:
-				var a: Vector3 = grid[j][i]
-				var b: Vector3 = grid[j][i + 1]
-				var c: Vector3 = grid[j + 1][i + 1]
-				var d: Vector3 = grid[j + 1][i]
-				if (i + j) % 2 == 0:
-					_face(st, a, b, c, shade)
-					_face(st, a, c, d, shade)
-				else:
-					_face(st, a, b, d, shade)
-					_face(st, b, c, d, shade)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.mesh.set_meta("bary", true)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.0
-	mi.material_override = mat
-	mi.set_meta("terrain", true)
-	m.add_child(mi)
+## The crag's foot on the left, and the wall up from it. Further up the valley
+## the crag stands in the river's old way: there it rises from the water.
+func _crag_foot(z: float) -> float:
+	var az := absf(z)
+	return _face_x() - 0.6 * smoothstep(1.1, 3.6, az) * (1.0 + 0.4 * noise.get_noise_2d(z * 1.3, 4.0))
+
+
+func _rim_x(side: float, z: float) -> float:
+	var x: float = super(side, z)
+	return maxf(x, _crag_foot(z)) if side < 0.0 else x
+
+
+func _breaks(side: float, z: float) -> Array:
+	if side > 0.0:
+		return super(side, z)
+	var foot := _crag_foot(z)
+	return [[foot, 3, 10], [foot - 0.9, 7], [-FINE_TO, 18], [-SHOULDER_TO, 4]]
+
+
+## The crag is sheer and smooth by the tunnel (the anchors are on it), broken
+## into blocks and ledges along the river.
+func _rock_depth(side: float, p: Vector3) -> float:
+	if side > 0.0:
+		return 0.085
+	if p.y > TOP + 0.01:
+		# None where it runs down into the fell toward the camera.
+		return lerpf(0.035, 0.17, smoothstep(1.4, 2.3, absf(p.z))) * (1.0 - smoothstep(1.2, 1.7, p.z))
+	return 0.11
 
 
 ## The ground with the crag on the left: the valley's own ground, or the
@@ -180,7 +155,7 @@ func h(xs: float, z: float) -> float:
 ## river; it runs down into the fell toward the camera and away from the river.
 func _crag(xs: float, z: float) -> float:
 	var az := absf(z)
-	var fx := _face_x() - 0.6 * smoothstep(1.1, 3.6, az) * (1.0 + 0.4 * noise.get_noise_2d(z * 1.3, 4.0))
+	var fx := _crag_foot(z)
 	var d := fx - xs
 	if d < 0.003:
 		return -INF
@@ -241,36 +216,33 @@ func _mown(xs: float, z: float) -> bool:
 	return xs > MOWN_AREA[0] and xs < MOWN_AREA[1] and z > MOWN_AREA[2] and z < MOWN_AREA[3]
 
 
-## Steep ground: on the left the crag's grey rock (lichen-pale and wet-dark
-## in streaks); on the right the meadow's soft earth bank.
+## Steep ground: on the left the crag's grey rock, pale with lichen, dark
+## where water runs down it, grass on its ledges; on the right the meadow's
+## soft earth bank, stones in it and turf hanging over its top.
 func _face_colour(mid: Vector3, n: Vector3) -> Color:
 	var c := _colour(mid.x, mid.z)
-	var steep := smoothstep(0.75, 0.45, n.y)
+	var patch := noise.get_noise_2d(mid.x * 2.6 - 20.0, mid.z * 2.6)
+	c = c.lerp(Color("6FA044"), smoothstep(0.1, 0.35, patch) * 0.45)
+	c = c.lerp(Color("B7B070"), smoothstep(0.12, 0.35, -patch) * 0.3)
+	var steep := smoothstep(0.78, 0.6, n.y)
+	if mid.y < water_y + 0.03:
+		return Color("7F8A80")
 	if steep <= 0.0:
 		return c
-	# Bare rock and earth only on the crag and the river's banks; the
-	# valley's other steep hillsides stay grassy, with a little scree.
-	var bank := smoothstep(TOP + 0.03, TOP - 0.03, mid.y) * smoothstep(-6.0, -4.5, mid.z)
-	var on_crag := 0.0
-	if mid.x < 0.0:
-		on_crag = smoothstep(-7.0, -5.5, mid.x) * smoothstep(-5.5, -3.8, mid.z)
-	var bare := maxf(bank, on_crag)
-	if bare <= 0.0:
-		var sc := noise.get_noise_2d(mid.x * 2.0 + 5.0, mid.z * 2.0)
-		return c.lerp(CRAG_LIGHT, steep * 0.3 * smoothstep(0.1, 0.35, sc))
-	steep *= bare
-	if mid.x > 0.0:
-		var k2 := noise.get_noise_2d(mid.x * 4.0, mid.y * 6.0 + mid.z * 3.0)
-		var earth := EARTH_FACE.lerp(Color("8A6A4A"), clampf(0.5 + k2, 0.0, 1.0))
-		# Grass and roots hang over the top of the soft bank.
-		earth = earth.lerp(Color("7FA850"), smoothstep(TOP - 0.18, TOP - 0.02, mid.y) * 0.7)
-		return c.lerp(earth, steep * 0.88)
-	var k := noise.get_noise_2d(mid.x * 3.0 + 9.0, mid.y * 2.5 + mid.z * 3.0)
-	var streak := noise.get_noise_2d(mid.z * 9.0 + 3.0, mid.y * 0.8)
-	var rock := CRAG_GREY.lerp(CRAG_LIGHT, clampf(0.5 + k, 0.0, 1.0))
-	rock = rock.lerp(CRAG_DARK, smoothstep(0.25, 0.45, streak) * 0.6)
-	rock = rock.lerp(Color("8F9E78"), smoothstep(0.3, 0.5, -k) * 0.35)
-	return c.lerp(rock, steep * 0.92)
+	var low := mid.y < TOP - 0.01
+	if mid.x > 0.0 and low and mid.z > -5.0:
+		var k2 := noise.get_noise_2d(mid.x * 4.0 + mid.z * 4.0, mid.y * 7.0)
+		var earth := Color("E6C598").lerp(Color("CBA479"), clampf(0.5 + 1.8 * k2, 0.0, 1.0))
+		earth = earth.lerp(Color("DAD4C2"), smoothstep(0.22, 0.4, noise.get_noise_2d(mid.z * 6.0 + 70.0, mid.y * 8.0)) * 0.85)
+		earth = earth.lerp(Color("7FAF4E"), smoothstep(TOP - 0.2, TOP - 0.06, mid.y + 0.12 * k2) * 0.85)
+		return c.lerp(earth, steep)
+	# Further up the valley the slopes are grass between the rock.
+	steep *= 1.0 - 0.75 * smoothstep(-6.5, -8.5, mid.z)
+	var k := noise.get_noise_2d(mid.x * 3.0 + mid.z * 3.4 + 9.0, mid.y * 4.0)
+	var rock := Color("93958E").lerp(Color("ABAA9F"), clampf(0.5 + 1.8 * k, 0.0, 1.0))
+	rock = rock.lerp(Color("83887F"), smoothstep(0.18, 0.4, noise.get_noise_2d(mid.z * 5.0 + 3.0, mid.y * 1.6)) * 0.75)
+	rock = rock.lerp(Color(R_MOSS), smoothstep(0.1, 0.35, noise.get_noise_2d(mid.z * 2.6 + 80.0, mid.y * 3.0 + mid.x)) * 0.65)
+	return c.lerp(rock, steep)
 
 
 ## No built abutments: the crag's rock on the left, the earth bank on the right.
@@ -503,16 +475,66 @@ func _crag_top() -> void:
 
 
 func _rowan_f(p: Vector3, s: float) -> void:
-	cyl(0.02 * s, 0.32 * s, p + Vector3(0, 0.16 * s, 0), "6B5A4A", 6)
-	sph(Vector3(0.3, 0.24, 0.3) * s, p + Vector3(0, 0.42 * s, 0), "5E9A42", 9)
-	for k in 5:
-		sph(Vector3.ONE * 0.03 * s, p + Vector3(rng.randf_range(-0.12, 0.12) * s, rng.randf_range(0.36, 0.5) * s, rng.randf_range(-0.12, 0.12) * s), "D8442E", 6)
+	_big.append(["_rowan_r", p, s])
 
 
 func _scots(p: Vector3, s: float) -> void:
-	cyl(0.022 * s, 0.5 * s, p + Vector3(0, 0.25 * s, 0), "9A5A3A", 6)
-	sph(Vector3(0.34, 0.14, 0.3) * s, p + Vector3(0, 0.55 * s, 0), "33603D", 8)
-	sph(Vector3(0.24, 0.11, 0.22) * s, p + Vector3(0.06 * s, 0.66 * s, 0.02 * s), "3B6B44", 8)
+	_big.append(["_scots_r", p, s])
+
+
+func _beech(p: Vector3, s: float) -> void:
+	_big.append(["_tree_r", p, s * 1.12, ["8A4A50", "7C4047", "99585D"], "7A6658", 1.15])
+
+
+## Ferns, grass and heather on the crag's ledges and along its brow.
+func _ledge_plants() -> void:
+	var fx := _face_x()
+	for k in 46:
+		var z := rng.randf_range(-6.5, 3.2)
+		if absf(z) < 0.95:
+			continue
+		var foot := _crag_foot(z)
+		var p := g(foot - rng.randf_range(0.02, 0.3), z)
+		_small.append([["_fern_r", "_grass_r"][k % 2], p - Vector3(0, 0.02, 0), rng.randf_range(0.7, 1.1), Color(["5E9A48", "7DB04E", "93B85A"][k % 3])])
+	for k in 34:
+		# At its foot, and over the river on the left bank's edge.
+		var z := rng.randf_range(-5.0, 3.0)
+		if absf(z) < 0.8 or (z > -1.6 and z < -0.8):
+			continue
+		_small.append(["_fern_r", g(_crag_foot(z) + rng.randf_range(0.05, 0.14), z) - Vector3(0, 0.01, 0), rng.randf_range(0.6, 0.95), Color(["5E9A48", "6FA84A", "4F8C46"][k % 3])])
+	for z in [-0.9, 1.0, 1.35]:
+		_small.append(["_grass_r", g(fx - 0.04, z), 1.0, Color("8FB858")])
+
+
+## Dry-stone walls over the fell and between the meadows, as in the Dales.
+func _fell_walls() -> void:
+	var grey := ["A3A197", "94928A", "AEABA1", "8A8980"]
+	_stone_wall([Vector2(2.2, -5.4), Vector2(3.4, -6.1), Vector2(5.0, -6.6), Vector2(7.6, -6.5)], grey)
+	_stone_wall([Vector2(3.4, -6.1), Vector2(3.3, -7.6), Vector2(3.7, -9.4)], grey)
+	_stone_wall([Vector2(5.6, -6.6), Vector2(6.0, -8.2), Vector2(6.1, -10.0)], grey)
+	_stone_wall([Vector2(1.6, -8.4), Vector2(3.4, -8.6), Vector2(6.0, -8.2), Vector2(8.6, -8.6)], grey)
+	_stone_wall([Vector2(-3.0, -5.6), Vector2(-4.4, -6.6), Vector2(-5.8, -7.0), Vector2(-7.6, -6.8)], grey)
+
+
+func _may_cover(xs: float, z: float) -> bool:
+	if _mown(xs, z):
+		return false
+	if xs < -1.3 and xs > _face_x() - 0.1 and z > -1.7 and z < -0.5:
+		return false
+	for q in [[FARM, 0.6], [BARN, 0.62], [CAMP, 0.55]]:
+		if Vector2(xs, z).distance_to(q[0]) < q[1]:
+			return false
+	return true
+
+
+func _plant_cover(p: Vector3, s: float) -> void:
+	var k := rng.randf()
+	if p.x < 0.0 and k < 0.3:
+		_small.append(["_fern_r", p, s * 0.85, Color(["6FA548", "86B050", "A8A652"][rng.randi() % 3])])
+	elif k < (0.74 if p.z < -0.9 else 0.84):
+		_small.append(["_grass_r", p, s, Color(["7DB548", "8FC257", "6FA843", "B4C46A"][rng.randi() % 4])])
+	else:
+		_small.append(["_flowers_r", p, s * 0.85])
 
 
 ## Herdwick sheep on the fell behind the crag: grey fleeces, white faces.
@@ -677,6 +699,14 @@ func _near_bridge() -> void:
 	rock(g(1.9, 0.95), 0.8)
 	flowers(g(2.1, 1.2), 1.0)
 	_rowan_f(g(2.6, -1.4), 1.0)
+	_beech(g(2.75, 1.35), 0.95)
+	tree(g(3.6, -1.15), 0.95)
+	rock(g(2.2, 1.75), 0.7)
+	bush(g(1.95, 1.5), 0.6)
+	rock(g(-1.8, 2.0), 0.8)
+	for q in [[-2.75, 1.25, 0.95], [-3.05, 1.6, 1.1], [-3.4, 1.15, 1.0], [-2.6, 1.75, 0.7]]:
+		bush(g(q[0], q[1]) - Vector3(0, 0.02, 0), q[2])
+	_rowan_f(g(-3.15, 1.05), 1.1)
 	flowers(g(2.4, 1.35), 0.9)
 	bush(g(2.7, 1.1), 0.8)
 
