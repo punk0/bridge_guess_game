@@ -1972,13 +1972,17 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   joints would save four more, two of them with a piece missing; not wanted.
 - **Frames break on the road.** A joint that starts above the road and lands on it snaps its pieces.
 - The same in C++ (`native/src/bridge_core.cpp`), checked bit for bit by `tools/test_native.gd`.
-- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills so far. The others run as before
+- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills and Industrial so far. The others run as before
   until their places are labelled again: add the world there and run `tools/generate.gd` for its ten places.
 - Labels version 15 for those worlds (`STIFF_VERSION`), 14 for the others.
 - **Green hills re-tested.** Of the 518 pool bridges, 95 got other stars, mostly up. Gaps filled from designs already
   tested, plus new ones for the Gorge: every place has at least 3 whole bridges for 1, 2 and 3 stars at each load, and
   at least 8 whole ones that always fail. No frame passes through the road any more. `READS_RIGHT.hills` is now
   [0.7, 0.36, 0.3], so levels are as hard to read as before; no bridge is in more than 37% of a level's rounds.
+- **Industrial re-tested (same day).** 100 of its 502 pool bridges got other stars; 58 had a frame that dropped through
+  the road, now none (an arch under Lock flight's road is touched by the sagging road as it fails). Gaps filled, with new
+  designs for Full dock, Lock flight and Railway cutting: 560 bridges, the same floor as Green hills.
+  `READS_RIGHT.industrial` is now [0.95, 0.55, 0.43]; no bridge is in more than 34% of a level's rounds.
 
 ### Smoke and water trails that move (2026-12-17, user)
 

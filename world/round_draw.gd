@@ -38,9 +38,9 @@ const MOST_SHARE := 0.25
 ## easy to read as before the limit. Not all of them, or the heaviest bridge
 ## would always be the answer.
 ## By world, set so that going by looks does as well as it did before the pools
-## were made again for the calmer bridges (2026-12-15); Green hills again for its
+## were made again for the calmer bridges (2026-12-15); Green hills and Industrial again for their
 ## stiff joints (2026-12-17).
-const READS_RIGHT := {hills = [0.7, 0.36, 0.3], industrial = [0.95, 0.5, 0.32], toy = [0.65, 0.35, 0.2], jungle = [0.65, 0.35, 0.2]}
+const READS_RIGHT := {hills = [0.7, 0.36, 0.3], industrial = [0.95, 0.55, 0.43], toy = [0.65, 0.35, 0.2], jungle = [0.65, 0.35, 0.2]}
 
 
 ## Double deckers, by tier: the share of rounds where one of the losers would
