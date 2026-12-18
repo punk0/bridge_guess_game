@@ -1972,7 +1972,7 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   joints would save four more, two of them with a piece missing; not wanted.
 - **Frames break on the road.** A joint that starts above the road and lands on it snaps its pieces.
 - The same in C++ (`native/src/bridge_core.cpp`), checked bit for bit by `tools/test_native.gd`.
-- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills and Industrial so far. The others run as before
+- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills, Industrial and Toy room so far. The jungle run as before
   until their places are labelled again: add the world there and run `tools/generate.gd` for its ten places.
 - Labels version 15 for those worlds (`STIFF_VERSION`), 14 for the others.
 - **Green hills re-tested.** Of the 518 pool bridges, 95 got other stars, mostly up. Gaps filled from designs already
@@ -1983,6 +1983,12 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   the road, now none (an arch under Lock flight's road is touched by the sagging road as it fails). Gaps filled, with new
   designs for Full dock, Lock flight and Railway cutting: 560 bridges, the same floor as Green hills.
   `READS_RIGHT.industrial` is now [0.95, 0.55, 0.43]; no bridge is in more than 34% of a level's rounds.
+- **Toy room re-tested (2026-12-18).** Its pools changed the most (Two shelves kept only 24 of 65 bridges). Nothing
+  passes through the lower road of a double decker either, so the road check needs no second deck. Gaps filled, new
+  designs for Under the bed and Bunk bed: 587 bridges. `READS_RIGHT.toy` is now [0.65, 0.5, 0.3]; the double deckers
+  read as before without a change. Most shown 36%.
+- **A failing bridge** is one where the vehicle does not get across, nothing else (user, 2026-12-18): one that falls
+  under its own weight counts too. Every place has at least 8 that fail every test and have no piece missing.
 
 ### Smoke and water trails that move (2026-12-17, user)
 

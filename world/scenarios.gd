@@ -734,7 +734,7 @@ static func by_index(i: int) -> Dictionary:
 
 ## Worlds whose bridges have the simulation's stiff joints (bridge_sim.gd BEND,
 ## 2026-12-17). A world joins when all its places are labelled again with them.
-const STIFF_WORLDS := ["hills", "industrial"]
+const STIFF_WORLDS := ["hills", "industrial", "toy"]
 
 
 static func stiff(sc: Dictionary) -> bool:
