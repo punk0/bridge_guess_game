@@ -1972,8 +1972,8 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   joints would save four more, two of them with a piece missing; not wanted.
 - **Frames break on the road.** A joint that starts above the road and lands on it snaps its pieces.
 - The same in C++ (`native/src/bridge_core.cpp`), checked bit for bit by `tools/test_native.gd`.
-- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: Green hills, Industrial and Toy room so far. The jungle run as before
-  until their places are labelled again: add the world there and run `tools/generate.gd` for its ten places.
+- **World by world.** `Scenarios.STIFF_WORLDS` has the worlds that use it: all four built worlds (Green hills, Industrial, Toy room,
+  Mountain jungle). A new world is labelled with them from the start: add it there before running `tools/generate.gd`.
 - Labels version 15 for those worlds (`STIFF_VERSION`), 14 for the others.
 - **Green hills re-tested.** Of the 518 pool bridges, 95 got other stars, mostly up. Gaps filled from designs already
   tested, plus new ones for the Gorge: every place has at least 3 whole bridges for 1, 2 and 3 stars at each load, and
@@ -1987,6 +1987,10 @@ All ten places are built; its music and sounds are in and it is open (below). Sc
   passes through the lower road of a double decker either, so the road check needs no second deck. Gaps filled, new
   designs for Under the bed and Bunk bed: 587 bridges. `READS_RIGHT.toy` is now [0.65, 0.5, 0.3]; the double deckers
   read as before without a change. Most shown 36%.
+- **Mountain jungle re-tested (2026-12-18).** 70 of its 570 pool bridges had a frame through the road, now none (Tunnel
+  railway's lower road too). Gaps filled from tested designs, plus new 1-star ones for Leaning giant, whose bowstring was
+  in 42% of the easy rounds: 589 bridges. `READS_RIGHT.jungle` is now [0.65, 0.28, 0.13], as hard to read as before;
+  most shown 34%.
 - **A failing bridge** is one where the vehicle does not get across, nothing else (user, 2026-12-18): one that falls
   under its own weight counts too. Every place has at least 8 that fail every test and have no piece missing.
 
